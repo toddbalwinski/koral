@@ -1,0 +1,36 @@
+import { AUTO, Game, Scale } from 'phaser'
+import type { Scene } from 'phaser'
+import { TargetShootScene } from '@/games/target-shoot/TargetShootScene'
+import type { GameTemplateId, QuestionSet } from '@/lib/types'
+
+export const GAME_WIDTH = 800
+export const GAME_HEIGHT = 600
+
+type SceneClass = { readonly KEY: string; new (): Scene }
+
+const SCENES: Record<GameTemplateId, SceneClass> = {
+  'target-shoot': TargetShootScene,
+}
+
+/** Boots a Phaser game for `template` inside `parent`. Call `game.destroy(true)` to tear down. */
+export function startGame(
+  template: GameTemplateId,
+  parent: HTMLElement,
+  questionSet: QuestionSet,
+): Game {
+  const game = new Game({
+    type: AUTO,
+    parent,
+    width: GAME_WIDTH,
+    height: GAME_HEIGHT,
+    backgroundColor: '#0b4f8a',
+    scale: { mode: Scale.FIT, autoCenter: Scale.CENTER_BOTH },
+    scene: [],
+  })
+  // Scenes added before boot are queued and started once the game is ready. The key
+  // must match the one the scene passes to super(): before boot, Phaser stores the
+  // data under this key but looks it up under the scene's own key.
+  const SceneClass = SCENES[template]
+  game.scene.add(SceneClass.KEY, SceneClass, true, { questionSet })
+  return game
+}

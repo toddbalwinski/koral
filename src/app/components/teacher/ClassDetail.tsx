@@ -1,0 +1,103 @@
+import { useState } from 'react'
+import { GamesPanel } from '@/app/components/teacher/GamesPanel'
+import { StudentsPanel } from '@/app/components/teacher/StudentsPanel'
+import { useAsync } from '@/app/hooks/useAsync'
+import { listClassStudents } from '@/lib/classes'
+import type { ClassRow } from '@/lib/classes'
+import { errorMessage } from '@/lib/errors'
+import { listGamesForClasses, listPlaySessions } from '@/lib/games'
+
+type Tab = 'games' | 'students'
+
+export function ClassDetail({ classRow }: { classRow: ClassRow }) {
+  const [tab, setTab] = useState<Tab>('games')
+  const [copied, setCopied] = useState(false)
+
+  const games = useAsync(() => listGamesForClasses([classRow.id]), [classRow.id])
+  const students = useAsync(() => listClassStudents(classRow.id), [classRow.id])
+  const gameIds = (games.data ?? []).map((g) => g.id)
+  const sessions = useAsync(() => listPlaySessions(gameIds), [gameIds.join(',')])
+
+  async function copyCode() {
+    await navigator.clipboard.writeText(classRow.join_code)
+    setCopied(true)
+    window.setTimeout(() => setCopied(false), 1500)
+  }
+
+  function refreshGames() {
+    games.reload()
+    sessions.reload()
+  }
+
+  const error = games.error ?? students.error ?? sessions.error
+
+  return (
+    <div className="class-detail">
+      <div className="class-detail-head">
+        <div>
+          <h2>{classRow.name}</h2>
+          <p className="muted">Grade {classRow.grade_level}</p>
+        </div>
+        <div className="join-code">
+          <span className="join-code-label">Class code</span>
+          <span className="join-code-value">{classRow.join_code}</span>
+          <button
+            type="button"
+            className="button button--ghost button--small"
+            onClick={() => void copyCode()}
+          >
+            {copied ? 'Copied!' : 'Copy'}
+          </button>
+        </div>
+      </div>
+
+      <div className="tabs" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'games'}
+          className="tab"
+          onClick={() => setTab('games')}
+        >
+          Games {games.data && <span className="tab-count">{games.data.length}</span>}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'students'}
+          className="tab"
+          onClick={() => setTab('students')}
+        >
+          Students {students.data && <span className="tab-count">{students.data.length}</span>}
+        </button>
+      </div>
+
+      {error ? (
+        <p className="form-error" role="alert">
+          {errorMessage(error)}
+        </p>
+      ) : tab === 'games' ? (
+        games.data ? (
+          <GamesPanel
+            classId={classRow.id}
+            games={games.data}
+            sessions={sessions.data ?? []}
+            onChanged={refreshGames}
+          />
+        ) : (
+          <p className="muted">Loading games…</p>
+        )
+      ) : students.data ? (
+        <StudentsPanel
+          classId={classRow.id}
+          joinCode={classRow.join_code}
+          students={students.data}
+          sessions={sessions.data ?? []}
+          onChanged={students.reload}
+        />
+      ) : (
+        <p className="muted">Loading students…</p>
+      )}
+    </div>
+  )
+}
