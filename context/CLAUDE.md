@@ -23,6 +23,10 @@ Server grades answers (RPCs in supabase/migrations); scenes only emit `answer` e
 - `QuestionSet` (src/lib/types.ts) is the contract between content and every game; validate with `parseQuestionSet()`.
 - New game template: a migration with `alter type public.game_template add value '<id>'` (alone in its own file), then `database.types.ts` (Enums + Constants), `templates.ts`, `startGame.ts` SCENES, and a scene following the EventBus protocol (see fish-catch and target-shoot).
 - Games never see answers. Shuffling (`src/lib/shuffle.ts`) is done in `GamePlayer`; grading always uses the original choice index.
+- Timer / speed bonus: scenes get `GameOptions` ({timeLimitSeconds, speedBonus}) via `startGame`; they time each question with `src/games/shared/questionClock.ts` and send `elapsedMs` (and choice -1 on timeout) in the `answer` event. Points are computed server-side in `submit_answer()`; `src/lib/scoring.ts` mirrors the formula for teacher previews, so change both together.
+- Sound: `src/games/sound.ts` synthesizes effects with Web Audio (`playSound('correct')` etc.); mute state lives there and in localStorage.
+- True/false is a normal two-choice question with exactly `['True','False']` (`isTrueFalse()` in `questionSet.ts`); shuffling skips it.
+- A scene with a timer or answers must handle both `answer-result` for a normal tap and for a timeout (chosenIndex -1); see the fish-catch scene.
 - Practice plays (`play_sessions.practice_ids`) are excluded from teacher results and leaderboards (`listPlaySessions` filters them).
 - Unit-test pure logic in `src/lib/*.test.ts`; mock `@/lib/supabase` when importing modules that use it.
 - Migrations can be checked locally against a throwaway Postgres with a stubbed `auth` schema (`auth.uid()`, `auth.users`, roles `anon`/`authenticated`).
