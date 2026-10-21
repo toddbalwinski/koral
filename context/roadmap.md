@@ -7,9 +7,9 @@ Update this when you finish or reprioritize; move finished work into [changelog.
 
 1. **README, CSV export, CSV/paste import** (#40 done, #29, #1): lowers teacher effort, no new infrastructure.
 2. **Read-aloud (text-to-speech) and question explanations** (#26, #7): accessibility and learning value, no database change.
-3. **Teacher Results: show points, align "best play" with the leaderboard** (new, see known-issues).
+3. ~~Teacher Results with points~~ and ~~shared scene base~~ done (see changelog).
 4. **Retry-missed from the home screen** (#25): data already stored in `play_answers`.
-5. **Extract shared scene code** (see known-issues): do this before any new game.
+5. **Real-project verification pass** (see known-issues, Unverified): click through teacher and student flows on the live Supabase project.
 
 ## Next (a week or less each)
 

@@ -21,7 +21,8 @@ Server grades answers (RPCs in supabase/migrations); scenes only emit `answer` e
 
 - Phaser stays out of the main bundle: import `@/games/startGame` only from lazy code; UI uses `@/games/templates`.
 - `QuestionSet` (src/lib/types.ts) is the contract between content and every game; validate with `parseQuestionSet()`.
-- New game template: a migration with `alter type public.game_template add value '<id>'` (alone in its own file), then `database.types.ts` (Enums + Constants), `templates.ts`, `startGame.ts` SCENES, and a scene following the EventBus protocol (see fish-catch and target-shoot).
+- Games extend `QuestionScene` (`src/games/shared/QuestionScene.ts`): implement `renderQuestion`, `dim`, `onCorrect`, `onWrong`, `revealCorrect`, `updateHud`, `showFinish`, build the screen in `create()`, and finish with `this.start()`. The base handles taps, the timer and timeout (-1), retry, scoring, and finishing.
+- New game template: a migration with `alter type public.game_template add value '<id>'` (alone in its own file), then `database.types.ts` (Enums + Constants), `templates.ts`, `startGame.ts` SCENES, and a scene extending `QuestionScene` (see fish-catch, the smaller one).
 - Games never see answers. Shuffling (`src/lib/shuffle.ts`) is done in `GamePlayer`; grading always uses the original choice index.
 - Timer / speed bonus: scenes get `GameOptions` ({timeLimitSeconds, speedBonus}) via `startGame`; they time each question with `src/games/shared/questionClock.ts` and send `elapsedMs` (and choice -1 on timeout) in the `answer` event. Points are computed server-side in `submit_answer()`; `src/lib/scoring.ts` mirrors the formula for teacher previews, so change both together.
 - Sound: `src/games/sound.ts` synthesizes effects with Web Audio (`playSound('correct')` etc.); mute state lives there and in localStorage.

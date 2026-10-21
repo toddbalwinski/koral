@@ -20,6 +20,15 @@ describe('pickPlays', () => {
   })
 })
 
+describe('pickPlays by points', () => {
+  it('picks the highest points even when the percent is lower', () => {
+    const a = { ...play('a', 's1', 4, '2026-10-01T00:00:00Z'), points: 1500 } as FinishedPlay
+    const b = { ...play('b', 's1', 2, '2026-10-02T00:00:00Z'), points: 1900 } as FinishedPlay
+    expect(pickPlays([a, b], 'percent').best.get('s1')?.id).toBe('a')
+    expect(pickPlays([a, b], 'points').best.get('s1')?.id).toBe('b')
+  })
+})
+
 describe('averagePercent', () => {
   it('averages score ratios as a whole percent, or null with no plays', () => {
     expect(averagePercent([])).toBeNull()

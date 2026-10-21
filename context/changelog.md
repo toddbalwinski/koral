@@ -2,6 +2,15 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Shared scene base and Results points - `srikar-scene-base-and-results-points`
+
+- New `QuestionScene` base class holds the answer protocol, timer/timeout, retry, scoring hooks, and
+  next/finish flow; Target Shoot and Fish Catch now only describe their visuals (about 250 fewer lines).
+- Teacher Results rank each student's best play by points for speed-bonus games (same rule as the
+  leaderboard) and show a Points column.
+- Verified in headless Chrome: scene harness (both games, timer, speed bonus, shuffle, true/false) and the
+  full app against a mock API, including the Results screen.
+
 ## Audit fixes and repo hygiene - `srikar-audit-fixes` (75b882f)
 
 - Fixed taps landing in the wrong place after "Play again" or in dev mode (Phaser re-measures after creation).
