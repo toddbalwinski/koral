@@ -25,7 +25,7 @@ src/games/               Phaser code (must not import from src/app)
   templates.ts           template metadata for the UI (no Phaser import)
   shared/                QuestionScene (base class for games), constants, questionClock (timer + elapsed time)
   sound.ts               synthesized sound effects + mute state
-  target-shoot/, fish-catch/   the two scenes
+  target-shoot/, fish-catch/, boat-race/   the three scenes (boat-race also has race.ts, its pacing rules)
 src/lib/                 Supabase access, types, and pure logic (each with tests where it matters)
   games.ts classes.ts profiles.ts questionSets.ts questionBank.ts results.ts   data access
   play.ts                PlayRound: studentRound (server) and previewRound (local)
@@ -51,7 +51,7 @@ scripts/                 build-question-bank.mjs
 | `play_answers`   | One row per answered question: choice (-1 = timed out), correctness, points                                                 |
 | `question_bank`  | Built-in labelled questions (grade, subject, topic); readable by teachers only                                              |
 
-Enums: `user_role`, `game_template` (`target-shoot`, `fish-catch`). A question set is the
+Enums: `user_role`, `game_template` (`target-shoot`, `fish-catch`, `boat-race`). A question set is the
 `QuestionSet` type in `src/lib/types.ts`: title, grade, and 1+ questions with 2-4 choices and an `answerIndex`.
 True/false is a two-choice question whose choices are exactly `True`, `False`.
 
@@ -85,6 +85,7 @@ Helper predicates for RLS: `is_teacher()`, `teaches_class()`, `in_class()`, `is_
 | `20261026000000_speed_bonus_and_timer`              | `speed_bonus`, `time_limit_seconds`, points, timeouts      |
 | `20261027000000_question_bank`                      | `question_bank` table + RLS                                |
 | `20261027000001_seed_question_bank`                 | 588 questions (generated)                                  |
+| `20261028000000_boat_race_template`                 | `boat-race` enum value                                     |
 
 Never edit an applied migration; add a new one and update `database.types.ts`.
 

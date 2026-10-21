@@ -13,8 +13,8 @@ Update this when you finish or reprioritize; move finished work into [changelog.
 
 ## Next (a week or less each)
 
-6. **A third, more elaborate game** (#12): Boat Race first (race AI boats; correct answers boost speed),
-   then Reef Runner. Needs shared scene helpers, art assets, and a template migration.
+6. **A fourth game** (#12): Reef Runner next (swim into the right lane). Boat Race shipped; copy its pattern
+   (generated textures, pooled effects, pacing in a tested helper).
 7. **Rewards and progression** (#16-21): cumulative points, avatars/unlockables, badges, streak days.
    Builds on the points already stored per answer.
 8. **Student progress page and study modes** (#22, #23): history, improvement, flashcards.
