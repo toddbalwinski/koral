@@ -1,7 +1,9 @@
 import { Scene, Scenes } from 'phaser'
 import type { GameObjects } from 'phaser'
 import { emitGameEvent, onGameEvent } from '@/games/EventBus'
-import type { AnswerResult, PlayableQuestion, PlayableQuestionSet } from '@/lib/types'
+import { createQuestionClock } from '@/games/shared/questionClock'
+import { playSound } from '@/games/sound'
+import type { AnswerResult, GameOptions, PlayableQuestion, PlayableQuestionSet } from '@/lib/types'
 
 const WIDTH = 800
 const HEIGHT = 600
@@ -16,7 +18,7 @@ type Fish = {
   body: GameObjects.Ellipse
 }
 
-export type FishCatchData = { questionSet: PlayableQuestionSet }
+export type FishCatchData = { questionSet: PlayableQuestionSet; options: GameOptions }
 
 /**
  * Multiple-choice "fish catch": one fish per choice swims across the screen; tap the
@@ -30,7 +32,9 @@ export class FishCatchScene extends Scene {
   private current = 0
   private score = 0
   private locked = true
-  private pending: Fish | null = null
+  private pending: Fish | 'timeout' | null = null
+  private options: GameOptions = { timeLimitSeconds: null, speedBonus: false }
+  private clock!: ReturnType<typeof createQuestionClock>
   private fish: Fish[] = []
   private promptText!: GameObjects.Text
   private noticeText!: GameObjects.Text
@@ -42,6 +46,7 @@ export class FishCatchScene extends Scene {
 
   init(data: FishCatchData) {
     this.questions = data.questionSet.questions
+    this.options = data.options
     this.current = 0
     this.score = 0
     this.locked = true
@@ -97,6 +102,7 @@ export class FishCatchScene extends Scene {
     this.events.once(Scenes.Events.SHUTDOWN, unsubscribe)
     this.events.once(Scenes.Events.DESTROY, unsubscribe)
 
+    this.clock = createQuestionClock(this, this.options.timeLimitSeconds)
     this.showQuestion()
     emitGameEvent('current-scene-ready', this)
   }
@@ -106,10 +112,11 @@ export class FishCatchScene extends Scene {
     this.promptText.setText(question.prompt)
     this.updateHud()
     this.fish = question.choices.map((choice, index) => {
-      // 100px apart so fish never overlap (up to 4 choices fit above the score line).
-      return this.createFish(choice, index, 225 + index * 100)
+      // 85px apart so fish never overlap and 4 choices clear the score line.
+      return this.createFish(choice, index, 215 + index * 85)
     })
     this.locked = false
+    this.clock.start(() => this.timeUp())
   }
 
   private createFish(label: string, index: number, y: number): Fish {
@@ -130,7 +137,8 @@ export class FishCatchScene extends Scene {
     const fromLeft = index % 2 === 0
     const shape = this.add.container(0, 0, [tail, body, eye])
     if (!fromLeft) shape.setScale(-1, 1) // face left
-    const container = this.add.container(fromLeft ? -120 : WIDTH + 120, y, [shape, text])
+    // Start on screen (not off the edge) so every answer is tappable right away.
+    const container = this.add.container(fromLeft ? 130 : WIDTH - 130, y, [shape, text])
     const fish: Fish = { index, container, shape, body }
     body.setInteractive({ useHandCursor: true })
     body.on('pointerdown', () => this.catchFish(fish))
@@ -154,9 +162,27 @@ export class FishCatchScene extends Scene {
     this.pending = fish
     this.noticeText.setVisible(false)
     for (const f of this.fish) f.container.setAlpha(f === fish ? 1 : 0.5)
+    playSound('click')
+    const elapsedMs = this.clock.elapsedMs()
+    this.clock.stop()
     emitGameEvent('answer', {
       questionId: this.questions[this.current].id,
       choiceIndex: fish.index,
+      elapsedMs,
+    })
+  }
+
+  /** The question timer ran out: report it as a wrong answer (choice -1). */
+  private timeUp() {
+    if (this.locked) return
+    this.locked = true
+    this.pending = 'timeout'
+    playSound('timeup')
+    this.noticeText.setText("Time's up!").setVisible(true)
+    emitGameEvent('answer', {
+      questionId: this.questions[this.current].id,
+      choiceIndex: -1,
+      elapsedMs: (this.options.timeLimitSeconds ?? 0) * 1000,
     })
   }
 
@@ -166,16 +192,26 @@ export class FishCatchScene extends Scene {
 
   private handleResult(result: AnswerResult) {
     if (!this.isAwaiting(result.questionId)) return
-    const fish = this.fish.find((f) => f.index === result.chosenIndex) ?? this.pending!
+    const tapped = this.pending === 'timeout' ? null : this.pending
+    const fish = this.fish.find((f) => f.index === result.chosenIndex) ?? tapped
     this.pending = null
     for (const f of this.fish) f.container.setAlpha(1)
 
-    if (result.isCorrect) {
+    if (result.isCorrect && fish) {
       this.score++
+      playSound('correct')
+      this.floatText(
+        fish.container.x,
+        fish.container.y - 60,
+        this.options.speedBonus ? `+${result.points}` : '+1',
+      )
       this.tweens.killTweensOf(fish.container)
       this.tweens.add({ targets: fish.container, y: -80, duration: 600, ease: 'Quad.easeIn' })
     } else {
-      fish.body.setFillStyle(0xe5484d)
+      if (fish) {
+        playSound('wrong')
+        fish.body.setFillStyle(0xe5484d)
+      }
       const right = this.fish.find((f) => f.index === result.correctIndex)
       right?.body.setStrokeStyle(10, 0x2ecc71)
     }
@@ -196,7 +232,28 @@ export class FishCatchScene extends Scene {
     this.locked = false
   }
 
+  private floatText(x: number, y: number, message: string) {
+    const text = this.add
+      .text(x, y, message, {
+        fontFamily: FONT,
+        fontSize: '40px',
+        fontStyle: 'bold',
+        color: '#2ecc71',
+      })
+      .setOrigin(0.5)
+      .setStroke('#ffffff', 6)
+      .setDepth(8)
+    this.tweens.add({
+      targets: text,
+      y: y - 50,
+      alpha: 0,
+      duration: 800,
+      onComplete: () => text.destroy(),
+    })
+  }
+
   private nextQuestion() {
+    this.noticeText.setVisible(false)
     for (const f of this.fish) {
       this.tweens.killTweensOf(f.container)
       f.container.destroy()
@@ -217,6 +274,8 @@ export class FishCatchScene extends Scene {
     const total = this.questions.length
     this.promptText.setText(this.score / total >= 0.8 ? 'Great job!' : 'Nice try!')
     this.hudText.setText('All done!')
+    this.clock.stop()
+    playSound('finish')
     this.add
       .text(WIDTH / 2, 330, `You caught ${this.score} of ${total}! 🐟`, {
         fontFamily: FONT,

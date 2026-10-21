@@ -39,6 +39,7 @@ describe('shuffleRound', () => {
       chosenIndex: choiceIndex,
       isCorrect: choiceIndex === 2,
       correctIndex: 2,
+      points: 0,
     }))
     const tapped = shown.indexOf('y')
     const result = await grade({ questionId: 'a', choiceIndex: tapped })

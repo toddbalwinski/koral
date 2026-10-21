@@ -2,7 +2,7 @@ import { AUTO, Game, Scale } from 'phaser'
 import type { Scene } from 'phaser'
 import { FishCatchScene } from '@/games/fish-catch/FishCatchScene'
 import { TargetShootScene } from '@/games/target-shoot/TargetShootScene'
-import type { GameTemplateId, PlayableQuestionSet } from '@/lib/types'
+import type { GameOptions, GameTemplateId, PlayableQuestionSet } from '@/lib/types'
 
 export const GAME_WIDTH = 800
 export const GAME_HEIGHT = 600
@@ -19,6 +19,7 @@ export function startGame(
   template: GameTemplateId,
   parent: HTMLElement,
   questionSet: PlayableQuestionSet,
+  options: GameOptions,
 ): Game {
   const game = new Game({
     type: AUTO,
@@ -33,6 +34,6 @@ export function startGame(
   // must match the one the scene passes to super(): before boot, Phaser stores the
   // data under this key but looks it up under the scene's own key.
   const SceneClass = SCENES[template]
-  game.scene.add(SceneClass.KEY, SceneClass, true, { questionSet })
+  game.scene.add(SceneClass.KEY, SceneClass, true, { questionSet, options })
   return game
 }

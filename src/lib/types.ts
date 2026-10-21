@@ -35,7 +35,10 @@ export type PlayableQuestionSet = Omit<QuestionSet, 'questions'> & {
 /** A tap on an answer, sent from the game to React for grading. */
 export type AnswerSubmission = {
   questionId: string
+  /** -1 means time ran out (only in games with a timer). */
   choiceIndex: number
+  /** How long the question was on screen. Used for the speed bonus. */
+  elapsedMs?: number
 }
 
 /** How an answer was graded, sent from React back to the game. */
@@ -46,6 +49,8 @@ export type AnswerResult = {
   isCorrect: boolean
   /** The right choice, or null when the teacher hid answers. */
   correctIndex: number | null
+  /** Points earned for this answer (0 when wrong). */
+  points: number
 }
 
 /** Progress a game reports back to React after each answer. */
@@ -59,4 +64,14 @@ export type ScoreUpdate = {
 export type GameResult = {
   score: number
   total: number
+  /** Total points, when the game reports them. */
+  points?: number
+}
+
+/** Per-game settings a scene needs while playing. */
+export type GameOptions = {
+  /** Seconds per question, or null for no timer. */
+  timeLimitSeconds: number | null
+  /** Show points earned per answer. */
+  speedBonus: boolean
 }

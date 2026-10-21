@@ -1,3 +1,4 @@
+import { isTrueFalse } from '@/lib/questionSet'
 import type { AnswerResult, AnswerSubmission, PlayableQuestionSet } from '@/lib/types'
 
 export type ShuffleOptions = { questions: boolean; choices: boolean }
@@ -25,7 +26,8 @@ export function shuffleRound(
   const order = new Map<string, number[]>()
   const questions = questionSet.questions.map((q) => {
     const indexes = q.choices.map((_, i) => i)
-    const perm = options.choices ? shuffled(indexes, random) : indexes
+    // True/False keeps its natural order.
+    const perm = options.choices && !isTrueFalse(q.choices) ? shuffled(indexes, random) : indexes
     order.set(q.id, perm)
     return { ...q, choices: perm.map((i) => q.choices[i]) }
   })

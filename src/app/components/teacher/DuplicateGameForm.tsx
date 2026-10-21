@@ -34,6 +34,8 @@ export function DuplicateGameForm({ game, onCopied, onCancel }: DuplicateGameFor
         revealAnswers: game.reveal_answers,
         shuffleQuestions: game.shuffle_questions,
         shuffleChoices: game.shuffle_choices,
+        speedBonus: game.speed_bonus,
+        timeLimitSeconds: game.time_limit_seconds,
         dueAt: null,
       })
       onCopied()

@@ -189,3 +189,10 @@ export function parsePlayableQuestionSet(value: unknown): PlayableQuestionSet {
 export function toPlayable(questionSet: QuestionSet): PlayableQuestionSet {
   return { ...questionSet, questions: questionSet.questions.map(pickQuestion) }
 }
+
+export const TRUE_FALSE_CHOICES = ['True', 'False'] as const
+
+/** A true/false question is just a two-choice question with these exact choices. */
+export function isTrueFalse(choices: readonly string[]): boolean {
+  return choices.length === 2 && choices[0] === 'True' && choices[1] === 'False'
+}

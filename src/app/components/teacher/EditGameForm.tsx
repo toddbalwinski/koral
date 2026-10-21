@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { ShuffleFields } from '@/app/components/teacher/ShuffleFields'
+import { GameSettingsFields } from '@/app/components/teacher/GameSettingsFields'
 import { dateInputFromDueAt, dueAtFromDateInput } from '@/lib/dates'
+import type { GameSettings } from '@/lib/gameSettings'
 import { errorMessage } from '@/lib/errors'
 import { updateGame } from '@/lib/games'
 import type { GameInstance } from '@/lib/games'
@@ -17,9 +18,11 @@ export function EditGameForm({ game, onSaved, onCancel }: EditGameFormProps) {
   const [title, setTitle] = useState(game.title)
   const [dueDate, setDueDate] = useState(dateInputFromDueAt(game.due_at))
   const [revealAnswers, setRevealAnswers] = useState(game.reveal_answers)
-  const [shuffle, setShuffle] = useState({
+  const [settings, setSettings] = useState<GameSettings>({
     shuffleQuestions: game.shuffle_questions,
     shuffleChoices: game.shuffle_choices,
+    speedBonus: game.speed_bonus,
+    timeLimitSeconds: game.time_limit_seconds,
   })
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -32,7 +35,7 @@ export function EditGameForm({ game, onSaved, onCancel }: EditGameFormProps) {
       // Keep the exact stored time if the teacher didn't change the day.
       const dueAt =
         dueDate === dateInputFromDueAt(game.due_at) ? game.due_at : dueAtFromDateInput(dueDate)
-      await updateGame(game.id, { title: title.trim(), revealAnswers, ...shuffle, dueAt })
+      await updateGame(game.id, { title: title.trim(), revealAnswers, ...settings, dueAt })
       onSaved()
     } catch (err) {
       setError(errorMessage(err))
@@ -81,7 +84,7 @@ export function EditGameForm({ game, onSaved, onCancel }: EditGameFormProps) {
         />
         <span>Show the right answer after a wrong one</span>
       </label>
-      <ShuffleFields {...shuffle} onChange={setShuffle} />
+      <GameSettingsFields settings={settings} onChange={setSettings} />
       {error && (
         <p className="form-error" role="alert">
           {error}

@@ -1049,3 +1049,8 @@ h3 {
 .leaderboard-row--me {
   font-weight: 700;
 }
+
+.game-player-points {
+  margin-left: 0.75rem;
+  font-weight: 700;
+}
