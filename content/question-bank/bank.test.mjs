@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest'
+import { buildBank, SUBJECTS } from './index.mjs'
+
+const rows = buildBank()
+
+describe('question bank content', () => {
+  it('has a healthy amount of content for every grade and subject', () => {
+    for (const grade of [3, 4, 5]) {
+      for (const subject of SUBJECTS) {
+        const n = rows.filter((r) => r.grade_level === grade && r.subject === subject).length
+        expect(n, `grade ${grade} ${subject}`).toBeGreaterThanOrEqual(30)
+      }
+    }
+  })
+
+  it('has unique slugs and unique prompts within a grade and subject', () => {
+    expect(new Set(rows.map((r) => r.slug)).size).toBe(rows.length)
+    const keys = rows.map((r) => `${r.grade_level}|${r.subject}|${r.prompt}`)
+    const duplicates = keys.filter((k, i) => keys.indexOf(k) !== i)
+    expect(duplicates).toEqual([])
+  })
+
+  it('fits the database and question set limits', () => {
+    for (const r of rows) {
+      expect(r.topic.length, r.slug).toBeLessThanOrEqual(80)
+      expect(r.prompt.length, r.slug).toBeLessThanOrEqual(200)
+      expect(r.choices.length, r.slug).toBeGreaterThanOrEqual(2)
+      expect(r.choices.length, r.slug).toBeLessThanOrEqual(4)
+      expect(r.answer_index, r.slug).toBeLessThan(r.choices.length)
+      for (const c of r.choices) {
+        expect(c.trim(), r.slug).not.toBe('')
+        expect(c.length, `${r.slug}: ${c}`).toBeLessThanOrEqual(60)
+      }
+      expect(new Set(r.choices).size, `${r.slug} has repeated choices`).toBe(r.choices.length)
+    }
+  })
+
+  it('keeps true/false questions in True, False order', () => {
+    const tf = rows.filter((r) => r.choices.includes('True'))
+    expect(tf.length).toBeGreaterThan(0)
+    for (const r of tf) expect(r.choices, r.slug).toEqual(['True', 'False'])
+  })
+
+  it('spreads the right answer across positions', () => {
+    const four = rows.filter((r) => r.choices.length === 4)
+    for (let i = 0; i < 4; i++) {
+      const share = four.filter((r) => r.answer_index === i).length / four.length
+      expect(share, `position ${i}`).toBeGreaterThan(0.15)
+    }
+  })
+
+  it('arithmetic questions have the correct answer', () => {
+    const sums = rows.filter((r) => /^\d+ [+−×÷] \d+ = \?$/.test(r.prompt))
+    expect(sums.length).toBeGreaterThan(50)
+    for (const r of sums) {
+      const [a, op, b] = r.prompt.replace(' = ?', '').split(' ')
+      const x = Number(a)
+      const y = Number(b)
+      const want = { '+': x + y, '−': x - y, '×': x * y, '÷': x / y }[op]
+      expect(Number(r.choices[r.answer_index]), r.prompt).toBe(want)
+    }
+  })
+})

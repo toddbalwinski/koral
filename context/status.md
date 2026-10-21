@@ -1,4 +1,4 @@
-# Status (2026-10-21, main at 414a600)
+# Status (2026-10-21, branch srikar-question-bank on top of main 414a600)
 
 ## Teacher features
 
@@ -7,6 +7,7 @@
 - Games: create / edit / delete; due date; reveal-answers toggle; shuffle questions and/or choices; duplicate into any of the teacher's classes (shares questions); preview (graded locally, nothing saved).
 - Results view per game (per-question accuracy); class opt-in leaderboard toggle.
 - Per-game timer (10-60s per question; time-out counts as wrong) and Kahoot-style speed bonus (500-1000 points per correct answer by speed; flat 1000 when off).
+- Question bank: 588 labelled questions (grades 3-5; math, reading, science, social studies; 56 topics) stored in the `question_bank` table, not in app code. In the question editor, "📚 Add from question bank" filters by grade/subject/topic/search and copies chosen questions into the teacher's own set (editable; duplicates skipped). Teachers can still type their own, import samples, or mix both. Students cannot read the table (answer keys).
 - True/false questions in the editor ("+ Add true/false", "Make true/false"); stored as a two-choice question with exact choices True/False, never shuffled.
 
 ## Student features
@@ -23,7 +24,8 @@
 ## Platform
 
 - Server-side grading RPCs: `get_game_for_play`, `start_play(game, only_ids)`, `submit_answer`, `finish_play`, `class_leaderboard`, `save_question_set`.
-- Migrations: init, secure_grading, question_set_versions, game_due_dates, fish_catch_template, game_settings_practice_leaderboard, speed_bonus_and_timer (all must be applied to Supabase).
+- Migrations: init, secure_grading, question_set_versions, game_due_dates, fish_catch_template, game_settings_practice_leaderboard, speed_bonus_and_timer, question_bank, seed_question_bank (all must be applied to Supabase, in order).
+- Question bank content lives in `content/question-bank/` (grade3/4/5.mjs hand-written lines `question | right | wrong | wrong | wrong`, plus arithmetic generators that compute answers). `npm run bank:build` regenerates the seed migration; for later changes run `npm run bank:build -- <timestamp>` to write a new idempotent upsert migration (rows keyed by slug).
 - Points formula lives in two places that must match: `src/lib/scoring.ts` and `submit_answer()` in the speed_bonus_and_timer migration. Elapsed time is reported by the browser (clamped by the server), so it is not cheat-proof.
 - CI: typecheck, lint, format:check, test, build. Tests: questionSet, results.pickPlays, shuffle, scoring, true/false.
 

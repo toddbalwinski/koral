@@ -27,6 +27,7 @@ Server grades answers (RPCs in supabase/migrations); scenes only emit `answer` e
 - Sound: `src/games/sound.ts` synthesizes effects with Web Audio (`playSound('correct')` etc.); mute state lives there and in localStorage.
 - True/false is a normal two-choice question with exactly `['True','False']` (`isTrueFalse()` in `questionSet.ts`); shuffling skips it.
 - A scene with a timer or answers must handle both `answer-result` for a normal tap and for a timeout (chosenIndex -1); see the fish-catch scene.
+- Question bank: content is data, not app code. Edit `content/question-bank/*.mjs` (append new questions at the END of a topic so slugs stay stable), run `npm test` (validates limits, duplicates, arithmetic answers), then `npm run bank:build -- <new migration timestamp>` and apply the generated migration. The bank is teacher-read-only via RLS because it contains answer keys.
 - Practice plays (`play_sessions.practice_ids`) are excluded from teacher results and leaderboards (`listPlaySessions` filters them).
 - Unit-test pure logic in `src/lib/*.test.ts`; mock `@/lib/supabase` when importing modules that use it.
 - Migrations can be checked locally against a throwaway Postgres with a stubbed `auth` schema (`auth.uid()`, `auth.users`, roles `anon`/`authenticated`).
