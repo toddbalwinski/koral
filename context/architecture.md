@@ -113,8 +113,11 @@ In the app: `QuestionBankPicker` (filters, select, add) -> `addBankQuestions` co
 ## Testing
 
 - Unit tests live beside the code (`*.test.ts`) and in `content/question-bank/bank.test.mjs`.
-- SQL can be checked locally against a throwaway Postgres with a stubbed `auth` schema
-  (`auth.uid()` reading a setting, `auth.users`, roles `anon` and `authenticated`).
+- Database behavior tests: `supabase/tests/stub_auth.sql` stubs Supabase's `auth` schema and roles, then
+  `scripts/test-db.sh` applies every migration to an empty Postgres and runs `supabase/tests/behaviors.sql`
+  (assertions for grading, points, timeouts, practice plays, the leaderboard, and privacy/RLS). Run it locally with
+  `DATABASE_URL=... npm run test:db`; CI runs it as the `database` job. A deliberately broken points formula and a
+  leaked answer key were both caught when checked.
 - The whole app was exercised in headless Chrome against a mock of the Supabase API (not in the repo):
   requests are intercepted and answered from in-memory state, a fake session is placed in localStorage,
   and game scenes are driven through the `EventBus` module in dev mode. Useful to recreate if you add flows.

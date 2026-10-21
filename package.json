@@ -13,7 +13,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "bank:build": "node scripts/build-question-bank.mjs"
+    "bank:build": "node scripts/build-question-bank.mjs",
+    "test:db": "bash scripts/test-db.sh"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.117.3",
