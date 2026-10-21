@@ -1,7 +1,7 @@
 import { Math as PMath, Scene, Scenes } from 'phaser'
 import type { GameObjects, Input, Time } from 'phaser'
 import { emitGameEvent, onGameEvent } from '@/games/EventBus'
-import type { AnswerResult, PlayableQuestion, PlayableQuestionSet } from '@/lib/types'
+import type { AnswerResult, GameSettings, PlayableQuestion, PlayableQuestionSet } from '@/lib/types'
 
 const WIDTH = 800
 const HEIGHT = 600
@@ -23,7 +23,7 @@ const GO_MS = 600
 const DASH_MS = 300
 /** Bubbles that circle the turtle while an answer is being graded. */
 const SWIRL_COUNT = 10
-/** Bubbles in the HUD streak meter. Just for fun: it never affects the score. */
+/** Bubbles in the HUD streak meter; the server adds +5 points per streak step, up to 4 steps. */
 const STREAK_MAX = 5
 /** A drag at least this far sideways counts as a swipe rather than a tap. */
 const SWIPE_DISTANCE = 40
@@ -74,6 +74,9 @@ type Gate = {
 
 export type ReefRunnerData = {
   questionSet: PlayableQuestionSet
+  settings?: GameSettings
+  /** The player's best points so far, or null when unknown (previews). */
+  bestPoints?: number | null
 }
 
 /**
@@ -81,13 +84,27 @@ export type ReefRunnerData = {
  * The scene never knows the answers: the chosen lane is emitted as an `answer` event and
  * the scene stays locked until React replies with `answer-result` (or `answer-failed`).
  * Reports progress and the final result on the EventBus, like TargetShootScene.
+ *
+ * Points come from the server's result. With lives, each wrong answer uses one and the
+ * game ends when they run out. Endless games reshuffle the questions into a new round
+ * after the last one; otherwise the game ends with "Level complete!".
  */
 export class ReefRunnerScene extends Scene {
   static readonly KEY = 'ReefRunnerScene'
 
   private questions: PlayableQuestion[] = []
+  private settings: GameSettings = { lives: null, endless: false }
+  private bestPoints: number | null = null
+  /** Question indexes in the order this round asks them. */
+  private order: number[] = []
+  /** Position in `order`. */
   private current = 0
+  private round = 0
+  private answered = 0
   private score = 0
+  private points = 0
+  /** Null when lives are off. */
+  private livesLeft: number | null = null
   private phase: Phase = 'ready'
   private laneCount = 2
   private lane = 0
@@ -115,6 +132,7 @@ export class ReefRunnerScene extends Scene {
   private noticeText!: GameObjects.Text
   private swirl: GameObjects.Arc[] = []
   private streakBubbles: GameObjects.Arc[] = []
+  private lifeIcons: GameObjects.Text[] = []
 
   constructor() {
     super(ReefRunnerScene.KEY)
@@ -122,8 +140,15 @@ export class ReefRunnerScene extends Scene {
 
   init(data: ReefRunnerData) {
     this.questions = data.questionSet.questions
+    this.settings = data.settings ?? { lives: null, endless: false }
+    this.bestPoints = data.bestPoints ?? null
+    this.order = this.questions.map((_, i) => i)
     this.current = 0
+    this.round = 0
+    this.answered = 0
     this.score = 0
+    this.points = 0
+    this.livesLeft = this.settings.lives
     this.phase = 'ready'
     this.lane = 0
     this.world = { speed: 1 }
@@ -135,6 +160,7 @@ export class ReefRunnerScene extends Scene {
     this.laneStrips = []
     this.swirl = []
     this.streakBubbles = []
+    this.lifeIcons = []
   }
 
   create() {
@@ -386,6 +412,16 @@ export class ReefRunnerScene extends Scene {
     }
     this.updateStreak()
 
+    // One little turtle per life, just left of the points.
+    for (let i = 0; i < (this.settings.lives ?? 0); i++) {
+      this.lifeIcons.push(
+        this.add
+          .text(WIDTH - 190 - i * 36, HEIGHT - HUD_HEIGHT / 2, '🐢', { fontSize: '28px' })
+          .setOrigin(0.5)
+          .setDepth(6),
+      )
+    }
+
     this.banner = this.add
       .text(WIDTH / 2, TURTLE_Y, '', {
         fontFamily: FONT,
@@ -574,8 +610,12 @@ export class ReefRunnerScene extends Scene {
 
   // Question flow --------------------------------------------------------------
 
+  private question(): PlayableQuestion {
+    return this.questions[this.order[this.current]]
+  }
+
   private showQuestion() {
-    const question = this.questions[this.current]
+    const question = this.question()
     this.laneCount = question.choices.length
     this.fieldTop = this.layoutPrompt(question.prompt)
     // Start each question in a middle lane so every choice is a short swim away.
@@ -592,14 +632,18 @@ export class ReefRunnerScene extends Scene {
 
   /** Holds the gate still under "Ready?" so slow readers can read first. Steering is allowed. */
   private startReady() {
-    const question = this.questions[this.current]
+    const question = this.question()
     const chars = question.prompt.length + question.choices.join('').length
     const readMs = Math.min(READY_BASE_MS + chars * READY_PER_CHAR_MS, READY_MAX_MS)
 
     this.phase = 'ready'
     this.tweens.killTweensOf(this.world)
     this.world.speed = 0.25
-    this.banner.setText('Ready?').setAlpha(1).setVisible(true)
+    const newRound = this.round > 0 && this.current === 0
+    this.banner
+      .setText(newRound ? `Round ${this.round + 1}! Ready?` : 'Ready?')
+      .setAlpha(1)
+      .setVisible(true)
     this.readyTimer?.remove()
     this.readyTimer = this.time.delayedCall(readMs, () => {
       this.banner.setText('Go!')
@@ -641,7 +685,11 @@ export class ReefRunnerScene extends Scene {
     // Mask the wait: the reef drifts to a near-stop while bubbles swirl round the turtle.
     this.tweens.add({ targets: this.world, speed: 0.05, duration: 500, ease: 'Quad.easeOut' })
     this.showSwirl(true)
-    emitGameEvent('answer', { questionId: this.questions[this.current].id, choiceIndex: this.lane })
+    emitGameEvent('answer', {
+      questionId: this.question().id,
+      choiceIndex: this.lane,
+      round: this.round,
+    })
   }
 
   /** Dims every gate card except `index`, or none when `index` is null. */
@@ -655,7 +703,7 @@ export class ReefRunnerScene extends Scene {
   }
 
   private isAwaiting(questionId: string): boolean {
-    return this.phase === 'waiting' && this.questions[this.current]?.id === questionId
+    return this.phase === 'waiting' && this.question()?.id === questionId
   }
 
   private handleResult(result: AnswerResult) {
@@ -673,26 +721,31 @@ export class ReefRunnerScene extends Scene {
     }
     this.focusLane(null)
     this.markLane(chosen, result.isCorrect)
+    this.answered++
+    this.points += result.points
     if (result.isCorrect) {
       this.score++
       this.streak = Math.min(this.streak + 1, STREAK_MAX)
-      this.celebrate()
+      this.celebrate(result.points)
     } else {
-      // A gentle pop of one bubble; the game always carries on.
-      this.streak = Math.max(this.streak - 1, 0)
+      // Matches the server: a wrong answer resets the streak bonus.
+      this.streak = 0
       this.shakeLane(chosen)
       if (result.correctIndex !== null) this.markLane(result.correctIndex, true)
+      this.loseLife()
     }
     this.updateStreak()
     this.updateHud()
     emitGameEvent('score-changed', {
       score: this.score,
-      answered: this.current + 1,
-      total: this.questions.length,
+      answered: this.answered,
+      total: this.total(),
+      points: this.points,
     })
 
+    const outOfLives = this.livesLeft === 0
     this.time.delayedCall(result.isCorrect ? 900 : 1700, () =>
-      this.swimThrough(() => this.nextQuestion()),
+      this.swimThrough(() => (outOfLives ? this.finish('out-of-lives') : this.nextQuestion())),
     )
   }
 
@@ -715,11 +768,12 @@ export class ReefRunnerScene extends Scene {
     this.tweens.add({ targets: parts, x: '+=8', duration: 50, yoyo: true, repeat: 4 })
   }
 
-  /** "+1", a little turtle hop, and the swirl bubbles burst outward. */
-  private celebrate() {
+  /** The points earned, a little turtle hop, and the swirl bubbles burst outward. */
+  private celebrate(points: number) {
     const { x, y } = this.turtle
-    // Beside the turtle, clear of the card text just above it.
-    this.floatText(x + 66, y, '+1')
+    // Beside the turtle, clear of the card text just above it. Kept on screen in the
+    // rightmost lane.
+    this.floatText(Math.min(x + 76, WIDTH - 50), y, `+${points}`)
     this.tweens.add({ targets: this.turtle, scale: 1.18, duration: 160, yoyo: true })
     this.swirl.forEach((bubble, i) => {
       const angle = (i * Math.PI * 2) / SWIRL_COUNT
@@ -753,6 +807,20 @@ export class ReefRunnerScene extends Scene {
       alpha: 0,
       duration: 800,
       onComplete: () => text.destroy(),
+    })
+  }
+
+  private loseLife() {
+    if (this.livesLeft === null || this.livesLeft === 0) return
+    this.livesLeft--
+    const icon = this.lifeIcons[this.livesLeft]
+    if (!icon) return
+    this.tweens.add({
+      targets: icon,
+      scale: 1.5,
+      duration: 140,
+      yoyo: true,
+      onComplete: () => icon.setAlpha(0.25),
     })
   }
 
@@ -808,23 +876,48 @@ export class ReefRunnerScene extends Scene {
     this.current++
     if (this.current < this.questions.length) {
       this.showQuestion()
+    } else if (this.settings.endless) {
+      this.round++
+      this.current = 0
+      this.shuffleOrder()
+      this.showQuestion()
     } else {
-      this.finish()
+      this.finish('complete')
     }
   }
 
-  private updateHud() {
-    this.progressText.setText(`Question ${this.current + 1} of ${this.questions.length}`)
-    this.scoreText.setText(`Score: ${this.score}`)
+  /** A new order for the next round, not starting with the question that just ended one. */
+  private shuffleOrder() {
+    const last = this.order[this.order.length - 1]
+    for (let i = this.order.length - 1; i > 0; i--) {
+      const j = PMath.Between(0, i)
+      ;[this.order[i], this.order[j]] = [this.order[j], this.order[i]]
+    }
+    if (this.order.length > 1 && this.order[0] === last) {
+      ;[this.order[0], this.order[1]] = [this.order[1], this.order[0]]
+    }
   }
 
-  private finish() {
+  /** Like finish_play: the question count, or more once an endless game passes it. */
+  private total(): number {
+    return Math.max(this.questions.length, this.answered)
+  }
+
+  private updateHud() {
+    const progress = `${this.current + 1} of ${this.questions.length}`
+    this.progressText.setText(
+      this.settings.endless ? `Round ${this.round + 1} · ${progress}` : `Question ${progress}`,
+    )
+    this.scoreText.setText(`${this.points} pts`)
+  }
+
+  private finish(reason: 'complete' | 'out-of-lives') {
     this.phase = 'done'
     this.readyTimer?.remove()
-    const total = this.questions.length
-    const great = this.score / total >= 0.8
+    this.clearGate()
+    const total = this.total()
     this.tweens.add({ targets: this.world, speed: 0.25, duration: 600 })
-    this.layoutPrompt(great ? 'Great job!' : 'Nice try!')
+    this.layoutPrompt(reason === 'complete' ? 'Level complete!' : 'Out of lives!')
     this.progressText.setText('All done!')
 
     // Clear the lanes and let the turtle do a happy loop in the middle.
@@ -834,30 +927,38 @@ export class ReefRunnerScene extends Scene {
     this.tweens.add({ targets: this.turtle, x: WIDTH / 2, duration: 500, ease: 'Sine.easeInOut' })
     this.tweens.add({ targets: this.turtle, angle: 360, duration: 900, delay: 400 })
 
+    // The best is only known for real plays; previews don't show it.
+    const best = this.bestPoints
+    const highScore =
+      best === null ? null : this.points > best ? 'New high score! 🎉' : `Your best: ${best} pts`
+    const style = { fontFamily: FONT, fontStyle: 'bold', color: '#062c55' }
+    const right = `${this.score} right ${this.score === 1 ? 'answer' : 'answers'}`
     const panel = this.add
-      .container(WIDTH / 2, 280, [
+      .container(WIDTH / 2, 290, [
         this.add
-          .rectangle(0, 0, 460, 200, COLOR.white)
+          .rectangle(0, 0, 480, highScore ? 230 : 180, COLOR.white)
           .setRounded(32)
           .setStrokeStyle(5, COLOR.teal),
         this.add
-          .text(0, -30, `You got ${this.score} of ${total}!`, {
-            fontFamily: FONT,
-            fontSize: '42px',
-            fontStyle: 'bold',
-            color: '#062c55',
-          })
+          .text(0, highScore ? -62 : -32, `${this.points} points`, { ...style, fontSize: '46px' })
           .setOrigin(0.5),
-        this.add
-          .text(0, 40, '⭐'.repeat(Math.max(1, Math.round((this.score / total) * 3))), {
-            fontSize: '44px',
-          })
-          .setOrigin(0.5),
+        this.add.text(0, highScore ? 0 : 30, right, { ...style, fontSize: '30px' }).setOrigin(0.5),
+        ...(highScore
+          ? [
+              this.add
+                .text(0, 56, highScore, {
+                  ...style,
+                  fontSize: '30px',
+                  color: this.points > (best ?? 0) ? '#1e8449' : '#062c55',
+                })
+                .setOrigin(0.5),
+            ]
+          : []),
       ])
       .setDepth(8)
       .setScale(0)
     this.tweens.add({ targets: panel, scale: 1, duration: 450, ease: 'Back.easeOut' })
 
-    emitGameEvent('game-complete', { score: this.score, total })
+    emitGameEvent('game-complete', { score: this.score, total, points: this.points })
   }
 }

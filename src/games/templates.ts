@@ -10,6 +10,8 @@ export type GameTemplateInfo = {
   description: string
   /** One-line instructions shown under the game while it's being played. */
   howToPlay: string
+  /** What the player sees as their score: right answers, or points (streak bonus included). */
+  scoring: 'correct' | 'points'
 }
 
 export const GAME_TEMPLATES: Record<GameTemplateId, GameTemplateInfo> = {
@@ -19,6 +21,7 @@ export const GAME_TEMPLATES: Record<GameTemplateId, GameTemplateInfo> = {
     icon: '🎯',
     description: 'Tap the target with the right answer.',
     howToPlay: 'Tap the target with the right answer.',
+    scoring: 'correct',
   },
   'reef-runner': {
     id: 'reef-runner',
@@ -27,6 +30,7 @@ export const GAME_TEMPLATES: Record<GameTemplateId, GameTemplateInfo> = {
     description: 'Swim the turtle through the gate with the right answer.',
     howToPlay:
       'Swim into the lane with the right answer: ← → (or A/D), keys 1–4, or tap a lane. Press ↑ or swipe up to swim through now.',
+    scoring: 'points',
   },
 }
 

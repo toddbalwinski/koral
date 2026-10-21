@@ -65,6 +65,8 @@ export type ScoreUpdate = {
   score: number
   answered: number
   total: number
+  /** Total points so far, for templates that show them (Reef Runner). */
+  points?: number
 }
 
 /** What a game reports back to React when it finishes. */
