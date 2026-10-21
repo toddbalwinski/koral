@@ -3,10 +3,16 @@ import { useAsync } from '@/app/hooks/useAsync'
 import { errorMessage } from '@/lib/errors'
 import { getLeaderboard } from '@/lib/games'
 
-type LeaderboardDialogProps = { gameId: string; title: string; onClose: () => void }
+type LeaderboardDialogProps = {
+  gameId: string
+  title: string
+  /** Ranked and shown by points instead of correct answers. */
+  speedBonus: boolean
+  onClose: () => void
+}
 
 /** Top scores for one game. Names are shortened by the server ("Ana P."). */
-export function LeaderboardDialog({ gameId, title, onClose }: LeaderboardDialogProps) {
+export function LeaderboardDialog({ gameId, title, speedBonus, onClose }: LeaderboardDialogProps) {
   const rows = useAsync(() => getLeaderboard(gameId), [gameId])
   const ref = useRef<HTMLDialogElement>(null)
 
@@ -36,9 +42,7 @@ export function LeaderboardDialog({ gameId, title, onClose }: LeaderboardDialogP
             className={row.isMe ? 'leaderboard-row leaderboard-row--me' : 'leaderboard-row'}
           >
             <span>{row.name || 'Student'}</span>
-            <span>
-              {row.score} / {row.total}
-            </span>
+            <span>{speedBonus ? `${row.points} pts` : `${row.score} / ${row.total}`}</span>
           </li>
         ))}
       </ol>

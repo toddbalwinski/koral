@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { PhaserGame } from '@/app/components/PhaserGame'
+import { isMuted, setMuted } from '@/games/sound'
 import { GAME_TEMPLATES } from '@/games/templates'
 import { errorMessage } from '@/lib/errors'
 import type { PlayRound } from '@/lib/play'
@@ -20,6 +21,10 @@ export type GamePlayerProps = {
   questionSet: PlayableQuestionSet
   shuffleQuestions?: boolean
   shuffleChoices?: boolean
+  /** Show points earned per answer. */
+  speedBonus?: boolean
+  /** Seconds per question, or null/undefined for no timer. */
+  timeLimitSeconds?: number | null
   /**
    * Makes the round that grades answers and records the finish. Called again for
    * "Play again", and with the missed question ids for "Practice missed questions".
@@ -37,6 +42,8 @@ export function GamePlayer({
   questionSet,
   shuffleQuestions = false,
   shuffleChoices = false,
+  speedBonus = false,
+  timeLimitSeconds = null,
   newRound,
   onSaved,
   onClose,
@@ -59,6 +66,8 @@ export function GamePlayer({
   const { play, shuffle } = setup
   const [missed, setMissed] = useState<string[]>([])
   const [streak, setStreak] = useState(0)
+  const [points, setPoints] = useState(0)
+  const [muted, setMutedState] = useState(isMuted)
   const [progress, setProgress] = useState<ScoreUpdate | null>(null)
   const [result, setResult] = useState<GameResult | null>(null)
   const [save, setSave] = useState<SaveState>({ status: 'idle' })
@@ -92,6 +101,7 @@ export function GamePlayer({
     return async (answer: AnswerSubmission) => {
       const result = await grade(answer)
       setStreak((s) => (result.isCorrect ? s + 1 : 0))
+      setPoints((p) => p + result.points)
       if (!result.isCorrect)
         setMissed((m) => (m.includes(result.questionId) ? m : [...m, result.questionId]))
       return result
@@ -102,6 +112,7 @@ export function GamePlayer({
     setSetup(makeSetup(onlyIds))
     setMissed([])
     setStreak(0)
+    setPoints(0)
     setProgress(null)
     setResult(null)
     setSave({ status: 'idle' })
@@ -119,8 +130,21 @@ export function GamePlayer({
         </span>
         <span className="game-player-score">
           ⭐ {progress?.score ?? 0} / {total}
+          {speedBonus && <span className="game-player-points"> 🏅 {points} pts</span>}
           {streak >= 2 && <span className="game-player-streak"> 🔥 {streak} in a row!</span>}
         </span>
+        <button
+          type="button"
+          className="button button--ghost-light"
+          aria-pressed={muted}
+          aria-label={muted ? 'Turn sound on' : 'Turn sound off'}
+          onClick={() => {
+            setMuted(!muted)
+            setMutedState(!muted)
+          }}
+        >
+          {muted ? '🔇' : '🔊'}
+        </button>
         <button type="button" className="button button--ghost-light" onClick={onClose}>
           Exit
         </button>
@@ -131,6 +155,8 @@ export function GamePlayer({
           key={round}
           template={template}
           questionSet={shuffle.questionSet}
+          timeLimitSeconds={timeLimitSeconds}
+          speedBonus={speedBonus}
           onAnswer={onAnswer}
           onScoreChange={setProgress}
           onComplete={handleComplete}
@@ -145,7 +171,7 @@ export function GamePlayer({
               {save.status === 'saved' &&
                 (play.practice
                   ? `Practice done! You got ${result.score} of ${result.total}. This doesn't change your score.`
-                  : `Score saved! You got ${result.score} of ${result.total}.`)}
+                  : `Score saved! You got ${result.score} of ${result.total}${speedBonus ? ` and ${result.points ?? points} points` : ''}.`)}
               {save.status === 'error' && `Couldn't save your score: ${save.message}`}
               {!play.saves && 'Preview: scores are not saved.'}
             </span>

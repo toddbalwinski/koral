@@ -1,4 +1,4 @@
-import { LIMITS } from '@/lib/questionSet'
+import { LIMITS, TRUE_FALSE_CHOICES } from '@/lib/questionSet'
 import type { GradeLevel, MultipleChoiceQuestion, QuestionSet } from '@/lib/types'
 
 // Editor state for a question set. Unlike a QuestionSet it may be incomplete:
@@ -38,6 +38,21 @@ export function emptyQuestion(): DraftQuestion {
     choices: Array.from({ length: LIMITS.minChoices }, () => ''),
     answerIndex: null,
     original: null,
+  }
+}
+
+/** A blank true/false question: two fixed choices, answer not picked yet. */
+export function emptyTrueFalseQuestion(): DraftQuestion {
+  return { ...emptyQuestion(), choices: [...TRUE_FALSE_CHOICES] }
+}
+
+/** Turns a question into true/false, keeping the answer only if it still points at a choice. */
+export function toTrueFalse(question: DraftQuestion): DraftQuestion {
+  const answer = question.answerIndex
+  return {
+    ...question,
+    choices: [...TRUE_FALSE_CHOICES],
+    answerIndex: answer === 0 || answer === 1 ? answer : null,
   }
 }
 

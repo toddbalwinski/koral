@@ -131,7 +131,9 @@ export type Database = {
           reveal_answers: boolean
           shuffle_choices: boolean
           shuffle_questions: boolean
+          speed_bonus: boolean
           template: Database['public']['Enums']['game_template']
+          time_limit_seconds: number | null
           title: string
         }
         Insert: {
@@ -143,7 +145,9 @@ export type Database = {
           reveal_answers?: boolean
           shuffle_choices?: boolean
           shuffle_questions?: boolean
+          speed_bonus?: boolean
           template: Database['public']['Enums']['game_template']
+          time_limit_seconds?: number | null
           title: string
         }
         Update: {
@@ -155,7 +159,9 @@ export type Database = {
           reveal_answers?: boolean
           shuffle_choices?: boolean
           shuffle_questions?: boolean
+          speed_bonus?: boolean
           template?: Database['public']['Enums']['game_template']
+          time_limit_seconds?: number | null
           title?: string
         }
         Relationships: [
@@ -180,6 +186,7 @@ export type Database = {
           answered_at: string
           chosen_index: number
           is_correct: boolean
+          points: number
           question_id: string
           session_id: string
         }
@@ -187,6 +194,7 @@ export type Database = {
           answered_at?: string
           chosen_index: number
           is_correct: boolean
+          points?: number
           question_id: string
           session_id: string
         }
@@ -194,6 +202,7 @@ export type Database = {
           answered_at?: string
           chosen_index?: number
           is_correct?: boolean
+          points?: number
           question_id?: string
           session_id?: string
         }
@@ -213,6 +222,7 @@ export type Database = {
           content_id: string | null
           game_instance_id: string
           id: string
+          points: number | null
           practice_ids: string[] | null
           score: number | null
           started_at: string
@@ -224,6 +234,7 @@ export type Database = {
           content_id?: string | null
           game_instance_id: string
           id?: string
+          points?: number | null
           practice_ids?: string[] | null
           score?: number | null
           started_at?: string
@@ -235,6 +246,7 @@ export type Database = {
           content_id?: string | null
           game_instance_id?: string
           id?: string
+          points?: number | null
           practice_ids?: string[] | null
           score?: number | null
           started_at?: string
@@ -330,6 +342,7 @@ export type Database = {
           content_id: string | null
           game_instance_id: string
           id: string
+          points: number | null
           practice_ids: string[] | null
           score: number | null
           started_at: string
@@ -339,7 +352,13 @@ export type Database = {
       }
       class_leaderboard: {
         Args: { game_id: string }
-        Returns: { is_me: boolean; score: number; student_name: string; total: number }[]
+        Returns: {
+          is_me: boolean
+          points: number
+          score: number
+          student_name: string
+          total: number
+        }[]
       }
       generate_join_code: { Args: never; Returns: string }
       get_game_for_play: {
@@ -349,7 +368,9 @@ export type Database = {
           reveal_answers: boolean
           shuffle_choices: boolean
           shuffle_questions: boolean
+          speed_bonus: boolean
           template: Database['public']['Enums']['game_template']
+          time_limit_seconds: number | null
           title: string
         }[]
       }
@@ -383,10 +404,11 @@ export type Database = {
       }
       start_play: { Args: { game_id: string; only_ids?: string[] }; Returns: string }
       submit_answer: {
-        Args: { chosen_index: number; question_id: string; session_id: string }
+        Args: { chosen_index: number; elapsed_ms?: number; question_id: string; session_id: string }
         Returns: {
           correct_index: number | null
           is_correct: boolean
+          points: number
           recorded_index: number
         }[]
       }

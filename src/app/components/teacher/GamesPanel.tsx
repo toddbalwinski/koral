@@ -169,6 +169,8 @@ export function GamesPanel({
                     {questionSet
                       ? `${questionSet.questions.length} questions`
                       : 'Invalid questions'}
+                    {game.time_limit_seconds && ` · ⏱ ${game.time_limit_seconds}s`}
+                    {game.speed_bonus && ' · ⚡ Speed bonus'}
                     {game.due_at && ` · Due ${formatShortDate(game.due_at)}`}
                   </p>
                   <p className="game-card-stats">
@@ -243,6 +245,8 @@ export function GamesPanel({
           questionSet={preview.playable}
           shuffleQuestions={preview.game.shuffle_questions}
           shuffleChoices={preview.game.shuffle_choices}
+          speedBonus={preview.game.speed_bonus}
+          timeLimitSeconds={preview.game.time_limit_seconds}
           newRound={(onlyIds) =>
             previewRound(
               onlyIds
@@ -252,6 +256,10 @@ export function GamesPanel({
                   }
                 : preview.questionSet,
               preview.game.reveal_answers,
+              {
+                speedBonus: preview.game.speed_bonus,
+                timeLimitSeconds: preview.game.time_limit_seconds,
+              },
             )
           }
           onClose={() => setPreview(null)}

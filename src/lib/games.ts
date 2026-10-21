@@ -27,11 +27,13 @@ export type PlayableGame = {
   revealAnswers: boolean
   shuffleQuestions: boolean
   shuffleChoices: boolean
+  speedBonus: boolean
+  timeLimitSeconds: number | null
   questionSet: PlayableQuestionSet
 }
 
 const GAME_COLUMNS =
-  'id, class_id, content_id, template, title, reveal_answers, shuffle_questions, shuffle_choices, due_at, created_at'
+  'id, class_id, content_id, template, title, reveal_answers, shuffle_questions, shuffle_choices, speed_bonus, time_limit_seconds, due_at, created_at'
 
 /** Games in these classes, without content. Works for teachers and students. */
 export async function listGamesForClasses(classIds: string[]): Promise<GameInstance[]> {
@@ -68,6 +70,9 @@ export async function createClassGame(input: {
   revealAnswers: boolean
   shuffleQuestions?: boolean
   shuffleChoices?: boolean
+  speedBonus?: boolean
+  /** Seconds per question, or null for no timer. */
+  timeLimitSeconds?: number | null
   /** ISO timestamp, or null for no due date. */
   dueAt: string | null
 }): Promise<void> {
@@ -79,6 +84,8 @@ export async function createClassGame(input: {
     reveal_answers: input.revealAnswers,
     shuffle_questions: input.shuffleQuestions ?? false,
     shuffle_choices: input.shuffleChoices ?? false,
+    speed_bonus: input.speedBonus ?? false,
+    time_limit_seconds: input.timeLimitSeconds ?? null,
     due_at: input.dueAt,
   })
   if (error) throw error
@@ -92,6 +99,8 @@ export async function updateGame(
     revealAnswers: boolean
     shuffleQuestions: boolean
     shuffleChoices: boolean
+    speedBonus: boolean
+    timeLimitSeconds: number | null
     dueAt: string | null
   },
 ): Promise<void> {
@@ -102,6 +111,8 @@ export async function updateGame(
       reveal_answers: changes.revealAnswers,
       shuffle_questions: changes.shuffleQuestions,
       shuffle_choices: changes.shuffleChoices,
+      speed_bonus: changes.speedBonus,
+      time_limit_seconds: changes.timeLimitSeconds,
       due_at: changes.dueAt,
     })
     .eq('id', gameId)
@@ -144,6 +155,8 @@ export async function getGameForPlay(gameId: string): Promise<PlayableGame> {
     revealAnswers: data.reveal_answers,
     shuffleQuestions: data.shuffle_questions,
     shuffleChoices: data.shuffle_choices,
+    speedBonus: data.speed_bonus,
+    timeLimitSeconds: data.time_limit_seconds,
     questionSet: parsePlayableQuestionSet(data.question_set),
   }
 }
@@ -168,6 +181,7 @@ export async function submitAnswer(
       session_id: sessionId,
       question_id: answer.questionId,
       chosen_index: answer.choiceIndex,
+      elapsed_ms: answer.elapsedMs === undefined ? undefined : Math.round(answer.elapsedMs),
     })
     .single()
   if (error) throw error
@@ -176,6 +190,7 @@ export async function submitAnswer(
     chosenIndex: data.recorded_index,
     isCorrect: data.is_correct,
     correctIndex: data.correct_index,
+    points: data.points,
   }
 }
 
@@ -187,7 +202,13 @@ export async function finishPlay(sessionId: string): Promise<FinishedPlay> {
   return data
 }
 
-export type LeaderboardRow = { name: string; score: number; total: number; isMe: boolean }
+export type LeaderboardRow = {
+  name: string
+  score: number
+  total: number
+  points: number
+  isMe: boolean
+}
 
 /** Top students for a game. Empty unless the teacher turned the class leaderboard on. */
 export async function getLeaderboard(gameId: string): Promise<LeaderboardRow[]> {
@@ -197,6 +218,7 @@ export async function getLeaderboard(gameId: string): Promise<LeaderboardRow[]> 
     name: r.student_name,
     score: r.score,
     total: r.total,
+    points: r.points,
     isMe: r.is_me,
   }))
 }

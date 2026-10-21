@@ -197,7 +197,12 @@ export function StudentHome({ profile }: { profile: Profile }) {
       </main>
 
       {board && (
-        <LeaderboardDialog gameId={board.id} title={board.title} onClose={() => setBoard(null)} />
+        <LeaderboardDialog
+          gameId={board.id}
+          title={board.title}
+          speedBonus={board.speed_bonus}
+          onClose={() => setBoard(null)}
+        />
       )}
 
       {playing && (
@@ -207,6 +212,8 @@ export function StudentHome({ profile }: { profile: Profile }) {
           questionSet={playing.game.questionSet}
           shuffleQuestions={playing.game.shuffleQuestions}
           shuffleChoices={playing.game.shuffleChoices}
+          speedBonus={playing.game.speedBonus}
+          timeLimitSeconds={playing.game.timeLimitSeconds}
           newRound={(onlyIds) => studentRound(playing.gameId, onlyIds)}
           onSaved={sessions.reload}
           onClose={() => setPlaying(null)}

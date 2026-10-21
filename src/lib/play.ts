@@ -1,4 +1,5 @@
 import { finishPlay, startPlay, submitAnswer } from '@/lib/games'
+import { answerPoints } from '@/lib/scoring'
 import type { AnswerResult, AnswerSubmission, GameResult, QuestionSet } from '@/lib/types'
 
 /**
@@ -37,7 +38,7 @@ export function studentRound(gameId: string, onlyIds?: string[]): PlayRound {
     grade: async (answer) => submitAnswer(await sessionId(), answer),
     finish: async () => {
       const play = await finishPlay(await sessionId())
-      return { score: play.score, total: play.total }
+      return { score: play.score, total: play.total, points: play.points ?? undefined }
     },
   }
 }
@@ -46,27 +47,41 @@ export function studentRound(gameId: string, onlyIds?: string[]): PlayRound {
  * A teacher preview: graded in the browser from the teacher's own content, and
  * nothing is saved. Mirrors the server's reveal_answers behaviour.
  */
-export function previewRound(questionSet: QuestionSet, revealAnswers: boolean): PlayRound {
+export function previewRound(
+  questionSet: QuestionSet,
+  revealAnswers: boolean,
+  settings: { speedBonus: boolean; timeLimitSeconds: number | null } = {
+    speedBonus: false,
+    timeLimitSeconds: null,
+  },
+): PlayRound {
   const answers = new Map<string, number>()
+  let points = 0
 
   return {
     saves: false,
     begin: () => {},
-    grade: async ({ questionId, choiceIndex }) => {
+    grade: async ({ questionId, choiceIndex, elapsedMs }) => {
       const question = questionSet.questions.find((q) => q.id === questionId)
       if (!question) throw new Error('That question is not in this game.')
+      const first = !answers.has(questionId)
       const chosenIndex = answers.get(questionId) ?? choiceIndex
       answers.set(questionId, chosenIndex)
+      const isCorrect = chosenIndex === question.answerIndex
+      const earned = answerPoints({ correct: isCorrect, elapsedMs, ...settings })
+      // Only the first answer to a question counts, like the server.
+      if (first) points += earned
       return {
         questionId,
         chosenIndex,
-        isCorrect: chosenIndex === question.answerIndex,
+        isCorrect,
         correctIndex: revealAnswers ? question.answerIndex : null,
+        points: earned,
       }
     },
     finish: async () => {
       const score = questionSet.questions.filter((q) => answers.get(q.id) === q.answerIndex).length
-      return { score, total: questionSet.questions.length }
+      return { score, total: questionSet.questions.length, points }
     },
   }
 }

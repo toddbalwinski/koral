@@ -16,6 +16,9 @@ const GRADE_TIMEOUT_MS = 15_000
 type PhaserGameProps = {
   template: GameTemplateId
   questionSet: PlayableQuestionSet
+  /** Seconds per question, or null for no timer. */
+  timeLimitSeconds: number | null
+  speedBonus: boolean
   /** Grades an answer. The game stays locked until this settles, then shows feedback or asks for a retry. */
   onAnswer: (answer: AnswerSubmission) => Promise<AnswerResult>
   onScoreChange?: (update: ScoreUpdate) => void
@@ -36,6 +39,8 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 export function PhaserGame({
   template,
   questionSet,
+  timeLimitSeconds,
+  speedBonus,
   onAnswer,
   onScoreChange,
   onComplete,
@@ -45,9 +50,9 @@ export function PhaserGame({
   useLayoutEffect(() => {
     const parent = containerRef.current
     if (!parent) return
-    const game = startGame(template, parent, questionSet)
+    const game = startGame(template, parent, questionSet, { timeLimitSeconds, speedBonus })
     return () => game.destroy(true)
-  }, [template, questionSet])
+  }, [template, questionSet, timeLimitSeconds, speedBonus])
 
   useEffect(
     () =>
