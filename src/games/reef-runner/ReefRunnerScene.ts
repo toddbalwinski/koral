@@ -21,6 +21,8 @@ const READY_MAX_MS = 4500
 const GO_MS = 600
 /** Bubbles that circle the turtle while an answer is being graded. */
 const SWIRL_COUNT = 10
+/** Bubbles in the HUD streak meter. Just for fun: it never affects the score. */
+const STREAK_MAX = 5
 /** A drag at least this far sideways counts as a swipe rather than a tap. */
 const SWIPE_DISTANCE = 40
 const FONT = 'ui-rounded, "SF Pro Rounded", system-ui, sans-serif'
@@ -53,6 +55,9 @@ type GateLane = {
   frame: GameObjects.Rectangle
   card: GameObjects.Rectangle
   text: GameObjects.Text
+  badge: GameObjects.Arc
+  /** The lane number, swapped for ✓ or ✗ so feedback doesn't rely on colour alone. */
+  digit: GameObjects.Text
 }
 
 type Gate = {
@@ -92,6 +97,7 @@ export class ReefRunnerScene extends Scene {
   private readyTimer: Time.TimerEvent | null = null
   private swirlOn = false
   private swirlAngle = 0
+  private streak = 0
 
   private floor!: GameObjects.TileSprite
   private decor: GameObjects.Container[] = []
@@ -105,6 +111,7 @@ export class ReefRunnerScene extends Scene {
   private banner!: GameObjects.Text
   private noticeText!: GameObjects.Text
   private swirl: GameObjects.Arc[] = []
+  private streakBubbles: GameObjects.Arc[] = []
 
   constructor() {
     super(ReefRunnerScene.KEY)
@@ -120,9 +127,11 @@ export class ReefRunnerScene extends Scene {
     this.gate = null
     this.readyTimer = null
     this.swirlOn = false
+    this.streak = 0
     this.decor = []
     this.laneStrips = []
     this.swirl = []
+    this.streakBubbles = []
   }
 
   create() {
@@ -364,6 +373,16 @@ export class ReefRunnerScene extends Scene {
       .setOrigin(1, 0.5)
       .setDepth(6)
 
+    for (let i = 0; i < STREAK_MAX; i++) {
+      this.streakBubbles.push(
+        this.add
+          .circle(WIDTH / 2 + (i - (STREAK_MAX - 1) / 2) * 32, HEIGHT - HUD_HEIGHT / 2, 11)
+          .setStrokeStyle(3, COLOR.white, 0.8)
+          .setDepth(6),
+      )
+    }
+    this.updateStreak()
+
     this.banner = this.add
       .text(WIDTH / 2, TURTLE_Y, '', {
         fontFamily: FONT,
@@ -526,7 +545,7 @@ export class ReefRunnerScene extends Scene {
         .setOrigin(0.5)
       text.setPosition(x, 0)
       parts.push(frame, card, text, badge, digit)
-      return { frame, card, text }
+      return { frame, card, text, badge, digit }
     })
 
     const endY = GATE_STOP - height / 2
@@ -623,12 +642,18 @@ export class ReefRunnerScene extends Scene {
       this.swimTo(chosen)
     }
     this.focusLane(null)
-    this.markLane(chosen, result.isCorrect ? COLOR.right : COLOR.wrong)
-    if (!result.isCorrect && result.correctIndex !== null) {
-      this.markLane(result.correctIndex, COLOR.right)
+    this.markLane(chosen, result.isCorrect)
+    if (result.isCorrect) {
+      this.score++
+      this.streak = Math.min(this.streak + 1, STREAK_MAX)
+      this.celebrate()
+    } else {
+      // A gentle pop of one bubble; the game always carries on.
+      this.streak = Math.max(this.streak - 1, 0)
+      this.shakeLane(chosen)
+      if (result.correctIndex !== null) this.markLane(result.correctIndex, true)
     }
-
-    if (result.isCorrect) this.score++
+    this.updateStreak()
     this.updateHud()
     emitGameEvent('score-changed', {
       score: this.score,
@@ -641,13 +666,71 @@ export class ReefRunnerScene extends Scene {
     )
   }
 
-  /** Fills a lane's card with a right/wrong colour, with white text for contrast. */
-  private markLane(index: number, color: number) {
+  /** Fills a lane's card green or red, with white text for contrast and a ✓ or ✗ badge. */
+  private markLane(index: number, right: boolean) {
     const lane = this.gate?.lanes[index]
     if (!lane) return
+    const color = right ? COLOR.right : COLOR.wrong
     lane.card.setFillStyle(color)
     lane.frame.setFillStyle(color).setStrokeStyle(5, COLOR.white)
     lane.text.setColor('#ffffff')
+    lane.badge.setFillStyle(COLOR.white).setStrokeStyle(3, color)
+    lane.digit.setText(right ? '✓' : '✗').setColor(right ? '#1e8449' : '#c0392b')
+  }
+
+  private shakeLane(index: number) {
+    const lane = this.gate?.lanes[index]
+    if (!lane) return
+    const parts = [lane.frame, lane.card, lane.text, lane.badge, lane.digit]
+    this.tweens.add({ targets: parts, x: '+=8', duration: 50, yoyo: true, repeat: 4 })
+  }
+
+  /** "+1", a little turtle hop, and the swirl bubbles burst outward. */
+  private celebrate() {
+    const { x, y } = this.turtle
+    // Beside the turtle, clear of the card text just above it.
+    this.floatText(x + 66, y, '+1')
+    this.tweens.add({ targets: this.turtle, scale: 1.18, duration: 160, yoyo: true })
+    this.swirl.forEach((bubble, i) => {
+      const angle = (i * Math.PI * 2) / SWIRL_COUNT
+      bubble.setPosition(x, y).setAlpha(1).setVisible(true)
+      this.tweens.add({
+        targets: bubble,
+        x: x + Math.cos(angle) * 90,
+        y: y + Math.sin(angle) * 70,
+        alpha: 0,
+        duration: 600,
+        ease: 'Quad.easeOut',
+        onComplete: () => bubble.setVisible(false),
+      })
+    })
+  }
+
+  private floatText(x: number, y: number, message: string) {
+    const text = this.add
+      .text(x, y, message, {
+        fontFamily: FONT,
+        fontSize: '44px',
+        fontStyle: 'bold',
+        color: '#1e8449',
+      })
+      .setOrigin(0.5)
+      .setStroke('#ffffff', 8)
+      .setDepth(8)
+    this.tweens.add({
+      targets: text,
+      y: y - 50,
+      alpha: 0,
+      duration: 800,
+      onComplete: () => text.destroy(),
+    })
+  }
+
+  private updateStreak() {
+    this.streakBubbles.forEach((bubble, i) => {
+      const full = i < this.streak
+      bubble.setFillStyle(full ? COLOR.teal : COLOR.white, full ? 1 : 0.1)
+    })
   }
 
   private handleFailed(questionId: string) {
@@ -709,9 +792,42 @@ export class ReefRunnerScene extends Scene {
     this.phase = 'done'
     this.readyTimer?.remove()
     const total = this.questions.length
+    const great = this.score / total >= 0.8
     this.tweens.add({ targets: this.world, speed: 0.25, duration: 600 })
-    this.layoutPrompt(`You got ${this.score} of ${total}!`)
+    this.layoutPrompt(great ? 'Great job!' : 'Nice try!')
     this.progressText.setText('All done!')
+
+    // Clear the lanes and let the turtle do a happy loop in the middle.
+    for (const strip of this.laneStrips) strip.setVisible(false)
+    this.laneLines.clear()
+    this.tweens.killTweensOf(this.turtle)
+    this.tweens.add({ targets: this.turtle, x: WIDTH / 2, duration: 500, ease: 'Sine.easeInOut' })
+    this.tweens.add({ targets: this.turtle, angle: 360, duration: 900, delay: 400 })
+
+    const panel = this.add
+      .container(WIDTH / 2, 280, [
+        this.add
+          .rectangle(0, 0, 460, 200, COLOR.white)
+          .setRounded(32)
+          .setStrokeStyle(5, COLOR.teal),
+        this.add
+          .text(0, -30, `You got ${this.score} of ${total}!`, {
+            fontFamily: FONT,
+            fontSize: '42px',
+            fontStyle: 'bold',
+            color: '#062c55',
+          })
+          .setOrigin(0.5),
+        this.add
+          .text(0, 40, '⭐'.repeat(Math.max(1, Math.round((this.score / total) * 3))), {
+            fontSize: '44px',
+          })
+          .setOrigin(0.5),
+      ])
+      .setDepth(8)
+      .setScale(0)
+    this.tweens.add({ targets: panel, scale: 1, duration: 450, ease: 'Back.easeOut' })
+
     emitGameEvent('game-complete', { score: this.score, total })
   }
 }
