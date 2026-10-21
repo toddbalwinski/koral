@@ -1,0 +1,230 @@
+import { Scene, Scenes } from 'phaser'
+import type { GameObjects } from 'phaser'
+import { emitGameEvent, onGameEvent } from '@/games/EventBus'
+import type { AnswerResult, PlayableQuestion, PlayableQuestionSet } from '@/lib/types'
+
+const WIDTH = 800
+const HEIGHT = 600
+const FONT = 'ui-rounded, "SF Pro Rounded", system-ui, sans-serif'
+const COLORS = [0xff7f6e, 0xffc94d, 0x8f7bff, 0x4fd1a5]
+
+type Fish = {
+  index: number
+  container: GameObjects.Container
+  /** Body, tail and eye. Flipped to face the swim direction; the label is not. */
+  shape: GameObjects.Container
+  body: GameObjects.Ellipse
+}
+
+export type FishCatchData = { questionSet: PlayableQuestionSet }
+
+/**
+ * Multiple-choice "fish catch": one fish per choice swims across the screen; tap the
+ * fish with the right answer. Same protocol as TargetShootScene: emit `answer`, stay
+ * locked until React replies `answer-result` (or `answer-failed` to retry).
+ */
+export class FishCatchScene extends Scene {
+  static readonly KEY = 'FishCatchScene'
+
+  private questions: PlayableQuestion[] = []
+  private current = 0
+  private score = 0
+  private locked = true
+  private pending: Fish | null = null
+  private fish: Fish[] = []
+  private promptText!: GameObjects.Text
+  private noticeText!: GameObjects.Text
+  private hudText!: GameObjects.Text
+
+  constructor() {
+    super(FishCatchScene.KEY)
+  }
+
+  init(data: FishCatchData) {
+    this.questions = data.questionSet.questions
+    this.current = 0
+    this.score = 0
+    this.locked = true
+    this.pending = null
+    this.fish = []
+  }
+
+  create() {
+    const bg = this.add.graphics()
+    bg.fillGradientStyle(0x7fdbe8, 0x7fdbe8, 0x0b4f8a, 0x0b4f8a, 1)
+    bg.fillRect(0, 0, WIDTH, HEIGHT)
+
+    this.add.rectangle(WIDTH / 2, 80, 720, 110, 0xffffff).setRounded(28)
+    this.promptText = this.add
+      .text(WIDTH / 2, 80, '', {
+        fontFamily: FONT,
+        fontSize: '42px',
+        fontStyle: 'bold',
+        color: '#062c55',
+        align: 'center',
+        wordWrap: { width: 660 },
+      })
+      .setOrigin(0.5)
+    this.hudText = this.add
+      .text(WIDTH / 2, HEIGHT - 28, '', {
+        fontFamily: FONT,
+        fontSize: '26px',
+        fontStyle: 'bold',
+        color: '#ffffff',
+      })
+      .setOrigin(0.5)
+    this.noticeText = this.add
+      .text(WIDTH / 2, 170, '', {
+        fontFamily: FONT,
+        fontSize: '24px',
+        fontStyle: 'bold',
+        color: '#062c55',
+        backgroundColor: '#fff3d6',
+        padding: { x: 16, y: 8 },
+      })
+      .setOrigin(0.5)
+      .setDepth(5)
+      .setVisible(false)
+
+    const offResult = onGameEvent('answer-result', (r) => this.handleResult(r))
+    const offFailed = onGameEvent('answer-failed', ({ questionId }) =>
+      this.handleFailed(questionId),
+    )
+    const unsubscribe = () => {
+      offResult()
+      offFailed()
+    }
+    this.events.once(Scenes.Events.SHUTDOWN, unsubscribe)
+    this.events.once(Scenes.Events.DESTROY, unsubscribe)
+
+    this.showQuestion()
+    emitGameEvent('current-scene-ready', this)
+  }
+
+  private showQuestion() {
+    const question = this.questions[this.current]
+    this.promptText.setText(question.prompt)
+    this.updateHud()
+    this.fish = question.choices.map((choice, index) => {
+      // 100px apart so fish never overlap (up to 4 choices fit above the score line).
+      return this.createFish(choice, index, 225 + index * 100)
+    })
+    this.locked = false
+  }
+
+  private createFish(label: string, index: number, y: number): Fish {
+    const body = this.add
+      .ellipse(0, 0, 190, 80, COLORS[index % COLORS.length])
+      .setStrokeStyle(4, 0xffffff)
+    const tail = this.add.triangle(-105, 0, 0, 0, 40, -34, 40, 34, COLORS[index % COLORS.length])
+    const eye = this.add.circle(52, -12, 7, 0x062c55)
+    const text = this.add
+      .text(0, 2, label, {
+        fontFamily: FONT,
+        fontSize: '32px',
+        fontStyle: 'bold',
+        color: '#062c55',
+      })
+      .setOrigin(0.5)
+    if (text.width > 110) text.setScale(110 / text.width)
+    const fromLeft = index % 2 === 0
+    const shape = this.add.container(0, 0, [tail, body, eye])
+    if (!fromLeft) shape.setScale(-1, 1) // face left
+    const container = this.add.container(fromLeft ? -120 : WIDTH + 120, y, [shape, text])
+    const fish: Fish = { index, container, shape, body }
+    body.setInteractive({ useHandCursor: true })
+    body.on('pointerdown', () => this.catchFish(fish))
+    // Swim back and forth so a slow reader never loses the choice for long.
+    this.tweens.add({
+      targets: container,
+      x: fromLeft ? WIDTH - 130 : 130,
+      duration: 5000 + index * 700,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+      onYoyo: () => shape.setScale(-shape.scaleX, 1),
+      onRepeat: () => shape.setScale(-shape.scaleX, 1),
+    })
+    return fish
+  }
+
+  private catchFish(fish: Fish) {
+    if (this.locked) return
+    this.locked = true
+    this.pending = fish
+    this.noticeText.setVisible(false)
+    for (const f of this.fish) f.container.setAlpha(f === fish ? 1 : 0.5)
+    emitGameEvent('answer', {
+      questionId: this.questions[this.current].id,
+      choiceIndex: fish.index,
+    })
+  }
+
+  private isAwaiting(questionId: string): boolean {
+    return this.pending !== null && this.questions[this.current]?.id === questionId
+  }
+
+  private handleResult(result: AnswerResult) {
+    if (!this.isAwaiting(result.questionId)) return
+    const fish = this.fish.find((f) => f.index === result.chosenIndex) ?? this.pending!
+    this.pending = null
+    for (const f of this.fish) f.container.setAlpha(1)
+
+    if (result.isCorrect) {
+      this.score++
+      this.tweens.killTweensOf(fish.container)
+      this.tweens.add({ targets: fish.container, y: -80, duration: 600, ease: 'Quad.easeIn' })
+    } else {
+      fish.body.setFillStyle(0xe5484d)
+      const right = this.fish.find((f) => f.index === result.correctIndex)
+      right?.body.setStrokeStyle(10, 0x2ecc71)
+    }
+    this.updateHud()
+    emitGameEvent('score-changed', {
+      score: this.score,
+      answered: this.current + 1,
+      total: this.questions.length,
+    })
+    this.time.delayedCall(result.isCorrect ? 800 : 1500, () => this.nextQuestion())
+  }
+
+  private handleFailed(questionId: string) {
+    if (!this.isAwaiting(questionId)) return
+    this.pending = null
+    for (const f of this.fish) f.container.setAlpha(1)
+    this.noticeText.setText("Oops! That didn't go through. Catch it again.").setVisible(true)
+    this.locked = false
+  }
+
+  private nextQuestion() {
+    for (const f of this.fish) {
+      this.tweens.killTweensOf(f.container)
+      f.container.destroy()
+    }
+    this.fish = []
+    this.current++
+    if (this.current < this.questions.length) this.showQuestion()
+    else this.finish()
+  }
+
+  private updateHud() {
+    this.hudText.setText(
+      `Question ${Math.min(this.current + 1, this.questions.length)} of ${this.questions.length}  ·  Score: ${this.score}`,
+    )
+  }
+
+  private finish() {
+    const total = this.questions.length
+    this.promptText.setText(this.score / total >= 0.8 ? 'Great job!' : 'Nice try!')
+    this.hudText.setText('All done!')
+    this.add
+      .text(WIDTH / 2, 330, `You caught ${this.score} of ${total}! 🐟`, {
+        fontFamily: FONT,
+        fontSize: '44px',
+        fontStyle: 'bold',
+        color: '#ffffff',
+      })
+      .setOrigin(0.5)
+    emitGameEvent('game-complete', { score: this.score, total })
+  }
+}

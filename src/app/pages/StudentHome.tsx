@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { AppHeader } from '@/app/components/AppHeader'
+import { LeaderboardDialog } from '@/app/components/LeaderboardDialog'
 import { LazyGamePlayer } from '@/app/components/LazyGamePlayer'
 import { useAsync } from '@/app/hooks/useAsync'
 import { GAME_TEMPLATES } from '@/games/templates'
@@ -74,6 +75,7 @@ export function StudentHome({ profile }: { profile: Profile }) {
 
   const [joinedMessage, setJoinedMessage] = useState<string | null>(null)
   const [playing, setPlaying] = useState<{ gameId: string; game: PlayableGame } | null>(null)
+  const [board, setBoard] = useState<GameInstance | null>(null)
   const [opening, setOpening] = useState<string | null>(null)
   const [playError, setPlayError] = useState<string | null>(null)
 
@@ -174,6 +176,15 @@ export function StudentHome({ profile }: { profile: Profile }) {
                               {opening === game.id ? 'Opening…' : 'Play!'}
                             </span>
                           </button>
+                          {c.leaderboard_enabled && (
+                            <button
+                              type="button"
+                              className="button button--ghost button--small"
+                              onClick={() => setBoard(game)}
+                            >
+                              🏆 Top scores
+                            </button>
+                          )}
                         </li>
                       )
                     })}
@@ -185,12 +196,18 @@ export function StudentHome({ profile }: { profile: Profile }) {
         )}
       </main>
 
+      {board && (
+        <LeaderboardDialog gameId={board.id} title={board.title} onClose={() => setBoard(null)} />
+      )}
+
       {playing && (
         <LazyGamePlayer
           title={playing.game.title}
           template={playing.game.template}
           questionSet={playing.game.questionSet}
-          newRound={() => studentRound(playing.gameId)}
+          shuffleQuestions={playing.game.shuffleQuestions}
+          shuffleChoices={playing.game.shuffleChoices}
+          newRound={(onlyIds) => studentRound(playing.gameId, onlyIds)}
           onSaved={sessions.reload}
           onClose={() => setPlaying(null)}
         />

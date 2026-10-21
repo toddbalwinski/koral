@@ -44,6 +44,7 @@ export type Database = {
           grade_level: number
           id: string
           join_code: string
+          leaderboard_enabled: boolean
           name: string
           teacher_id: string
         }
@@ -52,6 +53,7 @@ export type Database = {
           grade_level: number
           id?: string
           join_code?: string
+          leaderboard_enabled?: boolean
           name: string
           teacher_id?: string
         }
@@ -60,6 +62,7 @@ export type Database = {
           grade_level?: number
           id?: string
           join_code?: string
+          leaderboard_enabled?: boolean
           name?: string
           teacher_id?: string
         }
@@ -126,6 +129,8 @@ export type Database = {
           due_at: string | null
           id: string
           reveal_answers: boolean
+          shuffle_choices: boolean
+          shuffle_questions: boolean
           template: Database['public']['Enums']['game_template']
           title: string
         }
@@ -136,6 +141,8 @@ export type Database = {
           due_at?: string | null
           id?: string
           reveal_answers?: boolean
+          shuffle_choices?: boolean
+          shuffle_questions?: boolean
           template: Database['public']['Enums']['game_template']
           title: string
         }
@@ -146,6 +153,8 @@ export type Database = {
           due_at?: string | null
           id?: string
           reveal_answers?: boolean
+          shuffle_choices?: boolean
+          shuffle_questions?: boolean
           template?: Database['public']['Enums']['game_template']
           title?: string
         }
@@ -204,6 +213,7 @@ export type Database = {
           content_id: string | null
           game_instance_id: string
           id: string
+          practice_ids: string[] | null
           score: number | null
           started_at: string
           student_id: string
@@ -214,6 +224,7 @@ export type Database = {
           content_id?: string | null
           game_instance_id: string
           id?: string
+          practice_ids?: string[] | null
           score?: number | null
           started_at?: string
           student_id?: string
@@ -224,6 +235,7 @@ export type Database = {
           content_id?: string | null
           game_instance_id?: string
           id?: string
+          practice_ids?: string[] | null
           score?: number | null
           started_at?: string
           student_id?: string
@@ -318,11 +330,16 @@ export type Database = {
           content_id: string | null
           game_instance_id: string
           id: string
+          practice_ids: string[] | null
           score: number | null
           started_at: string
           student_id: string
           total: number
         }
+      }
+      class_leaderboard: {
+        Args: { game_id: string }
+        Returns: { is_me: boolean; score: number; student_name: string; total: number }[]
       }
       generate_join_code: { Args: never; Returns: string }
       get_game_for_play: {
@@ -330,6 +347,8 @@ export type Database = {
         Returns: {
           question_set: Json
           reveal_answers: boolean
+          shuffle_choices: boolean
+          shuffle_questions: boolean
           template: Database['public']['Enums']['game_template']
           title: string
         }[]
@@ -344,6 +363,7 @@ export type Database = {
           grade_level: number
           id: string
           join_code: string
+          leaderboard_enabled: boolean
           name: string
           teacher_id: string
         }
@@ -361,7 +381,7 @@ export type Database = {
           role: Database['public']['Enums']['user_role'] | null
         }
       }
-      start_play: { Args: { game_id: string }; Returns: string }
+      start_play: { Args: { game_id: string; only_ids?: string[] }; Returns: string }
       submit_answer: {
         Args: { chosen_index: number; question_id: string; session_id: string }
         Returns: {
@@ -373,7 +393,7 @@ export type Database = {
       teaches_class: { Args: { target_class: string }; Returns: boolean }
     }
     Enums: {
-      game_template: 'target-shoot'
+      game_template: 'target-shoot' | 'fish-catch'
       user_role: 'teacher' | 'student'
     }
     CompositeTypes: {
@@ -392,7 +412,7 @@ export type Enums<T extends keyof DefaultSchema['Enums']> = DefaultSchema['Enums
 export const Constants = {
   public: {
     Enums: {
-      game_template: ['target-shoot'],
+      game_template: ['target-shoot', 'fish-catch'],
       user_role: ['teacher', 'student'],
     },
   },
