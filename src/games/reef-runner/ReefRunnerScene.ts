@@ -16,7 +16,10 @@ const MAX_LANES = 4
 const DECOR_COUNT = 10
 /** How long a gate takes to reach the turtle once it starts moving. */
 const APPROACH_MS = 7000
-/** The "Ready?" beat before a gate moves: a base time plus a little per character to read. */
+/**
+ * Reading time: a base plus a little per character. The first gate holds still under
+ * "Ready?" for this long; later gates keep moving and take this much longer to arrive.
+ */
 const READY_BASE_MS = 1800
 const READY_PER_CHAR_MS = 12
 const READY_MAX_MS = 4500
@@ -48,7 +51,7 @@ const COLOR = {
 }
 
 /**
- * ready: the gate waits at the top while the player reads.
+ * ready: the gate waits at the top while the player reads (first gate, and after a failed save).
  * approach: the gate swims toward the turtle.
  * dash: the player chose to go now (↑ or swipe up) and the gate rushes in.
  * waiting: the answer is with React for grading.
@@ -101,7 +104,7 @@ export class ReefRunnerScene extends Scene {
     endless: false,
     bestPoints: null,
   }
-  /** Times each gate from "Go!" for the speed bonus. Never shows a timer bar. */
+  /** Times each gate for the speed bonus, once its reading time is over. Never shows a timer bar. */
   private clock!: ReturnType<typeof createQuestionClock>
   private clockRunning = false
   /** How long the player took, fixed when they answer (on arrival or on ↑). */
@@ -626,50 +629,88 @@ export class ReefRunnerScene extends Scene {
     return this.questions[this.order[this.current]]
   }
 
-  private showQuestion() {
+  /**
+   * Shows the current question's gate. The first gate starts with "Ready?"; after that
+   * the swim is continuous: the turtle keeps its lane and the next gate starts moving
+   * at once, slowly enough to leave the same reading time.
+   */
+  private showQuestion(continuing = false) {
     const question = this.question()
+    const turtleX = this.turtle.x
     this.laneCount = question.choices.length
     this.fieldTop = this.layoutPrompt(question.prompt)
-    // Start each question in a middle lane so every choice is a short swim away.
-    this.lane = Math.floor((this.laneCount - 1) / 2)
+    this.lane = continuing
+      ? // Whichever new lane the turtle is already in, if the lane count changed.
+        PMath.Clamp(Math.floor(turtleX / this.laneWidth()), 0, this.laneCount - 1)
+      : // Start in a middle lane so every choice is a short swim away.
+        Math.floor((this.laneCount - 1) / 2)
     this.layoutLanes()
     this.swimTo(this.lane)
     this.updateHud()
 
     this.clearGate()
     this.gate = this.buildGate(question)
-    this.swimSpeed = ((this.gate.endY - this.gate.startY) * 1000) / APPROACH_MS
-    this.startReady()
+    const distance = this.gate.endY - this.gate.startY
+    if (continuing) {
+      this.swimSpeed = (distance * 1000) / (this.readingMs() + APPROACH_MS)
+      if (this.round > 0 && this.current === 0) this.flashBanner(`Round ${this.round + 1}!`)
+      this.startApproach(this.readingMs())
+    } else {
+      this.swimSpeed = (distance * 1000) / APPROACH_MS
+      this.startReady()
+    }
+  }
+
+  private readingMs(): number {
+    const question = this.question()
+    const chars = question.prompt.length + question.choices.join('').length
+    return Math.min(READY_BASE_MS + chars * READY_PER_CHAR_MS, READY_MAX_MS)
+  }
+
+  /**
+   * The gate swims toward the turtle. The speed bonus counts from here, or after
+   * `readingMs` for a gate that started moving without a "Ready?" pause, so reading
+   * time is always free.
+   */
+  private startApproach(readingMs = 0) {
+    this.noticeText.setVisible(false)
+    this.clock.stop()
+    this.clockRunning = false
+    this.readyTimer?.remove()
+    this.readyTimer = this.time.delayedCall(readingMs, () => {
+      this.readyTimer = null
+      this.clock.start(() => {})
+      this.clockRunning = true
+    })
+    this.tweens.killTweensOf(this.world)
+    this.tweens.add({ targets: this.world, speed: 1, duration: 400 })
+    this.phase = 'approach'
+  }
+
+  /** Shows a short message over the turtle without stopping the swim. */
+  private flashBanner(text: string) {
+    this.tweens.killTweensOf(this.banner)
+    this.banner.setText(text).setAlpha(1).setVisible(true)
+    this.tweens.add({ targets: this.banner, alpha: 0, delay: 1200, duration: 300 })
   }
 
   /** Holds the gate still under "Ready?" so slow readers can read first. Steering is allowed. */
   private startReady() {
-    const question = this.question()
-    const chars = question.prompt.length + question.choices.join('').length
-    const readMs = Math.min(READY_BASE_MS + chars * READY_PER_CHAR_MS, READY_MAX_MS)
+    const readMs = this.readingMs()
 
     this.phase = 'ready'
     this.tweens.killTweensOf(this.world)
     this.world.speed = 0.25
-    const newRound = this.round > 0 && this.current === 0
-    this.banner
-      .setText(newRound ? `Round ${this.round + 1}! Ready?` : 'Ready?')
-      .setAlpha(1)
-      .setVisible(true)
+    this.tweens.killTweensOf(this.banner)
+    this.banner.setText('Ready?').setAlpha(1).setVisible(true)
     this.clock.stop()
     this.clockRunning = false
     this.readyTimer?.remove()
     this.readyTimer = this.time.delayedCall(readMs, () => {
       this.banner.setText('Go!')
-      // The speed bonus counts from "Go!", so reading time during "Ready?" is free.
-      this.clock.start(() => {})
-      this.clockRunning = true
       this.readyTimer = this.time.delayedCall(GO_MS, () => {
-        this.readyTimer = null
-        this.noticeText.setVisible(false)
         this.tweens.add({ targets: this.banner, alpha: 0, duration: 250 })
-        this.tweens.add({ targets: this.world, speed: 1, duration: 400 })
-        this.phase = 'approach'
+        this.startApproach()
       })
     })
   }
@@ -678,7 +719,7 @@ export class ReefRunnerScene extends Scene {
   private swimNow() {
     const gate = this.gate
     if (!gate || !this.canSteer()) return
-    // Going before "Go!" counts as instant.
+    // Going before the clock starts (still reading) counts as instant.
     this.answerMs = this.clockRunning ? this.clock.elapsedMs() : 0
     this.phase = 'dash'
     this.readyTimer?.remove()
@@ -699,7 +740,7 @@ export class ReefRunnerScene extends Scene {
 
   /** The gate reached the turtle: lock steering, send the lane as the answer, and wait. */
   private arrive() {
-    if (this.phase === 'approach') this.answerMs = this.clock.elapsedMs()
+    if (this.phase === 'approach') this.answerMs = this.clockRunning ? this.clock.elapsedMs() : 0
     this.phase = 'waiting'
     playSound('click')
     this.focusLane(this.lane)
@@ -899,12 +940,12 @@ export class ReefRunnerScene extends Scene {
     this.clearGate()
     this.current++
     if (this.current < this.questions.length) {
-      this.showQuestion()
+      this.showQuestion(true)
     } else if (this.options.endless) {
       this.round++
       this.current = 0
       this.shuffleOrder()
-      this.showQuestion()
+      this.showQuestion(true)
     } else {
       this.finish('complete')
     }
