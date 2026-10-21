@@ -8,6 +8,8 @@ export type GameTemplateInfo = {
   name: string
   icon: string
   description: string
+  /** One-line instructions shown under the game while it's being played. */
+  howToPlay: string
 }
 
 export const GAME_TEMPLATES: Record<GameTemplateId, GameTemplateInfo> = {
@@ -16,6 +18,15 @@ export const GAME_TEMPLATES: Record<GameTemplateId, GameTemplateInfo> = {
     name: 'Target Shoot',
     icon: '🎯',
     description: 'Tap the target with the right answer.',
+    howToPlay: 'Tap the target with the right answer.',
+  },
+  'reef-runner': {
+    id: 'reef-runner',
+    name: 'Reef Runner',
+    icon: '🐢',
+    description: 'Swim the turtle through the gate with the right answer.',
+    howToPlay:
+      'Swim into the lane with the right answer: use ← → (or A/D), keys 1–4, or tap a lane.',
   },
 }
 

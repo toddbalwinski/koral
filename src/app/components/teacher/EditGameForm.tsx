@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
+import { GAME_TEMPLATE_LIST } from '@/games/templates'
 import { dateInputFromDueAt, dueAtFromDateInput } from '@/lib/dates'
 import { errorMessage } from '@/lib/errors'
 import { updateGame } from '@/lib/games'
 import type { GameInstance } from '@/lib/games'
+import type { GameTemplateId } from '@/lib/types'
 
 type EditGameFormProps = {
   game: GameInstance
@@ -11,9 +13,10 @@ type EditGameFormProps = {
   onCancel: () => void
 }
 
-/** Edits a game's name, due date, and answer reveal. */
+/** Edits a game's name, type, due date, and answer reveal. */
 export function EditGameForm({ game, onSaved, onCancel }: EditGameFormProps) {
   const [title, setTitle] = useState(game.title)
+  const [template, setTemplate] = useState<GameTemplateId>(game.template)
   const [dueDate, setDueDate] = useState(dateInputFromDueAt(game.due_at))
   const [revealAnswers, setRevealAnswers] = useState(game.reveal_answers)
   const [pending, setPending] = useState(false)
@@ -27,7 +30,7 @@ export function EditGameForm({ game, onSaved, onCancel }: EditGameFormProps) {
       // Keep the exact stored time if the teacher didn't change the day.
       const dueAt =
         dueDate === dateInputFromDueAt(game.due_at) ? game.due_at : dueAtFromDateInput(dueDate)
-      await updateGame(game.id, { title: title.trim(), revealAnswers, dueAt })
+      await updateGame(game.id, { title: title.trim(), template, revealAnswers, dueAt })
       onSaved()
     } catch (err) {
       setError(errorMessage(err))
@@ -47,6 +50,17 @@ export function EditGameForm({ game, onSaved, onCancel }: EditGameFormProps) {
           required
           autoFocus
         />
+      </label>
+      <label className="field">
+        <span>Game type</span>
+        <select value={template} onChange={(e) => setTemplate(e.target.value as GameTemplateId)}>
+          {GAME_TEMPLATE_LIST.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.icon} {t.name}: {t.description}
+            </option>
+          ))}
+        </select>
+        <small>Changing the game type keeps the questions and earlier scores.</small>
       </label>
       <label className="field">
         <span>Due date (optional)</span>

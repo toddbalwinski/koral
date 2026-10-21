@@ -117,7 +117,7 @@ export function GamePlayer({
             </div>
           </>
         ) : (
-          <span>Tap the target with the right answer.</span>
+          <span>{GAME_TEMPLATES[template].howToPlay}</span>
         )}
       </footer>
     </div>

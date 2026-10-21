@@ -80,11 +80,21 @@ export async function createClassGame(input: {
 /** Changes a game's settings. The questions are edited separately (saveQuestionSet). */
 export async function updateGame(
   gameId: string,
-  changes: { title: string; revealAnswers: boolean; dueAt: string | null },
+  changes: {
+    title: string
+    template: GameTemplateId
+    revealAnswers: boolean
+    dueAt: string | null
+  },
 ): Promise<void> {
   const { error } = await supabase
     .from('game_instances')
-    .update({ title: changes.title, reveal_answers: changes.revealAnswers, due_at: changes.dueAt })
+    .update({
+      title: changes.title,
+      template: changes.template,
+      reveal_answers: changes.revealAnswers,
+      due_at: changes.dueAt,
+    })
     .eq('id', gameId)
   if (error) throw error
 }
