@@ -9,8 +9,8 @@ Sizes: S = under a day, M = 1-3 days, L = a week or more. "Needs DB" = new migra
 2. **Images in questions and answers** (L, needs DB + Storage). Bucket with RLS (teacher write, class read), optional `imagePath` per question/choice (bump `QuestionSet.version`), upload in the editor, load via signed URL in Phaser scenes. Critical for grades 3-5.
 3. **Worksheet upload -> AI draft** (L, needs API key). Supabase edge function (key as secret, never `VITE_*`); `worksheets` table + `game_content.worksheet_id` already exist. Teacher always reviews in the editor. Works with any provider; Claude API is a fine choice.
 4. **More question types** (M each): ~~true/false~~ DONE, typed answer (server-side compare, input overlay in Phaser), ordering, matching, fill-in-the-blank.
-5. **Question bank / public library** (M, needs DB): share sets between teachers, search by grade and subject, "copy to my sets".
-6. **Tags and subjects on question sets** (S, needs DB): filter the library; prerequisite for the public library.
+5. ~~Question bank~~ DONE for built-in content (588 questions, `question_bank` table, editor picker). Follow-ups: more topics (especially reading passages, science/social studies depth, Virginia SOL / standards tags), difficulty levels, a "save my question to my own bank" button, teacher-to-teacher sharing and a public library, flagging wrong questions, whole-topic one-click game creation.
+6. **Tags and subjects on teachers' own question sets** (S, needs DB): the bank already has grade/subject/topic labels; teachers' sets do not yet.
 7. **Question explanations** (S, needs DB-free JSON field): optional "why" text shown after a wrong answer.
 8. **Per-question points / difficulty** (S): weight questions; feeds scoring and results.
 
