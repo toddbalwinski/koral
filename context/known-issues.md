@@ -7,8 +7,6 @@
   not cheat-proof. Fix: server-side question start times and late-answer rejection.
 - **Duplicated games share questions.** Editing a shared question set changes every game that uses it
   (a new version is saved if it was ever played). The duplicate form says so.
-- **Teacher "best play" differs from the leaderboard** for speed-bonus games: Results use the best percent,
-  the leaderboard uses points. Results do not show points yet.
 - **Bank content is unreviewed by a teacher** and not aligned to a specific standard (SOL / CCSS).
 - **Google sign-in only.** Many grade 3-5 classes lack student Google accounts (see open decisions).
 
@@ -21,8 +19,8 @@
 
 ## Code health
 
-- The two scenes (`target-shoot`, `fish-catch`) repeat structure (HUD, notice, result handling,
-  timeout path). Extract a shared base or helpers before adding a third game.
+- Game scenes extend `QuestionScene` (`src/games/shared`); a new game only supplies visuals and hooks.
+  Tie-break rule differs slightly: Results prefer the most recent play on ties, the leaderboard the earliest.
 - `database.types.ts` is edited by hand to match migrations; regenerate with the Supabase CLI if it drifts.
 - The initial seed migration is generated; later bank changes must go in new migrations
   (`npm run bank:build -- <timestamp>`), never by editing the applied one.

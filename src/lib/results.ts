@@ -40,19 +40,26 @@ function isNewer(a: FinishedPlay, b: FinishedPlay): boolean {
   return new Date(a.completed_at).getTime() > new Date(b.completed_at).getTime()
 }
 
+/** How a game decides which of a student's plays is their best: by percent, or by points (speed-bonus games). */
+export type RankBy = 'percent' | 'points'
+
+const rankValue = (play: FinishedPlay, rankBy: RankBy): number =>
+  rankBy === 'points' ? (play.points ?? 0) : ratio(play)
+
 /**
- * Each student's best play (highest percent, most recent on ties) and most recent
- * play of one game. Class accuracy uses best plays; the grid uses most recent.
+ * Each student's best play (highest percent or points, most recent on ties) and most
+ * recent play of one game. Class accuracy uses best plays; the grid uses most recent.
+ * Use the same `rankBy` the leaderboard uses: points when the game has a speed bonus.
  */
-export function pickPlays(plays: readonly FinishedPlay[]) {
+export function pickPlays(plays: readonly FinishedPlay[], rankBy: RankBy = 'percent') {
   const best = new Map<string, FinishedPlay>()
   const latest = new Map<string, FinishedPlay>()
   for (const play of plays) {
     const currentBest = best.get(play.student_id)
     if (
       !currentBest ||
-      ratio(play) > ratio(currentBest) ||
-      (ratio(play) === ratio(currentBest) && isNewer(play, currentBest))
+      rankValue(play, rankBy) > rankValue(currentBest, rankBy) ||
+      (rankValue(play, rankBy) === rankValue(currentBest, rankBy) && isNewer(play, currentBest))
     ) {
       best.set(play.student_id, play)
     }

@@ -82,8 +82,8 @@ Sizes: S = under a day, M = 1-3 days, L = a week or more. "Needs DB" = new migra
 
 ## H. Found during the audit
 
-49. **Teacher Results with points** (S): show points per student and use the same "best" rule as the leaderboard.
-50. **Shared scene base / helpers** (M): HUD, notice, timeout and result handling are duplicated across scenes.
+49. ~~Teacher Results with points~~ DONE.
+50. ~~Shared scene base~~ DONE (`QuestionScene`). Follow-up: share the background/prompt-box drawing helpers if a third game needs them.
 51. **Server-side question timing** (M, needs DB): store when each question was served; reject late answers; makes the timer and speed bonus trustworthy.
 52. **Phaser canvas robustness** (S): consider a ResizeObserver so the game re-measures on any layout change.
 53. **Regenerate `database.types.ts` from the schema** (S): replace hand edits with `supabase gen types` in CI or a script.

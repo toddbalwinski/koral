@@ -23,7 +23,7 @@ src/games/               Phaser code (must not import from src/app)
   EventBus.ts            typed events between scenes and React
   startGame.ts           boots a scene for a template
   templates.ts           template metadata for the UI (no Phaser import)
-  shared/                constants, questionClock (timer + elapsed time)
+  shared/                QuestionScene (base class for games), constants, questionClock (timer + elapsed time)
   sound.ts               synthesized sound effects + mute state
   target-shoot/, fish-catch/   the two scenes
 src/lib/                 Supabase access, types, and pure logic (each with tests where it matters)
@@ -92,7 +92,7 @@ Never edit an applied migration; add a new one and update `database.types.ts`.
 
 1. Student opens a game: `get_game_for_play` -> `GamePlayer` (settings, shuffled per round in the browser).
 2. `PhaserGame` starts a scene with the questions and `GameOptions` (timer, speed bonus).
-3. Scene emits `answer` {questionId, choiceIndex, elapsedMs}; `-1` means the timer ran out.
+3. The scene (a `QuestionScene` subclass) emits `answer` {questionId, choiceIndex, elapsedMs}; `-1` means the timer ran out.
 4. `GamePlayer` maps the shuffled choice back to the original index (`shuffle.ts`), then `PlayRound.grade`:
    students -> `submit_answer`; teacher preview -> local grading with the same points formula.
 5. React replies `answer-result` (or `answer-failed` to retry); the scene shows feedback and moves on.
