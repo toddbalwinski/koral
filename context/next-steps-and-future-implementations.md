@@ -8,7 +8,7 @@ Sizes: S = under a day, M = 1-3 days, L = a week or more. "Needs DB" = new migra
 1. **Paste / CSV import** (S, no DB). Parse rows "question, right, wrong, wrong, wrong" into a `QuestionSet` and load into `QuestionSetEditor` for review. Pure function in `src/lib/` + tests; reuse `questionSetIssues()`.
 2. **Images in questions and answers** (L, needs DB + Storage). Bucket with RLS (teacher write, class read), optional `imagePath` per question/choice (bump `QuestionSet.version`), upload in the editor, load via signed URL in Phaser scenes. Critical for grades 3-5.
 3. **Worksheet upload -> AI draft** (L, needs API key). Supabase edge function (key as secret, never `VITE_*`); `worksheets` table + `game_content.worksheet_id` already exist. Teacher always reviews in the editor. Works with any provider; Claude API is a fine choice.
-4. **More question types** (M each): true/false (S, 2 choices), typed answer (server-side compare, input overlay in Phaser), ordering, matching, fill-in-the-blank.
+4. **More question types** (M each): ~~true/false~~ DONE, typed answer (server-side compare, input overlay in Phaser), ordering, matching, fill-in-the-blank.
 5. **Question bank / public library** (M, needs DB): share sets between teachers, search by grade and subject, "copy to my sets".
 6. **Tags and subjects on question sets** (S, needs DB): filter the library; prerequisite for the public library.
 7. **Question explanations** (S, needs DB-free JSON field): optional "why" text shown after a wrong answer.
@@ -16,17 +16,17 @@ Sizes: S = under a day, M = 1-3 days, L = a week or more. "Needs DB" = new migra
 
 ## B. Game settings and play
 
-9. **Per-question timer toggle** (M, needs DB). Server path for timeouts (`submit_answer` with a timed-out marker; relax `play_answers.chosen_index` check to allow -1), countdown in both scenes, per-game `time_limit_seconds`. Keep optional: timers stress some kids.
+9. ~~Per-question timer~~ DONE (branch srikar-speed-bonus-sounds-truefalse-timer). Follow-ups: audible tick for the last 3 seconds, server-side enforcement of late answers (today the timer is client-side), a gentler per-student no-timer accessibility override.
 10. **Attempts allowed / lock after due date** (S, needs DB): per-game max plays; teacher choice whether late play is allowed.
 11. **Game availability window** (S, needs DB): opens_at / closes_at beside due_at.
 12. **Third and fourth templates** (M each): memory match, runner/jumper, boat race, tower defense. Each needs the migration + scene (see CLAUDE.md recipe).
-13. **Sound and music** with a mute toggle and reduced-motion option (S).
+13. ~~Sound effects + mute~~ DONE. Follow-ups: background music, volume control, reduced-motion option.
 14. **Difficulty ramp / adaptive practice** (M): serve more of the questions a student keeps missing.
 15. **Team mode** (M-L): students grouped into teams that share a score.
 
 ## C. Rewards and progression (engagement)
 
-16. **Points per answer + streak bonus**, stored server-side so the leaderboard can use it (M, needs DB).
+16. ~~Points per answer (speed bonus)~~ DONE. Follow-ups: streak bonus points, points on the teacher Results view, cumulative points across games (feeds rewards #17).
 17. **Avatars and unlockables** earned with points (M-L, needs DB): ties to the ocean theme (fish, hats, tanks).
 18. **Badges / achievements** ("5 in a row", "first perfect score", "practice pro") (M, needs DB).
 19. **Daily/weekly streaks** across days (S-M, needs DB).
@@ -79,4 +79,4 @@ Sizes: S = under a day, M = 1-3 days, L = a week or more. "Needs DB" = new migra
 
 ## Suggested next batch (small, independent)
 
-True/false type (#4), CSV import (#1), CSV export (#29), TTS read-aloud (#26), explanations (#7), README (#40), retry-missed from home (#25).
+CSV import (#1), CSV export (#29), TTS read-aloud (#26), explanations (#7), README (#40), retry-missed from home (#25).

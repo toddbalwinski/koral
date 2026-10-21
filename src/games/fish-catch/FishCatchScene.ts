@@ -112,8 +112,8 @@ export class FishCatchScene extends Scene {
     this.promptText.setText(question.prompt)
     this.updateHud()
     this.fish = question.choices.map((choice, index) => {
-      // 100px apart so fish never overlap (up to 4 choices fit above the score line).
-      return this.createFish(choice, index, 225 + index * 100)
+      // 85px apart so fish never overlap and 4 choices clear the score line.
+      return this.createFish(choice, index, 215 + index * 85)
     })
     this.locked = false
     this.clock.start(() => this.timeUp())
@@ -137,7 +137,8 @@ export class FishCatchScene extends Scene {
     const fromLeft = index % 2 === 0
     const shape = this.add.container(0, 0, [tail, body, eye])
     if (!fromLeft) shape.setScale(-1, 1) // face left
-    const container = this.add.container(fromLeft ? -120 : WIDTH + 120, y, [shape, text])
+    // Start on screen (not off the edge) so every answer is tappable right away.
+    const container = this.add.container(fromLeft ? 130 : WIDTH - 130, y, [shape, text])
     const fish: Fish = { index, container, shape, body }
     body.setInteractive({ useHandCursor: true })
     body.on('pointerdown', () => this.catchFish(fish))
