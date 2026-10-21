@@ -4,14 +4,15 @@ import { NewGameForm } from '@/app/components/teacher/NewGameForm'
 import { GAME_TEMPLATES } from '@/games/templates'
 import { errorMessage } from '@/lib/errors'
 import { deleteGame } from '@/lib/games'
-import type { ClassGame, PlaySession } from '@/lib/games'
-import { parseQuestionSet } from '@/lib/questionSet'
-import type { QuestionSet } from '@/lib/types'
+import type { ClassGame, FinishedPlay } from '@/lib/games'
+import { previewRound } from '@/lib/play'
+import { parseQuestionSet, toPlayable } from '@/lib/questionSet'
+import type { PlayableQuestionSet, QuestionSet } from '@/lib/types'
 
 type GamesPanelProps = {
   classId: string
   games: ClassGame[]
-  sessions: PlaySession[]
+  sessions: FinishedPlay[]
   onChanged: () => void
 }
 
@@ -23,7 +24,7 @@ function tryParse(game: ClassGame): QuestionSet | null {
   }
 }
 
-function averagePercent(sessions: PlaySession[]): number | null {
+function averagePercent(sessions: FinishedPlay[]): number | null {
   if (sessions.length === 0) return null
   const sum = sessions.reduce((acc, s) => acc + s.score / s.total, 0)
   return Math.round((sum / sessions.length) * 100)
@@ -31,7 +32,12 @@ function averagePercent(sessions: PlaySession[]): number | null {
 
 export function GamesPanel({ classId, games, sessions, onChanged }: GamesPanelProps) {
   const [creating, setCreating] = useState(false)
-  const [preview, setPreview] = useState<{ game: ClassGame; questionSet: QuestionSet } | null>(null)
+  const [preview, setPreview] = useState<{
+    game: ClassGame
+    questionSet: QuestionSet
+    // Kept in state: a new object each render would restart the game.
+    playable: PlayableQuestionSet
+  } | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   async function handleDelete(game: ClassGame) {
@@ -113,7 +119,10 @@ export function GamesPanel({ classId, games, sessions, onChanged }: GamesPanelPr
                     type="button"
                     className="button button--secondary"
                     disabled={!questionSet}
-                    onClick={() => questionSet && setPreview({ game, questionSet })}
+                    onClick={() =>
+                      questionSet &&
+                      setPreview({ game, questionSet, playable: toPlayable(questionSet) })
+                    }
                   >
                     Preview
                   </button>
@@ -135,7 +144,8 @@ export function GamesPanel({ classId, games, sessions, onChanged }: GamesPanelPr
         <LazyGamePlayer
           title={preview.game.title}
           template={preview.game.template}
-          questionSet={preview.questionSet}
+          questionSet={preview.playable}
+          newRound={() => previewRound(preview.questionSet, preview.game.reveal_answers)}
           onClose={() => setPreview(null)}
         />
       )}

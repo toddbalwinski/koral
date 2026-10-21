@@ -5,7 +5,7 @@ import { useAsync } from '@/app/hooks/useAsync'
 import { listClassStudents } from '@/lib/classes'
 import type { ClassRow } from '@/lib/classes'
 import { errorMessage } from '@/lib/errors'
-import { listGamesForClasses, listPlaySessions } from '@/lib/games'
+import { listPlaySessions, listTeacherGames } from '@/lib/games'
 
 type Tab = 'games' | 'students'
 
@@ -13,7 +13,7 @@ export function ClassDetail({ classRow }: { classRow: ClassRow }) {
   const [tab, setTab] = useState<Tab>('games')
   const [copied, setCopied] = useState(false)
 
-  const games = useAsync(() => listGamesForClasses([classRow.id]), [classRow.id])
+  const games = useAsync(() => listTeacherGames(classRow.id), [classRow.id])
   const students = useAsync(() => listClassStudents(classRow.id), [classRow.id])
   const gameIds = (games.data ?? []).map((g) => g.id)
   const sessions = useAsync(() => listPlaySessions(gameIds), [gameIds.join(',')])

@@ -16,6 +16,7 @@ export function NewGameForm({ classId, onCreated, onCancel }: NewGameFormProps) 
   const [sampleIndex, setSampleIndex] = useState(0)
   const [template, setTemplate] = useState<GameTemplateId>(GAME_TEMPLATE_LIST[0].id)
   const [title, setTitle] = useState(SAMPLE_QUESTION_SETS[0].title)
+  const [revealAnswers, setRevealAnswers] = useState(true)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -32,7 +33,7 @@ export function NewGameForm({ classId, onCreated, onCancel }: NewGameFormProps) 
     setPending(true)
     setError(null)
     try {
-      await createClassGame({ classId, title: title.trim(), template, questionSet })
+      await createClassGame({ classId, title: title.trim(), template, revealAnswers, questionSet })
       onCreated()
     } catch (err) {
       setError(errorMessage(err))
@@ -67,6 +68,14 @@ export function NewGameForm({ classId, onCreated, onCancel }: NewGameFormProps) 
       <label className="field">
         <span>Game name</span>
         <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} required />
+      </label>
+      <label className="checkbox-field">
+        <input
+          type="checkbox"
+          checked={revealAnswers}
+          onChange={(e) => setRevealAnswers(e.target.checked)}
+        />
+        <span>Show the right answer after a wrong one</span>
       </label>
       {error && (
         <p className="form-error" role="alert">

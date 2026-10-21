@@ -121,6 +121,7 @@ export type Database = {
           content_id: string
           created_at: string
           id: string
+          reveal_answers: boolean
           template: Database['public']['Enums']['game_template']
           title: string
         }
@@ -129,6 +130,7 @@ export type Database = {
           content_id: string
           created_at?: string
           id?: string
+          reveal_answers?: boolean
           template: Database['public']['Enums']['game_template']
           title: string
         }
@@ -137,6 +139,7 @@ export type Database = {
           content_id?: string
           created_at?: string
           id?: string
+          reveal_answers?: boolean
           template?: Database['public']['Enums']['game_template']
           title?: string
         }
@@ -157,35 +160,77 @@ export type Database = {
           },
         ]
       }
+      play_answers: {
+        Row: {
+          answered_at: string
+          chosen_index: number
+          is_correct: boolean
+          question_id: string
+          session_id: string
+        }
+        Insert: {
+          answered_at?: string
+          chosen_index: number
+          is_correct: boolean
+          question_id: string
+          session_id: string
+        }
+        Update: {
+          answered_at?: string
+          chosen_index?: number
+          is_correct?: boolean
+          question_id?: string
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'play_answers_session_id_fkey'
+            columns: ['session_id']
+            isOneToOne: false
+            referencedRelation: 'play_sessions'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       play_sessions: {
         Row: {
-          completed_at: string
+          completed_at: string | null
+          content_id: string | null
           game_instance_id: string
           id: string
-          score: number
+          score: number | null
           started_at: string
           student_id: string
           total: number
         }
         Insert: {
-          completed_at?: string
+          completed_at?: string | null
+          content_id?: string | null
           game_instance_id: string
           id?: string
-          score: number
-          started_at: string
+          score?: number | null
+          started_at?: string
           student_id?: string
           total: number
         }
         Update: {
-          completed_at?: string
+          completed_at?: string | null
+          content_id?: string | null
           game_instance_id?: string
           id?: string
-          score?: number
+          score?: number | null
           started_at?: string
           student_id?: string
           total?: number
         }
         Relationships: [
+          {
+            foreignKeyName: 'play_sessions_content_id_fkey'
+            columns: ['content_id']
+            isOneToOne: false
+            referencedRelation: 'game_content'
+            referencedColumns: ['id']
+          },
           {
             foreignKeyName: 'play_sessions_game_instance_id_fkey'
             columns: ['game_instance_id']
@@ -260,7 +305,29 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      finish_play: {
+        Args: { session_id: string }
+        Returns: {
+          completed_at: string | null
+          content_id: string | null
+          game_instance_id: string
+          id: string
+          score: number | null
+          started_at: string
+          student_id: string
+          total: number
+        }
+      }
       generate_join_code: { Args: never; Returns: string }
+      get_game_for_play: {
+        Args: { game_id: string }
+        Returns: {
+          question_set: Json
+          reveal_answers: boolean
+          template: Database['public']['Enums']['game_template']
+          title: string
+        }[]
+      }
       in_class: { Args: { target_class: string }; Returns: boolean }
       is_my_student: { Args: { target_student: string }; Returns: boolean }
       is_teacher: { Args: never; Returns: boolean }
@@ -283,6 +350,15 @@ export type Database = {
           id: string
           role: Database['public']['Enums']['user_role'] | null
         }
+      }
+      start_play: { Args: { game_id: string }; Returns: string }
+      submit_answer: {
+        Args: { chosen_index: number; question_id: string; session_id: string }
+        Returns: {
+          correct_index: number | null
+          is_correct: boolean
+          recorded_index: number
+        }[]
       }
       teaches_class: { Args: { target_class: string }; Returns: boolean }
     }

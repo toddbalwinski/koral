@@ -1,7 +1,7 @@
 import { AUTO, Game, Scale } from 'phaser'
 import type { Scene } from 'phaser'
 import { TargetShootScene } from '@/games/target-shoot/TargetShootScene'
-import type { GameTemplateId, QuestionSet } from '@/lib/types'
+import type { GameTemplateId, PlayableQuestionSet } from '@/lib/types'
 
 export const GAME_WIDTH = 800
 export const GAME_HEIGHT = 600
@@ -16,7 +16,7 @@ const SCENES: Record<GameTemplateId, SceneClass> = {
 export function startGame(
   template: GameTemplateId,
   parent: HTMLElement,
-  questionSet: QuestionSet,
+  questionSet: PlayableQuestionSet,
 ): Game {
   const game = new Game({
     type: AUTO,

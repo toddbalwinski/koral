@@ -2,13 +2,13 @@ import { useState } from 'react'
 import { removeStudent } from '@/lib/classes'
 import type { ClassStudent } from '@/lib/classes'
 import { errorMessage } from '@/lib/errors'
-import type { PlaySession } from '@/lib/games'
+import type { FinishedPlay } from '@/lib/games'
 
 type StudentsPanelProps = {
   classId: string
   joinCode: string
   students: ClassStudent[]
-  sessions: PlaySession[]
+  sessions: FinishedPlay[]
   onChanged: () => void
 }
 
