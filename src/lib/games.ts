@@ -59,12 +59,23 @@ export async function listTeacherGames(classId: string): Promise<ClassGame[]> {
   }))
 }
 
+/** Rules a new Reef Runner game starts with: 2 lives, ending with "Level complete!". */
+export const DEFAULT_GAME_SETTINGS: GameSettings = { lives: 2, endless: false }
+
+/** Lives and endless only apply to Reef Runner; other templates store them off. */
+function rulesColumns(template: GameTemplateId, settings: GameSettings) {
+  return template === 'reef-runner'
+    ? { lives: settings.lives, endless: settings.endless }
+    : { lives: null, endless: false }
+}
+
 /** Assigns one of the teacher's saved question sets to a class as a game. */
 export async function createClassGame(input: {
   classId: string
   contentId: string
   title: string
   template: GameTemplateId
+  settings: GameSettings
   revealAnswers: boolean
   /** ISO timestamp, or null for no due date. */
   dueAt: string | null
@@ -73,6 +84,7 @@ export async function createClassGame(input: {
     class_id: input.classId,
     content_id: input.contentId,
     template: input.template,
+    ...rulesColumns(input.template, input.settings),
     title: input.title,
     reveal_answers: input.revealAnswers,
     due_at: input.dueAt,
@@ -86,6 +98,7 @@ export async function updateGame(
   changes: {
     title: string
     template: GameTemplateId
+    settings: GameSettings
     revealAnswers: boolean
     dueAt: string | null
   },
@@ -95,6 +108,7 @@ export async function updateGame(
     .update({
       title: changes.title,
       template: changes.template,
+      ...rulesColumns(changes.template, changes.settings),
       reveal_answers: changes.revealAnswers,
       due_at: changes.dueAt,
     })
