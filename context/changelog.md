@@ -2,6 +2,19 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Boat Race - `srikar-boat-race`
+
+- Third game: your boat races three computer boats; every question is a stretch of the course, right
+  answers send you ahead, wrong ones barely move you, and you sprint to a finish line with a podium banner.
+  Migration `20261028000000_boat_race_template.sql`.
+- Cheap to draw by design: all art is generated once into textures, the water is two scrolling tile sprites,
+  spray and confetti reuse a 16-image pool, about 35 objects on screen, honors reduced-motion. Idle cost is
+  about the same as Fish Catch and lower than Target Shoot.
+- Pacing lives in `race.ts` with tests (a perfect game always wins, all-wrong always finishes last).
+- `QuestionScene` gained an optional `afterResult` hook; the footer hint is now template-neutral.
+- Verified: scene harness at desktop/tablet/phone sizes, win and lose games, and the full app against a mock API
+  with Boat Race as the game type (34 checks).
+
 ## Shared scene base and Results points - `srikar-scene-base-and-results-points`
 
 - New `QuestionScene` base class holds the answer protocol, timer/timeout, retry, scoring hooks, and
