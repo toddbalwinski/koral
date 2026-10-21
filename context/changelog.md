@@ -2,6 +2,11 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Branch protection - `srikar-docs-protected-main`
+
+- GitHub ruleset "Protect Main" turned on (PR required, both CI jobs required, no force pushes or deletions).
+  README and CLAUDE.md describe the branch and pull request workflow.
+
 ## CI database tests - `srikar-ci-database-tests`
 
 - New `database` CI job: applies all migrations to a fresh Postgres service and runs `supabase/tests/behaviors.sql`

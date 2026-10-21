@@ -5,6 +5,12 @@ Game platform for educators (grades 3–5): teachers turn worksheets into Phaser
 Stack: Vite + React 19 + TypeScript, Phaser 4 (lazy-loaded), Supabase (auth, Postgres + RLS).
 Server grades answers (RPCs in supabase/migrations); scenes only emit `answer` events and wait for `answer-result`. See target-shoot scene as the reference.
 
+## Workflow
+
+- `main` is protected. Never push to it: create a branch, push it, and open a pull request. Both CI jobs
+  (`Typecheck, lint, test, build` and `Database migrations and behavior tests`) must pass before merging.
+- Keep the PR small, fill in the template checklist, and update `context/` in the same PR.
+
 ## Commands
 
 - `npm run dev` / `npm run build` (tsc -b + vite) / `npm run typecheck` / `npm run lint` / `npm test` (vitest) / `npm run format`

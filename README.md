@@ -70,6 +70,6 @@ Layering rule: `src/games` and `src/lib` must not import from `src/app` (enforce
 
 ## Workflow
 
-Work on a branch, keep `main` green, and merge with a pull request (a template lists the checks).
-Recommended GitHub setting: protect `main` and require both CI jobs to pass before merging.
+`main` is protected: nothing is pushed to it directly. Work on a branch, push it, and open a pull request
+(the template lists the checks). Both CI jobs must pass before it can be merged.
 See `context/` for current status and the feature backlog.
