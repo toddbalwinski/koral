@@ -23,6 +23,12 @@ export const GAME_TEMPLATES: Record<GameTemplateId, GameTemplateInfo> = {
     icon: '🐟',
     description: 'Catch the fish that swims with the right answer.',
   },
+  'boat-race': {
+    id: 'boat-race',
+    name: 'Boat Race',
+    icon: '⛵',
+    description: 'Race the other boats. Right answers make you faster!',
+  },
 }
 
 export const GAME_TEMPLATE_LIST: GameTemplateInfo[] = Object.values(GAME_TEMPLATES)

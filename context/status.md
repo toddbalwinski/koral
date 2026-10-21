@@ -17,7 +17,7 @@ What the product does today (main at 75b882f, 2026-10-21). For how it was built 
 ## Students can
 
 - Sign in, choose the Student role, and join a class with its code.
-- Play assigned games (Target Shoot, Fish Catch) with sound (mutable), a timer when set, points when the
+- Play assigned games (Target Shoot, Fish Catch, Boat Race) with sound (mutable), a timer when set, points when the
   speed bonus is on, and a streak badge. Due dates show as gentle nudges, never errors.
 - Replay, or **practice just the questions they missed** (unscored and hidden from teachers).
 - Open a top-10 leaderboard ("First L." names) when the teacher enabled it; ranked by points for speed-bonus games.

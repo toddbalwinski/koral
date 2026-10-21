@@ -55,6 +55,8 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
   /** Marks the right answer after a wrong one (only called when answers are revealed). */
   protected abstract revealCorrect(choice: C): void
   protected abstract updateHud(): void
+  /** Runs after every graded answer, including timeouts, before the HUD updates. Optional. */
+  protected afterResult?(result: AnswerResult): void
   /** Draws the end screen. The base class has already stopped the clock and played the sound. */
   protected abstract showFinish(total: number): void
 
@@ -155,6 +157,7 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
       if (right) this.revealCorrect(right)
     }
 
+    this.afterResult?.(result)
     this.updateHud()
     emitGameEvent('score-changed', {
       score: this.score,

@@ -199,7 +199,7 @@ export function GamePlayer({
             </div>
           </>
         ) : (
-          <span>Tap the target with the right answer.</span>
+          <span>Tap the right answer!</span>
         )}
       </footer>
     </div>
