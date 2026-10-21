@@ -1,7 +1,9 @@
 import { Math as PMath, Scene, Scenes } from 'phaser'
 import type { GameObjects, Input, Time } from 'phaser'
 import { emitGameEvent, onGameEvent } from '@/games/EventBus'
-import type { AnswerResult, GameSettings, PlayableQuestion, PlayableQuestionSet } from '@/lib/types'
+import { createQuestionClock } from '@/games/shared/questionClock'
+import { playSound } from '@/games/sound'
+import type { AnswerResult, GameOptions, PlayableQuestion, PlayableQuestionSet } from '@/lib/types'
 
 const WIDTH = 800
 const HEIGHT = 600
@@ -23,7 +25,7 @@ const GO_MS = 600
 const DASH_MS = 300
 /** Bubbles that circle the turtle while an answer is being graded. */
 const SWIRL_COUNT = 10
-/** Bubbles in the HUD streak meter; the server adds +5 points per streak step, up to 4 steps. */
+/** Bubbles in the HUD streak meter; the server adds +500 points per streak step, up to 4 steps. */
 const STREAK_MAX = 5
 /** A drag at least this far sideways counts as a swipe rather than a tap. */
 const SWIPE_DISTANCE = 40
@@ -74,9 +76,8 @@ type Gate = {
 
 export type ReefRunnerData = {
   questionSet: PlayableQuestionSet
-  settings?: GameSettings
-  /** The player's best points so far, or null when unknown (previews). */
-  bestPoints?: number | null
+  /** The timer is ignored: the gates set the pace. */
+  options: GameOptions
 }
 
 /**
@@ -93,8 +94,18 @@ export class ReefRunnerScene extends Scene {
   static readonly KEY = 'ReefRunnerScene'
 
   private questions: PlayableQuestion[] = []
-  private settings: GameSettings = { lives: null, endless: false }
-  private bestPoints: number | null = null
+  private options: GameOptions = {
+    timeLimitSeconds: null,
+    speedBonus: false,
+    lives: null,
+    endless: false,
+    bestPoints: null,
+  }
+  /** Times each gate from "Go!" for the speed bonus. Never shows a timer bar. */
+  private clock!: ReturnType<typeof createQuestionClock>
+  private clockRunning = false
+  /** How long the player took, fixed when they answer (on arrival or on ↑). */
+  private answerMs = 0
   /** Question indexes in the order this round asks them. */
   private order: number[] = []
   /** Position in `order`. */
@@ -140,15 +151,15 @@ export class ReefRunnerScene extends Scene {
 
   init(data: ReefRunnerData) {
     this.questions = data.questionSet.questions
-    this.settings = data.settings ?? { lives: null, endless: false }
-    this.bestPoints = data.bestPoints ?? null
+    this.options = data.options
+    this.clockRunning = false
     this.order = this.questions.map((_, i) => i)
     this.current = 0
     this.round = 0
     this.answered = 0
     this.score = 0
     this.points = 0
-    this.livesLeft = this.settings.lives
+    this.livesLeft = this.options.lives ?? null
     this.phase = 'ready'
     this.lane = 0
     this.world = { speed: 1 }
@@ -164,6 +175,7 @@ export class ReefRunnerScene extends Scene {
   }
 
   create() {
+    this.clock = createQuestionClock(this, null)
     this.drawReef()
     this.createLanes()
     this.turtle = this.createTurtle()
@@ -405,7 +417,7 @@ export class ReefRunnerScene extends Scene {
     for (let i = 0; i < STREAK_MAX; i++) {
       this.streakBubbles.push(
         this.add
-          .circle(WIDTH / 2 + (i - (STREAK_MAX - 1) / 2) * 32, HEIGHT - HUD_HEIGHT / 2, 11)
+          .circle(345 + (i - (STREAK_MAX - 1) / 2) * 28, HEIGHT - HUD_HEIGHT / 2, 10)
           .setStrokeStyle(3, COLOR.white, 0.8)
           .setDepth(6),
       )
@@ -413,10 +425,10 @@ export class ReefRunnerScene extends Scene {
     this.updateStreak()
 
     // One little turtle per life, just left of the points.
-    for (let i = 0; i < (this.settings.lives ?? 0); i++) {
+    for (let i = 0; i < (this.options.lives ?? 0); i++) {
       this.lifeIcons.push(
         this.add
-          .text(WIDTH - 190 - i * 36, HEIGHT - HUD_HEIGHT / 2, '🐢', { fontSize: '28px' })
+          .text(WIDTH - 230 - i * 34, HEIGHT - HUD_HEIGHT / 2, '🐢', { fontSize: '28px' })
           .setOrigin(0.5)
           .setDepth(6),
       )
@@ -644,9 +656,14 @@ export class ReefRunnerScene extends Scene {
       .setText(newRound ? `Round ${this.round + 1}! Ready?` : 'Ready?')
       .setAlpha(1)
       .setVisible(true)
+    this.clock.stop()
+    this.clockRunning = false
     this.readyTimer?.remove()
     this.readyTimer = this.time.delayedCall(readMs, () => {
       this.banner.setText('Go!')
+      // The speed bonus counts from "Go!", so reading time during "Ready?" is free.
+      this.clock.start(() => {})
+      this.clockRunning = true
       this.readyTimer = this.time.delayedCall(GO_MS, () => {
         this.readyTimer = null
         this.noticeText.setVisible(false)
@@ -661,6 +678,8 @@ export class ReefRunnerScene extends Scene {
   private swimNow() {
     const gate = this.gate
     if (!gate || !this.canSteer()) return
+    // Going before "Go!" counts as instant.
+    this.answerMs = this.clockRunning ? this.clock.elapsedMs() : 0
     this.phase = 'dash'
     this.readyTimer?.remove()
     this.readyTimer = null
@@ -680,7 +699,9 @@ export class ReefRunnerScene extends Scene {
 
   /** The gate reached the turtle: lock steering, send the lane as the answer, and wait. */
   private arrive() {
+    if (this.phase === 'approach') this.answerMs = this.clock.elapsedMs()
     this.phase = 'waiting'
+    playSound('click')
     this.focusLane(this.lane)
     // Mask the wait: the reef drifts to a near-stop while bubbles swirl round the turtle.
     this.tweens.add({ targets: this.world, speed: 0.05, duration: 500, ease: 'Quad.easeOut' })
@@ -688,6 +709,7 @@ export class ReefRunnerScene extends Scene {
     emitGameEvent('answer', {
       questionId: this.question().id,
       choiceIndex: this.lane,
+      elapsedMs: this.answerMs,
       round: this.round,
     })
   }
@@ -726,10 +748,12 @@ export class ReefRunnerScene extends Scene {
     if (result.isCorrect) {
       this.score++
       this.streak = Math.min(this.streak + 1, STREAK_MAX)
+      playSound('correct')
       this.celebrate(result.points)
     } else {
       // Matches the server: a wrong answer resets the streak bonus.
       this.streak = 0
+      playSound('wrong')
       this.shakeLane(chosen)
       if (result.correctIndex !== null) this.markLane(result.correctIndex, true)
       this.loseLife()
@@ -876,7 +900,7 @@ export class ReefRunnerScene extends Scene {
     this.current++
     if (this.current < this.questions.length) {
       this.showQuestion()
-    } else if (this.settings.endless) {
+    } else if (this.options.endless) {
       this.round++
       this.current = 0
       this.shuffleOrder()
@@ -904,9 +928,13 @@ export class ReefRunnerScene extends Scene {
   }
 
   private updateHud() {
-    const progress = `${this.current + 1} of ${this.questions.length}`
+    // Kept short so the HUD has room for the streak meter, lives, and 5-digit points.
+    const n = this.current + 1
+    const count = this.questions.length
     this.progressText.setText(
-      this.settings.endless ? `Round ${this.round + 1} · ${progress}` : `Question ${progress}`,
+      this.options.endless
+        ? `Round ${this.round + 1} · ${n}/${count}`
+        : `Question ${n} of ${count}`,
     )
     this.scoreText.setText(`${this.points} pts`)
   }
@@ -919,6 +947,7 @@ export class ReefRunnerScene extends Scene {
     this.tweens.add({ targets: this.world, speed: 0.25, duration: 600 })
     this.layoutPrompt(reason === 'complete' ? 'Level complete!' : 'Out of lives!')
     this.progressText.setText('All done!')
+    playSound('finish')
 
     // Clear the lanes and let the turtle do a happy loop in the middle.
     for (const strip of this.laneStrips) strip.setVisible(false)
@@ -928,7 +957,7 @@ export class ReefRunnerScene extends Scene {
     this.tweens.add({ targets: this.turtle, angle: 360, duration: 900, delay: 400 })
 
     // The best is only known for real plays; previews don't show it.
-    const best = this.bestPoints
+    const best = this.options.bestPoints ?? null
     const highScore =
       best === null ? null : this.points > best ? 'New high score! 🎉' : `Your best: ${best} pts`
     const style = { fontFamily: FONT, fontStyle: 'bold', color: '#062c55' }

@@ -1,17 +1,22 @@
--- Lives, endless mode, and points (Reef Runner).
+-- Reef Runner lives, endless rounds, and streak bonus.
 --
 --   game_instances.lives    wrong answers a student can make before the game ends;
 --                           null means off (a wrong answer never ends the game)
---   game_instances.endless  after the last question, start again from the top
---                           (round 1, 2, ...) until the lives run out
---   play_answers.round      which time through the questions; each question is
---                           graded once per round
---   play_answers.points     10 for a right answer, +5 for each answer already in
---                           the current streak (up to 30); 0 for a wrong one
---   play_sessions.points    the play's total points, set by finish_play()
+--   game_instances.endless  after the last question, start again (round 1, 2, ...)
+--                           until the lives run out
+--   play_answers.round      which time through the questions; each question is graded
+--                           once per round
+--   submit_answer(..., round_number)
+--                           Reef Runner adds a streak bonus on top of the usual points
+--                           (1000, or 500-1000 with the speed bonus): +500 for each answer
+--                           already in the current streak, up to +2000. Mirrored in
+--                           src/lib/scoring.ts.
+--   class_leaderboard       ranks Reef Runner games by points, like speed-bonus games.
 --
--- Lives and endless only apply to Reef Runner games; Target Shoot ignores them.
--- score stays "correct answers" so class results keep their meaning.
+-- Lives, endless, and the streak bonus only apply to Reef Runner; other templates
+-- ignore them. score stays "right answers" so class results keep their meaning.
+-- Builds on 20261026000000_speed_bonus_and_timer.sql: speed bonus, timeouts, and
+-- practice plays work as before.
 
 -- game_instances -----------------------------------------------------------
 
@@ -25,26 +30,22 @@ alter table public.game_instances
 
 alter table public.play_answers
   add column round smallint not null default 0 check (round between 0 and 999),
-  add column points smallint not null default 0 check (points between 0 and 30),
   drop constraint play_answers_pkey,
   add primary key (session_id, question_id, round);
 
--- play_sessions ------------------------------------------------------------
-
--- Null for unfinished plays and for plays finished before this migration.
-alter table public.play_sessions
-  add column points integer check (points >= 0),
-  add constraint play_sessions_points_finished_check check (points is null or completed_at is not null);
-
 -- RPCs ---------------------------------------------------------------------
 
--- Same as before, plus the game's lives and endless settings.
+-- get_game_for_play: also returns lives and endless.
 drop function public.get_game_for_play(uuid);
 create function public.get_game_for_play(game_id uuid)
 returns table (
   title text,
   template public.game_template,
   reveal_answers boolean,
+  shuffle_questions boolean,
+  shuffle_choices boolean,
+  speed_bonus boolean,
+  time_limit_seconds integer,
   lives smallint,
   endless boolean,
   question_set jsonb
@@ -58,6 +59,10 @@ as $$
     gi.title,
     gi.template,
     gi.reveal_answers,
+    gi.shuffle_questions,
+    gi.shuffle_choices,
+    gi.speed_bonus,
+    gi.time_limit_seconds,
     gi.lives,
     gi.endless,
     (gc.question_set - 'questions') || jsonb_build_object(
@@ -72,16 +77,18 @@ as $$
   where gi.id = game_id and public.in_class(gi.class_id);
 $$;
 
--- Grades one answer, as before, now per round and with points.
--- round_number defaults to 0, so callers from before this migration keep working.
--- A repeat call for the same question and round stores nothing and returns the
--- original result. In a Reef Runner game with lives, new answers are refused once
--- the play has as many wrong answers as the game has lives.
-drop function public.submit_answer(uuid, text, integer);
+revoke execute on function public.get_game_for_play(uuid) from public, anon;
+grant execute on function public.get_game_for_play(uuid) to authenticated;
+
+-- submit_answer: adds round_number (default 0, so current callers keep working), Reef
+-- Runner lives, and the Reef Runner streak bonus. A repeat call for the same question
+-- and round stores nothing and returns the original result.
+drop function public.submit_answer(uuid, text, integer, integer);
 create function public.submit_answer(
   session_id uuid,
   question_id text,
   chosen_index integer,
+  elapsed_ms integer default null,
   round_number integer default 0
 )
 returns table (is_correct boolean, correct_index integer, recorded_index integer, points integer)
@@ -98,6 +105,8 @@ declare
   question jsonb;
   answer_index integer;
   previous public.play_answers;
+  window_ms integer;
+  lowest_choice integer;
   last_wrong timestamptz;
   streak integer;
 begin
@@ -108,6 +117,9 @@ begin
   end if;
   if play.completed_at is not null then
     raise exception 'This game is already finished.';
+  end if;
+  if play.practice_ids is not null and not (question_id = any (play.practice_ids)) then
+    raise exception 'That question is not in this practice round.';
   end if;
 
   select * into game
@@ -155,16 +167,28 @@ begin
     raise exception 'No lives left.';
   end if;
 
+  -- -1 means "time ran out" and is only allowed in timed games.
+  lowest_choice := case when game.time_limit_seconds is null then 0 else -1 end;
   if chosen_index is null
-    or chosen_index < 0
     or chosen_index >= jsonb_array_length(question -> 'choices')
+    or chosen_index < lowest_choice
   then
     raise exception 'That choice is not in this question.';
   end if;
 
   is_correct := chosen_index = answer_index;
   recorded_index := chosen_index;
-  if is_correct then
+  window_ms := coalesce(game.time_limit_seconds, 20) * 1000;
+  points := case
+    when not is_correct then 0
+    when not game.speed_bonus then 1000
+    else round(
+      1000 * (1 - (least(greatest(coalesce(elapsed_ms, window_ms), 0), window_ms)::numeric
+        / window_ms) / 2)
+    )::integer
+  end;
+
+  if reef_runner and is_correct then
     -- Right answers since the last wrong one. The session lock keeps answers in order.
     select max(pa.answered_at) into last_wrong
     from public.play_answers pa
@@ -172,9 +196,7 @@ begin
     select count(*) into streak
     from public.play_answers pa
     where pa.session_id = session_id and pa.answered_at > coalesce(last_wrong, '-infinity');
-    points := 10 + 5 * least(streak, 4);
-  else
-    points := 0;
+    points := points + 500 * least(streak, 4);
   end if;
 
   insert into public.play_answers (session_id, question_id, round, chosen_index, is_correct, points)
@@ -183,10 +205,14 @@ begin
 end;
 $$;
 
--- Finishes the calling student's play, as before, and totals its points.
--- score is the number of right answers. total stays the question count, except an
--- endless play that went past the first round, where it is the number answered.
--- Unanswered questions still count as wrong. Calling it again returns the same row.
+revoke execute on function public.submit_answer(uuid, text, integer, integer, integer)
+  from public, anon;
+grant execute on function public.submit_answer(uuid, text, integer, integer, integer)
+  to authenticated;
+
+-- finish_play: as before, except an endless play that answered more than the question
+-- count gets that many as its total (score can't exceed total). Unanswered questions
+-- still count as wrong. Calling it again returns the same row.
 create or replace function public.finish_play(session_id uuid)
 returns public.play_sessions
 language plpgsql
@@ -226,7 +252,55 @@ begin
 end;
 $$;
 
-revoke execute on function public.get_game_for_play(uuid) from public, anon;
-revoke execute on function public.submit_answer(uuid, text, integer, integer) from public, anon;
-grant execute on function public.get_game_for_play(uuid) to authenticated;
-grant execute on function public.submit_answer(uuid, text, integer, integer) to authenticated;
+-- class_leaderboard: Reef Runner games rank by points, like speed-bonus games.
+drop function public.class_leaderboard(uuid);
+create function public.class_leaderboard(game_id uuid)
+returns table (student_name text, score integer, total integer, points integer, is_me boolean)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select
+    split_part(trim(p.display_name), ' ', 1)
+      || case
+        when split_part(trim(p.display_name), ' ', 2) <> ''
+          then ' ' || left(split_part(trim(p.display_name), ' ', 2), 1) || '.'
+        else ''
+      end,
+    best.score,
+    best.total,
+    coalesce(best.points, 0),
+    best.student_id = (select auth.uid())
+  from public.game_instances gi
+  join public.classes c on c.id = gi.class_id
+  cross join lateral (
+    select distinct on (ps.student_id)
+      ps.student_id, ps.score, ps.total, ps.points, ps.completed_at
+    from public.play_sessions ps
+    where ps.game_instance_id = gi.id
+      and ps.completed_at is not null
+      and ps.practice_ids is null
+    order by
+      ps.student_id,
+      case
+        when gi.speed_bonus or gi.template::text = 'reef-runner' then coalesce(ps.points, 0)
+        else ps.score::numeric / ps.total
+      end desc,
+      ps.completed_at
+  ) best
+  join public.profiles p on p.id = best.student_id
+  where gi.id = game_id
+    and c.leaderboard_enabled
+    and (public.in_class(gi.class_id) or public.teaches_class(gi.class_id))
+  order by
+    case
+      when gi.speed_bonus or gi.template::text = 'reef-runner' then coalesce(best.points, 0)
+      else best.score::numeric / best.total
+    end desc,
+    best.completed_at
+  limit 10;
+$$;
+
+revoke execute on function public.class_leaderboard(uuid) from public, anon;
+grant execute on function public.class_leaderboard(uuid) to authenticated;

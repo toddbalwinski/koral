@@ -1,5 +1,5 @@
-import { DEFAULT_GAME_SETTINGS } from '@/lib/games'
-import type { GameSettings } from '@/lib/types'
+import { DEFAULT_GAME_SETTINGS } from '@/lib/gameSettings'
+import type { GameSettings } from '@/lib/gameSettings'
 
 type GameRulesFieldsProps = {
   settings: GameSettings
@@ -42,6 +42,7 @@ export function GameRulesFields({ settings, onChange }: GameRulesFieldsProps) {
           onChange={(e) => {
             const nowEndless = e.target.value === 'endless'
             onChange({
+              ...settings,
               lives: nowEndless && lives === null ? DEFAULT_GAME_SETTINGS.lives : lives,
               endless: nowEndless,
             })

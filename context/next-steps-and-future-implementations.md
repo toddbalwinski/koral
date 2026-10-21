@@ -1,0 +1,82 @@
+# Next steps and future implementations
+
+Gap analysis against Kahoot / Gimkit / Quizlet / Blooket (competitor details from memory; verify before quoting).
+Sizes: S = under a day, M = 1-3 days, L = a week or more. "Needs DB" = new migration.
+
+## A. Content creation (teacher effort)
+
+1. **Paste / CSV import** (S, no DB). Parse rows "question, right, wrong, wrong, wrong" into a `QuestionSet` and load into `QuestionSetEditor` for review. Pure function in `src/lib/` + tests; reuse `questionSetIssues()`.
+2. **Images in questions and answers** (L, needs DB + Storage). Bucket with RLS (teacher write, class read), optional `imagePath` per question/choice (bump `QuestionSet.version`), upload in the editor, load via signed URL in Phaser scenes. Critical for grades 3-5.
+3. **Worksheet upload -> AI draft** (L, needs API key). Supabase edge function (key as secret, never `VITE_*`); `worksheets` table + `game_content.worksheet_id` already exist. Teacher always reviews in the editor. Works with any provider; Claude API is a fine choice.
+4. **More question types** (M each): ~~true/false~~ DONE, typed answer (server-side compare, input overlay in Phaser), ordering, matching, fill-in-the-blank.
+5. **Question bank / public library** (M, needs DB): share sets between teachers, search by grade and subject, "copy to my sets".
+6. **Tags and subjects on question sets** (S, needs DB): filter the library; prerequisite for the public library.
+7. **Question explanations** (S, needs DB-free JSON field): optional "why" text shown after a wrong answer.
+8. **Per-question points / difficulty** (S): weight questions; feeds scoring and results.
+
+## B. Game settings and play
+
+9. ~~Per-question timer~~ DONE (branch srikar-speed-bonus-sounds-truefalse-timer). Follow-ups: audible tick for the last 3 seconds, server-side enforcement of late answers (today the timer is client-side), a gentler per-student no-timer accessibility override.
+10. **Attempts allowed / lock after due date** (S, needs DB): per-game max plays; teacher choice whether late play is allowed.
+11. **Game availability window** (S, needs DB): opens_at / closes_at beside due_at.
+12. **Third and fourth templates** (M each): memory match, runner/jumper, boat race, tower defense. Each needs the migration + scene (see CLAUDE.md recipe).
+13. ~~Sound effects + mute~~ DONE. Follow-ups: background music, volume control, reduced-motion option.
+14. **Difficulty ramp / adaptive practice** (M): serve more of the questions a student keeps missing.
+15. **Team mode** (M-L): students grouped into teams that share a score.
+
+## C. Rewards and progression (engagement)
+
+16. ~~Points per answer (speed bonus)~~ DONE. Follow-ups: streak bonus points, points on the teacher Results view, cumulative points across games (feeds rewards #17).
+17. **Avatars and unlockables** earned with points (M-L, needs DB): ties to the ocean theme (fish, hats, tanks).
+18. **Badges / achievements** ("5 in a row", "first perfect score", "practice pro") (M, needs DB).
+19. **Daily/weekly streaks** across days (S-M, needs DB).
+20. **Class goals**: shared meter the whole class fills up together (M).
+21. **Leaderboard options**: all-time vs this week, class-wide across games (S-M); keep teacher opt-in and name shortening.
+
+## D. Student experience
+
+22. **Student progress page** (M): history per game, improvement over time, badges.
+23. **Study modes without score**: flashcards, "learn" (Quizlet-style) (M).
+24. **Spaced repetition across games**: resurface missed questions days later (M, needs DB).
+25. **"Retry only what I missed" for past plays** (S): a button on the home card using stored `play_answers` (today it is only available right after a round).
+26. **Read-aloud (text-to-speech)** via the browser SpeechSynthesis API (S, no DB).
+27. **Accessibility pass** (M): dyslexia-friendly font option, colorblind-safe palette, keyboard-playable scenes, larger touch targets, reduced motion.
+28. **Guest / nickname join** (L): join by code + nickname without a Google account (Supabase anonymous auth). Decide first; it changes profiles, RLS and the leaderboard. Many grade 3-5 classes lack student Google accounts.
+
+## E. Teacher analytics and classroom tools
+
+29. **CSV export of results** (S, no DB).
+30. **Per-student drill-down** (M): all plays, per-question history, trend.
+31. **"Assign practice on what the class missed"** (M): auto-build a game from the lowest-accuracy questions.
+32. **Class-level dashboard** (M): participation, average by game, students not started / overdue.
+33. **Notifications / reminders**: overdue summary email or in-app (M, needs backend job).
+34. **Archive and rename classes; reorder games** (S).
+35. **Co-teachers** (M, needs DB): multiple teachers per class.
+36. **Google Classroom roster sync / assignment push** (L).
+37. **Standards tagging** (CCSS) on question sets with a standards report (M-L).
+38. **Print / PDF of a question set** as a worksheet (S).
+
+## F. Live hosted mode (largest item)
+
+39. Teacher starts a live session; students join with the class code and play together; projector view with live leaderboard (L).
+
+- Supabase Realtime channel per session + `live_sessions` table (game, status, current question).
+- Grading stays server-side (`submit_answer`); add timing for speed points.
+- Needs a host screen (teacher) and wait/answer screen (student); scenes can be reused per-student or replaced by answer buttons.
+- Depends on #9 (timer) and ideally #28 (nickname join).
+
+## G. Platform and quality
+
+40. **README**: setup, Supabase project setup, applying migrations, Google OAuth config (S).
+41. **E2E tests** (Playwright) for sign-in-free flows or with a seeded test project (M).
+42. **Error monitoring** (Sentry) and basic analytics (S).
+43. **Seed script / test fixtures** for demo data (S).
+44. **Bundle size**: Phaser chunk is large; already lazy-loaded, consider splitting scenes per template (S).
+45. **Rate-limit / abuse checks** on `join_class` and play RPCs (S-M).
+46. **Mobile / tablet layout review** for the game player and editors (M).
+47. **i18n** (M): Spanish first, for ESL classrooms.
+48. **Privacy / COPPA review** before real classroom use: data retention, parental consent, student data deletion (M, non-code).
+
+## Suggested next batch (small, independent)
+
+CSV import (#1), CSV export (#29), TTS read-aloud (#26), explanations (#7), README (#40), retry-missed from home (#25).

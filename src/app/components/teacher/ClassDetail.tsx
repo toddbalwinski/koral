@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { GamesPanel } from '@/app/components/teacher/GamesPanel'
 import { StudentsPanel } from '@/app/components/teacher/StudentsPanel'
 import { useAsync } from '@/app/hooks/useAsync'
-import { listClassStudents } from '@/lib/classes'
+import { listClassStudents, setLeaderboard } from '@/lib/classes'
 import type { ClassRow } from '@/lib/classes'
 import { errorMessage } from '@/lib/errors'
 import { listPlaySessions, listTeacherGames } from '@/lib/games'
@@ -13,6 +13,8 @@ type Tab = 'games' | 'students'
 export function ClassDetail({ classRow }: { classRow: ClassRow }) {
   const [tab, setTab] = useState<Tab>('games')
   const [copied, setCopied] = useState(false)
+  const [leaderboard, setLeaderboardOn] = useState(classRow.leaderboard_enabled)
+  const [boardError, setBoardError] = useState<string | null>(null)
 
   const games = useAsync(() => listTeacherGames(classRow.id), [classRow.id])
   const students = useAsync(() => listClassStudents(classRow.id), [classRow.id])
@@ -23,6 +25,17 @@ export function ClassDetail({ classRow }: { classRow: ClassRow }) {
     await navigator.clipboard.writeText(classRow.join_code)
     setCopied(true)
     window.setTimeout(() => setCopied(false), 1500)
+  }
+
+  async function toggleLeaderboard(enabled: boolean) {
+    setLeaderboardOn(enabled)
+    setBoardError(null)
+    try {
+      await setLeaderboard(classRow.id, enabled)
+    } catch (err) {
+      setLeaderboardOn(!enabled)
+      setBoardError(errorMessage(err))
+    }
   }
 
   function refreshGames() {
@@ -51,6 +64,20 @@ export function ClassDetail({ classRow }: { classRow: ClassRow }) {
           </button>
         </div>
       </div>
+
+      <label className="checkbox-field">
+        <input
+          type="checkbox"
+          checked={leaderboard}
+          onChange={(e) => void toggleLeaderboard(e.target.checked)}
+        />
+        <span>Show a top-scores leaderboard to students (first name and last initial)</span>
+      </label>
+      {boardError && (
+        <p className="form-error" role="alert">
+          {boardError}
+        </p>
+      )}
 
       <div className="tabs" role="tablist">
         <button

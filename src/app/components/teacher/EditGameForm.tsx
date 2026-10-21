@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { GameRulesFields } from '@/app/components/teacher/GameRulesFields'
+import { GameSettingsFields } from '@/app/components/teacher/GameSettingsFields'
 import { GAME_TEMPLATE_LIST } from '@/games/templates'
 import { dateInputFromDueAt, dueAtFromDateInput } from '@/lib/dates'
+import { DEFAULT_GAME_SETTINGS } from '@/lib/gameSettings'
+import type { GameSettings } from '@/lib/gameSettings'
 import { errorMessage } from '@/lib/errors'
-import { DEFAULT_GAME_SETTINGS, updateGame } from '@/lib/games'
+import { gameSettings, updateGame } from '@/lib/games'
 import type { GameInstance } from '@/lib/games'
-import type { GameSettings, GameTemplateId } from '@/lib/types'
+import type { GameTemplateId } from '@/lib/types'
 
 type EditGameFormProps = {
   game: GameInstance
@@ -14,18 +16,20 @@ type EditGameFormProps = {
   onCancel: () => void
 }
 
-/** Edits a game's name, type (and Reef Runner rules), due date, and answer reveal. */
+/** Edits a game's name, type, due date, answer reveal, and settings. */
 export function EditGameForm({ game, onSaved, onCancel }: EditGameFormProps) {
   const [title, setTitle] = useState(game.title)
-  const [template, setTemplate] = useState<GameTemplateId>(game.template)
-  // A game switched to Reef Runner starts from the default rules.
-  const [settings, setSettings] = useState<GameSettings>(
-    game.template === 'reef-runner'
-      ? { lives: game.lives, endless: game.endless }
-      : DEFAULT_GAME_SETTINGS,
-  )
   const [dueDate, setDueDate] = useState(dateInputFromDueAt(game.due_at))
   const [revealAnswers, setRevealAnswers] = useState(game.reveal_answers)
+  const [template, setTemplate] = useState<GameTemplateId>(game.template)
+  // Lives are stored off for other templates, so a game switched to Reef Runner
+  // starts from the default rules.
+  const [settings, setSettings] = useState<GameSettings>(() => {
+    const stored = gameSettings(game)
+    return game.template === 'reef-runner'
+      ? stored
+      : { ...stored, lives: DEFAULT_GAME_SETTINGS.lives, endless: DEFAULT_GAME_SETTINGS.endless }
+  })
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -37,7 +41,7 @@ export function EditGameForm({ game, onSaved, onCancel }: EditGameFormProps) {
       // Keep the exact stored time if the teacher didn't change the day.
       const dueAt =
         dueDate === dateInputFromDueAt(game.due_at) ? game.due_at : dueAtFromDateInput(dueDate)
-      await updateGame(game.id, { title: title.trim(), template, settings, revealAnswers, dueAt })
+      await updateGame(game.id, { title: title.trim(), template, revealAnswers, settings, dueAt })
       onSaved()
     } catch (err) {
       setError(errorMessage(err))
@@ -69,7 +73,6 @@ export function EditGameForm({ game, onSaved, onCancel }: EditGameFormProps) {
         </select>
         <small>Changing the game type keeps the questions and earlier scores.</small>
       </label>
-      {template === 'reef-runner' && <GameRulesFields settings={settings} onChange={setSettings} />}
       <label className="field">
         <span>Due date (optional)</span>
         <div className="button-row">
@@ -98,6 +101,7 @@ export function EditGameForm({ game, onSaved, onCancel }: EditGameFormProps) {
         />
         <span>Show the right answer after a wrong one</span>
       </label>
+      <GameSettingsFields template={template} settings={settings} onChange={setSettings} />
       {error && (
         <p className="form-error" role="alert">
           {error}

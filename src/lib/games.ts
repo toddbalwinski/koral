@@ -1,10 +1,11 @@
 import type { Json, Tables } from '@/lib/database.types'
+import { settingsForTemplate } from '@/lib/gameSettings'
+import type { GameSettings } from '@/lib/gameSettings'
 import { parsePlayableQuestionSet } from '@/lib/questionSet'
 import { supabase } from '@/lib/supabase'
 import type {
   AnswerResult,
   AnswerSubmission,
-  GameSettings,
   GameTemplateId,
   PlayableQuestionSet,
 } from '@/lib/types'
@@ -26,12 +27,17 @@ export type PlayableGame = {
   title: string
   template: GameTemplateId
   revealAnswers: boolean
-  settings: GameSettings
+  shuffleQuestions: boolean
+  shuffleChoices: boolean
+  speedBonus: boolean
+  timeLimitSeconds: number | null
+  lives: number | null
+  endless: boolean
   questionSet: PlayableQuestionSet
 }
 
 const GAME_COLUMNS =
-  'id, class_id, content_id, template, title, reveal_answers, lives, endless, due_at, created_at'
+  'id, class_id, content_id, template, title, reveal_answers, shuffle_questions, shuffle_choices, speed_bonus, time_limit_seconds, lives, endless, due_at, created_at'
 
 /** Games in these classes, without content. Works for teachers and students. */
 export async function listGamesForClasses(classIds: string[]): Promise<GameInstance[]> {
@@ -59,14 +65,27 @@ export async function listTeacherGames(classId: string): Promise<ClassGame[]> {
   }))
 }
 
-/** Rules a new Reef Runner game starts with: 2 lives, ending with "Level complete!". */
-export const DEFAULT_GAME_SETTINGS: GameSettings = { lives: 2, endless: false }
+function settingsColumns(settings: GameSettings) {
+  return {
+    shuffle_questions: settings.shuffleQuestions,
+    shuffle_choices: settings.shuffleChoices,
+    speed_bonus: settings.speedBonus,
+    time_limit_seconds: settings.timeLimitSeconds,
+    lives: settings.lives,
+    endless: settings.endless,
+  }
+}
 
-/** Lives and endless only apply to Reef Runner; other templates store them off. */
-function rulesColumns(template: GameTemplateId, settings: GameSettings) {
-  return template === 'reef-runner'
-    ? { lives: settings.lives, endless: settings.endless }
-    : { lives: null, endless: false }
+/** A game's stored settings, in the shape the forms edit. */
+export function gameSettings(game: GameInstance): GameSettings {
+  return {
+    shuffleQuestions: game.shuffle_questions,
+    shuffleChoices: game.shuffle_choices,
+    speedBonus: game.speed_bonus,
+    timeLimitSeconds: game.time_limit_seconds,
+    lives: game.lives,
+    endless: game.endless,
+  }
 }
 
 /** Assigns one of the teacher's saved question sets to a class as a game. */
@@ -75,41 +94,43 @@ export async function createClassGame(input: {
   contentId: string
   title: string
   template: GameTemplateId
-  settings: GameSettings
   revealAnswers: boolean
+  settings: GameSettings
   /** ISO timestamp, or null for no due date. */
   dueAt: string | null
 }): Promise<void> {
+  const settings = settingsForTemplate(input.template, input.settings)
   const { error } = await supabase.from('game_instances').insert({
     class_id: input.classId,
     content_id: input.contentId,
     template: input.template,
-    ...rulesColumns(input.template, input.settings),
     title: input.title,
     reveal_answers: input.revealAnswers,
+    ...settingsColumns(settings),
     due_at: input.dueAt,
   })
   if (error) throw error
 }
 
-/** Changes a game's settings. The questions are edited separately (saveQuestionSet). */
+/** Changes a game's type and settings. The questions are edited separately (saveQuestionSet). */
 export async function updateGame(
   gameId: string,
   changes: {
     title: string
     template: GameTemplateId
-    settings: GameSettings
     revealAnswers: boolean
+    settings: GameSettings
     dueAt: string | null
   },
 ): Promise<void> {
+  const settings = settingsForTemplate(changes.template, changes.settings)
   const { error } = await supabase
     .from('game_instances')
     .update({
       title: changes.title,
       template: changes.template,
-      ...rulesColumns(changes.template, changes.settings),
       reveal_answers: changes.revealAnswers,
+      ...settingsColumns(settings),
       due_at: changes.dueAt,
     })
     .eq('id', gameId)
@@ -133,6 +154,7 @@ export async function listPlaySessions(gameIds: string[]): Promise<FinishedPlay[
     .select('*')
     .in('game_instance_id', gameIds)
     .not('completed_at', 'is', null)
+    .is('practice_ids', null)
     .order('completed_at', { ascending: false })
   if (error) throw error
   return data.filter(isFinished)
@@ -149,14 +171,22 @@ export async function getGameForPlay(gameId: string): Promise<PlayableGame> {
     title: data.title,
     template: data.template,
     revealAnswers: data.reveal_answers,
-    settings: { lives: data.lives, endless: data.endless },
+    shuffleQuestions: data.shuffle_questions,
+    shuffleChoices: data.shuffle_choices,
+    speedBonus: data.speed_bonus,
+    timeLimitSeconds: data.time_limit_seconds,
+    lives: data.lives,
+    endless: data.endless,
     questionSet: parsePlayableQuestionSet(data.question_set),
   }
 }
 
-/** Starts a play for the signed-in student and returns its session id. */
-export async function startPlay(gameId: string): Promise<string> {
-  const { data, error } = await supabase.rpc('start_play', { game_id: gameId })
+/**
+ * Starts a play for the signed-in student and returns its session id. With `onlyIds`
+ * it is a practice play of just those questions, which teachers never see.
+ */
+export async function startPlay(gameId: string, onlyIds?: string[]): Promise<string> {
+  const { data, error } = await supabase.rpc('start_play', { game_id: gameId, only_ids: onlyIds })
   if (error) throw error
   return data
 }
@@ -174,6 +204,7 @@ export async function submitAnswer(
       session_id: sessionId,
       question_id: answer.questionId,
       chosen_index: answer.choiceIndex,
+      elapsed_ms: answer.elapsedMs === undefined ? undefined : Math.round(answer.elapsedMs),
       round_number: answer.round ?? 0,
     })
     .single()
@@ -193,4 +224,25 @@ export async function finishPlay(sessionId: string): Promise<FinishedPlay> {
   if (error) throw error
   if (!isFinished(data)) throw new Error("Couldn't finish the game.")
   return data
+}
+
+export type LeaderboardRow = {
+  name: string
+  score: number
+  total: number
+  points: number
+  isMe: boolean
+}
+
+/** Top students for a game. Empty unless the teacher turned the class leaderboard on. */
+export async function getLeaderboard(gameId: string): Promise<LeaderboardRow[]> {
+  const { data, error } = await supabase.rpc('class_leaderboard', { game_id: gameId })
+  if (error) throw error
+  return data.map((r) => ({
+    name: r.student_name,
+    score: r.score,
+    total: r.total,
+    points: r.points,
+    isMe: r.is_me,
+  }))
 }

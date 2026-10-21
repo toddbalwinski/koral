@@ -1,5 +1,6 @@
 import { finishPlay, startPlay, submitAnswer } from '@/lib/games'
 import type { GameInstance } from '@/lib/games'
+import { answerPoints } from '@/lib/scoring'
 import type { AnswerResult, AnswerSubmission, GameResult, QuestionSet } from '@/lib/types'
 
 /**
@@ -9,6 +10,8 @@ import type { AnswerResult, AnswerSubmission, GameResult, QuestionSet } from '@/
 export type PlayRound = {
   /** False for previews, where nothing is saved. */
   saves: boolean
+  /** True for a practice round of missed questions; its score isn't shown to the teacher. */
+  practice?: boolean
   /** Called when the round appears on screen. Safe to call more than once. */
   begin: () => void
   grade: (answer: AnswerSubmission) => Promise<AnswerResult>
@@ -17,12 +20,12 @@ export type PlayRound = {
 }
 
 /** A student's round: every answer is graded and stored by the server. */
-export function studentRound(gameId: string): PlayRound {
+export function studentRound(gameId: string, onlyIds?: string[]): PlayRound {
   let session: Promise<string> | null = null
 
   // Started once and shared; a failed start is retried by the next call.
   function sessionId(): Promise<string> {
-    session ??= startPlay(gameId).catch((error: unknown) => {
+    session ??= startPlay(gameId, onlyIds).catch((error: unknown) => {
       session = null
       throw error
     })
@@ -31,11 +34,12 @@ export function studentRound(gameId: string): PlayRound {
 
   return {
     saves: true,
+    practice: onlyIds !== undefined,
     begin: () => void sessionId().catch(() => {}),
     grade: async (answer) => submitAnswer(await sessionId(), answer),
     finish: async () => {
       const play = await finishPlay(await sessionId())
-      return { score: play.score, total: play.total, points: play.points ?? 0 }
+      return { score: play.score, total: play.total, points: play.points ?? undefined }
     },
   }
 }
@@ -43,11 +47,15 @@ export function studentRound(gameId: string): PlayRound {
 /**
  * A teacher preview: graded in the browser from the teacher's own content, and
  * nothing is saved. Mirrors the server's submit_answer and finish_play: reveal_answers,
- * one grade per question per round, streak points, and Reef Runner lives and rounds.
+ * one grade per question per round, points (speed bonus, and Reef Runner's streak
+ * bonus), and Reef Runner lives and rounds.
  */
 export function previewRound(
   questionSet: QuestionSet,
-  game: Pick<GameInstance, 'template' | 'reveal_answers' | 'lives' | 'endless'>,
+  game: Pick<
+    GameInstance,
+    'template' | 'reveal_answers' | 'speed_bonus' | 'time_limit_seconds' | 'lives' | 'endless'
+  >,
 ): PlayRound {
   const reefRunner = game.template === 'reef-runner'
   // In answer order, like play_answers ordered by answered_at.
@@ -56,7 +64,7 @@ export function previewRound(
   return {
     saves: false,
     begin: () => {},
-    grade: async ({ questionId, choiceIndex, round = 0 }) => {
+    grade: async ({ questionId, choiceIndex, elapsedMs, round = 0 }) => {
       const question = questionSet.questions.find((q) => q.id === questionId)
       if (!question) throw new Error('That question is not in this game.')
       if (round < 0 || round > 999 || (round > 0 && !(reefRunner && game.endless))) {
@@ -69,14 +77,22 @@ export function previewRound(
         const { chosenIndex, isCorrect, points } = previous
         return { questionId, chosenIndex, isCorrect, correctIndex, points }
       }
-      const wrong = graded.filter((a) => !a.isCorrect).length
-      if (reefRunner && game.lives !== null && wrong >= game.lives) {
+      if (
+        reefRunner &&
+        game.lives !== null &&
+        graded.filter((a) => !a.isCorrect).length >= game.lives
+      ) {
         throw new Error('No lives left.')
       }
       const isCorrect = choiceIndex === question.answerIndex
-      const lastWrong = graded.findLastIndex((a) => !a.isCorrect)
-      const streak = graded.length - lastWrong - 1
-      const points = isCorrect ? 10 + 5 * Math.min(streak, 4) : 0
+      const streak = graded.length - graded.findLastIndex((a) => !a.isCorrect) - 1
+      const points = answerPoints({
+        correct: isCorrect,
+        speedBonus: game.speed_bonus,
+        elapsedMs,
+        timeLimitSeconds: game.time_limit_seconds,
+        streak: reefRunner ? streak : undefined,
+      })
       graded.push({ key, chosenIndex: choiceIndex, isCorrect, points })
       return { questionId, chosenIndex: choiceIndex, isCorrect, correctIndex, points }
     },

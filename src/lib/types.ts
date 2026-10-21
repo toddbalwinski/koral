@@ -32,19 +32,14 @@ export type PlayableQuestionSet = Omit<QuestionSet, 'questions'> & {
   questions: PlayableQuestion[]
 }
 
-/** Per-game rules a template may use. Only Reef Runner uses them today. */
-export type GameSettings = {
-  /** Wrong answers allowed before the game ends, or null for no limit. */
-  lives: number | null
-  /** Start the questions again (round 1, 2, ...) instead of ending after the last one. */
-  endless: boolean
-}
-
 /** A tap on an answer, sent from the game to React for grading. */
 export type AnswerSubmission = {
   questionId: string
+  /** -1 means time ran out (only in games with a timer). */
   choiceIndex: number
-  /** Which time through the questions (endless games); 0 when omitted. */
+  /** How long the question was on screen. Used for the speed bonus. */
+  elapsedMs?: number
+  /** Which time through the questions (Reef Runner endless games); 0 when omitted. */
   round?: number
 }
 
@@ -56,7 +51,7 @@ export type AnswerResult = {
   isCorrect: boolean
   /** The right choice, or null when the teacher hid answers. */
   correctIndex: number | null
-  /** Points the server gave this answer: 10, plus 5 per answer already in the streak (max 30). */
+  /** Points earned for this answer (0 when wrong). */
   points: number
 }
 
@@ -65,7 +60,7 @@ export type ScoreUpdate = {
   score: number
   answered: number
   total: number
-  /** Total points so far, for templates that show them (Reef Runner). */
+  /** Total points so far, when the game reports them. */
   points?: number
 }
 
@@ -73,6 +68,20 @@ export type ScoreUpdate = {
 export type GameResult = {
   score: number
   total: number
-  /** Total points, for templates that show them (Reef Runner). */
+  /** Total points, when the game reports them. */
   points?: number
+}
+
+/** Per-game settings a scene needs while playing. */
+export type GameOptions = {
+  /** Seconds per question, or null for no timer. */
+  timeLimitSeconds: number | null
+  /** Show points earned per answer. */
+  speedBonus: boolean
+  /** Reef Runner: wrong answers allowed before the game ends; null or omitted for no limit. */
+  lives?: number | null
+  /** Reef Runner: repeat the questions in new rounds until the lives run out. */
+  endless?: boolean
+  /** Reef Runner: the player's best points so far; null or omitted when unknown (previews). */
+  bestPoints?: number | null
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { AppHeader } from '@/app/components/AppHeader'
+import { LeaderboardDialog } from '@/app/components/LeaderboardDialog'
 import { LazyGamePlayer } from '@/app/components/LazyGamePlayer'
 import { useAsync } from '@/app/hooks/useAsync'
 import { GAME_TEMPLATES } from '@/games/templates'
@@ -78,6 +79,7 @@ export function StudentHome({ profile }: { profile: Profile }) {
     game: PlayableGame
     bestPoints: number
   } | null>(null)
+  const [board, setBoard] = useState<GameInstance | null>(null)
   const [opening, setOpening] = useState<string | null>(null)
   const [playError, setPlayError] = useState<string | null>(null)
 
@@ -192,6 +194,15 @@ export function StudentHome({ profile }: { profile: Profile }) {
                               {opening === game.id ? 'Opening…' : 'Play!'}
                             </span>
                           </button>
+                          {c.leaderboard_enabled && (
+                            <button
+                              type="button"
+                              className="button button--ghost button--small"
+                              onClick={() => setBoard(game)}
+                            >
+                              🏆 Top scores
+                            </button>
+                          )}
                         </li>
                       )
                     })}
@@ -203,14 +214,28 @@ export function StudentHome({ profile }: { profile: Profile }) {
         )}
       </main>
 
+      {board && (
+        <LeaderboardDialog
+          gameId={board.id}
+          title={board.title}
+          speedBonus={board.speed_bonus}
+          onClose={() => setBoard(null)}
+        />
+      )}
+
       {playing && (
         <LazyGamePlayer
           title={playing.game.title}
           template={playing.game.template}
           questionSet={playing.game.questionSet}
-          settings={playing.game.settings}
+          shuffleQuestions={playing.game.shuffleQuestions}
+          shuffleChoices={playing.game.shuffleChoices}
+          speedBonus={playing.game.speedBonus}
+          timeLimitSeconds={playing.game.timeLimitSeconds}
+          lives={playing.game.lives}
+          endless={playing.game.endless}
           bestPoints={playing.bestPoints}
-          newRound={() => studentRound(playing.gameId)}
+          newRound={(onlyIds) => studentRound(playing.gameId, onlyIds)}
           onSaved={sessions.reload}
           onClose={() => setPlaying(null)}
         />

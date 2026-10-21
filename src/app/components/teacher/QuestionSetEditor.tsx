@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef } from 'react'
 import type { KeyboardEvent } from 'react'
-import { issueKey, LIMITS } from '@/lib/questionSet'
-import { emptyQuestion } from '@/lib/questionSetDraft'
+import { isTrueFalse, issueKey, LIMITS } from '@/lib/questionSet'
+import { emptyQuestion, emptyTrueFalseQuestion, toTrueFalse } from '@/lib/questionSetDraft'
 import type { DraftQuestion, QuestionSetDraft } from '@/lib/questionSetDraft'
 import type { GradeLevel } from '@/lib/types'
 
@@ -76,8 +76,8 @@ export function QuestionSetEditor({
     setQuestions(draft.questions.map((q, i) => (i === index ? { ...q, ...patch } : q)))
   }
 
-  function addQuestion() {
-    const question = emptyQuestion()
+  function addQuestion(trueFalse = false) {
+    const question = trueFalse ? emptyTrueFalseQuestion() : emptyQuestion()
     setQuestions([...draft.questions, question])
     focusLater(ids.prompt(question))
   }
@@ -341,6 +341,15 @@ export function QuestionSetEditor({
                       + Add choice
                     </button>
                   )}
+                  {!isTrueFalse(question.choices) && (
+                    <button
+                      type="button"
+                      className="button button--ghost button--small"
+                      onClick={() => updateQuestion(index, toTrueFalse(question))}
+                    >
+                      Make true/false
+                    </button>
+                  )}
                   <span className="muted question-card-note">
                     Pick the circle next to the correct answer.
                   </span>
@@ -357,9 +366,16 @@ export function QuestionSetEditor({
           id={ids.addQuestion}
           type="button"
           className="button button--secondary"
-          onClick={addQuestion}
+          onClick={() => addQuestion()}
         >
           + Add question
+        </button>
+        <button
+          type="button"
+          className="button button--secondary"
+          onClick={() => addQuestion(true)}
+        >
+          + Add true/false
         </button>
         <span className="muted">
           {draft.questions.length} {draft.questions.length === 1 ? 'question' : 'questions'}

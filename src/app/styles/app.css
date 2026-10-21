@@ -1016,3 +1016,41 @@ h3 {
     grid-template-columns: 1fr;
   }
 }
+
+/* Streak badge in the game bar, and the class leaderboard */
+.game-player-streak {
+  margin-left: 0.75rem;
+  font-weight: 700;
+}
+
+.leaderboard {
+  min-width: min(22rem, 90vw);
+  border: none;
+  padding: 1.25rem;
+}
+
+.leaderboard::backdrop {
+  background: rgb(6 44 85 / 0.6);
+}
+
+.leaderboard-list {
+  list-style: decimal inside;
+  margin: 0.75rem 0 1rem;
+  padding: 0;
+}
+
+.leaderboard-row {
+  display: inline-flex;
+  width: calc(100% - 2rem);
+  justify-content: space-between;
+  padding: 0.25rem 0;
+}
+
+.leaderboard-row--me {
+  font-weight: 700;
+}
+
+.game-player-points {
+  margin-left: 0.75rem;
+  font-weight: 700;
+}

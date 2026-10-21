@@ -1,8 +1,9 @@
 import { AUTO, Game, Scale } from 'phaser'
 import type { Scene } from 'phaser'
+import { FishCatchScene } from '@/games/fish-catch/FishCatchScene'
 import { ReefRunnerScene } from '@/games/reef-runner/ReefRunnerScene'
 import { TargetShootScene } from '@/games/target-shoot/TargetShootScene'
-import type { GameSettings, GameTemplateId, PlayableQuestionSet } from '@/lib/types'
+import type { GameOptions, GameTemplateId, PlayableQuestionSet } from '@/lib/types'
 
 export const GAME_WIDTH = 800
 export const GAME_HEIGHT = 600
@@ -11,21 +12,16 @@ type SceneClass = { readonly KEY: string; new (): Scene }
 
 const SCENES: Record<GameTemplateId, SceneClass> = {
   'target-shoot': TargetShootScene,
+  'fish-catch': FishCatchScene,
   'reef-runner': ReefRunnerScene,
 }
 
-const NO_RULES: GameSettings = { lives: null, endless: false }
-
-/**
- * Boots a Phaser game for `template` inside `parent`. Call `game.destroy(true)` to tear down.
- * `settings` and `bestPoints` are for templates that use them (Reef Runner).
- */
+/** Boots a Phaser game for `template` inside `parent`. Call `game.destroy(true)` to tear down. */
 export function startGame(
   template: GameTemplateId,
   parent: HTMLElement,
   questionSet: PlayableQuestionSet,
-  settings: GameSettings = NO_RULES,
-  bestPoints: number | null = null,
+  options: GameOptions,
 ): Game {
   const game = new Game({
     type: AUTO,
@@ -40,6 +36,6 @@ export function startGame(
   // must match the one the scene passes to super(): before boot, Phaser stores the
   // data under this key but looks it up under the scene's own key.
   const SceneClass = SCENES[template]
-  game.scene.add(SceneClass.KEY, SceneClass, true, { questionSet, settings, bestPoints })
+  game.scene.add(SceneClass.KEY, SceneClass, true, { questionSet, options })
   return game
 }

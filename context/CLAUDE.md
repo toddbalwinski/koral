@@ -1,0 +1,36 @@
+# Koral
+
+Game platform for educators (grades 3–5): teachers turn worksheets into Phaser games; students join classes by code and play. Capstone project.
+
+Stack: Vite + React 19 + TypeScript, Phaser 4 (lazy-loaded), Supabase (auth, Postgres + RLS).
+Server grades answers (RPCs in supabase/migrations); scenes only emit `answer` events and wait for `answer-result`. See target-shoot scene as the reference.
+
+## Commands
+
+- `npm run dev` / `npm run build` (tsc -b + vite) / `npm run typecheck` / `npm run lint` / `npm test` (vitest) / `npm run format`
+- Before finishing any change: `npm run typecheck && npm run lint && npm run format:check && npm test` (CI runs these plus build).
+- Env: copy `.env.example` to `.env.local` (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY).
+
+## Layout
+
+- `src/app/` React UI (pages, components, hooks). `src/games/` Phaser code; must NOT import from `@/app`.
+- `src/lib/` Supabase access + shared types. `database.types.ts` mirrors the migration.
+- `supabase/migrations/` schema + RLS. Change schema via a new migration, then update `database.types.ts`.
+
+## Rules
+
+- Phaser stays out of the main bundle: import `@/games/startGame` only from lazy code; UI uses `@/games/templates`.
+- `QuestionSet` (src/lib/types.ts) is the contract between content and every game; validate with `parseQuestionSet()`.
+- New game template: a migration with `alter type public.game_template add value '<id>'` (alone in its own file), then `database.types.ts` (Enums + Constants), `templates.ts`, `startGame.ts` SCENES, and a scene following the EventBus protocol (see fish-catch and target-shoot).
+- Games never see answers. Shuffling (`src/lib/shuffle.ts`) is done in `GamePlayer`; grading always uses the original choice index.
+- Timer / speed bonus: scenes get `GameOptions` ({timeLimitSeconds, speedBonus}, plus Reef Runner's lives/endless/bestPoints) via `startGame`; they time each question with `src/games/shared/questionClock.ts` and send `elapsedMs` (and choice -1 on timeout) in the `answer` event. Points are computed server-side in `submit_answer()`; `src/lib/scoring.ts` mirrors the formula for teacher previews, so change both together.
+- Reef Runner rules (only that template; `settingsForTemplate()` stores them off for others): `lives` (null = off), `endless` (answers carry `round`; `play_answers` is keyed by session, question, round), and a streak bonus of +500 per answer already in the streak (max +2000), added in `submit_answer()` and mirrored by `answerPoints({ streak })`. It never has a timer; the speed bonus counts from "Go!".
+- Sound: `src/games/sound.ts` synthesizes effects with Web Audio (`playSound('correct')` etc.); mute state lives there and in localStorage.
+- True/false is a normal two-choice question with exactly `['True','False']` (`isTrueFalse()` in `questionSet.ts`); shuffling skips it.
+- A scene with a timer or answers must handle both `answer-result` for a normal tap and for a timeout (chosenIndex -1); see the fish-catch scene.
+- Practice plays (`play_sessions.practice_ids`) are excluded from teacher results and leaderboards (`listPlaySessions` filters them).
+- Unit-test pure logic in `src/lib/*.test.ts`; mock `@/lib/supabase` when importing modules that use it.
+- Migrations can be checked locally against a throwaway Postgres with a stubbed `auth` schema (`auth.uid()`, `auth.users`, roles `anon`/`authenticated`).
+- Never put secrets in `VITE_*`. AI key (MOONSHOT_API_KEY) belongs in a Supabase edge function secret.
+
+See `context/status.md` (what exists), `context/roadmap.md`, and `context/next-steps-and-future-implementations.md` (backlog).

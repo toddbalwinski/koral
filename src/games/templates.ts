@@ -10,7 +10,10 @@ export type GameTemplateInfo = {
   description: string
   /** One-line instructions shown under the game while it's being played. */
   howToPlay: string
-  /** What the player sees as their score: right answers, or points (streak bonus included). */
+  /**
+   * What the player mainly sees as their score: right answers, or points. Any game with
+   * the speed bonus on also shows points.
+   */
   scoring: 'correct' | 'points'
 }
 
@@ -31,6 +34,14 @@ export const GAME_TEMPLATES: Record<GameTemplateId, GameTemplateInfo> = {
     howToPlay:
       'Swim into the lane with the right answer: ← → (or A/D), keys 1–4, or tap a lane. Press ↑ or swipe up to swim through now.',
     scoring: 'points',
+  },
+  'fish-catch': {
+    id: 'fish-catch',
+    name: 'Fish Catch',
+    icon: '🐟',
+    description: 'Catch the fish that swims with the right answer.',
+    howToPlay: 'Tap the fish with the right answer.',
+    scoring: 'correct',
   },
 }
 

@@ -1,17 +1,18 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { GameRulesFields } from '@/app/components/teacher/GameRulesFields'
+import { GameSettingsFields } from '@/app/components/teacher/GameSettingsFields'
 import { QuestionSetEditor } from '@/app/components/teacher/QuestionSetEditor'
 import { useAsync } from '@/app/hooks/useAsync'
 import { useQuestionSetDraft } from '@/app/hooks/useQuestionSetDraft'
 import { GAME_TEMPLATE_LIST } from '@/games/templates'
 import { dueAtFromDateInput } from '@/lib/dates'
+import { DEFAULT_GAME_SETTINGS } from '@/lib/gameSettings'
 import { errorMessage } from '@/lib/errors'
-import { createClassGame, DEFAULT_GAME_SETTINGS } from '@/lib/games'
+import { createClassGame } from '@/lib/games'
 import { draftFrom, emptyDraft, hasContent } from '@/lib/questionSetDraft'
 import { createQuestionSet, listQuestionSets } from '@/lib/questionSets'
 import { SAMPLE_QUESTION_SETS } from '@/lib/sampleQuestionSets'
-import type { GameSettings, GameTemplateId, GradeLevel } from '@/lib/types'
+import type { GameTemplateId, GradeLevel } from '@/lib/types'
 
 type NewGameFormProps = {
   classId: string
@@ -34,8 +35,8 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
 
   const editor = useQuestionSetDraft(() => emptyDraft(gradeLevel))
   const [template, setTemplate] = useState<GameTemplateId>(GAME_TEMPLATE_LIST[0].id)
-  const [settings, setSettings] = useState<GameSettings>(DEFAULT_GAME_SETTINGS)
   const [revealAnswers, setRevealAnswers] = useState(true)
+  const [settings, setSettings] = useState(DEFAULT_GAME_SETTINGS)
   const [dueDate, setDueDate] = useState('')
   // The game name follows the question set title until the teacher types their own.
   const [customTitle, setCustomTitle] = useState<string | null>(null)
@@ -81,8 +82,8 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
         contentId: contentId!,
         title: title.trim() || setTitle.trim(),
         template,
-        settings,
         revealAnswers,
+        settings,
         dueAt: dueAtFromDateInput(dueDate),
       })
       onCreated()
@@ -147,7 +148,6 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
           ))}
         </select>
       </label>
-      {template === 'reef-runner' && <GameRulesFields settings={settings} onChange={setSettings} />}
       <label className="field">
         <span>Game name</span>
         <input
@@ -175,6 +175,7 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
         />
         <span>Show the right answer after a wrong one</span>
       </label>
+      <GameSettingsFields template={template} settings={settings} onChange={setSettings} />
       {editor.errors.size > 0 && source === NEW && (
         <p className="form-error" role="alert">
           Fix the highlighted {editor.errors.size === 1 ? 'problem' : 'problems'} to create the
