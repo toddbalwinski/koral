@@ -1,5 +1,5 @@
 import { Math as PMath, Scene, Scenes } from 'phaser'
-import type { GameObjects, Input } from 'phaser'
+import type { GameObjects, Input, Time } from 'phaser'
 import { emitGameEvent, onGameEvent } from '@/games/EventBus'
 import type { AnswerResult, PlayableQuestion, PlayableQuestionSet } from '@/lib/types'
 
@@ -19,6 +19,8 @@ const READY_BASE_MS = 1800
 const READY_PER_CHAR_MS = 12
 const READY_MAX_MS = 4500
 const GO_MS = 600
+/** Bubbles that circle the turtle while an answer is being graded. */
+const SWIRL_COUNT = 10
 /** A drag at least this far sideways counts as a swipe rather than a tap. */
 const SWIPE_DISTANCE = 40
 const FONT = 'ui-rounded, "SF Pro Rounded", system-ui, sans-serif'
@@ -35,19 +37,27 @@ const COLOR = {
   flipper: 0x3f9e5b,
   kelp: 0x2f8f4e,
   coral: 0xff7f6e,
+  right: 0x1e8449,
+  wrong: 0xc0392b,
 }
 
 /**
  * ready: the gate waits at the top while the player reads.
  * approach: the gate swims toward the turtle.
  * waiting: the answer is with React for grading.
- * feedback: showing right or wrong, then swimming through the gate.
+ * feedback: showing right or wrong (or "Oops" after a failed save), then moving on.
  */
 type Phase = 'ready' | 'approach' | 'waiting' | 'feedback' | 'done'
 
+type GateLane = {
+  frame: GameObjects.Rectangle
+  card: GameObjects.Rectangle
+  text: GameObjects.Text
+}
+
 type Gate = {
   container: GameObjects.Container
-  cards: GameObjects.Rectangle[]
+  lanes: GateLane[]
   /** Card height; the gate's y is the middle of its cards. */
   height: number
   startY: number
@@ -79,6 +89,9 @@ export class ReefRunnerScene extends Scene {
   private world = { speed: 1 }
   private fieldTop = 0
   private gate: Gate | null = null
+  private readyTimer: Time.TimerEvent | null = null
+  private swirlOn = false
+  private swirlAngle = 0
 
   private floor!: GameObjects.TileSprite
   private decor: GameObjects.Container[] = []
@@ -90,6 +103,8 @@ export class ReefRunnerScene extends Scene {
   private progressText!: GameObjects.Text
   private scoreText!: GameObjects.Text
   private banner!: GameObjects.Text
+  private noticeText!: GameObjects.Text
+  private swirl: GameObjects.Arc[] = []
 
   constructor() {
     super(ReefRunnerScene.KEY)
@@ -103,14 +118,18 @@ export class ReefRunnerScene extends Scene {
     this.lane = 0
     this.world = { speed: 1 }
     this.gate = null
+    this.readyTimer = null
+    this.swirlOn = false
     this.decor = []
     this.laneStrips = []
+    this.swirl = []
   }
 
   create() {
     this.drawReef()
     this.createLanes()
     this.turtle = this.createTurtle()
+    this.createSwirl()
     this.createPromptAndHud()
 
     const offResult = onGameEvent('answer-result', (result) => this.handleResult(result))
@@ -129,7 +148,7 @@ export class ReefRunnerScene extends Scene {
     emitGameEvent('current-scene-ready', this)
   }
 
-  update(_time: number, delta: number) {
+  update(time: number, delta: number) {
     const dy = (this.swimSpeed * this.world.speed * delta) / 1000
     this.floor.tilePositionY -= dy
     // Recycle decorations that scroll off the bottom back to the top.
@@ -145,6 +164,18 @@ export class ReefRunnerScene extends Scene {
     if (gate && this.phase === 'approach') {
       gate.container.y = Math.min(gate.container.y + dy, gate.endY)
       if (gate.container.y >= gate.endY) this.arrive()
+    }
+
+    if (this.swirlOn) {
+      this.swirlAngle += delta * 0.004
+      this.swirl.forEach((bubble, i) => {
+        const angle = this.swirlAngle + (i * Math.PI * 2) / SWIRL_COUNT
+        const radius = 52 + Math.sin(time / 180 + i) * 8
+        bubble.setPosition(
+          this.turtle.x + Math.cos(angle) * radius,
+          this.turtle.y + Math.sin(angle) * radius * 0.85,
+        )
+      })
     }
   }
 
@@ -280,6 +311,29 @@ export class ReefRunnerScene extends Scene {
       .setDepth(4)
   }
 
+  private createSwirl() {
+    for (let i = 0; i < SWIRL_COUNT; i++) {
+      this.swirl.push(
+        this.add
+          .circle(0, 0, 5 + (i % 3) * 2, COLOR.white, 0.3)
+          .setStrokeStyle(2, COLOR.white, 0.9)
+          .setDepth(5)
+          .setVisible(false),
+      )
+    }
+  }
+
+  private showSwirl(on: boolean) {
+    this.swirlOn = on
+    this.tweens.killTweensOf(this.swirl)
+    if (!on) {
+      for (const bubble of this.swirl) bubble.setVisible(false)
+      return
+    }
+    for (const bubble of this.swirl) bubble.setVisible(true).setAlpha(0)
+    this.tweens.add({ targets: this.swirl, alpha: 1, duration: 300 })
+  }
+
   private createPromptAndHud() {
     this.promptPanel = this.add
       .rectangle(WIDTH / 2, 0, 760, 100, COLOR.white)
@@ -321,6 +375,21 @@ export class ReefRunnerScene extends Scene {
       })
       .setOrigin(0.5)
       .setDepth(7)
+      .setVisible(false)
+
+    this.noticeText = this.add
+      .text(WIDTH / 2, TURTLE_Y - 110, '', {
+        fontFamily: FONT,
+        fontSize: '28px',
+        fontStyle: 'bold',
+        color: '#062c55',
+        backgroundColor: '#fff3d6',
+        align: 'center',
+        padding: { x: 18, y: 10 },
+        wordWrap: { width: 740 },
+      })
+      .setOrigin(0.5)
+      .setDepth(8)
       .setVisible(false)
   }
 
@@ -437,7 +506,7 @@ export class ReefRunnerScene extends Scene {
     }
 
     const parts: GameObjects.GameObject[] = [kelp]
-    const cards = texts.map((text, i) => {
+    const lanes = texts.map((text, i) => {
       const x = this.laneX(i)
       const frame = this.add
         .rectangle(x, 0, cardWidth + 14, height + 14, COLOR.coral)
@@ -457,7 +526,7 @@ export class ReefRunnerScene extends Scene {
         .setOrigin(0.5)
       text.setPosition(x, 0)
       parts.push(frame, card, text, badge, digit)
-      return card
+      return { frame, card, text }
     })
 
     const endY = GATE_STOP - height / 2
@@ -465,7 +534,7 @@ export class ReefRunnerScene extends Scene {
     // little room, so keep some distance to travel (the prompt panel draws on top).
     const startY = Math.min(this.fieldTop + height / 2 + 26, endY - 80)
     const container = this.add.container(0, startY, parts).setDepth(3)
-    return { container, cards, height, startY, endY }
+    return { container, lanes, height, startY, endY }
   }
 
   private clearGate() {
@@ -503,9 +572,12 @@ export class ReefRunnerScene extends Scene {
     this.tweens.killTweensOf(this.world)
     this.world.speed = 0.25
     this.banner.setText('Ready?').setAlpha(1).setVisible(true)
-    this.time.delayedCall(readMs, () => {
+    this.readyTimer?.remove()
+    this.readyTimer = this.time.delayedCall(readMs, () => {
       this.banner.setText('Go!')
-      this.time.delayedCall(GO_MS, () => {
+      this.readyTimer = this.time.delayedCall(GO_MS, () => {
+        this.readyTimer = null
+        this.noticeText.setVisible(false)
         this.tweens.add({ targets: this.banner, alpha: 0, duration: 250 })
         this.tweens.add({ targets: this.world, speed: 1, duration: 400 })
         this.phase = 'approach'
@@ -513,10 +585,24 @@ export class ReefRunnerScene extends Scene {
     })
   }
 
-  /** The gate reached the turtle: the lane it's in is the answer. */
+  /** The gate reached the turtle: lock steering, send the lane as the answer, and wait. */
   private arrive() {
     this.phase = 'waiting'
+    this.focusLane(this.lane)
+    // Mask the wait: the reef drifts to a near-stop while bubbles swirl round the turtle.
+    this.tweens.add({ targets: this.world, speed: 0.05, duration: 500, ease: 'Quad.easeOut' })
+    this.showSwirl(true)
     emitGameEvent('answer', { questionId: this.questions[this.current].id, choiceIndex: this.lane })
+  }
+
+  /** Dims every gate card except `index`, or none when `index` is null. */
+  private focusLane(index: number | null) {
+    this.gate?.lanes.forEach((lane, i) => {
+      const alpha = index === null || i === index ? 1 : 0.55
+      lane.frame.setAlpha(alpha)
+      lane.card.setAlpha(alpha)
+      lane.text.setAlpha(alpha)
+    })
   }
 
   private isAwaiting(questionId: string): boolean {
@@ -526,6 +612,22 @@ export class ReefRunnerScene extends Scene {
   private handleResult(result: AnswerResult) {
     if (!this.isAwaiting(result.questionId)) return
     this.phase = 'feedback'
+    this.showSwirl(false)
+
+    // Normally the lane the turtle was in. After a retry the server may have graded an
+    // earlier answer that did reach it, so show feedback on the choice it actually recorded.
+    const chosen = result.chosenIndex
+    if (chosen !== this.lane && chosen >= 0 && chosen < this.laneCount) {
+      this.lane = chosen
+      this.highlightLane()
+      this.swimTo(chosen)
+    }
+    this.focusLane(null)
+    this.markLane(chosen, result.isCorrect ? COLOR.right : COLOR.wrong)
+    if (!result.isCorrect && result.correctIndex !== null) {
+      this.markLane(result.correctIndex, COLOR.right)
+    }
+
     if (result.isCorrect) this.score++
     this.updateHud()
     emitGameEvent('score-changed', {
@@ -533,14 +635,44 @@ export class ReefRunnerScene extends Scene {
       answered: this.current + 1,
       total: this.questions.length,
     })
-    this.swimThrough(() => this.nextQuestion())
+
+    this.time.delayedCall(result.isCorrect ? 900 : 1700, () =>
+      this.swimThrough(() => this.nextQuestion()),
+    )
+  }
+
+  /** Fills a lane's card with a right/wrong colour, with white text for contrast. */
+  private markLane(index: number, color: number) {
+    const lane = this.gate?.lanes[index]
+    if (!lane) return
+    lane.card.setFillStyle(color)
+    lane.frame.setFillStyle(color).setStrokeStyle(5, COLOR.white)
+    lane.text.setColor('#ffffff')
   }
 
   private handleFailed(questionId: string) {
     if (!this.isAwaiting(questionId)) return
-    // Re-present the same gate from the top.
-    this.gate?.container.setY(this.gate.startY)
-    this.startReady()
+    this.phase = 'feedback'
+    this.showSwirl(false)
+    this.focusLane(null)
+    // In the open water between the gate's stop and where it will reappear.
+    const y = this.gate ? this.gate.startY + this.gate.height / 2 + 64 : TURTLE_Y - 110
+    this.noticeText
+      .setText("Oops! That didn't go through. Let's try that one again.")
+      .setY(Math.min(y, TURTLE_Y - 110))
+      .setVisible(true)
+    // Back up and re-present the same gate from the "Ready?" beat.
+    this.time.delayedCall(1600, () => {
+      const gate = this.gate
+      if (!gate) return
+      this.tweens.add({
+        targets: gate.container,
+        y: gate.startY,
+        duration: 600,
+        ease: 'Sine.easeInOut',
+        onComplete: () => this.startReady(),
+      })
+    })
   }
 
   /** Speeds the reef back up and carries the gate past the turtle. */
@@ -575,6 +707,7 @@ export class ReefRunnerScene extends Scene {
 
   private finish() {
     this.phase = 'done'
+    this.readyTimer?.remove()
     const total = this.questions.length
     this.tweens.add({ targets: this.world, speed: 0.25, duration: 600 })
     this.layoutPrompt(`You got ${this.score} of ${total}!`)
