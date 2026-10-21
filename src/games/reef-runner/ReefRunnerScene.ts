@@ -7,11 +7,18 @@ const WIDTH = 800
 const HEIGHT = 600
 const HUD_HEIGHT = 56
 const FIELD_BOTTOM = HEIGHT - HUD_HEIGHT
-const TURTLE_Y = FIELD_BOTTOM - 70
+const TURTLE_Y = FIELD_BOTTOM - 56
+/** Gates stop with their bottom edge here, just in front of the turtle's nose. */
+const GATE_STOP = TURTLE_Y - 50
 const MAX_LANES = 4
 const DECOR_COUNT = 10
-/** How fast the reef floor scrolls while swimming, in px per second. */
-const SWIM_SPEED = 48
+/** How long a gate takes to reach the turtle once it starts moving. */
+const APPROACH_MS = 7000
+/** The "Ready?" beat before a gate moves: a base time plus a little per character to read. */
+const READY_BASE_MS = 1800
+const READY_PER_CHAR_MS = 12
+const READY_MAX_MS = 4500
+const GO_MS = 600
 /** A drag at least this far sideways counts as a swipe rather than a tap. */
 const SWIPE_DISTANCE = 40
 const FONT = 'ui-rounded, "SF Pro Rounded", system-ui, sans-serif'
@@ -26,6 +33,25 @@ const COLOR = {
   shellInner: 0x4caf6e,
   skin: 0x6cc785,
   flipper: 0x3f9e5b,
+  kelp: 0x2f8f4e,
+  coral: 0xff7f6e,
+}
+
+/**
+ * ready: the gate waits at the top while the player reads.
+ * approach: the gate swims toward the turtle.
+ * waiting: the answer is with React for grading.
+ * feedback: showing right or wrong, then swimming through the gate.
+ */
+type Phase = 'ready' | 'approach' | 'waiting' | 'feedback' | 'done'
+
+type Gate = {
+  container: GameObjects.Container
+  cards: GameObjects.Rectangle[]
+  /** Card height; the gate's y is the middle of its cards. */
+  height: number
+  startY: number
+  endY: number
 }
 
 export type ReefRunnerData = {
@@ -44,25 +70,26 @@ export class ReefRunnerScene extends Scene {
   private questions: PlayableQuestion[] = []
   private current = 0
   private score = 0
-  /** Whether the player can change lanes right now. */
-  private canSteer = false
-  private awaiting = false
+  private phase: Phase = 'ready'
   private laneCount = 2
   private lane = 0
-  /** Multiplies SWIM_SPEED; tweened to slow the reef down and speed it back up. */
+  /** Reef scroll speed in px/s, matched to the current gate's approach so they move together. */
+  private swimSpeed = 30
+  /** Multiplies swimSpeed; tweened to slow the reef down and speed it back up. */
   private world = { speed: 1 }
   private fieldTop = 0
+  private gate: Gate | null = null
 
   private floor!: GameObjects.TileSprite
   private decor: GameObjects.Container[] = []
   private laneStrips: GameObjects.Rectangle[] = []
   private laneLines!: GameObjects.Graphics
-  private laneLabels: GameObjects.Text[] = []
   private turtle!: GameObjects.Container
   private promptPanel!: GameObjects.Rectangle
   private promptText!: GameObjects.Text
   private progressText!: GameObjects.Text
   private scoreText!: GameObjects.Text
+  private banner!: GameObjects.Text
 
   constructor() {
     super(ReefRunnerScene.KEY)
@@ -72,13 +99,12 @@ export class ReefRunnerScene extends Scene {
     this.questions = data.questionSet.questions
     this.current = 0
     this.score = 0
-    this.canSteer = false
-    this.awaiting = false
+    this.phase = 'ready'
     this.lane = 0
     this.world = { speed: 1 }
+    this.gate = null
     this.decor = []
     this.laneStrips = []
-    this.laneLabels = []
   }
 
   create() {
@@ -104,7 +130,7 @@ export class ReefRunnerScene extends Scene {
   }
 
   update(_time: number, delta: number) {
-    const dy = (SWIM_SPEED * this.world.speed * delta) / 1000
+    const dy = (this.swimSpeed * this.world.speed * delta) / 1000
     this.floor.tilePositionY -= dy
     // Recycle decorations that scroll off the bottom back to the top.
     for (const item of this.decor) {
@@ -113,6 +139,12 @@ export class ReefRunnerScene extends Scene {
         item.y -= FIELD_BOTTOM + 80
         item.x = PMath.Between(30, WIDTH - 30)
       }
+    }
+
+    const gate = this.gate
+    if (gate && this.phase === 'approach') {
+      gate.container.y = Math.min(gate.container.y + dy, gate.endY)
+      if (gate.container.y >= gate.endY) this.arrive()
     }
   }
 
@@ -164,17 +196,6 @@ export class ReefRunnerScene extends Scene {
   private createLanes() {
     for (let i = 0; i < MAX_LANES; i++) {
       this.laneStrips.push(this.add.rectangle(0, 0, 10, 10, COLOR.white, 0).setOrigin(0))
-      this.laneLabels.push(
-        this.add
-          .text(0, FIELD_BOTTOM - 22, String(i + 1), {
-            fontFamily: FONT,
-            fontSize: '28px',
-            fontStyle: 'bold',
-            color: '#ffffff',
-          })
-          .setOrigin(0.5)
-          .setAlpha(0.7),
-      )
     }
     this.laneLines = this.add.graphics()
   }
@@ -189,7 +210,6 @@ export class ReefRunnerScene extends Scene {
         .setVisible(visible)
         .setPosition(i * width, this.fieldTop)
         .setSize(width, FIELD_BOTTOM - this.fieldTop)
-      this.laneLabels[i].setVisible(visible).setX(this.laneX(i))
       if (visible && i > 0) {
         // Dashed divider between lanes.
         for (let y = this.fieldTop + 8; y < FIELD_BOTTOM; y += 28) {
@@ -289,6 +309,19 @@ export class ReefRunnerScene extends Scene {
       .text(WIDTH - 24, HEIGHT - HUD_HEIGHT / 2, '', hudStyle)
       .setOrigin(1, 0.5)
       .setDepth(6)
+
+    this.banner = this.add
+      .text(WIDTH / 2, TURTLE_Y, '', {
+        fontFamily: FONT,
+        fontSize: '48px',
+        fontStyle: 'bold',
+        color: '#ffffff',
+        backgroundColor: '#062c55',
+        padding: { x: 28, y: 10 },
+      })
+      .setOrigin(0.5)
+      .setDepth(7)
+      .setVisible(false)
   }
 
   /** Shows the prompt, growing the panel for long prompts, and returns where the lanes start. */
@@ -331,11 +364,6 @@ export class ReefRunnerScene extends Scene {
       case 'KeyD':
         this.steerTo(this.lane + 1)
         return
-      case 'Enter':
-      case 'Space':
-        // Temporary until gates arrive: submit the current lane.
-        this.submit()
-        return
     }
     const digit = /^(?:Digit|Numpad)([1-4])$/.exec(event.code)
     if (digit) this.steerTo(Number(digit[1]) - 1)
@@ -351,9 +379,13 @@ export class ReefRunnerScene extends Scene {
     }
   }
 
+  private canSteer(): boolean {
+    return this.phase === 'ready' || this.phase === 'approach'
+  }
+
   /** Moves the turtle to a lane. Out-of-range lanes (e.g. key 4 with 3 choices) are ignored. */
   private steerTo(index: number) {
-    if (!this.canSteer || index < 0 || index >= this.laneCount || index === this.lane) return
+    if (!this.canSteer() || index < 0 || index >= this.laneCount || index === this.lane) return
     const direction = Math.sign(index - this.lane)
     this.lane = index
     this.highlightLane()
@@ -372,6 +404,77 @@ export class ReefRunnerScene extends Scene {
     })
   }
 
+  // Gates ----------------------------------------------------------------------
+
+  /** One coral-framed card per choice, with kelp posts between lanes. */
+  private buildGate(question: PlayableQuestion): Gate {
+    const laneWidth = this.laneWidth()
+    const cardWidth = laneWidth - 28
+    const texts = question.choices.map((choice) =>
+      this.add
+        .text(0, 0, choice, {
+          fontFamily: FONT,
+          fontSize: '30px',
+          fontStyle: 'bold',
+          color: '#062c55',
+          align: 'center',
+          wordWrap: { width: cardWidth - 20, useAdvancedWrap: true },
+        })
+        .setOrigin(0.5),
+    )
+    // Long choices in narrow lanes drop to the 28px minimum before the gate grows.
+    if (texts.some((t) => t.height > 120)) for (const t of texts) t.setFontSize(28)
+    const height = Math.max(84, ...texts.map((t) => t.height + 28))
+
+    const kelp = this.add.graphics().lineStyle(10, COLOR.kelp)
+    for (let i = 0; i <= this.laneCount; i++) {
+      const x = PMath.Clamp(i * laneWidth, 6, WIDTH - 6)
+      const top = -height / 2 - 22
+      const bottom = height / 2 + 22
+      kelp.beginPath().moveTo(x, top)
+      for (let y = top; y <= bottom; y += 8) kelp.lineTo(x + Math.sin(y / 9) * 4, y)
+      kelp.strokePath()
+    }
+
+    const parts: GameObjects.GameObject[] = [kelp]
+    const cards = texts.map((text, i) => {
+      const x = this.laneX(i)
+      const frame = this.add
+        .rectangle(x, 0, cardWidth + 14, height + 14, COLOR.coral)
+        .setRounded(22)
+        .setStrokeStyle(3, COLOR.white)
+      const card = this.add.rectangle(x, 0, cardWidth, height, COLOR.white).setRounded(16)
+      const badgeX = x - cardWidth / 2 + 4
+      const badgeY = -height / 2 + 2
+      const badge = this.add.circle(badgeX, badgeY, 19, COLOR.navy).setStrokeStyle(3, COLOR.white)
+      const digit = this.add
+        .text(badgeX, badgeY, String(i + 1), {
+          fontFamily: FONT,
+          fontSize: '28px',
+          fontStyle: 'bold',
+          color: '#ffffff',
+        })
+        .setOrigin(0.5)
+      text.setPosition(x, 0)
+      parts.push(frame, card, text, badge, digit)
+      return card
+    })
+
+    const endY = GATE_STOP - height / 2
+    // Normally just under the prompt. A very long prompt and very long choices can leave
+    // little room, so keep some distance to travel (the prompt panel draws on top).
+    const startY = Math.min(this.fieldTop + height / 2 + 26, endY - 80)
+    const container = this.add.container(0, startY, parts).setDepth(3)
+    return { container, cards, height, startY, endY }
+  }
+
+  private clearGate() {
+    if (!this.gate) return
+    this.tweens.killTweensOf(this.gate.container)
+    this.gate.container.destroy()
+    this.gate = null
+  }
+
   // Question flow --------------------------------------------------------------
 
   private showQuestion() {
@@ -382,25 +485,47 @@ export class ReefRunnerScene extends Scene {
     this.lane = Math.floor((this.laneCount - 1) / 2)
     this.layoutLanes()
     this.swimTo(this.lane)
-    this.laneLabels.forEach((label, i) => label.setText(question.choices[i] ?? ''))
     this.updateHud()
-    this.canSteer = true
+
+    this.clearGate()
+    this.gate = this.buildGate(question)
+    this.swimSpeed = ((this.gate.endY - this.gate.startY) * 1000) / APPROACH_MS
+    this.startReady()
   }
 
-  private submit() {
-    if (!this.canSteer) return
-    this.canSteer = false
-    this.awaiting = true
+  /** Holds the gate still under "Ready?" so slow readers can read first. Steering is allowed. */
+  private startReady() {
+    const question = this.questions[this.current]
+    const chars = question.prompt.length + question.choices.join('').length
+    const readMs = Math.min(READY_BASE_MS + chars * READY_PER_CHAR_MS, READY_MAX_MS)
+
+    this.phase = 'ready'
+    this.tweens.killTweensOf(this.world)
+    this.world.speed = 0.25
+    this.banner.setText('Ready?').setAlpha(1).setVisible(true)
+    this.time.delayedCall(readMs, () => {
+      this.banner.setText('Go!')
+      this.time.delayedCall(GO_MS, () => {
+        this.tweens.add({ targets: this.banner, alpha: 0, duration: 250 })
+        this.tweens.add({ targets: this.world, speed: 1, duration: 400 })
+        this.phase = 'approach'
+      })
+    })
+  }
+
+  /** The gate reached the turtle: the lane it's in is the answer. */
+  private arrive() {
+    this.phase = 'waiting'
     emitGameEvent('answer', { questionId: this.questions[this.current].id, choiceIndex: this.lane })
   }
 
   private isAwaiting(questionId: string): boolean {
-    return this.awaiting && this.questions[this.current]?.id === questionId
+    return this.phase === 'waiting' && this.questions[this.current]?.id === questionId
   }
 
   private handleResult(result: AnswerResult) {
     if (!this.isAwaiting(result.questionId)) return
-    this.awaiting = false
+    this.phase = 'feedback'
     if (result.isCorrect) this.score++
     this.updateHud()
     emitGameEvent('score-changed', {
@@ -408,6 +533,33 @@ export class ReefRunnerScene extends Scene {
       answered: this.current + 1,
       total: this.questions.length,
     })
+    this.swimThrough(() => this.nextQuestion())
+  }
+
+  private handleFailed(questionId: string) {
+    if (!this.isAwaiting(questionId)) return
+    // Re-present the same gate from the top.
+    this.gate?.container.setY(this.gate.startY)
+    this.startReady()
+  }
+
+  /** Speeds the reef back up and carries the gate past the turtle. */
+  private swimThrough(onDone: () => void) {
+    const gate = this.gate
+    if (!gate) return onDone()
+    this.tweens.add({ targets: this.world, speed: 1.6, duration: 300 })
+    this.tweens.add({
+      targets: gate.container,
+      y: FIELD_BOTTOM + gate.height / 2 + 40,
+      alpha: 0,
+      duration: 900,
+      ease: 'Quad.easeIn',
+      onComplete: onDone,
+    })
+  }
+
+  private nextQuestion() {
+    this.clearGate()
     this.current++
     if (this.current < this.questions.length) {
       this.showQuestion()
@@ -416,19 +568,15 @@ export class ReefRunnerScene extends Scene {
     }
   }
 
-  private handleFailed(questionId: string) {
-    if (!this.isAwaiting(questionId)) return
-    this.awaiting = false
-    this.canSteer = true
-  }
-
   private updateHud() {
     this.progressText.setText(`Question ${this.current + 1} of ${this.questions.length}`)
     this.scoreText.setText(`Score: ${this.score}`)
   }
 
   private finish() {
+    this.phase = 'done'
     const total = this.questions.length
+    this.tweens.add({ targets: this.world, speed: 0.25, duration: 600 })
     this.layoutPrompt(`You got ${this.score} of ${total}!`)
     this.progressText.setText('All done!')
     emitGameEvent('game-complete', { score: this.score, total })
