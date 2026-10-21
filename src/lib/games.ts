@@ -1,25 +1,37 @@
 import type { Json, Tables } from '@/lib/database.types'
+import { parsePlayableQuestionSet } from '@/lib/questionSet'
 import { supabase } from '@/lib/supabase'
-import type { GameTemplateId, QuestionSet } from '@/lib/types'
+import type {
+  AnswerResult,
+  AnswerSubmission,
+  GameTemplateId,
+  PlayableQuestionSet,
+} from '@/lib/types'
 
 export type GameInstance = Tables<'game_instances'>
 export type PlaySession = Tables<'play_sessions'>
 
+/** A play that went through finish_play(), so it has a score. */
+export type FinishedPlay = PlaySession & { score: number; completed_at: string }
+
+/** A game plus its question set, answers included. Only teachers can load these. */
 export type ClassGame = GameInstance & {
   /** Raw JSON; validate with parseQuestionSet() before playing. */
   questionSet: Json
 }
 
-const GAME_COLUMNS =
-  'id, class_id, content_id, template, title, created_at, game_content(question_set)'
-
-type GameRowWithContent = GameInstance & { game_content: { question_set: Json } | null }
-
-function toClassGame({ game_content, ...game }: GameRowWithContent): ClassGame {
-  return { ...game, questionSet: game_content?.question_set ?? null }
+/** What a student loads to play a game: no answer key. */
+export type PlayableGame = {
+  title: string
+  template: GameTemplateId
+  revealAnswers: boolean
+  questionSet: PlayableQuestionSet
 }
 
-export async function listGamesForClasses(classIds: string[]): Promise<ClassGame[]> {
+const GAME_COLUMNS = 'id, class_id, content_id, template, title, reveal_answers, due_at, created_at'
+
+/** Games in these classes, without content. Works for teachers and students. */
+export async function listGamesForClasses(classIds: string[]): Promise<GameInstance[]> {
   if (classIds.length === 0) return []
   const { data, error } = await supabase
     .from('game_instances')
@@ -27,29 +39,53 @@ export async function listGamesForClasses(classIds: string[]): Promise<ClassGame
     .in('class_id', classIds)
     .order('created_at', { ascending: false })
   if (error) throw error
-  return data.map(toClassGame)
+  return data
 }
 
-/** Saves the question set as content, then assigns it to the class as a game. */
+/** A teacher's games in one class, with their question sets (RLS only allows the owner). */
+export async function listTeacherGames(classId: string): Promise<ClassGame[]> {
+  const { data, error } = await supabase
+    .from('game_instances')
+    .select(`${GAME_COLUMNS}, game_content(question_set)`)
+    .eq('class_id', classId)
+    .order('created_at', { ascending: false })
+  if (error) throw error
+  return data.map(({ game_content, ...game }) => ({
+    ...game,
+    questionSet: game_content?.question_set ?? null,
+  }))
+}
+
+/** Assigns one of the teacher's saved question sets to a class as a game. */
 export async function createClassGame(input: {
   classId: string
+  contentId: string
   title: string
   template: GameTemplateId
-  questionSet: QuestionSet
+  revealAnswers: boolean
+  /** ISO timestamp, or null for no due date. */
+  dueAt: string | null
 }): Promise<void> {
-  const { data: content, error: contentError } = await supabase
-    .from('game_content')
-    .insert({ title: input.questionSet.title, question_set: input.questionSet })
-    .select('id')
-    .single()
-  if (contentError) throw contentError
-
   const { error } = await supabase.from('game_instances').insert({
     class_id: input.classId,
-    content_id: content.id,
+    content_id: input.contentId,
     template: input.template,
     title: input.title,
+    reveal_answers: input.revealAnswers,
+    due_at: input.dueAt,
   })
+  if (error) throw error
+}
+
+/** Changes a game's settings. The questions are edited separately (saveQuestionSet). */
+export async function updateGame(
+  gameId: string,
+  changes: { title: string; revealAnswers: boolean; dueAt: string | null },
+): Promise<void> {
+  const { error } = await supabase
+    .from('game_instances')
+    .update({ title: changes.title, reveal_answers: changes.revealAnswers, due_at: changes.dueAt })
+    .eq('id', gameId)
   if (error) throw error
 }
 
@@ -58,28 +94,70 @@ export async function deleteGame(gameId: string): Promise<void> {
   if (error) throw error
 }
 
-export async function listPlaySessions(gameIds: string[]): Promise<PlaySession[]> {
+function isFinished(play: PlaySession): play is FinishedPlay {
+  return play.score !== null && play.completed_at !== null
+}
+
+/** Finished plays of these games, newest first. Unfinished plays are left out. */
+export async function listPlaySessions(gameIds: string[]): Promise<FinishedPlay[]> {
   if (gameIds.length === 0) return []
   const { data, error } = await supabase
     .from('play_sessions')
     .select('*')
     .in('game_instance_id', gameIds)
+    .not('completed_at', 'is', null)
     .order('completed_at', { ascending: false })
+  if (error) throw error
+  return data.filter(isFinished)
+}
+
+// Playing ------------------------------------------------------------------
+
+/** Loads a game for the signed-in student, with the answers removed by the server. */
+export async function getGameForPlay(gameId: string): Promise<PlayableGame> {
+  const { data, error } = await supabase.rpc('get_game_for_play', { game_id: gameId }).maybeSingle()
+  if (error) throw error
+  if (!data) throw new Error("This game isn't available.")
+  return {
+    title: data.title,
+    template: data.template,
+    revealAnswers: data.reveal_answers,
+    questionSet: parsePlayableQuestionSet(data.question_set),
+  }
+}
+
+/** Starts a play for the signed-in student and returns its session id. */
+export async function startPlay(gameId: string): Promise<string> {
+  const { data, error } = await supabase.rpc('start_play', { game_id: gameId })
   if (error) throw error
   return data
 }
 
-export async function savePlaySession(input: {
-  gameInstanceId: string
-  score: number
-  total: number
-  startedAt: Date
-}): Promise<void> {
-  const { error } = await supabase.from('play_sessions').insert({
-    game_instance_id: input.gameInstanceId,
-    score: input.score,
-    total: input.total,
-    started_at: input.startedAt.toISOString(),
-  })
+/** Grades one answer on the server. Re-sending an answered question returns the original result. */
+export async function submitAnswer(
+  sessionId: string,
+  answer: AnswerSubmission,
+): Promise<AnswerResult> {
+  const { data, error } = await supabase
+    .rpc('submit_answer', {
+      session_id: sessionId,
+      question_id: answer.questionId,
+      chosen_index: answer.choiceIndex,
+    })
+    .single()
   if (error) throw error
+  return {
+    questionId: answer.questionId,
+    chosenIndex: data.recorded_index,
+    isCorrect: data.is_correct,
+    correctIndex: data.correct_index,
+  }
+}
+
+/** Finishes a play. The server computes the score from the graded answers. */
+export async function finishPlay(sessionId: string): Promise<FinishedPlay> {
+  const { data, error } = await supabase.rpc('finish_play', { session_id: sessionId })
+  if (error) throw error
+  if (!isFinished(data)) throw new Error("Couldn't finish the game.")
+  return data
 }

@@ -1,6 +1,6 @@
 import { Events } from 'phaser'
 import type { Scene } from 'phaser'
-import type { GameResult, ScoreUpdate } from '@/lib/types'
+import type { AnswerResult, AnswerSubmission, GameResult, ScoreUpdate } from '@/lib/types'
 
 // Used to emit events between React components and Phaser scenes
 // (the pattern from the official Phaser React template).
@@ -8,6 +8,12 @@ export const EventBus = new Events.EventEmitter()
 
 export type GameEventMap = {
   'current-scene-ready': Scene
+  /** Game → React: the player picked an answer. React grades it and replies with one of the next two. */
+  answer: AnswerSubmission
+  /** React → game: how the answer was graded. */
+  'answer-result': AnswerResult
+  /** React → game: grading failed (e.g. offline), so the player should try again. */
+  'answer-failed': { questionId: string }
   'score-changed': ScoreUpdate
   'game-complete': GameResult
 }

@@ -1,7 +1,7 @@
-import { Geom, Scene } from 'phaser'
+import { Geom, Scene, Scenes } from 'phaser'
 import type { GameObjects, Input } from 'phaser'
-import { emitGameEvent } from '@/games/EventBus'
-import type { MultipleChoiceQuestion, QuestionSet } from '@/lib/types'
+import { emitGameEvent, onGameEvent } from '@/games/EventBus'
+import type { AnswerResult, PlayableQuestion, PlayableQuestionSet } from '@/lib/types'
 
 const WIDTH = 800
 const HEIGHT = 600
@@ -27,22 +27,27 @@ type Target = {
 }
 
 export type TargetShootData = {
-  questionSet: QuestionSet
+  questionSet: PlayableQuestionSet
 }
 
 /**
  * Multiple-choice "target shoot": one question at a time, one target per choice.
- * Tap the right target to score. Reports progress and the final result on the EventBus.
+ * The scene never knows the answers: each tap is emitted as an `answer` event and the
+ * scene stays locked until React replies with `answer-result` (or `answer-failed`, which
+ * asks the player to tap again). Reports progress and the final result on the EventBus.
  */
 export class TargetShootScene extends Scene {
   static readonly KEY = 'TargetShootScene'
 
-  private questions: MultipleChoiceQuestion[] = []
+  private questions: PlayableQuestion[] = []
   private current = 0
   private score = 0
   private locked = true
+  /** The tapped target while its answer is being graded. */
+  private pending: Target | null = null
   private targets: Target[] = []
   private promptText!: GameObjects.Text
+  private noticeText!: GameObjects.Text
   private progressText!: GameObjects.Text
   private scoreText!: GameObjects.Text
   private crosshair!: GameObjects.Container
@@ -56,6 +61,7 @@ export class TargetShootScene extends Scene {
     this.current = 0
     this.score = 0
     this.locked = true
+    this.pending = null
     this.targets = []
   }
 
@@ -80,6 +86,29 @@ export class TargetShootScene extends Scene {
     const hudStyle = { fontFamily: FONT, fontSize: '26px', fontStyle: 'bold', color: '#062c55' }
     this.progressText = this.add.text(32, HEIGHT - 38, '', hudStyle).setOrigin(0, 0.5)
     this.scoreText = this.add.text(WIDTH - 32, HEIGHT - 38, '', hudStyle).setOrigin(1, 0.5)
+    this.noticeText = this.add
+      .text(WIDTH / 2, 196, '', {
+        fontFamily: FONT,
+        fontSize: '24px',
+        fontStyle: 'bold',
+        color: '#062c55',
+        backgroundColor: '#fff3d6',
+        padding: { x: 16, y: 8 },
+      })
+      .setOrigin(0.5)
+      .setDepth(5)
+      .setVisible(false)
+
+    const offResult = onGameEvent('answer-result', (result) => this.handleResult(result))
+    const offFailed = onGameEvent('answer-failed', ({ questionId }) =>
+      this.handleFailed(questionId),
+    )
+    const unsubscribe = () => {
+      offResult()
+      offFailed()
+    }
+    this.events.once(Scenes.Events.SHUTDOWN, unsubscribe)
+    this.events.once(Scenes.Events.DESTROY, unsubscribe)
 
     this.createCrosshair()
     this.input.on('pointerdown', (pointer: Input.Pointer) =>
@@ -204,16 +233,39 @@ export class TargetShootScene extends Scene {
   private shoot(target: Target) {
     if (this.locked) return
     this.locked = true
+    this.pending = target
+    this.noticeText.setVisible(false)
+    this.dimOthers(target)
+    emitGameEvent('answer', {
+      questionId: this.questions[this.current].id,
+      choiceIndex: target.index,
+    })
+  }
 
-    const question = this.questions[this.current]
-    const correct = target.index === question.answerIndex
+  private dimOthers(chosen: Target | null) {
+    for (const t of this.targets) t.container.setAlpha(chosen && t !== chosen ? 0.5 : 1)
+  }
+
+  private isAwaiting(questionId: string): boolean {
+    return this.pending !== null && this.questions[this.current]?.id === questionId
+  }
+
+  private handleResult(result: AnswerResult) {
+    if (!this.isAwaiting(result.questionId)) return
+    // Normally the tapped target. After a retry the server may have graded an earlier
+    // tap that did reach it, so show feedback on the choice it actually recorded.
+    const target = this.targets.find((t) => t.index === result.chosenIndex) ?? this.pending!
+    this.pending = null
+    this.dimOthers(null)
+
+    const correct = result.isCorrect
     if (correct) {
       this.score++
       this.popTarget(target)
       this.floatText(target.container.x, target.container.y - 90, '+1', '#2ecc71')
     } else {
       this.missTarget(target)
-      const answer = this.targets.find((t) => t.index === question.answerIndex)
+      const answer = this.targets.find((t) => t.index === result.correctIndex)
       if (answer) answer.ring.setStrokeStyle(10, COLOR.right)
     }
 
@@ -225,6 +277,14 @@ export class TargetShootScene extends Scene {
     })
 
     this.time.delayedCall(correct ? 800 : 1500, () => this.nextQuestion())
+  }
+
+  private handleFailed(questionId: string) {
+    if (!this.isAwaiting(questionId)) return
+    this.pending = null
+    this.dimOthers(null)
+    this.noticeText.setText("Oops! That didn't go through. Tap your answer again.").setVisible(true)
+    this.locked = false
   }
 
   private popTarget(target: Target) {

@@ -5,12 +5,12 @@ import { LazyGamePlayer } from '@/app/components/LazyGamePlayer'
 import { useAsync } from '@/app/hooks/useAsync'
 import { GAME_TEMPLATES } from '@/games/templates'
 import { joinClass, listClasses } from '@/lib/classes'
+import { byDueDate, formatShortDate, isPast } from '@/lib/dates'
 import { errorMessage } from '@/lib/errors'
-import { listGamesForClasses, listPlaySessions, savePlaySession } from '@/lib/games'
-import type { ClassGame } from '@/lib/games'
+import { getGameForPlay, listGamesForClasses, listPlaySessions } from '@/lib/games'
+import type { GameInstance, PlayableGame } from '@/lib/games'
+import { studentRound } from '@/lib/play'
 import type { Profile } from '@/lib/profiles'
-import { parseQuestionSet } from '@/lib/questionSet'
-import type { GameResult, QuestionSet } from '@/lib/types'
 
 function JoinClassForm({ onJoined }: { onJoined: (className: string) => void }) {
   const [code, setCode] = useState('')
@@ -73,26 +73,20 @@ export function StudentHome({ profile }: { profile: Profile }) {
   const sessions = useAsync(() => listPlaySessions(gameIds), [gameIds.join(',')])
 
   const [joinedMessage, setJoinedMessage] = useState<string | null>(null)
-  const [playing, setPlaying] = useState<{ game: ClassGame; questionSet: QuestionSet } | null>(null)
+  const [playing, setPlaying] = useState<{ gameId: string; game: PlayableGame } | null>(null)
+  const [opening, setOpening] = useState<string | null>(null)
   const [playError, setPlayError] = useState<string | null>(null)
 
-  function play(game: ClassGame) {
+  async function play(game: GameInstance) {
+    setPlayError(null)
+    setOpening(game.id)
     try {
-      setPlayError(null)
-      setPlaying({ game, questionSet: parseQuestionSet(game.questionSet) })
+      setPlaying({ gameId: game.id, game: await getGameForPlay(game.id) })
     } catch {
-      setPlayError("Oops! This game isn't ready yet. Tell your teacher.")
+      setPlayError("Oops! We couldn't open that game. Try again, or tell your teacher.")
+    } finally {
+      setOpening(null)
     }
-  }
-
-  async function handleFinish(game: ClassGame, result: GameResult, startedAt: Date) {
-    await savePlaySession({
-      gameInstanceId: game.id,
-      score: result.score,
-      total: result.total,
-      startedAt,
-    })
-    sessions.reload()
   }
 
   function bestScore(gameId: string) {
@@ -140,7 +134,7 @@ export function StudentHome({ profile }: { profile: Profile }) {
           </div>
         ) : (
           (classes.data ?? []).map((c) => {
-            const classGames = (games.data ?? []).filter((g) => g.class_id === c.id)
+            const classGames = (games.data ?? []).filter((g) => g.class_id === c.id).sort(byDueDate)
             return (
               <section key={c.id} className="student-class">
                 <h2>{c.name}</h2>
@@ -150,21 +144,35 @@ export function StudentHome({ profile }: { profile: Profile }) {
                   <ul className="game-grid">
                     {classGames.map((game) => {
                       const best = bestScore(game.id)
+                      // Gentle nudge only: past due and not played yet. Never red.
+                      const overdue = !best && game.due_at !== null && isPast(game.due_at)
                       return (
                         <li key={game.id}>
                           <button
                             type="button"
-                            className="card play-card"
-                            onClick={() => play(game)}
+                            className={
+                              overdue ? 'card play-card play-card--overdue' : 'card play-card'
+                            }
+                            onClick={() => void play(game)}
+                            disabled={opening !== null}
                           >
                             <span className="play-card-icon" aria-hidden="true">
                               {GAME_TEMPLATES[game.template].icon}
                             </span>
                             <span className="play-card-title">{game.title}</span>
+                            {game.due_at && (
+                              <span className="play-card-due">
+                                {overdue
+                                  ? `Was due ${formatShortDate(game.due_at)}. You can still play!`
+                                  : `Due ${formatShortDate(game.due_at)}`}
+                              </span>
+                            )}
                             <span className="play-card-best">
                               {best ? `Best: ${best.score} of ${best.total} ⭐` : 'New!'}
                             </span>
-                            <span className="button button--primary">Play!</span>
+                            <span className="button button--primary">
+                              {opening === game.id ? 'Opening…' : 'Play!'}
+                            </span>
                           </button>
                         </li>
                       )
@@ -181,8 +189,9 @@ export function StudentHome({ profile }: { profile: Profile }) {
         <LazyGamePlayer
           title={playing.game.title}
           template={playing.game.template}
-          questionSet={playing.questionSet}
-          onFinish={(result, startedAt) => handleFinish(playing.game, result, startedAt)}
+          questionSet={playing.game.questionSet}
+          newRound={() => studentRound(playing.gameId)}
+          onSaved={sessions.reload}
           onClose={() => setPlaying(null)}
         />
       )}

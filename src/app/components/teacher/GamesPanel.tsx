@@ -1,19 +1,34 @@
 import { useState } from 'react'
 import { LazyGamePlayer } from '@/app/components/LazyGamePlayer'
+import { EditGameForm } from '@/app/components/teacher/EditGameForm'
+import { EditQuestionsForm } from '@/app/components/teacher/EditQuestionsForm'
 import { NewGameForm } from '@/app/components/teacher/NewGameForm'
+import { ResultsView } from '@/app/components/teacher/ResultsView'
+import type { ClassStudent } from '@/lib/classes'
 import { GAME_TEMPLATES } from '@/games/templates'
+import { formatShortDate } from '@/lib/dates'
 import { errorMessage } from '@/lib/errors'
 import { deleteGame } from '@/lib/games'
-import type { ClassGame, PlaySession } from '@/lib/games'
-import { parseQuestionSet } from '@/lib/questionSet'
-import type { QuestionSet } from '@/lib/types'
+import type { ClassGame, FinishedPlay } from '@/lib/games'
+import { previewRound } from '@/lib/play'
+import { parseQuestionSet, toPlayable } from '@/lib/questionSet'
+import type { GradeLevel, PlayableQuestionSet, QuestionSet } from '@/lib/types'
 
 type GamesPanelProps = {
   classId: string
+  gradeLevel: GradeLevel
   games: ClassGame[]
-  sessions: PlaySession[]
+  students: ClassStudent[]
+  sessions: FinishedPlay[]
   onChanged: () => void
 }
+
+/** What's open above the game list: the new-game form, or one game's settings, questions, or results. */
+type Editing =
+  | { kind: 'new' }
+  | { kind: 'details'; game: ClassGame }
+  | { kind: 'questions'; game: ClassGame; questionSet: QuestionSet }
+  | { kind: 'results'; game: ClassGame; questionSet: QuestionSet }
 
 function tryParse(game: ClassGame): QuestionSet | null {
   try {
@@ -23,15 +38,27 @@ function tryParse(game: ClassGame): QuestionSet | null {
   }
 }
 
-function averagePercent(sessions: PlaySession[]): number | null {
+function averagePercent(sessions: FinishedPlay[]): number | null {
   if (sessions.length === 0) return null
   const sum = sessions.reduce((acc, s) => acc + s.score / s.total, 0)
   return Math.round((sum / sessions.length) * 100)
 }
 
-export function GamesPanel({ classId, games, sessions, onChanged }: GamesPanelProps) {
-  const [creating, setCreating] = useState(false)
-  const [preview, setPreview] = useState<{ game: ClassGame; questionSet: QuestionSet } | null>(null)
+export function GamesPanel({
+  classId,
+  gradeLevel,
+  games,
+  students,
+  sessions,
+  onChanged,
+}: GamesPanelProps) {
+  const [editing, setEditing] = useState<Editing | null>(null)
+  const [preview, setPreview] = useState<{
+    game: ClassGame
+    questionSet: QuestionSet
+    // Kept in state: a new object each render would restart the game.
+    playable: PlayableQuestionSet
+  } | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   async function handleDelete(game: ClassGame) {
@@ -44,29 +71,59 @@ export function GamesPanel({ classId, games, sessions, onChanged }: GamesPanelPr
     }
   }
 
+  function closeAndRefresh() {
+    setEditing(null)
+    onChanged()
+  }
+
   return (
     <div className="panel">
       <div className="panel-head">
         <p className="muted">Games your students can play in this class.</p>
-        {!creating && (
+        {!editing && (
           <button
             type="button"
             className="button button--primary"
-            onClick={() => setCreating(true)}
+            onClick={() => setEditing({ kind: 'new' })}
           >
             + New game
           </button>
         )}
       </div>
 
-      {creating && (
+      {editing?.kind === 'new' && (
         <NewGameForm
           classId={classId}
-          onCancel={() => setCreating(false)}
-          onCreated={() => {
-            setCreating(false)
-            onChanged()
-          }}
+          gradeLevel={gradeLevel}
+          onCancel={() => setEditing(null)}
+          onCreated={closeAndRefresh}
+        />
+      )}
+      {editing?.kind === 'details' && (
+        <EditGameForm
+          key={editing.game.id}
+          game={editing.game}
+          onCancel={() => setEditing(null)}
+          onSaved={closeAndRefresh}
+        />
+      )}
+      {editing?.kind === 'results' && (
+        <ResultsView
+          key={editing.game.id}
+          game={editing.game}
+          questionSet={editing.questionSet}
+          students={students}
+          plays={sessions.filter((s) => s.game_instance_id === editing.game.id)}
+          onClose={() => setEditing(null)}
+        />
+      )}
+      {editing?.kind === 'questions' && (
+        <EditQuestionsForm
+          key={editing.game.id}
+          contentId={editing.game.content_id}
+          questionSet={editing.questionSet}
+          onCancel={() => setEditing(null)}
+          onSaved={closeAndRefresh}
         />
       )}
 
@@ -76,7 +133,7 @@ export function GamesPanel({ classId, games, sessions, onChanged }: GamesPanelPr
         </p>
       )}
 
-      {games.length === 0 && !creating ? (
+      {games.length === 0 && !editing ? (
         <div className="empty-state">
           <p className="empty-state-icon" aria-hidden="true">
             🐠
@@ -102,6 +159,7 @@ export function GamesPanel({ classId, games, sessions, onChanged }: GamesPanelPr
                     {questionSet
                       ? `${questionSet.questions.length} questions`
                       : 'Invalid questions'}
+                    {game.due_at && ` · Due ${formatShortDate(game.due_at)}`}
                   </p>
                   <p className="game-card-stats">
                     {plays.length} {plays.length === 1 ? 'play' : 'plays'}
@@ -113,9 +171,39 @@ export function GamesPanel({ classId, games, sessions, onChanged }: GamesPanelPr
                     type="button"
                     className="button button--secondary"
                     disabled={!questionSet}
-                    onClick={() => questionSet && setPreview({ game, questionSet })}
+                    onClick={() =>
+                      questionSet &&
+                      setPreview({ game, questionSet, playable: toPlayable(questionSet) })
+                    }
                   >
                     Preview
+                  </button>
+                  <button
+                    type="button"
+                    className="button button--secondary"
+                    disabled={!questionSet}
+                    onClick={() =>
+                      questionSet && setEditing({ kind: 'results', game, questionSet })
+                    }
+                  >
+                    Results
+                  </button>
+                  <button
+                    type="button"
+                    className="button button--ghost"
+                    onClick={() => setEditing({ kind: 'details', game })}
+                  >
+                    Edit game
+                  </button>
+                  <button
+                    type="button"
+                    className="button button--ghost"
+                    disabled={!questionSet}
+                    onClick={() =>
+                      questionSet && setEditing({ kind: 'questions', game, questionSet })
+                    }
+                  >
+                    Edit questions
                   </button>
                   <button
                     type="button"
@@ -135,7 +223,8 @@ export function GamesPanel({ classId, games, sessions, onChanged }: GamesPanelPr
         <LazyGamePlayer
           title={preview.game.title}
           template={preview.game.template}
-          questionSet={preview.questionSet}
+          questionSet={preview.playable}
+          newRound={() => previewRound(preview.questionSet, preview.game.reveal_answers)}
           onClose={() => setPreview(null)}
         />
       )}

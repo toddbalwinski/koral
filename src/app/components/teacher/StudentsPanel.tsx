@@ -1,14 +1,17 @@
 import { useState } from 'react'
+import { ASSIGNMENT_STATUS_LABEL, assignmentStatus } from '@/lib/assignments'
 import { removeStudent } from '@/lib/classes'
 import type { ClassStudent } from '@/lib/classes'
 import { errorMessage } from '@/lib/errors'
-import type { PlaySession } from '@/lib/games'
+import { formatShortDate } from '@/lib/dates'
+import type { FinishedPlay, GameInstance } from '@/lib/games'
 
 type StudentsPanelProps = {
   classId: string
   joinCode: string
   students: ClassStudent[]
-  sessions: PlaySession[]
+  games: GameInstance[]
+  sessions: FinishedPlay[]
   onChanged: () => void
 }
 
@@ -18,6 +21,7 @@ export function StudentsPanel({
   classId,
   joinCode,
   students,
+  games,
   sessions,
   onChanged,
 }: StudentsPanelProps) {
@@ -97,6 +101,57 @@ export function StudentsPanel({
           </tbody>
         </table>
       </div>
+
+      {games.length > 0 && (
+        <div className="card table-card">
+          <table className="table">
+            <caption className="table-caption">Assignments</caption>
+            <thead>
+              <tr>
+                <th scope="col">Student</th>
+                {games.map((game) => {
+                  const done = students.filter((student) =>
+                    sessions.some(
+                      (s) => s.game_instance_id === game.id && s.student_id === student.studentId,
+                    ),
+                  ).length
+                  return (
+                    <th scope="col" key={game.id}>
+                      {game.title}
+                      <span className="table-sub">
+                        {game.due_at ? `Due ${formatShortDate(game.due_at)} · ` : ''}
+                        {done} of {students.length} played
+                      </span>
+                    </th>
+                  )
+                })}
+              </tr>
+            </thead>
+            <tbody>
+              {students.map((student) => (
+                <tr key={student.studentId}>
+                  <th scope="row">{student.displayName}</th>
+                  {games.map((game) => {
+                    const status = assignmentStatus(
+                      game.due_at,
+                      sessions.filter(
+                        (s) => s.game_instance_id === game.id && s.student_id === student.studentId,
+                      ),
+                    )
+                    return (
+                      <td key={game.id}>
+                        <span className={`status status--${status}`}>
+                          {ASSIGNMENT_STATUS_LABEL[status]}
+                        </span>
+                      </td>
+                    )
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   )
 }

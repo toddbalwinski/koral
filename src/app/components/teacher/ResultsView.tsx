@@ -1,0 +1,150 @@
+import { useAsync } from '@/app/hooks/useAsync'
+import type { ClassStudent } from '@/lib/classes'
+import { errorMessage } from '@/lib/errors'
+import type { ClassGame, FinishedPlay } from '@/lib/games'
+import { answersByQuestion, listPlayAnswers, pickPlays, questionAccuracy } from '@/lib/results'
+import type { QuestionSet } from '@/lib/types'
+
+type ResultsViewProps = {
+  game: ClassGame
+  questionSet: QuestionSet
+  students: ClassStudent[]
+  /** Finished plays of this game. */
+  plays: FinishedPlay[]
+  onClose: () => void
+}
+
+function Mark({ correct }: { correct: boolean | undefined }) {
+  if (correct === undefined) {
+    return (
+      <span className="result-mark result-mark--none">
+        <span aria-hidden="true">—</span>
+        <span className="visually-hidden">Not answered</span>
+      </span>
+    )
+  }
+  return (
+    <span className={correct ? 'result-mark result-mark--right' : 'result-mark result-mark--wrong'}>
+      <span aria-hidden="true">{correct ? '✓' : '✗'}</span>
+      <span className="visually-hidden">{correct ? 'Right' : 'Wrong'}</span>
+    </span>
+  )
+}
+
+/** Per-question accuracy and a student × question grid for one game. */
+export function ResultsView({ game, questionSet, students, plays, onClose }: ResultsViewProps) {
+  const { best, latest } = pickPlays(plays)
+  const sessionIds = [...new Set([...best.values(), ...latest.values()].map((p) => p.id))].sort()
+  const answers = useAsync(() => listPlayAnswers(sessionIds), [sessionIds.join(',')])
+
+  const questions = questionSet.questions
+  const accuracy = questionAccuracy(questionSet, best.values(), answers.data ?? [])
+
+  return (
+    <section className="card results" aria-labelledby={`results-${game.id}`}>
+      <div className="panel-head">
+        <h3 id={`results-${game.id}`}>Results: {game.title}</h3>
+        <button type="button" className="button button--ghost" onClick={onClose}>
+          Close
+        </button>
+      </div>
+
+      {answers.error ? (
+        <p className="form-error" role="alert">
+          {errorMessage(answers.error)}
+        </p>
+      ) : answers.loading ? (
+        <p className="muted">Loading results…</p>
+      ) : plays.length === 0 ? (
+        <p className="muted">No one has finished this game yet.</p>
+      ) : (
+        <>
+          <div className="table-card">
+            <table className="table">
+              <caption className="table-caption">
+                Questions, most missed first
+                <span className="table-sub">
+                  Uses each student's best play ({best.size}{' '}
+                  {best.size === 1 ? 'student' : 'students'}).
+                </span>
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">#</th>
+                  <th scope="col">Question</th>
+                  <th scope="col">Correct answer</th>
+                  <th scope="col">Percent correct</th>
+                </tr>
+              </thead>
+              <tbody>
+                {accuracy.map((row) => (
+                  <tr key={row.question.id}>
+                    <td>Q{row.index + 1}</td>
+                    <th scope="row" className="results-prompt">
+                      {row.question.prompt}
+                    </th>
+                    <td>{row.question.choices[row.question.answerIndex]}</td>
+                    <td>
+                      {row.percent === null ? (
+                        <span className="muted">No answers yet</span>
+                      ) : (
+                        <span className="results-percent">
+                          <span className="results-bar" aria-hidden="true">
+                            <span style={{ width: `${row.percent}%` }} />
+                          </span>
+                          {row.percent}%{' '}
+                          <span className="muted">
+                            ({row.correct} of {row.answered})
+                          </span>
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="table-card">
+            <table className="table results-grid">
+              <caption className="table-caption">
+                Each student's most recent play
+                <span className="table-sub">
+                  ✓ right, ✗ wrong, — not answered (or the question changed since they played).
+                </span>
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Student</th>
+                  <th scope="col">Score</th>
+                  {questions.map((q, i) => (
+                    <th scope="col" key={q.id} title={q.prompt}>
+                      Q{i + 1}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {students.map((student) => {
+                  const play = latest.get(student.studentId)
+                  const marks = answersByQuestion(play, answers.data ?? [])
+                  return (
+                    <tr key={student.studentId}>
+                      <th scope="row">{student.displayName}</th>
+                      <td>{play ? `${play.score} / ${play.total}` : 'Not played'}</td>
+                      {questions.map((q) => (
+                        <td key={q.id}>
+                          <Mark correct={play ? marks.get(q.id) : undefined} />
+                        </td>
+                      ))}
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </section>
+  )
+}

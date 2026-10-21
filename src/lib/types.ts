@@ -24,6 +24,30 @@ export type QuestionSet = {
   questions: MultipleChoiceQuestion[]
 }
 
+/** A question as students receive it. The answer stays on the server. */
+export type PlayableQuestion = Omit<MultipleChoiceQuestion, 'answerIndex'>
+
+/** What a game template plays: a QuestionSet without the answer key. */
+export type PlayableQuestionSet = Omit<QuestionSet, 'questions'> & {
+  questions: PlayableQuestion[]
+}
+
+/** A tap on an answer, sent from the game to React for grading. */
+export type AnswerSubmission = {
+  questionId: string
+  choiceIndex: number
+}
+
+/** How an answer was graded, sent from React back to the game. */
+export type AnswerResult = {
+  questionId: string
+  /** The choice that was graded. Differs from the tap only when a retry re-sent an answer the server already had. */
+  chosenIndex: number
+  isCorrect: boolean
+  /** The right choice, or null when the teacher hid answers. */
+  correctIndex: number | null
+}
+
 /** Progress a game reports back to React after each answer. */
 export type ScoreUpdate = {
   score: number

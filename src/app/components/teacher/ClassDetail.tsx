@@ -5,7 +5,8 @@ import { useAsync } from '@/app/hooks/useAsync'
 import { listClassStudents } from '@/lib/classes'
 import type { ClassRow } from '@/lib/classes'
 import { errorMessage } from '@/lib/errors'
-import { listGamesForClasses, listPlaySessions } from '@/lib/games'
+import { listPlaySessions, listTeacherGames } from '@/lib/games'
+import type { GradeLevel } from '@/lib/types'
 
 type Tab = 'games' | 'students'
 
@@ -13,7 +14,7 @@ export function ClassDetail({ classRow }: { classRow: ClassRow }) {
   const [tab, setTab] = useState<Tab>('games')
   const [copied, setCopied] = useState(false)
 
-  const games = useAsync(() => listGamesForClasses([classRow.id]), [classRow.id])
+  const games = useAsync(() => listTeacherGames(classRow.id), [classRow.id])
   const students = useAsync(() => listClassStudents(classRow.id), [classRow.id])
   const gameIds = (games.data ?? []).map((g) => g.id)
   const sessions = useAsync(() => listPlaySessions(gameIds), [gameIds.join(',')])
@@ -80,7 +81,9 @@ export function ClassDetail({ classRow }: { classRow: ClassRow }) {
         games.data ? (
           <GamesPanel
             classId={classRow.id}
+            gradeLevel={classRow.grade_level as GradeLevel}
             games={games.data}
+            students={students.data ?? []}
             sessions={sessions.data ?? []}
             onChanged={refreshGames}
           />
@@ -92,6 +95,7 @@ export function ClassDetail({ classRow }: { classRow: ClassRow }) {
           classId={classRow.id}
           joinCode={classRow.join_code}
           students={students.data}
+          games={games.data ?? []}
           sessions={sessions.data ?? []}
           onChanged={students.reload}
         />
