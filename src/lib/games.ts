@@ -25,10 +25,13 @@ export type PlayableGame = {
   title: string
   template: GameTemplateId
   revealAnswers: boolean
+  shuffleQuestions: boolean
+  shuffleChoices: boolean
   questionSet: PlayableQuestionSet
 }
 
-const GAME_COLUMNS = 'id, class_id, content_id, template, title, reveal_answers, due_at, created_at'
+const GAME_COLUMNS =
+  'id, class_id, content_id, template, title, reveal_answers, shuffle_questions, shuffle_choices, due_at, created_at'
 
 /** Games in these classes, without content. Works for teachers and students. */
 export async function listGamesForClasses(classIds: string[]): Promise<GameInstance[]> {
@@ -63,6 +66,8 @@ export async function createClassGame(input: {
   title: string
   template: GameTemplateId
   revealAnswers: boolean
+  shuffleQuestions?: boolean
+  shuffleChoices?: boolean
   /** ISO timestamp, or null for no due date. */
   dueAt: string | null
 }): Promise<void> {
@@ -72,6 +77,8 @@ export async function createClassGame(input: {
     template: input.template,
     title: input.title,
     reveal_answers: input.revealAnswers,
+    shuffle_questions: input.shuffleQuestions ?? false,
+    shuffle_choices: input.shuffleChoices ?? false,
     due_at: input.dueAt,
   })
   if (error) throw error
@@ -80,11 +87,23 @@ export async function createClassGame(input: {
 /** Changes a game's settings. The questions are edited separately (saveQuestionSet). */
 export async function updateGame(
   gameId: string,
-  changes: { title: string; revealAnswers: boolean; dueAt: string | null },
+  changes: {
+    title: string
+    revealAnswers: boolean
+    shuffleQuestions: boolean
+    shuffleChoices: boolean
+    dueAt: string | null
+  },
 ): Promise<void> {
   const { error } = await supabase
     .from('game_instances')
-    .update({ title: changes.title, reveal_answers: changes.revealAnswers, due_at: changes.dueAt })
+    .update({
+      title: changes.title,
+      reveal_answers: changes.revealAnswers,
+      shuffle_questions: changes.shuffleQuestions,
+      shuffle_choices: changes.shuffleChoices,
+      due_at: changes.dueAt,
+    })
     .eq('id', gameId)
   if (error) throw error
 }
@@ -106,6 +125,7 @@ export async function listPlaySessions(gameIds: string[]): Promise<FinishedPlay[
     .select('*')
     .in('game_instance_id', gameIds)
     .not('completed_at', 'is', null)
+    .is('practice_ids', null)
     .order('completed_at', { ascending: false })
   if (error) throw error
   return data.filter(isFinished)
@@ -122,13 +142,18 @@ export async function getGameForPlay(gameId: string): Promise<PlayableGame> {
     title: data.title,
     template: data.template,
     revealAnswers: data.reveal_answers,
+    shuffleQuestions: data.shuffle_questions,
+    shuffleChoices: data.shuffle_choices,
     questionSet: parsePlayableQuestionSet(data.question_set),
   }
 }
 
-/** Starts a play for the signed-in student and returns its session id. */
-export async function startPlay(gameId: string): Promise<string> {
-  const { data, error } = await supabase.rpc('start_play', { game_id: gameId })
+/**
+ * Starts a play for the signed-in student and returns its session id. With `onlyIds`
+ * it is a practice play of just those questions, which teachers never see.
+ */
+export async function startPlay(gameId: string, onlyIds?: string[]): Promise<string> {
+  const { data, error } = await supabase.rpc('start_play', { game_id: gameId, only_ids: onlyIds })
   if (error) throw error
   return data
 }
@@ -160,4 +185,18 @@ export async function finishPlay(sessionId: string): Promise<FinishedPlay> {
   if (error) throw error
   if (!isFinished(data)) throw new Error("Couldn't finish the game.")
   return data
+}
+
+export type LeaderboardRow = { name: string; score: number; total: number; isMe: boolean }
+
+/** Top students for a game. Empty unless the teacher turned the class leaderboard on. */
+export async function getLeaderboard(gameId: string): Promise<LeaderboardRow[]> {
+  const { data, error } = await supabase.rpc('class_leaderboard', { game_id: gameId })
+  if (error) throw error
+  return data.map((r) => ({
+    name: r.student_name,
+    score: r.score,
+    total: r.total,
+    isMe: r.is_me,
+  }))
 }

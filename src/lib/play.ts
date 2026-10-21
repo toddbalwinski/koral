@@ -8,6 +8,8 @@ import type { AnswerResult, AnswerSubmission, GameResult, QuestionSet } from '@/
 export type PlayRound = {
   /** False for previews, where nothing is saved. */
   saves: boolean
+  /** True for a practice round of missed questions; its score isn't shown to the teacher. */
+  practice?: boolean
   /** Called when the round appears on screen. Safe to call more than once. */
   begin: () => void
   grade: (answer: AnswerSubmission) => Promise<AnswerResult>
@@ -16,12 +18,12 @@ export type PlayRound = {
 }
 
 /** A student's round: every answer is graded and stored by the server. */
-export function studentRound(gameId: string): PlayRound {
+export function studentRound(gameId: string, onlyIds?: string[]): PlayRound {
   let session: Promise<string> | null = null
 
   // Started once and shared; a failed start is retried by the next call.
   function sessionId(): Promise<string> {
-    session ??= startPlay(gameId).catch((error: unknown) => {
+    session ??= startPlay(gameId, onlyIds).catch((error: unknown) => {
       session = null
       throw error
     })
@@ -30,6 +32,7 @@ export function studentRound(gameId: string): PlayRound {
 
   return {
     saves: true,
+    practice: onlyIds !== undefined,
     begin: () => void sessionId().catch(() => {}),
     grade: async (answer) => submitAnswer(await sessionId(), answer),
     finish: async () => {

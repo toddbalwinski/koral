@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { LazyGamePlayer } from '@/app/components/LazyGamePlayer'
+import { DuplicateGameForm } from '@/app/components/teacher/DuplicateGameForm'
 import { EditGameForm } from '@/app/components/teacher/EditGameForm'
 import { EditQuestionsForm } from '@/app/components/teacher/EditQuestionsForm'
 import { NewGameForm } from '@/app/components/teacher/NewGameForm'
@@ -27,6 +28,7 @@ type GamesPanelProps = {
 type Editing =
   | { kind: 'new' }
   | { kind: 'details'; game: ClassGame }
+  | { kind: 'copy'; game: ClassGame }
   | { kind: 'questions'; game: ClassGame; questionSet: QuestionSet }
   | { kind: 'results'; game: ClassGame; questionSet: QuestionSet }
 
@@ -105,6 +107,14 @@ export function GamesPanel({
           game={editing.game}
           onCancel={() => setEditing(null)}
           onSaved={closeAndRefresh}
+        />
+      )}
+      {editing?.kind === 'copy' && (
+        <DuplicateGameForm
+          key={editing.game.id}
+          game={editing.game}
+          onCancel={() => setEditing(null)}
+          onCopied={closeAndRefresh}
         />
       )}
       {editing?.kind === 'results' && (
@@ -198,6 +208,13 @@ export function GamesPanel({
                   <button
                     type="button"
                     className="button button--ghost"
+                    onClick={() => setEditing({ kind: 'copy', game })}
+                  >
+                    Duplicate
+                  </button>
+                  <button
+                    type="button"
+                    className="button button--ghost"
                     disabled={!questionSet}
                     onClick={() =>
                       questionSet && setEditing({ kind: 'questions', game, questionSet })
@@ -224,7 +241,19 @@ export function GamesPanel({
           title={preview.game.title}
           template={preview.game.template}
           questionSet={preview.playable}
-          newRound={() => previewRound(preview.questionSet, preview.game.reveal_answers)}
+          shuffleQuestions={preview.game.shuffle_questions}
+          shuffleChoices={preview.game.shuffle_choices}
+          newRound={(onlyIds) =>
+            previewRound(
+              onlyIds
+                ? {
+                    ...preview.questionSet,
+                    questions: preview.questionSet.questions.filter((q) => onlyIds.includes(q.id)),
+                  }
+                : preview.questionSet,
+              preview.game.reveal_answers,
+            )
+          }
           onClose={() => setPreview(null)}
         />
       )}
