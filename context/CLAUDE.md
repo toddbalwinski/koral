@@ -1,0 +1,31 @@
+# Koral
+
+Game platform for educators (grades 3–5): teachers turn worksheets into Phaser games; students join classes by code and play. Capstone project.
+
+Stack: Vite + React 19 + TypeScript, Phaser 4 (lazy-loaded), Supabase (auth, Postgres + RLS).
+Server grades answers (RPCs in supabase/migrations); scenes only emit `answer` events and wait for `answer-result`. See target-shoot scene as the reference.
+
+## Commands
+
+- `npm run dev` / `npm run build` (tsc -b + vite) / `npm run typecheck` / `npm run lint` / `npm test` (vitest) / `npm run format`
+- Before finishing any change: `npm run typecheck && npm run lint && npm run format:check && npm test` (CI runs these plus build).
+- Env: copy `.env.example` to `.env.local` (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY).
+
+## Layout
+
+- `src/app/` React UI (pages, components, hooks). `src/games/` Phaser code; must NOT import from `@/app`.
+- `src/lib/` Supabase access + shared types. `database.types.ts` mirrors the migration.
+- `supabase/migrations/` schema + RLS. Change schema via a new migration, then update `database.types.ts`.
+
+## Rules
+
+- Phaser stays out of the main bundle: import `@/games/startGame` only from lazy code; UI uses `@/games/templates`.
+- `QuestionSet` (src/lib/types.ts) is the contract between content and every game; validate with `parseQuestionSet()`.
+- New game template: a migration with `alter type public.game_template add value '<id>'` (alone in its own file), then `database.types.ts` (Enums + Constants), `templates.ts`, `startGame.ts` SCENES, and a scene following the EventBus protocol (see fish-catch and target-shoot).
+- Games never see answers. Shuffling (`src/lib/shuffle.ts`) is done in `GamePlayer`; grading always uses the original choice index.
+- Practice plays (`play_sessions.practice_ids`) are excluded from teacher results and leaderboards (`listPlaySessions` filters them).
+- Unit-test pure logic in `src/lib/*.test.ts`; mock `@/lib/supabase` when importing modules that use it.
+- Migrations can be checked locally against a throwaway Postgres with a stubbed `auth` schema (`auth.uid()`, `auth.users`, roles `anon`/`authenticated`).
+- Never put secrets in `VITE_*`. AI key (MOONSHOT_API_KEY) belongs in a Supabase edge function secret.
+
+See `context/status.md` (what exists), `context/roadmap.md`, and `context/next-steps-and-future-implementations.md` (backlog).
