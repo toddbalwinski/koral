@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { LazyGamePlayer } from '@/app/components/LazyGamePlayer'
+import { EditGameForm } from '@/app/components/teacher/EditGameForm'
 import { EditQuestionsForm } from '@/app/components/teacher/EditQuestionsForm'
 import { NewGameForm } from '@/app/components/teacher/NewGameForm'
 import { GAME_TEMPLATES } from '@/games/templates'
+import { formatShortDate } from '@/lib/dates'
 import { errorMessage } from '@/lib/errors'
 import { deleteGame } from '@/lib/games'
 import type { ClassGame, FinishedPlay } from '@/lib/games'
@@ -18,8 +20,11 @@ type GamesPanelProps = {
   onChanged: () => void
 }
 
-/** What's open above the game list: nothing, the new-game form, or a question editor. */
-type Editing = { kind: 'new' } | { kind: 'questions'; game: ClassGame; questionSet: QuestionSet }
+/** What's open above the game list: the new-game form, a game's settings, or its questions. */
+type Editing =
+  | { kind: 'new' }
+  | { kind: 'details'; game: ClassGame }
+  | { kind: 'questions'; game: ClassGame; questionSet: QuestionSet }
 
 function tryParse(game: ClassGame): QuestionSet | null {
   try {
@@ -83,6 +88,14 @@ export function GamesPanel({ classId, gradeLevel, games, sessions, onChanged }: 
           onCreated={closeAndRefresh}
         />
       )}
+      {editing?.kind === 'details' && (
+        <EditGameForm
+          key={editing.game.id}
+          game={editing.game}
+          onCancel={() => setEditing(null)}
+          onSaved={closeAndRefresh}
+        />
+      )}
       {editing?.kind === 'questions' && (
         <EditQuestionsForm
           key={editing.game.id}
@@ -125,6 +138,7 @@ export function GamesPanel({ classId, gradeLevel, games, sessions, onChanged }: 
                     {questionSet
                       ? `${questionSet.questions.length} questions`
                       : 'Invalid questions'}
+                    {game.due_at && ` · Due ${formatShortDate(game.due_at)}`}
                   </p>
                   <p className="game-card-stats">
                     {plays.length} {plays.length === 1 ? 'play' : 'plays'}
@@ -142,6 +156,13 @@ export function GamesPanel({ classId, gradeLevel, games, sessions, onChanged }: 
                     }
                   >
                     Preview
+                  </button>
+                  <button
+                    type="button"
+                    className="button button--ghost"
+                    onClick={() => setEditing({ kind: 'details', game })}
+                  >
+                    Edit game
                   </button>
                   <button
                     type="button"

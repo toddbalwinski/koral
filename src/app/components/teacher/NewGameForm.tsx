@@ -4,6 +4,7 @@ import { QuestionSetEditor } from '@/app/components/teacher/QuestionSetEditor'
 import { useAsync } from '@/app/hooks/useAsync'
 import { useQuestionSetDraft } from '@/app/hooks/useQuestionSetDraft'
 import { GAME_TEMPLATE_LIST } from '@/games/templates'
+import { dueAtFromDateInput } from '@/lib/dates'
 import { errorMessage } from '@/lib/errors'
 import { createClassGame } from '@/lib/games'
 import { draftFrom, emptyDraft, hasContent } from '@/lib/questionSetDraft'
@@ -33,6 +34,7 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
   const editor = useQuestionSetDraft(() => emptyDraft(gradeLevel))
   const [template, setTemplate] = useState<GameTemplateId>(GAME_TEMPLATE_LIST[0].id)
   const [revealAnswers, setRevealAnswers] = useState(true)
+  const [dueDate, setDueDate] = useState('')
   // The game name follows the question set title until the teacher types their own.
   const [customTitle, setCustomTitle] = useState<string | null>(null)
   const setTitle = saved ? saved.title : editor.draft.title
@@ -78,6 +80,7 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
         title: title.trim() || setTitle.trim(),
         template,
         revealAnswers,
+        dueAt: dueAtFromDateInput(dueDate),
       })
       onCreated()
     } catch (err) {
@@ -149,6 +152,16 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
           placeholder="Same as the question set title"
           maxLength={120}
         />
+      </label>
+      <label className="field">
+        <span>Due date (optional)</span>
+        <input
+          type="date"
+          value={dueDate}
+          onChange={(e) => setDueDate(e.target.value)}
+          className="field-date"
+        />
+        <small>Students see "Due" on the game. They can still play after it.</small>
       </label>
       <label className="checkbox-field">
         <input

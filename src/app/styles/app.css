@@ -197,6 +197,10 @@ h3 {
   color: var(--ink);
 }
 
+.field .field-date {
+  width: auto;
+}
+
 .field input:focus,
 .field select:focus {
   outline: 3px solid rgb(31 181 201 / 0.35);
@@ -666,6 +670,49 @@ h3 {
   text-align: right;
 }
 
+.table-caption {
+  padding: 0.9rem 1rem 0.25rem;
+  text-align: left;
+  font-family: var(--font-rounded);
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.table tbody th {
+  background: none;
+  font-size: inherit;
+  color: var(--ink);
+}
+
+.table-sub {
+  display: block;
+  font-weight: 400;
+  font-size: 0.8rem;
+}
+
+.status {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.status--completed {
+  background: #e3f6ee;
+  color: var(--success);
+}
+
+.status--late {
+  background: #fff1cf;
+  color: #7a4d00;
+}
+
+.status--not-started {
+  background: #eef2f5;
+  color: var(--muted);
+}
+
 /* ---------- Role choice (on the ocean card) ---------- */
 
 .role-options {
@@ -794,6 +841,26 @@ h3 {
   font-size: 1.2rem;
   font-weight: 700;
   color: var(--navy);
+}
+
+.play-card-due {
+  padding: 0.15rem 0.65rem;
+  border-radius: 999px;
+  background: var(--aqua);
+  color: var(--sea);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* Past due and not played: a warm, friendly nudge, not an alarm. */
+.play-card--overdue {
+  border-color: #f3d38b;
+  background: #fffaf0;
+}
+
+.play-card--overdue .play-card-due {
+  background: #fff1cf;
+  color: #7a4d00;
 }
 
 .play-card-best {

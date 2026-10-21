@@ -5,6 +5,7 @@ import { LazyGamePlayer } from '@/app/components/LazyGamePlayer'
 import { useAsync } from '@/app/hooks/useAsync'
 import { GAME_TEMPLATES } from '@/games/templates'
 import { joinClass, listClasses } from '@/lib/classes'
+import { byDueDate, formatShortDate, isPast } from '@/lib/dates'
 import { errorMessage } from '@/lib/errors'
 import { getGameForPlay, listGamesForClasses, listPlaySessions } from '@/lib/games'
 import type { GameInstance, PlayableGame } from '@/lib/games'
@@ -133,7 +134,7 @@ export function StudentHome({ profile }: { profile: Profile }) {
           </div>
         ) : (
           (classes.data ?? []).map((c) => {
-            const classGames = (games.data ?? []).filter((g) => g.class_id === c.id)
+            const classGames = (games.data ?? []).filter((g) => g.class_id === c.id).sort(byDueDate)
             return (
               <section key={c.id} className="student-class">
                 <h2>{c.name}</h2>
@@ -143,11 +144,15 @@ export function StudentHome({ profile }: { profile: Profile }) {
                   <ul className="game-grid">
                     {classGames.map((game) => {
                       const best = bestScore(game.id)
+                      // Gentle nudge only: past due and not played yet. Never red.
+                      const overdue = !best && game.due_at !== null && isPast(game.due_at)
                       return (
                         <li key={game.id}>
                           <button
                             type="button"
-                            className="card play-card"
+                            className={
+                              overdue ? 'card play-card play-card--overdue' : 'card play-card'
+                            }
                             onClick={() => void play(game)}
                             disabled={opening !== null}
                           >
@@ -155,6 +160,13 @@ export function StudentHome({ profile }: { profile: Profile }) {
                               {GAME_TEMPLATES[game.template].icon}
                             </span>
                             <span className="play-card-title">{game.title}</span>
+                            {game.due_at && (
+                              <span className="play-card-due">
+                                {overdue
+                                  ? `Was due ${formatShortDate(game.due_at)}. You can still play!`
+                                  : `Due ${formatShortDate(game.due_at)}`}
+                              </span>
+                            )}
                             <span className="play-card-best">
                               {best ? `Best: ${best.score} of ${best.total} ⭐` : 'New!'}
                             </span>

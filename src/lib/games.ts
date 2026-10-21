@@ -28,7 +28,7 @@ export type PlayableGame = {
   questionSet: PlayableQuestionSet
 }
 
-const GAME_COLUMNS = 'id, class_id, content_id, template, title, reveal_answers, created_at'
+const GAME_COLUMNS = 'id, class_id, content_id, template, title, reveal_answers, due_at, created_at'
 
 /** Games in these classes, without content. Works for teachers and students. */
 export async function listGamesForClasses(classIds: string[]): Promise<GameInstance[]> {
@@ -63,6 +63,8 @@ export async function createClassGame(input: {
   title: string
   template: GameTemplateId
   revealAnswers: boolean
+  /** ISO timestamp, or null for no due date. */
+  dueAt: string | null
 }): Promise<void> {
   const { error } = await supabase.from('game_instances').insert({
     class_id: input.classId,
@@ -70,7 +72,20 @@ export async function createClassGame(input: {
     template: input.template,
     title: input.title,
     reveal_answers: input.revealAnswers,
+    due_at: input.dueAt,
   })
+  if (error) throw error
+}
+
+/** Changes a game's settings. The questions are edited separately (saveQuestionSet). */
+export async function updateGame(
+  gameId: string,
+  changes: { title: string; revealAnswers: boolean; dueAt: string | null },
+): Promise<void> {
+  const { error } = await supabase
+    .from('game_instances')
+    .update({ title: changes.title, reveal_answers: changes.revealAnswers, due_at: changes.dueAt })
+    .eq('id', gameId)
   if (error) throw error
 }
 

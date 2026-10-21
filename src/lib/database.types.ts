@@ -123,6 +123,7 @@ export type Database = {
           class_id: string
           content_id: string
           created_at: string
+          due_at: string | null
           id: string
           reveal_answers: boolean
           template: Database['public']['Enums']['game_template']
@@ -132,6 +133,7 @@ export type Database = {
           class_id: string
           content_id: string
           created_at?: string
+          due_at?: string | null
           id?: string
           reveal_answers?: boolean
           template: Database['public']['Enums']['game_template']
@@ -141,6 +143,7 @@ export type Database = {
           class_id?: string
           content_id?: string
           created_at?: string
+          due_at?: string | null
           id?: string
           reveal_answers?: boolean
           template?: Database['public']['Enums']['game_template']

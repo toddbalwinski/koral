@@ -94,6 +94,7 @@ export function ClassDetail({ classRow }: { classRow: ClassRow }) {
           classId={classRow.id}
           joinCode={classRow.join_code}
           students={students.data}
+          games={games.data ?? []}
           sessions={sessions.data ?? []}
           onChanged={students.reload}
         />
