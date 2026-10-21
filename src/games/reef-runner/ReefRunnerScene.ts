@@ -115,6 +115,8 @@ export class ReefRunnerScene extends Scene {
   private current = 0
   private round = 0
   private answered = 0
+  /** Gates shown so far, for the endless HUD. */
+  private gateNumber = 0
   private score = 0
   private points = 0
   /** Null when lives are off. */
@@ -160,6 +162,7 @@ export class ReefRunnerScene extends Scene {
     this.current = 0
     this.round = 0
     this.answered = 0
+    this.gateNumber = 0
     this.score = 0
     this.points = 0
     this.livesLeft = this.options.lives ?? null
@@ -650,10 +653,11 @@ export class ReefRunnerScene extends Scene {
 
     this.clearGate()
     this.gate = this.buildGate(question)
+    this.gateNumber++
+    this.updateHud()
     const distance = this.gate.endY - this.gate.startY
     if (continuing) {
       this.swimSpeed = (distance * 1000) / (this.readingMs() + APPROACH_MS)
-      if (this.round > 0 && this.current === 0) this.flashBanner(`Round ${this.round + 1}!`)
       this.startApproach(this.readingMs())
     } else {
       this.swimSpeed = (distance * 1000) / APPROACH_MS
@@ -685,13 +689,6 @@ export class ReefRunnerScene extends Scene {
     this.tweens.killTweensOf(this.world)
     this.tweens.add({ targets: this.world, speed: 1, duration: 400 })
     this.phase = 'approach'
-  }
-
-  /** Shows a short message over the turtle without stopping the swim. */
-  private flashBanner(text: string) {
-    this.tweens.killTweensOf(this.banner)
-    this.banner.setText(text).setAlpha(1).setVisible(true)
-    this.tweens.add({ targets: this.banner, alpha: 0, delay: 1200, duration: 300 })
   }
 
   /** Holds the gate still under "Ready?" so slow readers can read first. Steering is allowed. */
@@ -969,13 +966,11 @@ export class ReefRunnerScene extends Scene {
   }
 
   private updateHud() {
-    // Kept short so the HUD has room for the streak meter, lives, and 5-digit points.
-    const n = this.current + 1
-    const count = this.questions.length
+    // Endless games are one seamless swim: count gates instead of showing rounds.
     this.progressText.setText(
       this.options.endless
-        ? `Round ${this.round + 1} · ${n}/${count}`
-        : `Question ${n} of ${count}`,
+        ? `Gate ${this.gateNumber}`
+        : `Question ${this.current + 1} of ${this.questions.length}`,
     )
     this.scoreText.setText(`${this.points} pts`)
   }
