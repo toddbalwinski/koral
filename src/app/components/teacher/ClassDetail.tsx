@@ -6,6 +6,7 @@ import { listClassStudents } from '@/lib/classes'
 import type { ClassRow } from '@/lib/classes'
 import { errorMessage } from '@/lib/errors'
 import { listPlaySessions, listTeacherGames } from '@/lib/games'
+import type { GradeLevel } from '@/lib/types'
 
 type Tab = 'games' | 'students'
 
@@ -80,6 +81,7 @@ export function ClassDetail({ classRow }: { classRow: ClassRow }) {
         games.data ? (
           <GamesPanel
             classId={classRow.id}
+            gradeLevel={classRow.grade_level as GradeLevel}
             games={games.data}
             sessions={sessions.data ?? []}
             onChanged={refreshGames}

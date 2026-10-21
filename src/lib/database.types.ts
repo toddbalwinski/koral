@@ -75,6 +75,7 @@ export type Database = {
       }
       game_content: {
         Row: {
+          archived_at: string | null
           created_at: string
           id: string
           question_set: Json
@@ -83,6 +84,7 @@ export type Database = {
           worksheet_id: string | null
         }
         Insert: {
+          archived_at?: string | null
           created_at?: string
           id?: string
           question_set: Json
@@ -91,6 +93,7 @@ export type Database = {
           worksheet_id?: string | null
         }
         Update: {
+          archived_at?: string | null
           created_at?: string
           id?: string
           question_set?: Json
@@ -341,6 +344,10 @@ export type Database = {
           name: string
           teacher_id: string
         }
+      }
+      save_question_set: {
+        Args: { content_id: string; new_question_set: Json; new_title: string }
+        Returns: string
       }
       set_my_role: {
         Args: { new_role: Database['public']['Enums']['user_role'] }

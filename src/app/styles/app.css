@@ -450,6 +450,125 @@ h3 {
   max-width: 34rem;
 }
 
+.panel .form--wide {
+  max-width: 46rem;
+}
+
+/* ---------- Question set editor ---------- */
+
+.field input[aria-invalid='true'],
+.field select[aria-invalid='true'],
+.choice-input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.field-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.question-editor {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.question-editor-meta {
+  display: grid;
+  grid-template-columns: 1fr 9rem;
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.question-editor-hint {
+  font-size: 0.875rem;
+}
+
+.question-editor-hint kbd {
+  padding: 0.05rem 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #f7fbfc;
+  font-family: inherit;
+  font-size: 0.8rem;
+}
+
+.question-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.question-card fieldset {
+  position: relative;
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0.9rem 1rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fbfeff;
+}
+
+.question-card-head {
+  padding: 0;
+  font-family: var(--font-rounded);
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.question-card-tools {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  gap: 0.15rem;
+}
+
+.choice-list {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.choice-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.choice-row input[type='radio'] {
+  width: 1.2rem;
+  height: 1.2rem;
+  margin: 0;
+  accent-color: var(--success);
+}
+
+.choice-row .field-error {
+  grid-column: 2 / -1;
+}
+
+.choice-input {
+  min-width: 0;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+  color: var(--ink);
+}
+
+.choice-input:focus {
+  outline: 3px solid rgb(31 181 201 / 0.35);
+  border-color: var(--teal);
+}
+
+.question-card-note {
+  font-size: 0.85rem;
+}
+
 .empty-state {
   display: grid;
   justify-items: center;

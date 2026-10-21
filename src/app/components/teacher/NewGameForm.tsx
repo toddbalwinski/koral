@@ -1,39 +1,84 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
+import { QuestionSetEditor } from '@/app/components/teacher/QuestionSetEditor'
+import { useAsync } from '@/app/hooks/useAsync'
+import { useQuestionSetDraft } from '@/app/hooks/useQuestionSetDraft'
 import { GAME_TEMPLATE_LIST } from '@/games/templates'
 import { errorMessage } from '@/lib/errors'
 import { createClassGame } from '@/lib/games'
+import { draftFrom, emptyDraft, hasContent } from '@/lib/questionSetDraft'
+import { createQuestionSet, listQuestionSets } from '@/lib/questionSets'
 import { SAMPLE_QUESTION_SETS } from '@/lib/sampleQuestionSets'
-import type { GameTemplateId } from '@/lib/types'
+import type { GameTemplateId, GradeLevel } from '@/lib/types'
 
 type NewGameFormProps = {
   classId: string
+  gradeLevel: GradeLevel
   onCreated: () => void
   onCancel: () => void
 }
 
-export function NewGameForm({ classId, onCreated, onCancel }: NewGameFormProps) {
-  const [sampleIndex, setSampleIndex] = useState(0)
+// Select values: a saved set ("saved:<id>"), or "new" for the editor. Picking a
+// sample ("sample:<i>") copies it into the editor and switches to "new".
+const NEW = 'new'
+
+export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGameFormProps) {
+  const sets = useAsync(listQuestionSets, [])
+  const savedSets = (sets.data ?? []).filter((s) => s.questionSet)
+  const [picked, setPicked] = useState<string | null>(null)
+  // Until the teacher picks, default to their newest saved set, or a blank editor.
+  const source = picked ?? (savedSets[0] ? `saved:${savedSets[0].id}` : NEW)
+  const saved = savedSets.find((s) => `saved:${s.id}` === source)
+
+  const editor = useQuestionSetDraft(() => emptyDraft(gradeLevel))
   const [template, setTemplate] = useState<GameTemplateId>(GAME_TEMPLATE_LIST[0].id)
-  const [title, setTitle] = useState(SAMPLE_QUESTION_SETS[0].title)
   const [revealAnswers, setRevealAnswers] = useState(true)
+  // The game name follows the question set title until the teacher types their own.
+  const [customTitle, setCustomTitle] = useState<string | null>(null)
+  const setTitle = saved ? saved.title : editor.draft.title
+  const title = customTitle ?? setTitle
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const questionSet = SAMPLE_QUESTION_SETS[sampleIndex]
-
-  function pickSample(index: number) {
-    // Follow the question set's title unless the teacher already renamed the game.
-    if (title === questionSet.title) setTitle(SAMPLE_QUESTION_SETS[index].title)
-    setSampleIndex(index)
+  function pickSource(value: string) {
+    if (value.startsWith('sample:')) {
+      if (
+        source === NEW &&
+        hasContent(editor.draft) &&
+        !window.confirm('Replace the questions you typed with this sample?')
+      ) {
+        return
+      }
+      const sample = SAMPLE_QUESTION_SETS[Number(value.slice('sample:'.length))]
+      editor.reset(draftFrom(sample, { copy: true }))
+      setPicked(NEW)
+      return
+    }
+    setPicked(value)
   }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    setPending(true)
     setError(null)
+    let contentId = saved?.id
+    const validated = contentId ? null : editor.validate()
+    if (!contentId && !validated) return
+
+    setPending(true)
     try {
-      await createClassGame({ classId, title: title.trim(), template, revealAnswers, questionSet })
+      if (validated) {
+        contentId = await createQuestionSet(validated)
+        // If creating the game fails below, a retry reuses this saved set.
+        setPicked(`saved:${contentId}`)
+        sets.reload()
+      }
+      await createClassGame({
+        classId,
+        contentId: contentId!,
+        title: title.trim() || setTitle.trim(),
+        template,
+        revealAnswers,
+      })
       onCreated()
     } catch (err) {
       setError(errorMessage(err))
@@ -42,19 +87,50 @@ export function NewGameForm({ classId, onCreated, onCancel }: NewGameFormProps) 
   }
 
   return (
-    <form className="card form" onSubmit={handleSubmit}>
+    <form className="card form form--wide" onSubmit={handleSubmit} noValidate>
       <h3>New game</h3>
       <label className="field">
         <span>Questions</span>
-        <select value={sampleIndex} onChange={(e) => pickSample(Number(e.target.value))}>
-          {SAMPLE_QUESTION_SETS.map((set, i) => (
-            <option key={set.title} value={i}>
-              Sample: {set.title} (grade {set.gradeLevel}, {set.questions.length} questions)
-            </option>
-          ))}
+        <select value={source} onChange={(e) => pickSource(e.target.value)}>
+          {savedSets.length > 0 && (
+            <optgroup label="Your question sets">
+              {savedSets.map((s) => (
+                <option key={s.id} value={`saved:${s.id}`}>
+                  {s.title} (grade {s.questionSet!.gradeLevel}, {s.questionSet!.questions.length}{' '}
+                  questions)
+                </option>
+              ))}
+            </optgroup>
+          )}
+          <option value={NEW}>✏️ Write new questions</option>
+          <optgroup label="Start from a sample (copied so you can edit it)">
+            {SAMPLE_QUESTION_SETS.map((set, i) => (
+              <option key={set.title} value={`sample:${i}`}>
+                Sample: {set.title} (grade {set.gradeLevel}, {set.questions.length} questions)
+              </option>
+            ))}
+          </optgroup>
         </select>
-        <small>Worksheet upload is coming soon. For now, pick a sample question set.</small>
+        {sets.error ? (
+          <small className="form-error">
+            Couldn't load your saved question sets: {errorMessage(sets.error)}
+          </small>
+        ) : null}
       </label>
+
+      {picked === null && sets.loading ? (
+        <p className="muted">Loading your question sets…</p>
+      ) : (
+        source === NEW && (
+          <QuestionSetEditor
+            draft={editor.draft}
+            onChange={editor.setDraft}
+            errors={editor.errors}
+            focusErrorsSignal={editor.focusErrorsSignal}
+          />
+        )
+      )}
+
       <label className="field">
         <span>Game type</span>
         <select value={template} onChange={(e) => setTemplate(e.target.value as GameTemplateId)}>
@@ -67,7 +143,12 @@ export function NewGameForm({ classId, onCreated, onCancel }: NewGameFormProps) 
       </label>
       <label className="field">
         <span>Game name</span>
-        <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} required />
+        <input
+          value={title}
+          onChange={(e) => setCustomTitle(e.target.value)}
+          placeholder="Same as the question set title"
+          maxLength={120}
+        />
       </label>
       <label className="checkbox-field">
         <input
@@ -77,6 +158,12 @@ export function NewGameForm({ classId, onCreated, onCancel }: NewGameFormProps) 
         />
         <span>Show the right answer after a wrong one</span>
       </label>
+      {editor.errors.size > 0 && source === NEW && (
+        <p className="form-error" role="alert">
+          Fix the highlighted {editor.errors.size === 1 ? 'problem' : 'problems'} to create the
+          game.
+        </p>
+      )}
       {error && (
         <p className="form-error" role="alert">
           {error}
@@ -86,7 +173,7 @@ export function NewGameForm({ classId, onCreated, onCancel }: NewGameFormProps) 
         <button
           type="submit"
           className="button button--primary"
-          disabled={pending || !title.trim()}
+          disabled={pending || (source !== NEW && !saved)}
         >
           {pending ? 'Creating…' : 'Create game'}
         </button>

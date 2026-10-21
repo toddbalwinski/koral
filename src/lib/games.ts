@@ -6,7 +6,6 @@ import type {
   AnswerSubmission,
   GameTemplateId,
   PlayableQuestionSet,
-  QuestionSet,
 } from '@/lib/types'
 
 export type GameInstance = Tables<'game_instances'>
@@ -57,24 +56,17 @@ export async function listTeacherGames(classId: string): Promise<ClassGame[]> {
   }))
 }
 
-/** Saves the question set as content, then assigns it to the class as a game. */
+/** Assigns one of the teacher's saved question sets to a class as a game. */
 export async function createClassGame(input: {
   classId: string
+  contentId: string
   title: string
   template: GameTemplateId
   revealAnswers: boolean
-  questionSet: QuestionSet
 }): Promise<void> {
-  const { data: content, error: contentError } = await supabase
-    .from('game_content')
-    .insert({ title: input.questionSet.title, question_set: input.questionSet })
-    .select('id')
-    .single()
-  if (contentError) throw contentError
-
   const { error } = await supabase.from('game_instances').insert({
     class_id: input.classId,
-    content_id: content.id,
+    content_id: input.contentId,
     template: input.template,
     title: input.title,
     reveal_answers: input.revealAnswers,
