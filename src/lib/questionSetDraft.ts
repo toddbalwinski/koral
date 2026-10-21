@@ -1,4 +1,5 @@
 import { LIMITS, TRUE_FALSE_CHOICES } from '@/lib/questionSet'
+import type { BankQuestion } from '@/lib/questionBank'
 import type { GradeLevel, MultipleChoiceQuestion, QuestionSet } from '@/lib/types'
 
 // Editor state for a question set. Unlike a QuestionSet it may be incomplete:
@@ -119,4 +120,36 @@ export function draftToCandidate(draft: QuestionSetDraft): QuestionSetCandidate 
       return { id, ...trimmed }
     }),
   }
+}
+
+/** True when a draft question has nothing typed in it yet. */
+function isBlank(q: DraftQuestion): boolean {
+  return q.prompt.trim() === '' && q.choices.every((c) => c.trim() === '')
+}
+
+/**
+ * Adds question-bank questions to a draft as ordinary editable questions (copies, so the
+ * set stays the teacher's own). Blank starter questions are dropped, and a question whose
+ * prompt is already in the draft is skipped.
+ */
+export function addBankQuestions(
+  draft: QuestionSetDraft,
+  bank: readonly BankQuestion[],
+): QuestionSetDraft {
+  const kept = draft.questions.filter((q) => !isBlank(q))
+  const have = new Set(kept.map((q) => q.prompt.trim().toLowerCase()))
+  const added: DraftQuestion[] = []
+  for (const b of bank) {
+    const key = b.prompt.trim().toLowerCase()
+    if (have.has(key)) continue
+    have.add(key)
+    added.push({
+      key: newKey(),
+      prompt: b.prompt,
+      choices: [...b.choices],
+      answerIndex: b.answerIndex,
+      original: null,
+    })
+  }
+  return { ...draft, questions: [...kept, ...added] }
 }

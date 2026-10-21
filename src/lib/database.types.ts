@@ -298,6 +298,42 @@ export type Database = {
         }
         Relationships: []
       }
+      question_bank: {
+        Row: {
+          answer_index: number
+          choices: Json
+          created_at: string
+          grade_level: number
+          id: string
+          prompt: string
+          slug: string
+          subject: string
+          topic: string
+        }
+        Insert: {
+          answer_index: number
+          choices: Json
+          created_at?: string
+          grade_level: number
+          id?: string
+          prompt: string
+          slug: string
+          subject: string
+          topic: string
+        }
+        Update: {
+          answer_index?: number
+          choices?: Json
+          created_at?: string
+          grade_level?: number
+          id?: string
+          prompt?: string
+          slug?: string
+          subject?: string
+          topic?: string
+        }
+        Relationships: []
+      }
       worksheets: {
         Row: {
           created_at: string
