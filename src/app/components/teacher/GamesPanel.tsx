@@ -12,7 +12,8 @@ import { errorMessage } from '@/lib/errors'
 import { deleteGame } from '@/lib/games'
 import type { ClassGame, FinishedPlay } from '@/lib/games'
 import { previewRound } from '@/lib/play'
-import { parseQuestionSet, toPlayable } from '@/lib/questionSet'
+import { tryParseQuestionSet, toPlayable } from '@/lib/questionSet'
+import { averagePercent } from '@/lib/results'
 import type { GradeLevel, PlayableQuestionSet, QuestionSet } from '@/lib/types'
 
 type GamesPanelProps = {
@@ -31,20 +32,6 @@ type Editing =
   | { kind: 'copy'; game: ClassGame }
   | { kind: 'questions'; game: ClassGame; questionSet: QuestionSet }
   | { kind: 'results'; game: ClassGame; questionSet: QuestionSet }
-
-function tryParse(game: ClassGame): QuestionSet | null {
-  try {
-    return parseQuestionSet(game.questionSet)
-  } catch {
-    return null
-  }
-}
-
-function averagePercent(sessions: FinishedPlay[]): number | null {
-  if (sessions.length === 0) return null
-  const sum = sessions.reduce((acc, s) => acc + s.score / s.total, 0)
-  return Math.round((sum / sessions.length) * 100)
-}
 
 export function GamesPanel({
   classId,
@@ -154,7 +141,7 @@ export function GamesPanel({
         <ul className="game-grid">
           {games.map((game) => {
             const template = GAME_TEMPLATES[game.template]
-            const questionSet = tryParse(game)
+            const questionSet = tryParseQuestionSet(game.questionSet)
             const plays = sessions.filter((s) => s.game_instance_id === game.id)
             const average = averagePercent(plays)
             return (

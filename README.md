@@ -1,9 +1,71 @@
 # Koral
 
-## Game Platform for Educators
+A game platform for elementary teachers (grades 3-5). Teachers build question sets (typed, or picked
+from a built-in labelled question bank), turn them into games, and assign them to a class. Students
+join with a class code and play. Answers are graded on the server, and teachers see results.
+
+Stack: Vite, React 19, TypeScript, Phaser 4 (games, loaded on demand), Supabase (auth, Postgres, row level security).
+
+## Getting started
+
+Needs Node 22+ and a Supabase project with Google sign-in enabled.
 
 ```sh
 npm install
-cp .env.example .env.local
+cp .env.example .env.local   # fill in VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY
 npm run dev
 ```
+
+Apply every file in `supabase/migrations/` to your project, in filename order (SQL editor, or
+`npx supabase link` then `npx supabase db push`). Add `http://localhost:5173` to the project's
+redirect URLs for Google sign-in.
+
+## Scripts
+
+| Command                | What it does                                        |
+| ---------------------- | --------------------------------------------------- |
+| `npm run dev`          | Dev server                                          |
+| `npm run build`        | Typecheck and production build                      |
+| `npm run typecheck`    | TypeScript only                                     |
+| `npm run lint`         | ESLint                                              |
+| `npm run format:check` | Prettier check (`npm run format` fixes)             |
+| `npm test`             | Unit tests (Vitest), including question bank checks |
+| `npm run bank:build`   | Regenerate question bank migrations from content    |
+
+CI runs typecheck, lint, format check, tests, and build on every push.
+
+## Project layout
+
+```
+src/app/         React UI: pages, components, hooks
+src/games/       Phaser games (one folder per template) and shared scene helpers
+src/lib/         Supabase access, shared types, pure logic (and its tests)
+supabase/        Database migrations (schema, row level security, RPCs, seed data)
+content/         Question bank content (see below)
+scripts/         Build scripts
+context/         Project notes: status, roadmap, backlog, and guidance for AI assistants
+```
+
+Layering rule: `src/games` and `src/lib` must not import from `src/app` (enforced by ESLint).
+
+## How it fits together
+
+- **Grading is server-side.** Students never receive answer keys. A play goes through the
+  `start_play` -> `submit_answer` -> `finish_play` functions; teacher previews grade locally.
+- **Games talk to React over an event bus.** A scene emits `answer`; React grades it and replies
+  `answer-result`. See `src/games/EventBus.ts` and the two existing scenes.
+- **Question bank is data.** Labelled questions (grade, subject, topic) live in the `question_bank`
+  table, seeded from `content/question-bank`. Teachers copy them into their own editable sets.
+
+## Common changes
+
+- **New game template:** add an enum value in its own migration, then `templates.ts`, `startGame.ts`,
+  and a scene (copy the fish-catch scene as a starting point). More detail in `context/CLAUDE.md`.
+- **New or edited bank questions:** edit `content/question-bank/*.mjs` (add to the END of a topic so
+  ids stay stable), run `npm test`, then `npm run bank:build -- <timestamp>` and apply the generated migration.
+- **Schema change:** write a new migration (never edit an applied one) and update `src/lib/database.types.ts`.
+
+## Workflow
+
+Work on a branch, keep `main` green, and merge with a pull request. See `context/` for current status
+and the feature backlog.

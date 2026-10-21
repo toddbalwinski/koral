@@ -173,6 +173,15 @@ export function parseQuestionSet(value: unknown): QuestionSet {
   }
 }
 
+/** parseQuestionSet, or null when the stored JSON doesn't validate (for lists that should still render). */
+export function tryParseQuestionSet(value: unknown): QuestionSet | null {
+  try {
+    return parseQuestionSet(value)
+  } catch {
+    return null
+  }
+}
+
 /** Validates the answer-free question set returned by `get_game_for_play`. */
 export function parsePlayableQuestionSet(value: unknown): PlayableQuestionSet {
   assertValid(value, false)

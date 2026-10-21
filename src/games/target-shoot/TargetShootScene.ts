@@ -1,15 +1,17 @@
 import { Geom, Scene, Scenes } from 'phaser'
 import type { GameObjects, Input } from 'phaser'
 import { emitGameEvent, onGameEvent } from '@/games/EventBus'
+import {
+  GAME_FONT as FONT,
+  GAME_HEIGHT as HEIGHT,
+  GAME_WIDTH as WIDTH,
+} from '@/games/shared/constants'
 import { createQuestionClock } from '@/games/shared/questionClock'
 import { playSound } from '@/games/sound'
 import type { AnswerResult, GameOptions, PlayableQuestion, PlayableQuestionSet } from '@/lib/types'
 
-const WIDTH = 800
-const HEIGHT = 600
 const TARGET_Y = 330
 const TARGET_RADIUS = 68
-const FONT = 'ui-rounded, "SF Pro Rounded", system-ui, sans-serif'
 
 const COLOR = {
   navy: 0x062c55,

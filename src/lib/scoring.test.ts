@@ -15,6 +15,12 @@ describe('answerPoints', () => {
     expect(answerPoints({ ...base, elapsedMs: 5000 })).toBe(750)
     expect(answerPoints({ ...base, elapsedMs: 10000 })).toBe(500)
   })
+  it('rounds exact halves up, like the database', () => {
+    // 999.5, 998.5, and 997.5 round to 1000, 999, and 998 (checked against Postgres round()).
+    expect(answerPoints({ ...base, elapsedMs: 10 })).toBe(1000)
+    expect(answerPoints({ ...base, elapsedMs: 30 })).toBe(999)
+    expect(answerPoints({ ...base, elapsedMs: 50 })).toBe(998)
+  })
   it('clamps slow or missing times to the minimum', () => {
     expect(answerPoints({ ...base, elapsedMs: 99999 })).toBe(500)
     expect(answerPoints({ ...base })).toBe(500)

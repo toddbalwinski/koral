@@ -1,4 +1,4 @@
-import { parseQuestionSet } from '@/lib/questionSet'
+import { tryParseQuestionSet } from '@/lib/questionSet'
 import { supabase } from '@/lib/supabase'
 import type { QuestionSet } from '@/lib/types'
 
@@ -9,14 +9,6 @@ export type SavedQuestionSet = {
   createdAt: string
   /** Null if the stored JSON doesn't validate. */
   questionSet: QuestionSet | null
-}
-
-function tryParse(value: unknown): QuestionSet | null {
-  try {
-    return parseQuestionSet(value)
-  } catch {
-    return null
-  }
 }
 
 /** The signed-in teacher's question sets, newest first. Older versions are hidden. */
@@ -31,7 +23,7 @@ export async function listQuestionSets(): Promise<SavedQuestionSet[]> {
     id: row.id,
     title: row.title,
     createdAt: row.created_at,
-    questionSet: tryParse(row.question_set),
+    questionSet: tryParseQuestionSet(row.question_set),
   }))
 }
 
