@@ -182,7 +182,11 @@ export function StudentHome({ profile }: { profile: Profile }) {
                               </span>
                             )}
                             <span className="play-card-best">
-                              {best ? `Best: ${best.score} of ${best.total} ⭐` : 'New!'}
+                              {!best
+                                ? 'New!'
+                                : GAME_TEMPLATES[game.template].scoring === 'points'
+                                  ? `Best: ${bestPoints(game.id)} points 🏆`
+                                  : `Best: ${best.score} of ${best.total} ⭐`}
                             </span>
                             <span className="button button--primary">
                               {opening === game.id ? 'Opening…' : 'Play!'}
