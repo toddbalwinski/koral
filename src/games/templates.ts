@@ -26,7 +26,7 @@ export const GAME_TEMPLATES: Record<GameTemplateId, GameTemplateInfo> = {
     icon: '🐢',
     description: 'Swim the turtle through the gate with the right answer.',
     howToPlay:
-      'Swim into the lane with the right answer: use ← → (or A/D), keys 1–4, or tap a lane.',
+      'Swim into the lane with the right answer: ← → (or A/D), keys 1–4, or tap a lane. Press ↑ or swipe up to swim through now.',
   },
 }
 

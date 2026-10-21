@@ -19,6 +19,8 @@ const READY_BASE_MS = 1800
 const READY_PER_CHAR_MS = 12
 const READY_MAX_MS = 4500
 const GO_MS = 600
+/** How long the gate takes to rush in after an early submit. */
+const DASH_MS = 300
 /** Bubbles that circle the turtle while an answer is being graded. */
 const SWIRL_COUNT = 10
 /** Bubbles in the HUD streak meter. Just for fun: it never affects the score. */
@@ -46,10 +48,11 @@ const COLOR = {
 /**
  * ready: the gate waits at the top while the player reads.
  * approach: the gate swims toward the turtle.
+ * dash: the player chose to go now (↑ or swipe up) and the gate rushes in.
  * waiting: the answer is with React for grading.
  * feedback: showing right or wrong (or "Oops" after a failed save), then moving on.
  */
-type Phase = 'ready' | 'approach' | 'waiting' | 'feedback' | 'done'
+type Phase = 'ready' | 'approach' | 'dash' | 'waiting' | 'feedback' | 'done'
 
 type GateLane = {
   frame: GameObjects.Rectangle
@@ -435,7 +438,7 @@ export class ReefRunnerScene extends Scene {
   private setUpInput() {
     const keyboard = this.input.keyboard
     if (keyboard) {
-      keyboard.addCapture('LEFT,RIGHT')
+      keyboard.addCapture('LEFT,RIGHT,UP')
       keyboard.on('keydown', (event: KeyboardEvent) => this.handleKey(event))
     }
     this.input.on('pointerup', (pointer: Input.Pointer) => this.handlePointer(pointer))
@@ -452,6 +455,10 @@ export class ReefRunnerScene extends Scene {
       case 'KeyD':
         this.steerTo(this.lane + 1)
         return
+      case 'ArrowUp':
+      case 'KeyW':
+        this.swimNow()
+        return
     }
     const digit = /^(?:Digit|Numpad)([1-4])$/.exec(event.code)
     if (digit) this.steerTo(Number(digit[1]) - 1)
@@ -462,6 +469,8 @@ export class ReefRunnerScene extends Scene {
     const dy = pointer.upY - pointer.downY
     if (Math.abs(dx) >= SWIPE_DISTANCE && Math.abs(dx) > Math.abs(dy)) {
       this.steerTo(this.lane + Math.sign(dx))
+    } else if (dy <= -SWIPE_DISTANCE && -dy > Math.abs(dx)) {
+      this.swimNow()
     } else if (pointer.upY >= this.fieldTop && pointer.upY < FIELD_BOTTOM) {
       this.steerTo(Math.floor(pointer.upX / this.laneWidth()))
     }
@@ -601,6 +610,27 @@ export class ReefRunnerScene extends Scene {
         this.tweens.add({ targets: this.world, speed: 1, duration: 400 })
         this.phase = 'approach'
       })
+    })
+  }
+
+  /** Answers now with the current lane instead of waiting for the gate. Optional, never required. */
+  private swimNow() {
+    const gate = this.gate
+    if (!gate || !this.canSteer()) return
+    this.phase = 'dash'
+    this.readyTimer?.remove()
+    this.readyTimer = null
+    this.noticeText.setVisible(false)
+    this.tweens.killTweensOf(this.banner)
+    this.banner.setVisible(false)
+    this.tweens.killTweensOf(this.world)
+    this.tweens.add({ targets: this.world, speed: 2, duration: DASH_MS })
+    this.tweens.add({
+      targets: gate.container,
+      y: gate.endY,
+      duration: DASH_MS,
+      ease: 'Quad.easeIn',
+      onComplete: () => this.arrive(),
     })
   }
 
