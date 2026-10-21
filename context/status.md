@@ -26,7 +26,11 @@ What the product does today (main at 75b882f, 2026-10-21). For how it was built 
 
 - Answers are graded on the server; students never receive answer keys.
 - Question bank is data in the database, seeded from `content/question-bank`, readable by teachers only.
-- CI runs typecheck, lint, format check, tests, and build (all green on `main`).
+- CI (GitHub Actions) runs two required jobs on every push and pull request:
+  `Typecheck, lint, test, build` (also `npm audit`) and `Database migrations and behavior tests`
+  (all migrations on a fresh Postgres 16, then `supabase/tests/behaviors.sql`).
+- `main` is protected by the "Protect Main" ruleset: pull request required, both jobs must pass,
+  no force pushes or deletions. Dependabot opens weekly npm and monthly Actions update PRs.
 
 ## Not built yet
 

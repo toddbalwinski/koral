@@ -5,6 +5,10 @@ Update this when you finish or reprioritize; move finished work into [changelog.
 
 ## Now (small, high value, independent)
 
+0. **Triage the open Dependabot PRs** (GitHub Actions checkout/setup-node, React and React DOM 19.3.1,
+   supabase-js 2.118, dev tools): merge each once both CI jobs are green; read release notes for major bumps
+   of the Actions, and run the app once after the React and supabase-js updates.
+
 1. **README, CSV export, CSV/paste import** (#40 done, #29, #1): lowers teacher effort, no new infrastructure.
 2. **Read-aloud (text-to-speech) and question explanations** (#26, #7): accessibility and learning value, no database change.
 3. ~~Teacher Results with points~~ and ~~shared scene base~~ done (see changelog).

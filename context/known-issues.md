@@ -25,6 +25,11 @@
 - `main` is protected by a GitHub ruleset (pull request required, both CI jobs must pass, no force pushes or
   deletions, empty bypass list). Changing it is a repo-admin task: Settings -> Rules -> Rulesets -> Protect Main.
 
+## Dependencies
+
+- Dependabot PRs are not reviewed automatically. A green CI run proves typecheck, tests, and the schema, not the UI;
+  after merging React or supabase-js updates, click through sign-in, a game, and the teacher screens once.
+
 ## Code health
 
 - Game scenes extend `QuestionScene` (`src/games/shared`); a new game only supplies visuals and hooks.

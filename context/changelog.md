@@ -2,7 +2,13 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
-## Branch protection - `srikar-docs-protected-main`
+## CI and workflow docs - `srikar-docs-ci-update`
+
+- Status, roadmap, known issues, and backlog now describe the two required CI jobs, the protected `main`,
+  and Dependabot (six update PRs were opened on its first run); backlog gains continuous deployment and
+  required-review items.
+
+## Branch protection - `srikar-docs-protected-main` (PR #8)
 
 - GitHub ruleset "Protect Main" turned on (PR required, both CI jobs required, no force pushes or deletions).
   README and CLAUDE.md describe the branch and pull request workflow.

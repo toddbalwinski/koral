@@ -88,6 +88,11 @@ Sizes: S = under a day, M = 1-3 days, L = a week or more. "Needs DB" = new migra
 52. **Phaser canvas robustness** (S): consider a ResizeObserver so the game re-measures on any layout change.
 53. **Regenerate `database.types.ts` from the schema** (S): replace hand edits with `supabase gen types` in CI or a script.
 
+54. **Continuous deployment** (M, blocked on choosing hosting): deploy the built app on merge to `main` and apply
+    new migrations with the Supabase CLI from CI (project ref and access token as repository secrets). Today
+    migrations are applied by hand.
+55. **Required review**: raise the ruleset's required approvals from 0 to 1 once more than one person merges.
+
 ## Suggested next batch
 
 See [roadmap.md](roadmap.md), "Now".
