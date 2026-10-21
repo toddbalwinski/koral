@@ -1,5 +1,6 @@
 import { AUTO, Game, Scale } from 'phaser'
 import type { Scene } from 'phaser'
+import { FishCatchScene } from '@/games/fish-catch/FishCatchScene'
 import { TargetShootScene } from '@/games/target-shoot/TargetShootScene'
 import type { GameTemplateId, PlayableQuestionSet } from '@/lib/types'
 
@@ -10,6 +11,7 @@ type SceneClass = { readonly KEY: string; new (): Scene }
 
 const SCENES: Record<GameTemplateId, SceneClass> = {
   'target-shoot': TargetShootScene,
+  'fish-catch': FishCatchScene,
 }
 
 /** Boots a Phaser game for `template` inside `parent`. Call `game.destroy(true)` to tear down. */
