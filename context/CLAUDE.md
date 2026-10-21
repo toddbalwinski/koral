@@ -8,6 +8,7 @@ Server grades answers (RPCs in supabase/migrations); scenes only emit `answer` e
 ## Commands
 
 - `npm run dev` / `npm run build` (tsc -b + vite) / `npm run typecheck` / `npm run lint` / `npm test` (vitest) / `npm run format`
+- Database changes: add behavior checks to `supabase/tests/behaviors.sql` and run `DATABASE_URL=<empty db> npm run test:db` (CI runs it too).
 - Before finishing any change: `npm run typecheck && npm run lint && npm run format:check && npm test` (CI runs these plus build).
 - Env: copy `.env.example` to `.env.local` (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY).
 

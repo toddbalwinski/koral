@@ -2,6 +2,13 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## CI database tests - `srikar-ci-database-tests`
+
+- New `database` CI job: applies all migrations to a fresh Postgres service and runs `supabase/tests/behaviors.sql`
+  (answer keys never reach students, points and timeouts, practice plays, leaderboard, question bank privacy).
+- CI also runs `npm audit` (high and above), cancels superseded runs, and uses read-only permissions.
+- Dependabot (npm weekly, Actions monthly) and a pull request template with the checklist.
+
 ## Hygiene pass - `srikar-hygiene-pass`
 
 - Confirmed `main` matches `origin/main`, every local branch is merged, no stray or ignored files tracked,

@@ -71,7 +71,7 @@ Sizes: S = under a day, M = 1-3 days, L = a week or more. "Needs DB" = new migra
 ## G. Platform and quality
 
 40. ~~README~~ DONE (setup, scripts, layout, workflow). Follow-up: a short Supabase project setup guide with screenshots.
-41. **E2E tests** (M): the app has been exercised in headless Chrome against a mock Supabase API (see architecture.md, Testing); turn that into a committed dev tool, or use Playwright against a seeded test project.
+41. **E2E tests in CI** (M): the app has been exercised in headless Chrome against a mock Supabase API (see architecture.md, Testing); turn that into a committed dev tool, or use Playwright against a seeded test project.
 42. **Error monitoring** (Sentry) and basic analytics (S).
 43. **Seed script / test fixtures** for demo data (S).
 44. **Bundle size**: Phaser chunk is large; already lazy-loaded, consider splitting scenes per template (S).

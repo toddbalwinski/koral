@@ -22,17 +22,20 @@ redirect URLs for Google sign-in.
 
 ## Scripts
 
-| Command                | What it does                                        |
-| ---------------------- | --------------------------------------------------- |
-| `npm run dev`          | Dev server                                          |
-| `npm run build`        | Typecheck and production build                      |
-| `npm run typecheck`    | TypeScript only                                     |
-| `npm run lint`         | ESLint                                              |
-| `npm run format:check` | Prettier check (`npm run format` fixes)             |
-| `npm test`             | Unit tests (Vitest), including question bank checks |
-| `npm run bank:build`   | Regenerate question bank migrations from content    |
+| Command                | What it does                                                                                          |
+| ---------------------- | ----------------------------------------------------------------------------------------------------- |
+| `npm run dev`          | Dev server                                                                                            |
+| `npm run build`        | Typecheck and production build                                                                        |
+| `npm run typecheck`    | TypeScript only                                                                                       |
+| `npm run lint`         | ESLint                                                                                                |
+| `npm run format:check` | Prettier check (`npm run format` fixes)                                                               |
+| `npm test`             | Unit tests (Vitest), including question bank checks                                                   |
+| `npm run test:db`      | Apply every migration to an empty Postgres and run the database behavior tests (needs `DATABASE_URL`) |
+| `npm run bank:build`   | Regenerate question bank migrations from content                                                      |
 
-CI runs typecheck, lint, format check, tests, and build on every push.
+CI (GitHub Actions) runs two jobs on every push and pull request: **check** (typecheck, lint, format, unit tests,
+build, dependency audit) and **database** (all migrations on a fresh Postgres, then the behavior tests in
+`supabase/tests`: grading, points, timeouts, practice plays, the leaderboard, and who can read what).
 
 ## Project layout
 
@@ -67,5 +70,6 @@ Layering rule: `src/games` and `src/lib` must not import from `src/app` (enforce
 
 ## Workflow
 
-Work on a branch, keep `main` green, and merge with a pull request. See `context/` for current status
-and the feature backlog.
+Work on a branch, keep `main` green, and merge with a pull request (a template lists the checks).
+Recommended GitHub setting: protect `main` and require both CI jobs to pass before merging.
+See `context/` for current status and the feature backlog.

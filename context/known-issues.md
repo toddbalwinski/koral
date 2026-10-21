@@ -17,6 +17,13 @@
 - Fish Catch with 4 choices on small phone screens.
 - Behavior on slow or offline networks beyond the retry path ("Oops, tap again").
 
+## CI coverage
+
+- CI covers unit tests, the database behavior tests, build, and audit. It does NOT run the browser flows
+  (the mock-API end to end run); see backlog #41. There is no deployment step yet: migrations are applied by hand
+  and no hosting is configured.
+- Branch protection (require a PR and both CI jobs on `main`) is a GitHub setting and must be turned on by a repo admin.
+
 ## Code health
 
 - Game scenes extend `QuestionScene` (`src/games/shared`); a new game only supplies visuals and hooks.
