@@ -8,7 +8,13 @@ const HEIGHT = 600
 const FONT = 'ui-rounded, "SF Pro Rounded", system-ui, sans-serif'
 const COLORS = [0xff7f6e, 0xffc94d, 0x8f7bff, 0x4fd1a5]
 
-type Fish = { index: number; container: GameObjects.Container; body: GameObjects.Ellipse }
+type Fish = {
+  index: number
+  container: GameObjects.Container
+  /** Body, tail and eye. Flipped to face the swim direction; the label is not. */
+  shape: GameObjects.Container
+  body: GameObjects.Ellipse
+}
 
 export type FishCatchData = { questionSet: PlayableQuestionSet }
 
@@ -99,22 +105,21 @@ export class FishCatchScene extends Scene {
     const question = this.questions[this.current]
     this.promptText.setText(question.prompt)
     this.updateHud()
-    const count = question.choices.length
     this.fish = question.choices.map((choice, index) => {
-      const y = 230 + (index * (HEIGHT - 340)) / Math.max(1, count - 1)
-      return this.createFish(choice, index, y)
+      // 100px apart so fish never overlap (up to 4 choices fit above the score line).
+      return this.createFish(choice, index, 225 + index * 100)
     })
     this.locked = false
   }
 
   private createFish(label: string, index: number, y: number): Fish {
     const body = this.add
-      .ellipse(0, 0, 190, 100, COLORS[index % COLORS.length])
+      .ellipse(0, 0, 190, 80, COLORS[index % COLORS.length])
       .setStrokeStyle(4, 0xffffff)
     const tail = this.add.triangle(-105, 0, 0, 0, 40, -34, 40, 34, COLORS[index % COLORS.length])
     const eye = this.add.circle(52, -12, 7, 0x062c55)
     const text = this.add
-      .text(-6, 4, label, {
+      .text(0, 2, label, {
         fontFamily: FONT,
         fontSize: '32px',
         fontStyle: 'bold',
@@ -123,9 +128,10 @@ export class FishCatchScene extends Scene {
       .setOrigin(0.5)
     if (text.width > 110) text.setScale(110 / text.width)
     const fromLeft = index % 2 === 0
-    const container = this.add.container(fromLeft ? -120 : WIDTH + 120, y, [tail, body, eye, text])
-    if (!fromLeft) container.setScale(-1, 1) // face left
-    const fish: Fish = { index, container, body }
+    const shape = this.add.container(0, 0, [tail, body, eye])
+    if (!fromLeft) shape.setScale(-1, 1) // face left
+    const container = this.add.container(fromLeft ? -120 : WIDTH + 120, y, [shape, text])
+    const fish: Fish = { index, container, shape, body }
     body.setInteractive({ useHandCursor: true })
     body.on('pointerdown', () => this.catchFish(fish))
     // Swim back and forth so a slow reader never loses the choice for long.
@@ -136,8 +142,8 @@ export class FishCatchScene extends Scene {
       yoyo: true,
       repeat: -1,
       ease: 'Sine.easeInOut',
-      onYoyo: () => container.setScale(-container.scaleX, 1),
-      onRepeat: () => container.setScale(-container.scaleX, 1),
+      onYoyo: () => shape.setScale(-shape.scaleX, 1),
+      onRepeat: () => shape.setScale(-shape.scaleX, 1),
     })
     return fish
   }
