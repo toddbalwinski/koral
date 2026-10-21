@@ -1,11 +1,36 @@
 # Roadmap
 
-Done: sprint-1 (grading, editor, due dates, results, CI); srikar-features-10-21 (Fish Catch, tests, shuffle, practice, streaks, duplicate, leaderboard); srikar-speed-bonus-sounds-truefalse-timer (speed bonus, per-question timer, sound effects + mute, true/false).
+What to build next, in priority order. Every item links to its backlog entry (`#n`) for details.
+Update this when you finish or reprioritize; move finished work into [changelog.md](changelog.md).
 
-Suggested order (details and sizing in next-steps-and-future-implementations.md):
+## Now (small, high value, independent)
 
-1. Quick wins: CSV/paste import, CSV export of results, read-aloud (TTS), question explanations, README, retry-missed from the home screen.
-2. Engagement: rewards/avatars and cumulative points (per-answer points already exist), student progress page, study modes.
-3. Content: images, more question types (typed answer, ordering, matching), third and fourth game templates (Boat Race first; extract shared scene helpers into src/games/shared before the third scene).
-4. Access: guest/nickname join (decide first), accessibility pass (read-aloud, dyslexia font).
-5. Big builds: live hosted mode, AI worksheet generation, Google Classroom sync.
+1. **README, CSV export, CSV/paste import** (#40 done, #29, #1): lowers teacher effort, no new infrastructure.
+2. **Read-aloud (text-to-speech) and question explanations** (#26, #7): accessibility and learning value, no database change.
+3. **Teacher Results: show points, align "best play" with the leaderboard** (new, see known-issues).
+4. **Retry-missed from the home screen** (#25): data already stored in `play_answers`.
+5. **Extract shared scene code** (see known-issues): do this before any new game.
+
+## Next (a week or less each)
+
+6. **A third, more elaborate game** (#12): Boat Race first (race AI boats; correct answers boost speed),
+   then Reef Runner. Needs shared scene helpers, art assets, and a template migration.
+7. **Rewards and progression** (#16-21): cumulative points, avatars/unlockables, badges, streak days.
+   Builds on the points already stored per answer.
+8. **Student progress page and study modes** (#22, #23): history, improvement, flashcards.
+9. **More bank content** (#5 follow-ups): reading passages, deeper science/social studies, standards tags,
+   difficulty, "save my question to my bank". Have a teacher review first.
+10. **Images in questions** (#2): needs Storage + RLS; critical for the age group.
+
+## Later (large, or blocked on a decision)
+
+11. **Guest / nickname join** (#28): decide first (see known-issues); unblocks live mode.
+12. **Live hosted mode** (#39): Realtime sessions, host and player screens, projector leaderboard.
+13. **Worksheet upload -> AI draft** (#3): needs an API key in an edge function secret.
+14. **Google Classroom sync, co-teachers, standards reports** (#35-37).
+15. **Server-side timer enforcement** (#9 follow-up) and a privacy/COPPA review (#48) before real classroom use.
+
+## How to pick
+
+Prefer items that need no database change and keep the app shippable. Anything touching grading,
+points, or RLS needs a migration, a local Postgres check, and tests before merging.

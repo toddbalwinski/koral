@@ -1,4 +1,7 @@
-# Next steps and future implementations
+# Backlog
+
+Every feature idea, grouped by area. [roadmap.md](roadmap.md) says what to do first; finished work is
+recorded in [changelog.md](changelog.md). Done items are struck through.
 
 Gap analysis against Kahoot / Gimkit / Quizlet / Blooket (competitor details from memory; verify before quoting).
 Sizes: S = under a day, M = 1-3 days, L = a week or more. "Needs DB" = new migration.
@@ -67,8 +70,8 @@ Sizes: S = under a day, M = 1-3 days, L = a week or more. "Needs DB" = new migra
 
 ## G. Platform and quality
 
-40. **README**: setup, Supabase project setup, applying migrations, Google OAuth config (S).
-41. **E2E tests** (Playwright) for sign-in-free flows or with a seeded test project (M).
+40. ~~README~~ DONE (setup, scripts, layout, workflow). Follow-up: a short Supabase project setup guide with screenshots.
+41. **E2E tests** (M): the app has been exercised in headless Chrome against a mock Supabase API (see architecture.md, Testing); turn that into a committed dev tool, or use Playwright against a seeded test project.
 42. **Error monitoring** (Sentry) and basic analytics (S).
 43. **Seed script / test fixtures** for demo data (S).
 44. **Bundle size**: Phaser chunk is large; already lazy-loaded, consider splitting scenes per template (S).
@@ -77,6 +80,14 @@ Sizes: S = under a day, M = 1-3 days, L = a week or more. "Needs DB" = new migra
 47. **i18n** (M): Spanish first, for ESL classrooms.
 48. **Privacy / COPPA review** before real classroom use: data retention, parental consent, student data deletion (M, non-code).
 
-## Suggested next batch (small, independent)
+## H. Found during the audit
 
-CSV import (#1), CSV export (#29), TTS read-aloud (#26), explanations (#7), README (#40), retry-missed from home (#25).
+49. **Teacher Results with points** (S): show points per student and use the same "best" rule as the leaderboard.
+50. **Shared scene base / helpers** (M): HUD, notice, timeout and result handling are duplicated across scenes.
+51. **Server-side question timing** (M, needs DB): store when each question was served; reject late answers; makes the timer and speed bonus trustworthy.
+52. **Phaser canvas robustness** (S): consider a ResizeObserver so the game re-measures on any layout change.
+53. **Regenerate `database.types.ts` from the schema** (S): replace hand edits with `supabase gen types` in CI or a script.
+
+## Suggested next batch
+
+See [roadmap.md](roadmap.md), "Now".
