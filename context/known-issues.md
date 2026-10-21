@@ -1,0 +1,42 @@
+# Known issues, limits, and open decisions
+
+## Limits (by design for now)
+
+- **Timer and speed bonus are client-trusted.** The browser measures time and reports `elapsed_ms`;
+  the server only clamps it. The timer pauses if the tab is backgrounded. Fine for a classroom,
+  not cheat-proof. Fix: server-side question start times and late-answer rejection.
+- **Duplicated games share questions.** Editing a shared question set changes every game that uses it
+  (a new version is saved if it was ever played). The duplicate form says so.
+- **Teacher "best play" differs from the leaderboard** for speed-bonus games: Results use the best percent,
+  the leaderboard uses points. Results do not show points yet.
+- **Bank content is unreviewed by a teacher** and not aligned to a specific standard (SOL / CCSS).
+- **Google sign-in only.** Many grade 3-5 classes lack student Google accounts (see open decisions).
+
+## Unverified
+
+- The teacher and student screens against the real Supabase project got only a partial manual pass;
+  the full flows were verified against a mock API and the SQL in a local Postgres.
+- Fish Catch with 4 choices on small phone screens.
+- Behavior on slow or offline networks beyond the retry path ("Oops, tap again").
+
+## Code health
+
+- The two scenes (`target-shoot`, `fish-catch`) repeat structure (HUD, notice, result handling,
+  timeout path). Extract a shared base or helpers before adding a third game.
+- `database.types.ts` is edited by hand to match migrations; regenerate with the Supabase CLI if it drifts.
+- The initial seed migration is generated; later bank changes must go in new migrations
+  (`npm run bank:build -- <timestamp>`), never by editing the applied one.
+
+## Open decisions
+
+- **Do students need accounts?** A code + nickname join (Supabase anonymous auth) would change profiles,
+  RLS, and the leaderboard. Decide before live mode.
+- **Privacy / COPPA review** before real classroom use: data retention, parental consent, deletion.
+- **Which AI provider** (if any) for worksheet import; the key must live in an edge function secret.
+
+## Lessons learned (avoid repeating)
+
+- Phaser removes a destroyed game's canvas one frame late; a replacement game can mis-measure input.
+- plpgsql cannot parse `CASE ... THEN` inside an `IF` condition; compute into a variable first.
+- A new enum value needs its own migration file.
+- Scenes can be tapped the instant they spawn in tests; allow a few hundred ms before clicking.

@@ -32,6 +32,6 @@ Server grades answers (RPCs in supabase/migrations); scenes only emit `answer` e
 - Practice plays (`play_sessions.practice_ids`) are excluded from teacher results and leaderboards (`listPlaySessions` filters them).
 - Unit-test pure logic in `src/lib/*.test.ts`; mock `@/lib/supabase` when importing modules that use it.
 - Migrations can be checked locally against a throwaway Postgres with a stubbed `auth` schema (`auth.uid()`, `auth.users`, roles `anon`/`authenticated`).
-- Never put secrets in `VITE_*`. AI key (MOONSHOT_API_KEY) belongs in a Supabase edge function secret.
+- Never put secrets in `VITE_*`. Any AI provider key (e.g. MOONSHOT_API_KEY or an Anthropic key) belongs in a Supabase edge function secret.
 
-See `context/status.md` (what exists), `context/roadmap.md`, and `context/next-steps-and-future-implementations.md` (backlog).
+Start with [README.md](README.md) in this folder: it indexes status, changelog, architecture, roadmap, backlog, and known issues, and says how to keep them current.
