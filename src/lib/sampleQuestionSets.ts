@@ -2,7 +2,7 @@ import type { QuestionSet } from '@/lib/types'
 
 // Hardcoded content until worksheet import and AI generation exist.
 
-export const SAMPLE_ADDITION: QuestionSet = {
+const SAMPLE_ADDITION: QuestionSet = {
   version: 1,
   title: 'Adding and subtracting',
   gradeLevel: 3,
@@ -15,7 +15,7 @@ export const SAMPLE_ADDITION: QuestionSet = {
   ],
 }
 
-export const SAMPLE_MULTIPLICATION: QuestionSet = {
+const SAMPLE_MULTIPLICATION: QuestionSet = {
   version: 1,
   title: 'Times tables',
   gradeLevel: 4,

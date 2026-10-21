@@ -14,7 +14,7 @@ Server grades answers (RPCs in supabase/migrations); scenes only emit `answer` e
 ## Layout
 
 - `src/app/` React UI (pages, components, hooks). `src/games/` Phaser code; must NOT import from `@/app`.
-- `src/lib/` Supabase access + shared types. `database.types.ts` mirrors the migration.
+- `src/games/shared/` has constants (canvas size, font), the sound effects, and the per-question clock; scenes import from there instead of redefining them. `src/lib/` Supabase access + shared types. `database.types.ts` mirrors the migration.
 - `supabase/migrations/` schema + RLS. Change schema via a new migration, then update `database.types.ts`.
 
 ## Rules
@@ -28,6 +28,7 @@ Server grades answers (RPCs in supabase/migrations); scenes only emit `answer` e
 - True/false is a normal two-choice question with exactly `['True','False']` (`isTrueFalse()` in `questionSet.ts`); shuffling skips it.
 - A scene with a timer or answers must handle both `answer-result` for a normal tap and for a timeout (chosenIndex -1); see the fish-catch scene.
 - Question bank: content is data, not app code. Edit `content/question-bank/*.mjs` (append new questions at the END of a topic so slugs stay stable), run `npm test` (validates limits, duplicates, arithmetic answers), then `npm run bank:build -- <new migration timestamp>` and apply the generated migration. The bank is teacher-read-only via RLS because it contains answer keys.
+- Phaser teardown: `PhaserGame` re-measures the canvas shortly after creating a game. Phaser removes a destroyed game's canvas a frame late, so a replacement game (StrictMode in dev, "Play again") can otherwise read taps at the wrong position.
 - Practice plays (`play_sessions.practice_ids`) are excluded from teacher results and leaderboards (`listPlaySessions` filters them).
 - Unit-test pure logic in `src/lib/*.test.ts`; mock `@/lib/supabase` when importing modules that use it.
 - Migrations can be checked locally against a throwaway Postgres with a stubbed `auth` schema (`auth.uid()`, `auth.users`, roles `anon`/`authenticated`).

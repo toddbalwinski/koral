@@ -1,13 +1,15 @@
 import { Scene, Scenes } from 'phaser'
 import type { GameObjects } from 'phaser'
 import { emitGameEvent, onGameEvent } from '@/games/EventBus'
+import {
+  GAME_FONT as FONT,
+  GAME_HEIGHT as HEIGHT,
+  GAME_WIDTH as WIDTH,
+} from '@/games/shared/constants'
 import { createQuestionClock } from '@/games/shared/questionClock'
 import { playSound } from '@/games/sound'
 import type { AnswerResult, GameOptions, PlayableQuestion, PlayableQuestionSet } from '@/lib/types'
 
-const WIDTH = 800
-const HEIGHT = 600
-const FONT = 'ui-rounded, "SF Pro Rounded", system-ui, sans-serif'
 const COLORS = [0xff7f6e, 0xffc94d, 0x8f7bff, 0x4fd1a5]
 
 type Fish = {

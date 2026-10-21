@@ -1,11 +1,9 @@
 import { AUTO, Game, Scale } from 'phaser'
 import type { Scene } from 'phaser'
 import { FishCatchScene } from '@/games/fish-catch/FishCatchScene'
+import { GAME_HEIGHT, GAME_WIDTH } from '@/games/shared/constants'
 import { TargetShootScene } from '@/games/target-shoot/TargetShootScene'
 import type { GameOptions, GameTemplateId, PlayableQuestionSet } from '@/lib/types'
-
-export const GAME_WIDTH = 800
-export const GAME_HEIGHT = 600
 
 type SceneClass = { readonly KEY: string; new (): Scene }
 

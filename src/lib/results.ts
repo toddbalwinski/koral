@@ -26,6 +26,12 @@ export async function listPlayAnswers(sessionIds: string[]): Promise<PlayAnswer[
   }
 }
 
+/** Average score across plays as a whole percent, or null when there are none. */
+export function averagePercent(plays: readonly FinishedPlay[]): number | null {
+  if (plays.length === 0) return null
+  return Math.round((plays.reduce((sum, p) => sum + p.score / p.total, 0) / plays.length) * 100)
+}
+
 function ratio(play: FinishedPlay): number {
   return play.score / play.total
 }

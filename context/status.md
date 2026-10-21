@@ -29,6 +29,10 @@
 - Points formula lives in two places that must match: `src/lib/scoring.ts` and `submit_answer()` in the speed_bonus_and_timer migration. Elapsed time is reported by the browser (clamped by the server), so it is not cheat-proof.
 - CI: typecheck, lint, format:check, test, build. Tests: questionSet, results.pickPlays, shuffle, scoring, true/false.
 
+## Verified
+
+- An end-to-end run of the real app in headless Chrome against a mock Supabase API covered the teacher flow (create a game with typed + true/false + bank questions, timer, speed bonus, shuffle; edit; duplicate; leaderboard toggle) and the student flow (shuffle mapped back to original choice indexes, timeout sent as -1, points, practice missed, leaderboard). Not part of the repo.
+
 ## Known issues / unverified
 
 - Scenes were exercised in headless Chrome through a temporary harness (timer, timeout, speed points, true/false, shuffle mapping, mute): all passed. The teacher/student screens with real Supabase still need a manual pass.
