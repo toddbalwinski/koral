@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase'
 import type {
   AnswerResult,
   AnswerSubmission,
+  GameSettings,
   GameTemplateId,
   PlayableQuestionSet,
 } from '@/lib/types'
@@ -25,10 +26,12 @@ export type PlayableGame = {
   title: string
   template: GameTemplateId
   revealAnswers: boolean
+  settings: GameSettings
   questionSet: PlayableQuestionSet
 }
 
-const GAME_COLUMNS = 'id, class_id, content_id, template, title, reveal_answers, due_at, created_at'
+const GAME_COLUMNS =
+  'id, class_id, content_id, template, title, reveal_answers, lives, endless, due_at, created_at'
 
 /** Games in these classes, without content. Works for teachers and students. */
 export async function listGamesForClasses(classIds: string[]): Promise<GameInstance[]> {
@@ -132,6 +135,7 @@ export async function getGameForPlay(gameId: string): Promise<PlayableGame> {
     title: data.title,
     template: data.template,
     revealAnswers: data.reveal_answers,
+    settings: { lives: data.lives, endless: data.endless },
     questionSet: parsePlayableQuestionSet(data.question_set),
   }
 }
@@ -143,7 +147,10 @@ export async function startPlay(gameId: string): Promise<string> {
   return data
 }
 
-/** Grades one answer on the server. Re-sending an answered question returns the original result. */
+/**
+ * Grades one answer on the server. Re-sending a question already answered in the same
+ * round returns the original result.
+ */
 export async function submitAnswer(
   sessionId: string,
   answer: AnswerSubmission,
@@ -153,6 +160,7 @@ export async function submitAnswer(
       session_id: sessionId,
       question_id: answer.questionId,
       chosen_index: answer.choiceIndex,
+      round_number: answer.round ?? 0,
     })
     .single()
   if (error) throw error
@@ -161,6 +169,7 @@ export async function submitAnswer(
     chosenIndex: data.recorded_index,
     isCorrect: data.is_correct,
     correctIndex: data.correct_index,
+    points: data.points,
   }
 }
 

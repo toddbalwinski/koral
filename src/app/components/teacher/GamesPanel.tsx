@@ -224,7 +224,7 @@ export function GamesPanel({
           title={preview.game.title}
           template={preview.game.template}
           questionSet={preview.playable}
-          newRound={() => previewRound(preview.questionSet, preview.game.reveal_answers)}
+          newRound={() => previewRound(preview.questionSet, preview.game)}
           onClose={() => setPreview(null)}
         />
       )}

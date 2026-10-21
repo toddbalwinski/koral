@@ -124,7 +124,9 @@ export type Database = {
           content_id: string
           created_at: string
           due_at: string | null
+          endless: boolean
           id: string
+          lives: number | null
           reveal_answers: boolean
           template: Database['public']['Enums']['game_template']
           title: string
@@ -134,7 +136,9 @@ export type Database = {
           content_id: string
           created_at?: string
           due_at?: string | null
+          endless?: boolean
           id?: string
+          lives?: number | null
           reveal_answers?: boolean
           template: Database['public']['Enums']['game_template']
           title: string
@@ -144,7 +148,9 @@ export type Database = {
           content_id?: string
           created_at?: string
           due_at?: string | null
+          endless?: boolean
           id?: string
+          lives?: number | null
           reveal_answers?: boolean
           template?: Database['public']['Enums']['game_template']
           title?: string
@@ -171,21 +177,27 @@ export type Database = {
           answered_at: string
           chosen_index: number
           is_correct: boolean
+          points: number
           question_id: string
+          round: number
           session_id: string
         }
         Insert: {
           answered_at?: string
           chosen_index: number
           is_correct: boolean
+          points?: number
           question_id: string
+          round?: number
           session_id: string
         }
         Update: {
           answered_at?: string
           chosen_index?: number
           is_correct?: boolean
+          points?: number
           question_id?: string
+          round?: number
           session_id?: string
         }
         Relationships: [
@@ -204,6 +216,7 @@ export type Database = {
           content_id: string | null
           game_instance_id: string
           id: string
+          points: number | null
           score: number | null
           started_at: string
           student_id: string
@@ -214,6 +227,7 @@ export type Database = {
           content_id?: string | null
           game_instance_id: string
           id?: string
+          points?: number | null
           score?: number | null
           started_at?: string
           student_id?: string
@@ -224,6 +238,7 @@ export type Database = {
           content_id?: string | null
           game_instance_id?: string
           id?: string
+          points?: number | null
           score?: number | null
           started_at?: string
           student_id?: string
@@ -318,6 +333,7 @@ export type Database = {
           content_id: string | null
           game_instance_id: string
           id: string
+          points: number | null
           score: number | null
           started_at: string
           student_id: string
@@ -328,6 +344,8 @@ export type Database = {
       get_game_for_play: {
         Args: { game_id: string }
         Returns: {
+          endless: boolean
+          lives: number | null
           question_set: Json
           reveal_answers: boolean
           template: Database['public']['Enums']['game_template']
@@ -363,10 +381,16 @@ export type Database = {
       }
       start_play: { Args: { game_id: string }; Returns: string }
       submit_answer: {
-        Args: { chosen_index: number; question_id: string; session_id: string }
+        Args: {
+          chosen_index: number
+          question_id: string
+          round_number?: number
+          session_id: string
+        }
         Returns: {
           correct_index: number | null
           is_correct: boolean
+          points: number
           recorded_index: number
         }[]
       }
