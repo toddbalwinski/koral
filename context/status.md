@@ -26,7 +26,7 @@ What the product does today (main at 75b882f, 2026-10-21). For how it was built 
 
 - Answers are graded on the server; students never receive answer keys.
 - Question bank is data in the database, seeded from `content/question-bank`, readable by teachers only.
-- CI runs typecheck, lint, format check, tests (29), and build.
+- CI runs typecheck, lint, format check, tests, and build (all green on `main`).
 
 ## Not built yet
 

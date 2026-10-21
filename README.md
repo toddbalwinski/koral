@@ -53,7 +53,7 @@ Layering rule: `src/games` and `src/lib` must not import from `src/app` (enforce
 - **Grading is server-side.** Students never receive answer keys. A play goes through the
   `start_play` -> `submit_answer` -> `finish_play` functions; teacher previews grade locally.
 - **Games talk to React over an event bus.** A scene emits `answer`; React grades it and replies
-  `answer-result`. See `src/games/EventBus.ts` and the two existing scenes.
+  `answer-result`. See `src/games/EventBus.ts` and `src/games/shared/QuestionScene.ts`.
 - **Question bank is data.** Labelled questions (grade, subject, topic) live in the `question_bank`
   table, seeded from `content/question-bank`. Teachers copy them into their own editable sets.
 

@@ -2,6 +2,12 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Hygiene pass - `srikar-hygiene-pass`
+
+- Confirmed `main` matches `origin/main`, every local branch is merged, no stray or ignored files tracked,
+  no debug code or unused dependencies, `npm audit` clean, and the generated bank migration matches its content.
+- Fixed stale text in the README, `.env.example`, and status doc.
+
 ## Boat Race - `srikar-boat-race`
 
 - Third game: your boat races three computer boats; every question is a stretch of the course, right
