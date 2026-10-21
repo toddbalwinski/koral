@@ -713,6 +713,71 @@ h3 {
   color: var(--muted);
 }
 
+/* ---------- Results ---------- */
+
+.results {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+}
+
+.results .table-card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.results-prompt {
+  white-space: normal;
+  min-width: 12rem;
+  font-weight: 600;
+}
+
+.results-percent {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.results-bar {
+  display: inline-block;
+  width: 5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: #eef2f5;
+  overflow: hidden;
+}
+
+.results-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--teal-dark);
+}
+
+.results-grid td,
+.results-grid thead th {
+  text-align: center;
+}
+
+.results-grid td:nth-child(2) {
+  text-align: left;
+}
+
+.result-mark {
+  font-weight: 700;
+}
+
+.result-mark--right {
+  color: var(--success);
+}
+
+.result-mark--wrong {
+  color: var(--danger);
+}
+
+.result-mark--none {
+  color: var(--muted);
+}
+
 /* ---------- Role choice (on the ocean card) ---------- */
 
 .role-options {

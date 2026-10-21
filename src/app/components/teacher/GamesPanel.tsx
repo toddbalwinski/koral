@@ -3,6 +3,8 @@ import { LazyGamePlayer } from '@/app/components/LazyGamePlayer'
 import { EditGameForm } from '@/app/components/teacher/EditGameForm'
 import { EditQuestionsForm } from '@/app/components/teacher/EditQuestionsForm'
 import { NewGameForm } from '@/app/components/teacher/NewGameForm'
+import { ResultsView } from '@/app/components/teacher/ResultsView'
+import type { ClassStudent } from '@/lib/classes'
 import { GAME_TEMPLATES } from '@/games/templates'
 import { formatShortDate } from '@/lib/dates'
 import { errorMessage } from '@/lib/errors'
@@ -16,15 +18,17 @@ type GamesPanelProps = {
   classId: string
   gradeLevel: GradeLevel
   games: ClassGame[]
+  students: ClassStudent[]
   sessions: FinishedPlay[]
   onChanged: () => void
 }
 
-/** What's open above the game list: the new-game form, a game's settings, or its questions. */
+/** What's open above the game list: the new-game form, or one game's settings, questions, or results. */
 type Editing =
   | { kind: 'new' }
   | { kind: 'details'; game: ClassGame }
   | { kind: 'questions'; game: ClassGame; questionSet: QuestionSet }
+  | { kind: 'results'; game: ClassGame; questionSet: QuestionSet }
 
 function tryParse(game: ClassGame): QuestionSet | null {
   try {
@@ -40,7 +44,14 @@ function averagePercent(sessions: FinishedPlay[]): number | null {
   return Math.round((sum / sessions.length) * 100)
 }
 
-export function GamesPanel({ classId, gradeLevel, games, sessions, onChanged }: GamesPanelProps) {
+export function GamesPanel({
+  classId,
+  gradeLevel,
+  games,
+  students,
+  sessions,
+  onChanged,
+}: GamesPanelProps) {
   const [editing, setEditing] = useState<Editing | null>(null)
   const [preview, setPreview] = useState<{
     game: ClassGame
@@ -94,6 +105,16 @@ export function GamesPanel({ classId, gradeLevel, games, sessions, onChanged }: 
           game={editing.game}
           onCancel={() => setEditing(null)}
           onSaved={closeAndRefresh}
+        />
+      )}
+      {editing?.kind === 'results' && (
+        <ResultsView
+          key={editing.game.id}
+          game={editing.game}
+          questionSet={editing.questionSet}
+          students={students}
+          plays={sessions.filter((s) => s.game_instance_id === editing.game.id)}
+          onClose={() => setEditing(null)}
         />
       )}
       {editing?.kind === 'questions' && (
@@ -156,6 +177,16 @@ export function GamesPanel({ classId, gradeLevel, games, sessions, onChanged }: 
                     }
                   >
                     Preview
+                  </button>
+                  <button
+                    type="button"
+                    className="button button--secondary"
+                    disabled={!questionSet}
+                    onClick={() =>
+                      questionSet && setEditing({ kind: 'results', game, questionSet })
+                    }
+                  >
+                    Results
                   </button>
                   <button
                     type="button"

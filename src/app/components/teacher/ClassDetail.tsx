@@ -83,6 +83,7 @@ export function ClassDetail({ classRow }: { classRow: ClassRow }) {
             classId={classRow.id}
             gradeLevel={classRow.grade_level as GradeLevel}
             games={games.data}
+            students={students.data ?? []}
             sessions={sessions.data ?? []}
             onChanged={refreshGames}
           />
