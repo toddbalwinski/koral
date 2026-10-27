@@ -1,18 +1,18 @@
 import { AUTO, Game, Scale } from 'phaser'
 import type { Scene } from 'phaser'
+import { BoatRaceScene } from '@/games/boat-race/BoatRaceScene'
 import { FishCatchScene } from '@/games/fish-catch/FishCatchScene'
 import { ReefRunnerScene } from '@/games/reef-runner/ReefRunnerScene'
+import { GAME_HEIGHT, GAME_WIDTH } from '@/games/shared/constants'
 import { TargetShootScene } from '@/games/target-shoot/TargetShootScene'
 import type { GameOptions, GameTemplateId, PlayableQuestionSet } from '@/lib/types'
-
-export const GAME_WIDTH = 800
-export const GAME_HEIGHT = 600
 
 type SceneClass = { readonly KEY: string; new (): Scene }
 
 const SCENES: Record<GameTemplateId, SceneClass> = {
   'target-shoot': TargetShootScene,
   'fish-catch': FishCatchScene,
+  'boat-race': BoatRaceScene,
   'reef-runner': ReefRunnerScene,
 }
 

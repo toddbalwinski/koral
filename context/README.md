@@ -1,0 +1,26 @@
+# Project context
+
+Living notes for Koral. Read these before starting work; update them when you finish.
+
+| Doc                                | Read it to...                                                                                                 |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| [CLAUDE.md](CLAUDE.md)             | Learn the rules, commands, and recipes for changing the code (written for AI assistants, useful for everyone) |
+| [status.md](status.md)             | See what the product does today, by role                                                                      |
+| [changelog.md](changelog.md)       | See what has been built, in order, with branches and commits                                                  |
+| [architecture.md](architecture.md) | Understand how it fits together: data model, functions, game protocol, file map                               |
+| [roadmap.md](roadmap.md)           | Decide what to build next (prioritized: now, next, later)                                                     |
+| [backlog.md](backlog.md)           | Browse every feature idea, sized, with what it needs                                                          |
+| [known-issues.md](known-issues.md) | Know the limits, risks, unverified areas, and open decisions                                                  |
+
+## Keeping these up to date
+
+When you finish a branch:
+
+1. Add an entry to `changelog.md` (branch, commits, what changed, migrations).
+2. Update `status.md` if the product's behavior changed.
+3. Update `architecture.md` if tables, functions, or protocols changed.
+4. Mark finished items in `backlog.md` (strike through and say which branch) and adjust `roadmap.md`.
+5. Add anything you learned the hard way to `known-issues.md` or the rules in `CLAUDE.md`.
+
+`CLAUDE.md` is only loaded automatically by Claude Code when it sits in the repo root. It lives here
+so the notes stay together; copy or symlink it to the root if you want that behavior.

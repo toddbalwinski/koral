@@ -5,6 +5,7 @@ import type { ClassStudent } from '@/lib/classes'
 import { errorMessage } from '@/lib/errors'
 import { formatShortDate } from '@/lib/dates'
 import type { FinishedPlay, GameInstance } from '@/lib/games'
+import { averagePercent } from '@/lib/results'
 
 type StudentsPanelProps = {
   classId: string
@@ -75,11 +76,7 @@ export function StudentsPanel({
           <tbody>
             {students.map((student) => {
               const plays = sessions.filter((s) => s.student_id === student.studentId)
-              const average = plays.length
-                ? Math.round(
-                    (plays.reduce((acc, s) => acc + s.score / s.total, 0) / plays.length) * 100,
-                  )
-                : null
+              const average = averagePercent(plays)
               return (
                 <tr key={student.studentId}>
                   <td>{student.displayName}</td>

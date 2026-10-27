@@ -1,5 +1,5 @@
 import type { Tables } from '@/lib/database.types'
-import type { FinishedPlay } from '@/lib/games'
+import type { FinishedPlay, GameInstance } from '@/lib/games'
 import { supabase } from '@/lib/supabase'
 import type { MultipleChoiceQuestion, QuestionSet } from '@/lib/types'
 
@@ -30,6 +30,12 @@ export async function listPlayAnswers(sessionIds: string[]): Promise<PlayAnswer[
   }
 }
 
+/** Average score across plays as a whole percent, or null when there are none. */
+export function averagePercent(plays: readonly FinishedPlay[]): number | null {
+  if (plays.length === 0) return null
+  return Math.round((plays.reduce((sum, p) => sum + p.score / p.total, 0) / plays.length) * 100)
+}
+
 function ratio(play: FinishedPlay): number {
   return play.score / play.total
 }
@@ -38,19 +44,34 @@ function isNewer(a: FinishedPlay, b: FinishedPlay): boolean {
   return new Date(a.completed_at).getTime() > new Date(b.completed_at).getTime()
 }
 
+/** How a game decides which of a student's plays is their best: by percent, or by points. */
+export type RankBy = 'percent' | 'points'
+
 /**
- * Each student's best play (highest percent, most recent on ties) and most recent
- * play of one game. Class accuracy uses best plays; the grid uses most recent.
+ * Points for speed-bonus and Reef Runner games, percent otherwise: the same rule
+ * class_leaderboard() uses on the server.
  */
-export function pickPlays(plays: readonly FinishedPlay[]) {
+export function rankByFor(game: Pick<GameInstance, 'speed_bonus' | 'template'>): RankBy {
+  return game.speed_bonus || game.template === 'reef-runner' ? 'points' : 'percent'
+}
+
+const rankValue = (play: FinishedPlay, rankBy: RankBy): number =>
+  rankBy === 'points' ? (play.points ?? 0) : ratio(play)
+
+/**
+ * Each student's best play (highest percent or points, most recent on ties) and most
+ * recent play of one game. Class accuracy uses best plays; the grid uses most recent.
+ * Use the same `rankBy` the leaderboard uses: points when the game has a speed bonus.
+ */
+export function pickPlays(plays: readonly FinishedPlay[], rankBy: RankBy = 'percent') {
   const best = new Map<string, FinishedPlay>()
   const latest = new Map<string, FinishedPlay>()
   for (const play of plays) {
     const currentBest = best.get(play.student_id)
     if (
       !currentBest ||
-      ratio(play) > ratio(currentBest) ||
-      (ratio(play) === ratio(currentBest) && isNewer(play, currentBest))
+      rankValue(play, rankBy) > rankValue(currentBest, rankBy) ||
+      (rankValue(play, rankBy) === rankValue(currentBest, rankBy) && isNewer(play, currentBest))
     ) {
       best.set(play.student_id, play)
     }

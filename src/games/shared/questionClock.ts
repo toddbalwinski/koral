@@ -1,6 +1,6 @@
 import type { Scene, Time } from 'phaser'
+import { GAME_WIDTH as WIDTH } from '@/games/shared/constants'
 
-const WIDTH = 800
 const BAR_HEIGHT = 12
 
 /**

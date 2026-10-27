@@ -307,6 +307,42 @@ export type Database = {
         }
         Relationships: []
       }
+      question_bank: {
+        Row: {
+          answer_index: number
+          choices: Json
+          created_at: string
+          grade_level: number
+          id: string
+          prompt: string
+          slug: string
+          subject: string
+          topic: string
+        }
+        Insert: {
+          answer_index: number
+          choices: Json
+          created_at?: string
+          grade_level: number
+          id?: string
+          prompt: string
+          slug: string
+          subject: string
+          topic: string
+        }
+        Update: {
+          answer_index?: number
+          choices?: Json
+          created_at?: string
+          grade_level?: number
+          id?: string
+          prompt?: string
+          slug?: string
+          subject?: string
+          topic?: string
+        }
+        Relationships: []
+      }
       worksheets: {
         Row: {
           created_at: string
@@ -432,7 +468,7 @@ export type Database = {
       teaches_class: { Args: { target_class: string }; Returns: boolean }
     }
     Enums: {
-      game_template: 'target-shoot' | 'fish-catch' | 'reef-runner'
+      game_template: 'target-shoot' | 'fish-catch' | 'boat-race' | 'reef-runner'
       user_role: 'teacher' | 'student'
     }
     CompositeTypes: {
@@ -451,7 +487,7 @@ export type Enums<T extends keyof DefaultSchema['Enums']> = DefaultSchema['Enums
 export const Constants = {
   public: {
     Enums: {
-      game_template: ['target-shoot', 'fish-catch', 'reef-runner'],
+      game_template: ['target-shoot', 'fish-catch', 'boat-race', 'reef-runner'],
       user_role: ['teacher', 'student'],
     },
   },

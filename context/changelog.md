@@ -1,0 +1,101 @@
+# Changelog
+
+Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
+
+## Reef Runner - `reef-runner`
+
+- Fourth game: a sea turtle swims up a reef with one lane per choice; the lane it's in when a gate arrives is
+  its answer. Steer with arrows/A-D, keys 1-4, taps, or swipes; ↑ or swipe up answers early. Pacing follows the
+  "no fast reflexes" rule: a "Ready?" beat before the first gate, then a continuous swim where each gate takes
+  its reading time plus 7 s to arrive (and the speed bonus only starts after the reading time).
+- Teacher rules (Reef Runner only, replacing the timer): lives (off or 1-5, default 2) and endless mode
+  (questions repeat in new shuffled rounds until the lives run out; the HUD shows a gate count, no rounds).
+  Points get a streak bonus (+500 per answer already in the streak, up to +2000); the leaderboard and teacher
+  Results rank Reef Runner by points. Students see their best points on the game card and a "New high score!".
+- `QuestionScene` gained generic points, lives, endless rounds, and three overridable steps
+  (`beginQuestion`, `advance`, `retry`); with lives and endless off the other games behave as before.
+- Migrations `20261029000000_reef_runner_template.sql` and `20261029000001_reef_runner_lives_endless_streak.sql`
+  (both already applied on the hosted project). Behavior tests cover streaks, rounds, lives, and ranking.
+- Verified: database behavior tests on a fresh database; 41 unit tests; browser checks of continuous and
+  endless play, out of lives, level complete, the retry path, and all three other games on the new base.
+
+## Branch protection - `srikar-docs-protected-main`
+
+- GitHub ruleset "Protect Main" turned on (PR required, both CI jobs required, no force pushes or deletions).
+  README and CLAUDE.md describe the branch and pull request workflow.
+
+## CI database tests - `srikar-ci-database-tests`
+
+- New `database` CI job: applies all migrations to a fresh Postgres service and runs `supabase/tests/behaviors.sql`
+  (answer keys never reach students, points and timeouts, practice plays, leaderboard, question bank privacy).
+- CI also runs `npm audit` (high and above), cancels superseded runs, and uses read-only permissions.
+- Dependabot (npm weekly, Actions monthly) and a pull request template with the checklist.
+
+## Hygiene pass - `srikar-hygiene-pass`
+
+- Confirmed `main` matches `origin/main`, every local branch is merged, no stray or ignored files tracked,
+  no debug code or unused dependencies, `npm audit` clean, and the generated bank migration matches its content.
+- Fixed stale text in the README, `.env.example`, and status doc.
+
+## Boat Race - `srikar-boat-race`
+
+- Third game: your boat races three computer boats; every question is a stretch of the course, right
+  answers send you ahead, wrong ones barely move you, and you sprint to a finish line with a podium banner.
+  Migration `20261028000000_boat_race_template.sql`.
+- Cheap to draw by design: all art is generated once into textures, the water is two scrolling tile sprites,
+  spray and confetti reuse a 16-image pool, about 35 objects on screen, honors reduced-motion. Idle cost is
+  about the same as Fish Catch and lower than Target Shoot.
+- Pacing lives in `race.ts` with tests (a perfect game always wins, all-wrong always finishes last).
+- `QuestionScene` gained an optional `afterResult` hook; the footer hint is now template-neutral.
+- Verified: scene harness at desktop/tablet/phone sizes, win and lose games, and the full app against a mock API
+  with Boat Race as the game type (34 checks).
+
+## Shared scene base and Results points - `srikar-scene-base-and-results-points`
+
+- New `QuestionScene` base class holds the answer protocol, timer/timeout, retry, scoring hooks, and
+  next/finish flow; Target Shoot and Fish Catch now only describe their visuals (about 250 fewer lines).
+- Teacher Results rank each student's best play by points for speed-bonus games (same rule as the
+  leaderboard) and show a Points column.
+- Verified in headless Chrome: scene harness (both games, timer, speed bonus, shuffle, true/false) and the
+  full app against a mock API, including the Results screen.
+
+## Audit fixes and repo hygiene - `srikar-audit-fixes` (75b882f)
+
+- Fixed taps landing in the wrong place after "Play again" or in dev mode (Phaser re-measures after creation).
+- Points rounding now matches the database exactly (tests added).
+- Shared canvas constants; removed duplicated parsing and average-score code; tightened exports.
+- Real README; `engines.node`; context docs updated.
+- Verified end to end in headless Chrome against a mock API (teacher and student flows).
+
+## Question bank - `srikar-question-bank` (03c2122)
+
+- `question_bank` table (teacher-read-only) seeded with 588 labelled questions for grades 3-5
+  (math, reading, science, social studies; 56 topics). Migrations `20261027000000/1`.
+- Content lives in `content/question-bank` with generators for arithmetic; `npm run bank:build`.
+- "Add from question bank" picker in the question editor (grade/subject/topic/search, select, copy in).
+- Tests for content integrity and picker helpers.
+
+## Speed bonus, timer, sounds, true/false - `srikar-speed-bonus-sounds-truefalse-timer` (414a600)
+
+- Per-game timer (10-60 s) with a shrinking bar; timeouts count as wrong (choice -1).
+- Speed bonus points (500-1000), points counter, leaderboard ranks by points for those games.
+- Synthesized sound effects with a mute toggle.
+- True/false questions in the editor.
+- Fish Catch fixes (fish start on screen, spacing). Migration `20261026000000`.
+
+## Games and classroom features - `srikar-features-10-21` (9fb5361)
+
+- Second game: Fish Catch (migration `20261024000000`).
+- Shuffle questions/choices, "Practice N missed" (unscored, hidden from teachers), streak badge,
+  duplicate game into another class, opt-in class leaderboard (migration `20261025000000`).
+- Vitest added; CI runs tests. Fixed mirrored labels on Fish Catch.
+
+## Sprint 1 - `sprint-1-updates` (aa8a415, PR #1, by teammates)
+
+- Server-side grading with per-question results; versioned question-set editor; due dates;
+  per-game Results view; `.gitignore` and CI. Migrations `20261021`, `20261022`, `20261023`.
+
+## Skeleton (d3ebe1a, 752a987)
+
+- Vite/React/Phaser/Supabase setup, Google sign-in, role choice, classes with join codes, rosters,
+  Target Shoot game, sample question sets. Migration `20261013000000`.

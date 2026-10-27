@@ -1,0 +1,128 @@
+# Architecture reference
+
+How the pieces fit together. For rules and recipes see [CLAUDE.md](CLAUDE.md).
+
+## Stack
+
+Vite + React 19 + TypeScript (strict), Phaser 4 for games (lazy-loaded), Supabase for auth (Google
+OAuth, PKCE), Postgres, and row level security. Tests: Vitest. CI: GitHub Actions (typecheck, lint,
+format check, tests, build).
+
+## Code map
+
+```
+src/app/                 React UI
+  pages/                 SignInPage, RoleChoicePage, TeacherDashboard, StudentHome
+  components/teacher/    ClassDetail, GamesPanel, NewGameForm, EditGameForm, DuplicateGameForm,
+                         EditQuestionsForm, QuestionSetEditor, QuestionBankPicker, ResultsView,
+                         StudentsPanel, GameSettingsFields
+  components/            GamePlayer (overlay), PhaserGame (mounts Phaser), LazyGamePlayer,
+                         LeaderboardDialog, AppHeader, StatusScreen
+  hooks/                 useSession, useAsync, useQuestionSetDraft
+src/games/               Phaser code (must not import from src/app)
+  EventBus.ts            typed events between scenes and React
+  startGame.ts           boots a scene for a template
+  templates.ts           template metadata for the UI (no Phaser import)
+  shared/                QuestionScene (base class for games), constants, questionClock (timer + elapsed time)
+  sound.ts               synthesized sound effects + mute state
+  target-shoot/, fish-catch/, boat-race/, reef-runner/   the four scenes (boat-race also has race.ts, its pacing rules)
+src/lib/                 Supabase access, types, and pure logic (each with tests where it matters)
+  games.ts classes.ts profiles.ts questionSets.ts questionBank.ts results.ts   data access
+  play.ts                PlayRound: studentRound (server) and previewRound (local)
+  questionSet.ts questionSetDraft.ts   validation and editor state
+  shuffle.ts scoring.ts gameSettings.ts dates.ts   pure helpers
+  database.types.ts      mirrors the migrations (edit by hand when the schema changes)
+supabase/migrations/     schema, RLS, RPCs, seed data (apply in filename order)
+content/question-bank/   source of the question bank (see below)
+scripts/                 build-question-bank.mjs
+```
+
+## Data model (public schema)
+
+| Table            | Purpose                                                                                                                     |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `profiles`       | One row per user; `role` (teacher/student) is set once                                                                      |
+| `classes`        | Owned by a teacher; `join_code`, `grade_level`, `leaderboard_enabled`                                                       |
+| `class_members`  | Which students are in which class                                                                                           |
+| `worksheets`     | Source material (unused so far; reserved for import/AI)                                                                     |
+| `game_content`   | A teacher's question set as JSON; versioned (`archived_at`) so past plays keep their questions                              |
+| `game_instances` | A game assigned to a class: template, title, `reveal_answers`, shuffle flags, `speed_bonus`, `time_limit_seconds`, `due_at` |
+| `play_sessions`  | One row per play: score, points, `practice_ids` (non-null = practice play), `content_id`                                    |
+| `play_answers`   | One row per answered question per round: choice (-1 = timed out), correctness, points; key (session, question, round)       |
+| `question_bank`  | Built-in labelled questions (grade, subject, topic); readable by teachers only                                              |
+
+Enums: `user_role`, `game_template` (`target-shoot`, `fish-catch`, `boat-race`, `reef-runner`).
+`game_instances` also has `lives` (1-5, null = off) and `endless`; only Reef Runner uses them. A question set is the
+`QuestionSet` type in `src/lib/types.ts`: title, grade, and 1+ questions with 2-4 choices and an `answerIndex`.
+True/false is a two-choice question whose choices are exactly `True`, `False`.
+
+## Database functions (RPCs)
+
+Students never read answer keys. All of these are `security definer`; each checks the caller.
+
+| Function                                                               | Who     | What                                                                                                        |
+| ---------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------- |
+| `set_my_role(role)`                                                    | any     | Sets the role once                                                                                          |
+| `join_class(code)`                                                     | student | Adds the caller to a class                                                                                  |
+| `save_question_set(id, title, set)`                                    | teacher | Edits in place until first played, then saves a new version                                                 |
+| `get_game_for_play(game)`                                              | student | Game settings + questions with answers removed                                                              |
+| `start_play(game, only_ids?)`                                          | student | Starts a play; `only_ids` makes it a practice play                                                          |
+| `submit_answer(session, question, choice, elapsed_ms?, round_number?)` | student | Grades one answer per round, computes points, enforces Reef Runner lives. Repeats return the first result   |
+| `finish_play(session)`                                                 | student | Totals score and points                                                                                     |
+| `class_leaderboard(game)`                                              | both    | Top 10, "First L." names; only when the class turned it on; by points for speed-bonus and Reef Runner games |
+
+Helper predicates for RLS: `is_teacher()`, `teaches_class()`, `in_class()`, `is_my_student()`.
+
+## Migrations (apply in order)
+
+| File                                                | Adds                                                       |
+| --------------------------------------------------- | ---------------------------------------------------------- |
+| `20261013000000_init_schema`                        | Tables, RLS, profile trigger, role and join RPCs           |
+| `20261021000000_secure_grading`                     | Server-side grading RPCs, `play_answers`, `reveal_answers` |
+| `20261022000000_question_set_versions`              | `save_question_set`, `archived_at`                         |
+| `20261023000000_game_due_dates`                     | `due_at`                                                   |
+| `20261024000000_fish_catch_template`                | `fish-catch` enum value                                    |
+| `20261025000000_game_settings_practice_leaderboard` | Shuffle flags, practice plays, class leaderboard           |
+| `20261026000000_speed_bonus_and_timer`              | `speed_bonus`, `time_limit_seconds`, points, timeouts      |
+| `20261027000000_question_bank`                      | `question_bank` table + RLS                                |
+| `20261027000001_seed_question_bank`                 | 588 questions (generated)                                  |
+| `20261028000000_boat_race_template`                 | `boat-race` enum value                                     |
+| `20261029000000_reef_runner_template`               | `reef-runner` enum value                                   |
+| `20261029000001_reef_runner_lives_endless_streak`   | `lives`, `endless`, `play_answers.round`, streak bonus     |
+
+Never edit an applied migration; add a new one and update `database.types.ts`.
+
+## Playing a game (flow)
+
+1. Student opens a game: `get_game_for_play` -> `GamePlayer` (settings, shuffled per round in the browser).
+2. `PhaserGame` starts a scene with the questions and `GameOptions` (timer, speed bonus; lives, endless, best points).
+3. The scene (a `QuestionScene` subclass) emits `answer` {questionId, choiceIndex, elapsedMs, round?}; `-1` means the timer ran out.
+   With lives the game ends when they run out; endless games start a new shuffled `round` instead of finishing.
+4. `GamePlayer` maps the shuffled choice back to the original index (`shuffle.ts`), then `PlayRound.grade`:
+   students -> `submit_answer`; teacher preview -> local grading with the same points formula.
+5. React replies `answer-result` (or `answer-failed` to retry); the scene shows feedback and moves on.
+6. On finish: `finish_play`. "Practice N missed" starts a new play with `only_ids`.
+
+Points: correct = 1000, or 500-1000 by speed when the speed bonus is on (window = time limit, else 20 s).
+Reef Runner adds a streak bonus: +500 per right answer already in the streak, up to +2000.
+The formula exists in `src/lib/scoring.ts` and in `submit_answer`; change both together.
+
+## Question bank
+
+Source: `content/question-bank/grade{3,4,5}.mjs` (hand-written `question | right | wrong | wrong | wrong`
+lines per topic, plus `generators.mjs` for arithmetic so answers are computed). `index.mjs` turns it into rows
+(stable slug, answer position from a hash, True/False kept in order). `bank.test.mjs` checks limits,
+duplicates, answer spread, and arithmetic. `scripts/build-question-bank.mjs` writes the upsert migration.
+In the app: `QuestionBankPicker` (filters, select, add) -> `addBankQuestions` copies into the draft.
+
+## Testing
+
+- Unit tests live beside the code (`*.test.ts`) and in `content/question-bank/bank.test.mjs`.
+- Database behavior tests: `supabase/tests/stub_auth.sql` stubs Supabase's `auth` schema and roles, then
+  `scripts/test-db.sh` applies every migration to an empty Postgres and runs `supabase/tests/behaviors.sql`
+  (assertions for grading, points, timeouts, practice plays, the leaderboard, and privacy/RLS). Run it locally with
+  `DATABASE_URL=... npm run test:db`; CI runs it as the `database` job. A deliberately broken points formula and a
+  leaked answer key were both caught when checked.
+- The whole app was exercised in headless Chrome against a mock of the Supabase API (not in the repo):
+  requests are intercepted and answered from in-memory state, a fake session is placed in localStorage,
+  and game scenes are driven through the `EventBus` module in dev mode. Useful to recreate if you add flows.
