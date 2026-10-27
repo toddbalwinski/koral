@@ -33,7 +33,9 @@ function Mark({ correct }: { correct: boolean | undefined }) {
 
 /** Per-question accuracy and a student × question grid for one game. */
 export function ResultsView({ game, questionSet, students, plays, onClose }: ResultsViewProps) {
-  const { best, latest } = pickPlays(plays)
+  // Same rule as the class leaderboard: speed-bonus games rank by points, others by percent.
+  const rankBy = game.speed_bonus ? 'points' : 'percent'
+  const { best, latest } = pickPlays(plays, rankBy)
   const sessionIds = [...new Set([...best.values(), ...latest.values()].map((p) => p.id))].sort()
   const answers = useAsync(() => listPlayAnswers(sessionIds), [sessionIds.join(',')])
 
@@ -64,8 +66,8 @@ export function ResultsView({ game, questionSet, students, plays, onClose }: Res
               <caption className="table-caption">
                 Questions, most missed first
                 <span className="table-sub">
-                  Uses each student's best play ({best.size}{' '}
-                  {best.size === 1 ? 'student' : 'students'}).
+                  Uses each student's best play by {rankBy === 'points' ? 'points' : 'score'} (
+                  {best.size} {best.size === 1 ? 'student' : 'students'}).
                 </span>
               </caption>
               <thead>
@@ -117,6 +119,7 @@ export function ResultsView({ game, questionSet, students, plays, onClose }: Res
                 <tr>
                   <th scope="col">Student</th>
                   <th scope="col">Score</th>
+                  {game.speed_bonus && <th scope="col">Points</th>}
                   {questions.map((q, i) => (
                     <th scope="col" key={q.id} title={q.prompt}>
                       Q{i + 1}
@@ -132,6 +135,7 @@ export function ResultsView({ game, questionSet, students, plays, onClose }: Res
                     <tr key={student.studentId}>
                       <th scope="row">{student.displayName}</th>
                       <td>{play ? `${play.score} / ${play.total}` : 'Not played'}</td>
+                      {game.speed_bonus && <td>{play ? (play.points ?? 0) : '—'}</td>}
                       {questions.map((q) => (
                         <td key={q.id}>
                           <Mark correct={play ? marks.get(q.id) : undefined} />

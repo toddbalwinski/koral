@@ -220,7 +220,11 @@ export function GamePlayer({
             </div>
           </>
         ) : (
+<<<<<<< HEAD
           <span>{info.howToPlay}</span>
+=======
+          <span>Tap the right answer!</span>
+>>>>>>> origin/main
         )}
       </footer>
     </div>

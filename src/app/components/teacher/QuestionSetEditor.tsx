@@ -1,7 +1,13 @@
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { isTrueFalse, issueKey, LIMITS } from '@/lib/questionSet'
-import { emptyQuestion, emptyTrueFalseQuestion, toTrueFalse } from '@/lib/questionSetDraft'
+import { QuestionBankPicker } from '@/app/components/teacher/QuestionBankPicker'
+import {
+  addBankQuestions,
+  emptyQuestion,
+  emptyTrueFalseQuestion,
+  toTrueFalse,
+} from '@/lib/questionSetDraft'
 import type { DraftQuestion, QuestionSetDraft } from '@/lib/questionSetDraft'
 import type { GradeLevel } from '@/lib/types'
 
@@ -40,6 +46,7 @@ export function QuestionSetEditor({
   const rootRef = useRef<HTMLDivElement>(null)
   // Element to focus after the next render (it may not exist yet when we ask).
   const pendingFocus = useRef<string | null>(null)
+  const [bankOpen, setBankOpen] = useState(false)
 
   const ids = {
     title: `${uid}-title`,
@@ -377,10 +384,25 @@ export function QuestionSetEditor({
         >
           + Add true/false
         </button>
+        <button
+          type="button"
+          className="button button--secondary"
+          onClick={() => setBankOpen(true)}
+          aria-expanded={bankOpen}
+        >
+          📚 Add from question bank
+        </button>
         <span className="muted">
           {draft.questions.length} {draft.questions.length === 1 ? 'question' : 'questions'}
         </span>
       </div>
+      {bankOpen && (
+        <QuestionBankPicker
+          initialGrade={draft.gradeLevel}
+          onClose={() => setBankOpen(false)}
+          onAdd={(questions) => onChange(addBankQuestions(draft, questions))}
+        />
+      )}
     </div>
   )
 }

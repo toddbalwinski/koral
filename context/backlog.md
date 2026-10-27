@@ -1,4 +1,7 @@
-# Next steps and future implementations
+# Backlog
+
+Every feature idea, grouped by area. [roadmap.md](roadmap.md) says what to do first; finished work is
+recorded in [changelog.md](changelog.md). Done items are struck through.
 
 Gap analysis against Kahoot / Gimkit / Quizlet / Blooket (competitor details from memory; verify before quoting).
 Sizes: S = under a day, M = 1-3 days, L = a week or more. "Needs DB" = new migration.
@@ -9,8 +12,8 @@ Sizes: S = under a day, M = 1-3 days, L = a week or more. "Needs DB" = new migra
 2. **Images in questions and answers** (L, needs DB + Storage). Bucket with RLS (teacher write, class read), optional `imagePath` per question/choice (bump `QuestionSet.version`), upload in the editor, load via signed URL in Phaser scenes. Critical for grades 3-5.
 3. **Worksheet upload -> AI draft** (L, needs API key). Supabase edge function (key as secret, never `VITE_*`); `worksheets` table + `game_content.worksheet_id` already exist. Teacher always reviews in the editor. Works with any provider; Claude API is a fine choice.
 4. **More question types** (M each): ~~true/false~~ DONE, typed answer (server-side compare, input overlay in Phaser), ordering, matching, fill-in-the-blank.
-5. **Question bank / public library** (M, needs DB): share sets between teachers, search by grade and subject, "copy to my sets".
-6. **Tags and subjects on question sets** (S, needs DB): filter the library; prerequisite for the public library.
+5. ~~Question bank~~ DONE for built-in content (588 questions, `question_bank` table, editor picker). Follow-ups: more topics (especially reading passages, science/social studies depth, Virginia SOL / standards tags), difficulty levels, a "save my question to my own bank" button, teacher-to-teacher sharing and a public library, flagging wrong questions, whole-topic one-click game creation.
+6. **Tags and subjects on teachers' own question sets** (S, needs DB): the bank already has grade/subject/topic labels; teachers' sets do not yet.
 7. **Question explanations** (S, needs DB-free JSON field): optional "why" text shown after a wrong answer.
 8. **Per-question points / difficulty** (S): weight questions; feeds scoring and results.
 
@@ -19,7 +22,7 @@ Sizes: S = under a day, M = 1-3 days, L = a week or more. "Needs DB" = new migra
 9. ~~Per-question timer~~ DONE (branch srikar-speed-bonus-sounds-truefalse-timer). Follow-ups: audible tick for the last 3 seconds, server-side enforcement of late answers (today the timer is client-side), a gentler per-student no-timer accessibility override.
 10. **Attempts allowed / lock after due date** (S, needs DB): per-game max plays; teacher choice whether late play is allowed.
 11. **Game availability window** (S, needs DB): opens_at / closes_at beside due_at.
-12. **Third and fourth templates** (M each): memory match, runner/jumper, boat race, tower defense. Each needs the migration + scene (see CLAUDE.md recipe).
+12. **More templates** (M each): ~~boat race~~ DONE. Next ideas: reef runner (swim into the right lane), treasure dive (path + boss), tower defense, memory match. Each needs the migration + a scene (see CLAUDE.md; boat-race is the richest example).
 13. ~~Sound effects + mute~~ DONE. Follow-ups: background music, volume control, reduced-motion option.
 14. **Difficulty ramp / adaptive practice** (M): serve more of the questions a student keeps missing.
 15. **Team mode** (M-L): students grouped into teams that share a score.
@@ -67,8 +70,8 @@ Sizes: S = under a day, M = 1-3 days, L = a week or more. "Needs DB" = new migra
 
 ## G. Platform and quality
 
-40. **README**: setup, Supabase project setup, applying migrations, Google OAuth config (S).
-41. **E2E tests** (Playwright) for sign-in-free flows or with a seeded test project (M).
+40. ~~README~~ DONE (setup, scripts, layout, workflow). Follow-up: a short Supabase project setup guide with screenshots.
+41. **E2E tests in CI** (M): the app has been exercised in headless Chrome against a mock Supabase API (see architecture.md, Testing); turn that into a committed dev tool, or use Playwright against a seeded test project.
 42. **Error monitoring** (Sentry) and basic analytics (S).
 43. **Seed script / test fixtures** for demo data (S).
 44. **Bundle size**: Phaser chunk is large; already lazy-loaded, consider splitting scenes per template (S).
@@ -77,6 +80,14 @@ Sizes: S = under a day, M = 1-3 days, L = a week or more. "Needs DB" = new migra
 47. **i18n** (M): Spanish first, for ESL classrooms.
 48. **Privacy / COPPA review** before real classroom use: data retention, parental consent, student data deletion (M, non-code).
 
-## Suggested next batch (small, independent)
+## H. Found during the audit
 
-CSV import (#1), CSV export (#29), TTS read-aloud (#26), explanations (#7), README (#40), retry-missed from home (#25).
+49. ~~Teacher Results with points~~ DONE.
+50. ~~Shared scene base~~ DONE (`QuestionScene`). Follow-up: share the background/prompt-box drawing helpers if a third game needs them.
+51. **Server-side question timing** (M, needs DB): store when each question was served; reject late answers; makes the timer and speed bonus trustworthy.
+52. **Phaser canvas robustness** (S): consider a ResizeObserver so the game re-measures on any layout change.
+53. **Regenerate `database.types.ts` from the schema** (S): replace hand edits with `supabase gen types` in CI or a script.
+
+## Suggested next batch
+
+See [roadmap.md](roadmap.md), "Now".

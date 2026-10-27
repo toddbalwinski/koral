@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { FinishedPlay } from '@/lib/games'
-import { pickPlays } from '@/lib/results'
+import { averagePercent, pickPlays } from '@/lib/results'
 
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 
@@ -17,5 +17,25 @@ describe('pickPlays', () => {
     const { best, latest } = pickPlays(plays)
     expect(best.get('s1')?.id).toBe('b')
     expect(latest.get('s1')?.id).toBe('c')
+  })
+})
+
+describe('pickPlays by points', () => {
+  it('picks the highest points even when the percent is lower', () => {
+    const a = { ...play('a', 's1', 4, '2026-10-01T00:00:00Z'), points: 1500 } as FinishedPlay
+    const b = { ...play('b', 's1', 2, '2026-10-02T00:00:00Z'), points: 1900 } as FinishedPlay
+    expect(pickPlays([a, b], 'percent').best.get('s1')?.id).toBe('a')
+    expect(pickPlays([a, b], 'points').best.get('s1')?.id).toBe('b')
+  })
+})
+
+describe('averagePercent', () => {
+  it('averages score ratios as a whole percent, or null with no plays', () => {
+    expect(averagePercent([])).toBeNull()
+    const plays = [
+      play('a', 's1', 4, '2026-10-01T00:00:00Z'),
+      play('b', 's2', 1, '2026-10-01T00:00:00Z'),
+    ]
+    expect(averagePercent(plays)).toBe(63) // (100% + 25%) / 2 = 62.5
   })
 })
