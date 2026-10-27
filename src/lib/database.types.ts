@@ -468,11 +468,7 @@ export type Database = {
       teaches_class: { Args: { target_class: string }; Returns: boolean }
     }
     Enums: {
-<<<<<<< HEAD
-      game_template: 'target-shoot' | 'fish-catch' | 'reef-runner'
-=======
-      game_template: 'target-shoot' | 'fish-catch' | 'boat-race'
->>>>>>> origin/main
+      game_template: 'target-shoot' | 'fish-catch' | 'boat-race' | 'reef-runner'
       user_role: 'teacher' | 'student'
     }
     CompositeTypes: {
@@ -491,11 +487,7 @@ export type Enums<T extends keyof DefaultSchema['Enums']> = DefaultSchema['Enums
 export const Constants = {
   public: {
     Enums: {
-<<<<<<< HEAD
-      game_template: ['target-shoot', 'fish-catch', 'reef-runner'],
-=======
-      game_template: ['target-shoot', 'fish-catch', 'boat-race'],
->>>>>>> origin/main
+      game_template: ['target-shoot', 'fish-catch', 'boat-race', 'reef-runner'],
       user_role: ['teacher', 'student'],
     },
   },

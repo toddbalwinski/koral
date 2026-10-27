@@ -59,7 +59,6 @@ export function PhaserGame({
   useLayoutEffect(() => {
     const parent = containerRef.current
     if (!parent) return
-<<<<<<< HEAD
     const game = startGame(template, parent, questionSet, {
       timeLimitSeconds,
       speedBonus,
@@ -67,10 +66,6 @@ export function PhaserGame({
       endless,
       bestPoints,
     })
-    return () => game.destroy(true)
-  }, [template, questionSet, timeLimitSeconds, speedBonus, lives, endless, bestPoints])
-=======
-    const game = startGame(template, parent, questionSet, { timeLimitSeconds, speedBonus })
     // Phaser removes a destroyed game's canvas on its next frame. A replacement game
     // (StrictMode remount, "Play again") can measure the page while that canvas is still
     // there and then read taps at the wrong position, because Phaser only re-measures when
@@ -80,8 +75,7 @@ export function PhaserGame({
       remeasure.forEach(window.clearTimeout)
       game.destroy(true)
     }
-  }, [template, questionSet, timeLimitSeconds, speedBonus])
->>>>>>> origin/main
+  }, [template, questionSet, timeLimitSeconds, speedBonus, lives, endless, bestPoints])
 
   useEffect(
     () =>

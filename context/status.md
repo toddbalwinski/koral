@@ -16,17 +16,11 @@ What the product does today (main at 75b882f, 2026-10-21). For how it was built 
 
 ## Students can
 
-<<<<<<< HEAD
-## Games
-
-- Target Shoot, Fish Catch, Reef Runner (src/games). Reef Runner: a turtle swims through one lane per choice; optional lives (1–5, default 2), endless rounds, and a streak bonus on top of the usual points; no timer (the gates set the pace), ↑ / swipe up to answer early. Protocol: scene emits `answer`, React grades via the server and replies `answer-result` / `answer-failed`.
-=======
 - Sign in, choose the Student role, and join a class with its code.
-- Play assigned games (Target Shoot, Fish Catch, Boat Race) with sound (mutable), a timer when set, points when the
+- Play assigned games (Target Shoot, Fish Catch, Boat Race, Reef Runner) with sound (mutable), a timer when set, points when the
   speed bonus is on, and a streak badge. Due dates show as gentle nudges, never errors.
 - Replay, or **practice just the questions they missed** (unscored and hidden from teachers).
 - Open a top-10 leaderboard ("First L." names) when the teacher enabled it; ranked by points for speed-bonus games.
->>>>>>> origin/main
 
 ## Platform
 

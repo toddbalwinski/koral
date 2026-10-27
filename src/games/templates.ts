@@ -48,6 +48,8 @@ export const GAME_TEMPLATES: Record<GameTemplateId, GameTemplateInfo> = {
     name: 'Boat Race',
     icon: '⛵',
     description: 'Race the other boats. Right answers make you faster!',
+    howToPlay: 'Tap the right answer to speed up your boat.',
+    scoring: 'correct',
   },
 }
 
