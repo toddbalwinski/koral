@@ -1,0 +1,70 @@
+import { describe, expect, it, vi } from 'vitest'
+import { previewRound } from '@/lib/play'
+import type { QuestionSet } from '@/lib/types'
+
+vi.mock('@/lib/supabase', () => ({ supabase: {} }))
+
+const questionSet: QuestionSet = {
+  version: 1,
+  title: 't',
+  gradeLevel: 4,
+  questions: [
+    { id: 'q1', prompt: 'p', choices: ['a', 'b'], answerIndex: 1 },
+    { id: 'q2', prompt: 'p', choices: ['a', 'b'], answerIndex: 0 },
+  ],
+}
+
+const reef = {
+  template: 'reef-runner',
+  reveal_answers: true,
+  speed_bonus: false,
+  time_limit_seconds: null,
+  lives: 2,
+  endless: true,
+} as const
+
+describe('previewRound', () => {
+  it('adds the streak bonus across rounds in Reef Runner, like the server', async () => {
+    const round = previewRound(questionSet, reef)
+    const points = []
+    for (const [questionId, choiceIndex, r] of [
+      ['q1', 1, 0],
+      ['q2', 0, 0],
+      ['q1', 1, 1],
+    ] as const) {
+      points.push((await round.grade({ questionId, choiceIndex, round: r })).points)
+    }
+    expect(points).toEqual([1000, 1500, 2000])
+    expect(await round.finish()).toEqual({ score: 3, total: 3, points: 4500 })
+  })
+
+  it('returns the original result for a retry in the same round', async () => {
+    const round = previewRound(questionSet, reef)
+    await round.grade({ questionId: 'q1', choiceIndex: 0 })
+    const retry = await round.grade({ questionId: 'q1', choiceIndex: 1 })
+    expect(retry).toMatchObject({ chosenIndex: 0, isCorrect: false, correctIndex: 1, points: 0 })
+  })
+
+  it('refuses new answers once the lives are used up', async () => {
+    const round = previewRound(questionSet, reef)
+    await round.grade({ questionId: 'q1', choiceIndex: 0 })
+    await round.grade({ questionId: 'q2', choiceIndex: 1 })
+    await expect(round.grade({ questionId: 'q1', choiceIndex: 1, round: 1 })).rejects.toThrow(
+      'No lives left.',
+    )
+  })
+
+  it('keeps other templates as before: no streak bonus, lives, or rounds', async () => {
+    const round = previewRound(questionSet, { ...reef, template: 'target-shoot' })
+    await round.grade({ questionId: 'q1', choiceIndex: 0 })
+    await round.grade({ questionId: 'q2', choiceIndex: 1 })
+    const third = await round.grade({ questionId: 'q1', choiceIndex: 1 })
+    expect(third.chosenIndex).toBe(0)
+    await expect(round.grade({ questionId: 'q1', choiceIndex: 1, round: 1 })).rejects.toThrow(
+      'That round is not in this game.',
+    )
+    const fresh = previewRound(questionSet, { ...reef, template: 'target-shoot' })
+    expect((await fresh.grade({ questionId: 'q1', choiceIndex: 1 })).points).toBe(1000)
+    expect((await fresh.grade({ questionId: 'q2', choiceIndex: 0 })).points).toBe(1000)
+  })
+})

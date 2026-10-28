@@ -234,6 +234,8 @@ export function GamesPanel({
           shuffleChoices={preview.game.shuffle_choices}
           speedBonus={preview.game.speed_bonus}
           timeLimitSeconds={preview.game.time_limit_seconds}
+          lives={preview.game.lives}
+          endless={preview.game.endless}
           newRound={(onlyIds) =>
             previewRound(
               onlyIds
@@ -242,11 +244,7 @@ export function GamesPanel({
                     questions: preview.questionSet.questions.filter((q) => onlyIds.includes(q.id)),
                   }
                 : preview.questionSet,
-              preview.game.reveal_answers,
-              {
-                speedBonus: preview.game.speed_bonus,
-                timeLimitSeconds: preview.game.time_limit_seconds,
-              },
+              preview.game,
             )
           }
           onClose={() => setPreview(null)}

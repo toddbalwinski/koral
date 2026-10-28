@@ -83,7 +83,7 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
         title: title.trim() || setTitle.trim(),
         template,
         revealAnswers,
-        ...settings,
+        settings,
         dueAt: dueAtFromDateInput(dueDate),
       })
       onCreated()
@@ -175,7 +175,7 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
         />
         <span>Show the right answer after a wrong one</span>
       </label>
-      <GameSettingsFields settings={settings} onChange={setSettings} />
+      <GameSettingsFields template={template} settings={settings} onChange={setSettings} />
       {editor.errors.size > 0 && source === NEW && (
         <p className="form-error" role="alert">
           Fix the highlighted {editor.errors.size === 1 ? 'problem' : 'problems'} to create the

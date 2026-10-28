@@ -2,7 +2,13 @@ import { useAsync } from '@/app/hooks/useAsync'
 import type { ClassStudent } from '@/lib/classes'
 import { errorMessage } from '@/lib/errors'
 import type { ClassGame, FinishedPlay } from '@/lib/games'
-import { answersByQuestion, listPlayAnswers, pickPlays, questionAccuracy } from '@/lib/results'
+import {
+  answersByQuestion,
+  listPlayAnswers,
+  pickPlays,
+  questionAccuracy,
+  rankByFor,
+} from '@/lib/results'
 import type { QuestionSet } from '@/lib/types'
 
 type ResultsViewProps = {
@@ -33,8 +39,8 @@ function Mark({ correct }: { correct: boolean | undefined }) {
 
 /** Per-question accuracy and a student × question grid for one game. */
 export function ResultsView({ game, questionSet, students, plays, onClose }: ResultsViewProps) {
-  // Same rule as the class leaderboard: speed-bonus games rank by points, others by percent.
-  const rankBy = game.speed_bonus ? 'points' : 'percent'
+  // Same rule as the class leaderboard: speed-bonus and Reef Runner games rank by points.
+  const rankBy = rankByFor(game)
   const { best, latest } = pickPlays(plays, rankBy)
   const sessionIds = [...new Set([...best.values(), ...latest.values()].map((p) => p.id))].sort()
   const answers = useAsync(() => listPlayAnswers(sessionIds), [sessionIds.join(',')])
@@ -119,7 +125,7 @@ export function ResultsView({ game, questionSet, students, plays, onClose }: Res
                 <tr>
                   <th scope="col">Student</th>
                   <th scope="col">Score</th>
-                  {game.speed_bonus && <th scope="col">Points</th>}
+                  {rankBy === 'points' && <th scope="col">Points</th>}
                   {questions.map((q, i) => (
                     <th scope="col" key={q.id} title={q.prompt}>
                       Q{i + 1}
@@ -135,7 +141,7 @@ export function ResultsView({ game, questionSet, students, plays, onClose }: Res
                     <tr key={student.studentId}>
                       <th scope="row">{student.displayName}</th>
                       <td>{play ? `${play.score} / ${play.total}` : 'Not played'}</td>
-                      {game.speed_bonus && <td>{play ? (play.points ?? 0) : '—'}</td>}
+                      {rankBy === 'points' && <td>{play ? (play.points ?? 0) : '—'}</td>}
                       {questions.map((q) => (
                         <td key={q.id}>
                           <Mark correct={play ? marks.get(q.id) : undefined} />

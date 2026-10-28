@@ -12,6 +12,9 @@ export type QuestionSceneData = { questionSet: PlayableQuestionSet; options: Gam
 /** One tappable answer on screen. `index` is the choice's position in the question. */
 export type Choice = { index: number; container: GameObjects.Container }
 
+/** Why a game ended: every question was answered, or the lives ran out. */
+export type FinishReason = 'complete' | 'out-of-lives'
+
 /**
  * Shared rules for multiple-choice scenes. A scene never knows the answers: a tap is emitted
  * as an `answer` event, the scene stays locked until React replies `answer-result` (or
@@ -20,16 +23,33 @@ export type Choice = { index: number; container: GameObjects.Container }
  *
  * A game only describes how it looks: build the screen in `create()` (ending with `start()`),
  * draw a question's choices in `renderQuestion`, and react to results in the hooks below.
+ *
+ * Optional rules from `GameOptions` (Reef Runner today): with `lives`, each wrong answer uses
+ * one and the game ends when they run out; with `endless`, the questions start again in a new
+ * shuffled `round` instead of finishing. A scene that paces questions itself can override
+ * `beginQuestion`, `advance`, and `retry`.
  */
 export abstract class QuestionScene<C extends Choice> extends Scene {
   protected questions: PlayableQuestion[] = []
   protected options: GameOptions = { timeLimitSeconds: null, speedBonus: false }
+  /** Position in this round's question order. */
   protected current = 0
   protected score = 0
+  /** Points from the server's results, summed. */
+  protected points = 0
+  /** Answers graded so far, across rounds. */
+  protected answered = 0
+  /** Which time through the questions (endless games); 0 otherwise. */
+  protected round = 0
+  /** Wrong answers left before the game ends, or null when lives are off. */
+  protected livesLeft: number | null = null
   protected locked = true
   protected choices: C[] = []
   protected noticeText!: GameObjects.Text
   private clock!: ReturnType<typeof createQuestionClock>
+  private clockRunning = false
+  /** Question indexes in the order this round asks them. */
+  private order: number[] = []
   /** The tapped choice (or 'timeout') while its answer is being graded. */
   private pending: C | 'timeout' | null = null
 
@@ -41,6 +61,12 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
     this.options = data.options
     this.current = 0
     this.score = 0
+    this.points = 0
+    this.answered = 0
+    this.round = 0
+    this.livesLeft = data.options.lives ?? null
+    this.order = this.questions.map((_, i) => i)
+    this.clockRunning = false
     this.locked = true
     this.pending = null
     this.choices = []
@@ -58,7 +84,59 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
   /** Runs after every graded answer, including timeouts, before the HUD updates. Optional. */
   protected afterResult?(result: AnswerResult): void
   /** Draws the end screen. The base class has already stopped the clock and played the sound. */
-  protected abstract showFinish(total: number): void
+  protected abstract showFinish(total: number, reason: FinishReason): void
+
+  /** The question being asked now. */
+  protected currentQuestion(): PlayableQuestion {
+    return this.questions[this.order[this.current]]
+  }
+
+  /** Like finish_play: the question count, or more once an endless game passes it. */
+  protected total(): number {
+    return Math.max(this.questions.length, this.answered)
+  }
+
+  /**
+   * Called once a question's choices are drawn. By default the choices unlock and the clock
+   * starts at once; a scene that paces questions itself (e.g. a reading pause) can override
+   * this and call `startClock()` and set `locked = false` when it's ready.
+   */
+  protected beginQuestion() {
+    this.locked = false
+    this.startClock()
+  }
+
+  /** Starts timing the question (and its timer, if the game has one). */
+  protected startClock() {
+    this.clock.start(() => this.timeUp())
+    this.clockRunning = true
+  }
+
+  /** How long the question has been timed so far; 0 before the clock starts. */
+  protected elapsedMs(): number {
+    return this.clockRunning ? this.clock.elapsedMs() : 0
+  }
+
+  private stopClock() {
+    this.clock.stop()
+    this.clockRunning = false
+  }
+
+  /**
+   * Runs after the result's feedback has been shown. By default it waits a moment and moves
+   * on; override for a custom transition, and call `next` when it's done.
+   */
+  protected advance(result: AnswerResult, next: () => void) {
+    this.time.delayedCall(result.isCorrect ? 800 : 1500, next)
+  }
+
+  /**
+   * Runs after a failed save, once the retry message is showing. By default the same
+   * choices unlock so the player can answer again; override to re-present the question.
+   */
+  protected retry() {
+    this.locked = false
+  }
 
   /** The yellow message box used for "Time's up!" and retry messages. */
   protected createNotice(y: number) {
@@ -95,25 +173,27 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
   }
 
   private showQuestion() {
-    this.choices = this.renderQuestion(this.questions[this.current])
-    this.locked = false
-    this.clock.start(() => this.timeUp())
+    this.choices = this.renderQuestion(this.currentQuestion())
+    this.beginQuestion()
   }
 
-  /** A choice was tapped: lock, stop the clock, and ask React to grade it. */
-  protected submit(choice: C) {
+  /**
+   * A choice was tapped: lock, stop the clock, and ask React to grade it. `elapsedMs`
+   * defaults to the clock; pass it when the answer was decided earlier than it's sent.
+   */
+  protected submit(choice: C, elapsedMs = this.elapsedMs()) {
     if (this.locked) return
     this.locked = true
     this.pending = choice
     this.noticeText.setVisible(false)
     this.dim(choice)
     playSound('click')
-    const elapsedMs = this.clock.elapsedMs()
-    this.clock.stop()
+    this.stopClock()
     emitGameEvent('answer', {
-      questionId: this.questions[this.current].id,
+      questionId: this.currentQuestion().id,
       choiceIndex: choice.index,
       elapsedMs,
+      ...(this.round > 0 ? { round: this.round } : {}),
     })
   }
 
@@ -125,14 +205,15 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
     playSound('timeup')
     this.noticeText.setText("Time's up!").setVisible(true)
     emitGameEvent('answer', {
-      questionId: this.questions[this.current].id,
+      questionId: this.currentQuestion().id,
       choiceIndex: -1,
       elapsedMs: (this.options.timeLimitSeconds ?? 0) * 1000,
+      ...(this.round > 0 ? { round: this.round } : {}),
     })
   }
 
   private isAwaiting(questionId: string): boolean {
-    return this.pending !== null && this.questions[this.current]?.id === questionId
+    return this.pending !== null && this.currentQuestion()?.id === questionId
   }
 
   private handleResult(result: AnswerResult) {
@@ -143,6 +224,9 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
     const choice = this.choices.find((c) => c.index === result.chosenIndex) ?? tapped
     this.pending = null
     this.dim(null)
+    this.answered++
+    this.points += result.points
+    if (!result.isCorrect && this.livesLeft !== null && this.livesLeft > 0) this.livesLeft--
 
     if (result.isCorrect && choice) {
       this.score++
@@ -161,10 +245,12 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
     this.updateHud()
     emitGameEvent('score-changed', {
       score: this.score,
-      answered: this.current + 1,
-      total: this.questions.length,
+      answered: this.answered,
+      total: this.total(),
+      points: this.points,
     })
-    this.time.delayedCall(result.isCorrect ? 800 : 1500, () => this.nextQuestion())
+    const outOfLives = this.livesLeft === 0
+    this.advance(result, () => (outOfLives ? this.finish('out-of-lives') : this.nextQuestion()))
   }
 
   private handleFailed(questionId: string) {
@@ -172,7 +258,7 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
     this.pending = null
     this.dim(null)
     this.noticeText.setText(`Oops! That didn't go through. ${this.retryMessage}`).setVisible(true)
-    this.locked = false
+    this.retry()
   }
 
   /** Floats a short message (like "+850") up from a point and fades it out. */
@@ -209,15 +295,37 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
     this.choices = []
     this.noticeText.setVisible(false)
     this.current++
-    if (this.current < this.questions.length) this.showQuestion()
-    else this.finish()
+    if (this.current < this.questions.length) {
+      this.showQuestion()
+    } else if (this.options.endless) {
+      // Endless: go round again in a new order.
+      this.round++
+      this.current = 0
+      this.shuffleOrder()
+      this.showQuestion()
+    } else {
+      this.finish('complete')
+    }
   }
 
-  private finish() {
-    const total = this.questions.length
-    this.clock.stop()
+  /** A new question order, not starting with the question that just ended the last round. */
+  private shuffleOrder() {
+    const last = this.order[this.order.length - 1]
+    for (let i = this.order.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1))
+      ;[this.order[i], this.order[j]] = [this.order[j], this.order[i]]
+    }
+    if (this.order.length > 1 && this.order[0] === last) {
+      ;[this.order[0], this.order[1]] = [this.order[1], this.order[0]]
+    }
+  }
+
+  private finish(reason: FinishReason) {
+    const total = this.total()
+    this.locked = true
+    this.stopClock()
     playSound('finish')
-    this.showFinish(total)
-    emitGameEvent('game-complete', { score: this.score, total })
+    this.showFinish(total, reason)
+    emitGameEvent('game-complete', { score: this.score, total, points: this.points })
   }
 }

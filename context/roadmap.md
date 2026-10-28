@@ -13,7 +13,7 @@ Update this when you finish or reprioritize; move finished work into [changelog.
 
 ## Next (a week or less each)
 
-6. **A fourth game** (#12): Reef Runner next (swim into the right lane). Boat Race shipped; copy its pattern
+6. ~~**A fourth game** (#12)~~: Reef Runner done (see changelog). A fifth game can copy Boat Race's pattern
    (generated textures, pooled effects, pacing in a tested helper).
 7. **Rewards and progression** (#16-21): cumulative points, avatars/unlockables, badges, streak days.
    Builds on the points already stored per answer.
