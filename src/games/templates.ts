@@ -8,6 +8,13 @@ export type GameTemplateInfo = {
   name: string
   icon: string
   description: string
+  /** One-line instructions shown under the game while it's being played. */
+  howToPlay: string
+  /**
+   * What the player mainly sees as their score: right answers, or points. Any game with
+   * the speed bonus on also shows points.
+   */
+  scoring: 'correct' | 'points'
 }
 
 export const GAME_TEMPLATES: Record<GameTemplateId, GameTemplateInfo> = {
@@ -16,18 +23,33 @@ export const GAME_TEMPLATES: Record<GameTemplateId, GameTemplateInfo> = {
     name: 'Target Shoot',
     icon: '🎯',
     description: 'Tap the target with the right answer.',
+    howToPlay: 'Tap the target with the right answer.',
+    scoring: 'correct',
+  },
+  'reef-runner': {
+    id: 'reef-runner',
+    name: 'Reef Runner',
+    icon: '🐢',
+    description: 'Swim the turtle through the gate with the right answer.',
+    howToPlay:
+      'Swim into the lane with the right answer: ← → (or A/D), keys 1–4, or tap a lane. Press ↑ or swipe up to swim through now.',
+    scoring: 'points',
   },
   'fish-catch': {
     id: 'fish-catch',
     name: 'Fish Catch',
     icon: '🐟',
     description: 'Catch the fish that swims with the right answer.',
+    howToPlay: 'Tap the fish with the right answer.',
+    scoring: 'correct',
   },
   'boat-race': {
     id: 'boat-race',
     name: 'Boat Race',
     icon: '⛵',
     description: 'Race the other boats. Right answers make you faster!',
+    howToPlay: 'Tap the buoy with the right answer to speed up your boat.',
+    scoring: 'correct',
   },
 }
 

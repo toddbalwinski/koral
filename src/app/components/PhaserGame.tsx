@@ -19,6 +19,12 @@ type PhaserGameProps = {
   /** Seconds per question, or null for no timer. */
   timeLimitSeconds: number | null
   speedBonus: boolean
+  // Reef Runner. Plain values rather than an object, so a new object each render
+  // doesn't restart the game.
+  lives?: number | null
+  endless?: boolean
+  /** The player's best points so far, or null to not show one (previews). */
+  bestPoints?: number | null
   /** Grades an answer. The game stays locked until this settles, then shows feedback or asks for a retry. */
   onAnswer: (answer: AnswerSubmission) => Promise<AnswerResult>
   onScoreChange?: (update: ScoreUpdate) => void
@@ -41,6 +47,9 @@ export function PhaserGame({
   questionSet,
   timeLimitSeconds,
   speedBonus,
+  lives = null,
+  endless = false,
+  bestPoints = null,
   onAnswer,
   onScoreChange,
   onComplete,
@@ -50,7 +59,13 @@ export function PhaserGame({
   useLayoutEffect(() => {
     const parent = containerRef.current
     if (!parent) return
-    const game = startGame(template, parent, questionSet, { timeLimitSeconds, speedBonus })
+    const game = startGame(template, parent, questionSet, {
+      timeLimitSeconds,
+      speedBonus,
+      lives,
+      endless,
+      bestPoints,
+    })
     // Phaser removes a destroyed game's canvas on its next frame. A replacement game
     // (StrictMode remount, "Play again") can measure the page while that canvas is still
     // there and then read taps at the wrong position, because Phaser only re-measures when
@@ -60,7 +75,7 @@ export function PhaserGame({
       remeasure.forEach(window.clearTimeout)
       game.destroy(true)
     }
-  }, [template, questionSet, timeLimitSeconds, speedBonus])
+  }, [template, questionSet, timeLimitSeconds, speedBonus, lives, endless, bestPoints])
 
   useEffect(
     () =>

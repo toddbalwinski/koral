@@ -16,13 +16,17 @@
   the full flows were verified against a mock API and the SQL in a local Postgres.
 - Fish Catch with 4 choices on small phone screens.
 - Behavior on slow or offline networks beyond the retry path ("Oops, tap again").
+- Reef Runner on a real school Chromebook (held 60 fps with 4x CPU throttling in headless Chrome only).
+- The hosted Supabase project has no migration history table (`supabase_migrations.schema_migrations`):
+  migrations were pasted into the SQL editor, so `supabase db push` would try to re-run all of them.
 
 ## CI coverage
 
 - CI covers unit tests, the database behavior tests, build, and audit. It does NOT run the browser flows
   (the mock-API end to end run); see backlog #41. There is no deployment step yet: migrations are applied by hand
   and no hosting is configured.
-- Branch protection (require a PR and both CI jobs on `main`) is a GitHub setting and must be turned on by a repo admin.
+- `main` is protected by a GitHub ruleset (pull request required, both CI jobs must pass, no force pushes or
+  deletions, empty bypass list). Changing it is a repo-admin task: Settings -> Rules -> Rulesets -> Protect Main.
 
 ## Code health
 
@@ -44,4 +48,6 @@
 - Phaser removes a destroyed game's canvas one frame late; a replacement game can mis-measure input.
 - plpgsql cannot parse `CASE ... THEN` inside an `IF` condition; compute into a variable first.
 - A new enum value needs its own migration file.
+- Check `origin/main`'s migrations before naming a new one: two branches picked the same timestamps twice
+  (reef-runner had to rename to `20261029*`). Build function changes on the newest definitions.
 - Scenes can be tapped the instant they spawn in tests; allow a few hundred ms before clicking.

@@ -127,7 +127,9 @@ export type Database = {
           content_id: string
           created_at: string
           due_at: string | null
+          endless: boolean
           id: string
+          lives: number | null
           reveal_answers: boolean
           shuffle_choices: boolean
           shuffle_questions: boolean
@@ -141,7 +143,9 @@ export type Database = {
           content_id: string
           created_at?: string
           due_at?: string | null
+          endless?: boolean
           id?: string
+          lives?: number | null
           reveal_answers?: boolean
           shuffle_choices?: boolean
           shuffle_questions?: boolean
@@ -155,7 +159,9 @@ export type Database = {
           content_id?: string
           created_at?: string
           due_at?: string | null
+          endless?: boolean
           id?: string
+          lives?: number | null
           reveal_answers?: boolean
           shuffle_choices?: boolean
           shuffle_questions?: boolean
@@ -188,6 +194,7 @@ export type Database = {
           is_correct: boolean
           points: number
           question_id: string
+          round: number
           session_id: string
         }
         Insert: {
@@ -196,6 +203,7 @@ export type Database = {
           is_correct: boolean
           points?: number
           question_id: string
+          round?: number
           session_id: string
         }
         Update: {
@@ -204,6 +212,7 @@ export type Database = {
           is_correct?: boolean
           points?: number
           question_id?: string
+          round?: number
           session_id?: string
         }
         Relationships: [
@@ -400,6 +409,8 @@ export type Database = {
       get_game_for_play: {
         Args: { game_id: string }
         Returns: {
+          endless: boolean
+          lives: number | null
           question_set: Json
           reveal_answers: boolean
           shuffle_choices: boolean
@@ -440,7 +451,13 @@ export type Database = {
       }
       start_play: { Args: { game_id: string; only_ids?: string[] }; Returns: string }
       submit_answer: {
-        Args: { chosen_index: number; elapsed_ms?: number; question_id: string; session_id: string }
+        Args: {
+          chosen_index: number
+          elapsed_ms?: number
+          question_id: string
+          round_number?: number
+          session_id: string
+        }
         Returns: {
           correct_index: number | null
           is_correct: boolean
@@ -451,7 +468,7 @@ export type Database = {
       teaches_class: { Args: { target_class: string }; Returns: boolean }
     }
     Enums: {
-      game_template: 'target-shoot' | 'fish-catch' | 'boat-race'
+      game_template: 'target-shoot' | 'fish-catch' | 'boat-race' | 'reef-runner'
       user_role: 'teacher' | 'student'
     }
     CompositeTypes: {
@@ -470,7 +487,7 @@ export type Enums<T extends keyof DefaultSchema['Enums']> = DefaultSchema['Enums
 export const Constants = {
   public: {
     Enums: {
-      game_template: ['target-shoot', 'fish-catch', 'boat-race'],
+      game_template: ['target-shoot', 'fish-catch', 'boat-race', 'reef-runner'],
       user_role: ['teacher', 'student'],
     },
   },

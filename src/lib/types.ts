@@ -39,6 +39,8 @@ export type AnswerSubmission = {
   choiceIndex: number
   /** How long the question was on screen. Used for the speed bonus. */
   elapsedMs?: number
+  /** Which time through the questions (Reef Runner endless games); 0 when omitted. */
+  round?: number
 }
 
 /** How an answer was graded, sent from React back to the game. */
@@ -58,6 +60,8 @@ export type ScoreUpdate = {
   score: number
   answered: number
   total: number
+  /** Total points so far, when the game reports them. */
+  points?: number
 }
 
 /** What a game reports back to React when it finishes. */
@@ -74,4 +78,10 @@ export type GameOptions = {
   timeLimitSeconds: number | null
   /** Show points earned per answer. */
   speedBonus: boolean
+  /** Reef Runner: wrong answers allowed before the game ends; null or omitted for no limit. */
+  lives?: number | null
+  /** Reef Runner: repeat the questions in new rounds until the lives run out. */
+  endless?: boolean
+  /** Reef Runner: the player's best points so far; null or omitted when unknown (previews). */
+  bestPoints?: number | null
 }

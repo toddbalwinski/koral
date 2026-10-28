@@ -1,4 +1,5 @@
 import { finishPlay, startPlay, submitAnswer } from '@/lib/games'
+import type { GameInstance } from '@/lib/games'
 import { answerPoints } from '@/lib/scoring'
 import type { AnswerResult, AnswerSubmission, GameResult, QuestionSet } from '@/lib/types'
 
@@ -45,43 +46,60 @@ export function studentRound(gameId: string, onlyIds?: string[]): PlayRound {
 
 /**
  * A teacher preview: graded in the browser from the teacher's own content, and
- * nothing is saved. Mirrors the server's reveal_answers behaviour.
+ * nothing is saved. Mirrors the server's submit_answer and finish_play: reveal_answers,
+ * one grade per question per round, points (speed bonus, and Reef Runner's streak
+ * bonus), and Reef Runner lives and rounds.
  */
 export function previewRound(
   questionSet: QuestionSet,
-  revealAnswers: boolean,
-  settings: { speedBonus: boolean; timeLimitSeconds: number | null } = {
-    speedBonus: false,
-    timeLimitSeconds: null,
-  },
+  game: Pick<
+    GameInstance,
+    'template' | 'reveal_answers' | 'speed_bonus' | 'time_limit_seconds' | 'lives' | 'endless'
+  >,
 ): PlayRound {
-  const answers = new Map<string, number>()
-  let points = 0
+  const reefRunner = game.template === 'reef-runner'
+  // In answer order, like play_answers ordered by answered_at.
+  const graded: { key: string; chosenIndex: number; isCorrect: boolean; points: number }[] = []
 
   return {
     saves: false,
     begin: () => {},
-    grade: async ({ questionId, choiceIndex, elapsedMs }) => {
+    grade: async ({ questionId, choiceIndex, elapsedMs, round = 0 }) => {
       const question = questionSet.questions.find((q) => q.id === questionId)
       if (!question) throw new Error('That question is not in this game.')
-      const first = !answers.has(questionId)
-      const chosenIndex = answers.get(questionId) ?? choiceIndex
-      answers.set(questionId, chosenIndex)
-      const isCorrect = chosenIndex === question.answerIndex
-      const earned = answerPoints({ correct: isCorrect, elapsedMs, ...settings })
-      // Only the first answer to a question counts, like the server.
-      if (first) points += earned
-      return {
-        questionId,
-        chosenIndex,
-        isCorrect,
-        correctIndex: revealAnswers ? question.answerIndex : null,
-        points: earned,
+      if (round < 0 || round > 999 || (round > 0 && !(reefRunner && game.endless))) {
+        throw new Error('That round is not in this game.')
       }
+      const correctIndex = game.reveal_answers ? question.answerIndex : null
+      const key = `${round}:${questionId}`
+      const previous = graded.find((a) => a.key === key)
+      if (previous) {
+        const { chosenIndex, isCorrect, points } = previous
+        return { questionId, chosenIndex, isCorrect, correctIndex, points }
+      }
+      if (
+        reefRunner &&
+        game.lives !== null &&
+        graded.filter((a) => !a.isCorrect).length >= game.lives
+      ) {
+        throw new Error('No lives left.')
+      }
+      const isCorrect = choiceIndex === question.answerIndex
+      const streak = graded.length - graded.findLastIndex((a) => !a.isCorrect) - 1
+      const points = answerPoints({
+        correct: isCorrect,
+        speedBonus: game.speed_bonus,
+        elapsedMs,
+        timeLimitSeconds: game.time_limit_seconds,
+        streak: reefRunner ? streak : undefined,
+      })
+      graded.push({ key, chosenIndex: choiceIndex, isCorrect, points })
+      return { questionId, chosenIndex: choiceIndex, isCorrect, correctIndex, points }
     },
-    finish: async () => {
-      const score = questionSet.questions.filter((q) => answers.get(q.id) === q.answerIndex).length
-      return { score, total: questionSet.questions.length, points }
-    },
+    finish: async () => ({
+      score: graded.filter((a) => a.isCorrect).length,
+      total: Math.max(questionSet.questions.length, graded.length),
+      points: graded.reduce((sum, a) => sum + a.points, 0),
+    }),
   }
 }

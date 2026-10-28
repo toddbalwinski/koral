@@ -2,6 +2,28 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Reef Runner - `reef-runner`
+
+- Fourth game: a sea turtle swims up a reef with one lane per choice; the lane it's in when a gate arrives is
+  its answer. Steer with arrows/A-D, keys 1-4, taps, or swipes; ↑ or swipe up answers early. Pacing follows the
+  "no fast reflexes" rule: a "Ready?" beat before the first gate, then a continuous swim where each gate takes
+  its reading time plus 7 s to arrive (and the speed bonus only starts after the reading time).
+- Teacher rules (Reef Runner only, replacing the timer): lives (off or 1-5, default 2) and endless mode
+  (questions repeat in new shuffled rounds until the lives run out; the HUD shows a gate count, no rounds).
+  Points get a streak bonus (+500 per answer already in the streak, up to +2000); the leaderboard and teacher
+  Results rank Reef Runner by points. Students see their best points on the game card and a "New high score!".
+- `QuestionScene` gained generic points, lives, endless rounds, and three overridable steps
+  (`beginQuestion`, `advance`, `retry`); with lives and endless off the other games behave as before.
+- Migrations `20261029000000_reef_runner_template.sql` and `20261029000001_reef_runner_lives_endless_streak.sql`
+  (both already applied on the hosted project). Behavior tests cover streaks, rounds, lives, and ranking.
+- Verified: database behavior tests on a fresh database; 41 unit tests; browser checks of continuous and
+  endless play, out of lives, level complete, the retry path, and all three other games on the new base.
+
+## Branch protection - `srikar-docs-protected-main`
+
+- GitHub ruleset "Protect Main" turned on (PR required, both CI jobs required, no force pushes or deletions).
+  README and CLAUDE.md describe the branch and pull request workflow.
+
 ## CI database tests - `srikar-ci-database-tests`
 
 - New `database` CI job: applies all migrations to a fresh Postgres service and runs `supabase/tests/behaviors.sql`

@@ -74,7 +74,11 @@ export function StudentHome({ profile }: { profile: Profile }) {
   const sessions = useAsync(() => listPlaySessions(gameIds), [gameIds.join(',')])
 
   const [joinedMessage, setJoinedMessage] = useState<string | null>(null)
-  const [playing, setPlaying] = useState<{ gameId: string; game: PlayableGame } | null>(null)
+  const [playing, setPlaying] = useState<{
+    gameId: string
+    game: PlayableGame
+    bestPoints: number
+  } | null>(null)
   const [board, setBoard] = useState<GameInstance | null>(null)
   const [opening, setOpening] = useState<string | null>(null)
   const [playError, setPlayError] = useState<string | null>(null)
@@ -83,7 +87,8 @@ export function StudentHome({ profile }: { profile: Profile }) {
     setPlayError(null)
     setOpening(game.id)
     try {
-      setPlaying({ gameId: game.id, game: await getGameForPlay(game.id) })
+      const playable = await getGameForPlay(game.id)
+      setPlaying({ gameId: game.id, game: playable, bestPoints: bestPoints(game.id) })
     } catch {
       setPlayError("Oops! We couldn't open that game. Try again, or tell your teacher.")
     } finally {
@@ -91,10 +96,19 @@ export function StudentHome({ profile }: { profile: Profile }) {
     }
   }
 
+  function playsOf(gameId: string) {
+    return (sessions.data ?? []).filter((s) => s.game_instance_id === gameId)
+  }
+
   function bestScore(gameId: string) {
-    const plays = (sessions.data ?? []).filter((s) => s.game_instance_id === gameId)
+    const plays = playsOf(gameId)
     if (plays.length === 0) return null
     return plays.reduce((best, s) => (s.score > best.score ? s : best))
+  }
+
+  /** Highest points so far; 0 before a first play (plays from before points count as 0). */
+  function bestPoints(gameId: string): number {
+    return Math.max(0, ...playsOf(gameId).map((s) => s.points ?? 0))
   }
 
   const error = classes.error ?? games.error
@@ -170,7 +184,11 @@ export function StudentHome({ profile }: { profile: Profile }) {
                               </span>
                             )}
                             <span className="play-card-best">
-                              {best ? `Best: ${best.score} of ${best.total} ⭐` : 'New!'}
+                              {!best
+                                ? 'New!'
+                                : GAME_TEMPLATES[game.template].scoring === 'points'
+                                  ? `Best: ${bestPoints(game.id)} points 🏆`
+                                  : `Best: ${best.score} of ${best.total} ⭐`}
                             </span>
                             <span className="button button--primary">
                               {opening === game.id ? 'Opening…' : 'Play!'}
@@ -214,6 +232,9 @@ export function StudentHome({ profile }: { profile: Profile }) {
           shuffleChoices={playing.game.shuffleChoices}
           speedBonus={playing.game.speedBonus}
           timeLimitSeconds={playing.game.timeLimitSeconds}
+          lives={playing.game.lives}
+          endless={playing.game.endless}
+          bestPoints={playing.bestPoints}
           newRound={(onlyIds) => studentRound(playing.gameId, onlyIds)}
           onSaved={sessions.reload}
           onClose={() => setPlaying(null)}

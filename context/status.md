@@ -1,6 +1,6 @@
 # Status
 
-What the product does today (main at 75b882f, 2026-10-21). For how it was built see
+What the product does today (main plus `reef-runner`, 2026-10-26). For how it was built see
 [changelog.md](changelog.md); for what is missing see [roadmap.md](roadmap.md) and [known-issues.md](known-issues.md).
 
 ## Teachers can
@@ -10,17 +10,22 @@ What the product does today (main at 75b882f, 2026-10-21). For how it was built 
 - Build question sets: type questions, add true/false, start from a sample, or add from the **question bank**
   (588 labelled questions, grades 3-5; filter by grade, subject, topic, or search). Added questions are editable copies.
 - Create games from a set: choose a template, due date, reveal-answers, shuffle (questions/choices),
-  a per-question timer (10-60 s), and a speed bonus. Edit settings or questions later (changes are versioned
+  a per-question timer (10-60 s), and a speed bonus. Reef Runner swaps the timer for lives (off or 1-5,
+  default 2) and an endless mode. Edit settings or questions later (changes are versioned
   so past results stay valid), duplicate a game into another class, preview it, or delete it.
 - See results per game: per-question accuracy and a student-by-question grid.
 
 ## Students can
 
 - Sign in, choose the Student role, and join a class with its code.
-- Play assigned games (Target Shoot, Fish Catch, Boat Race) with sound (mutable), a timer when set, points when the
+- Play assigned games (Target Shoot, Fish Catch, Boat Race, Reef Runner) with sound (mutable), a timer when set, points when the
   speed bonus is on, and a streak badge. Due dates show as gentle nudges, never errors.
+- Reef Runner: steer a turtle into the lane with the right answer (arrows, A/D, 1-4, tap, swipe; ↑ or swipe up
+  answers early). It swims continuously from gate to gate, scores points with a streak bonus, ends on
+  "Level complete!" or when lives run out, and in endless mode keeps going with a running gate count and
+  a personal best.
 - Replay, or **practice just the questions they missed** (unscored and hidden from teachers).
-- Open a top-10 leaderboard ("First L." names) when the teacher enabled it; ranked by points for speed-bonus games.
+- Open a top-10 leaderboard ("First L." names) when the teacher enabled it; ranked by points for speed-bonus and Reef Runner games.
 
 ## Platform
 

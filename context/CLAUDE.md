@@ -5,6 +5,12 @@ Game platform for educators (grades 3–5): teachers turn worksheets into Phaser
 Stack: Vite + React 19 + TypeScript, Phaser 4 (lazy-loaded), Supabase (auth, Postgres + RLS).
 Server grades answers (RPCs in supabase/migrations); scenes only emit `answer` events and wait for `answer-result`. See target-shoot scene as the reference.
 
+## Workflow
+
+- `main` is protected. Never push to it: create a branch, push it, and open a pull request. Both CI jobs
+  (`Typecheck, lint, test, build` and `Database migrations and behavior tests`) must pass before merging.
+- Keep the PR small, fill in the template checklist, and update `context/` in the same PR.
+
 ## Commands
 
 - `npm run dev` / `npm run build` (tsc -b + vite) / `npm run typecheck` / `npm run lint` / `npm test` (vitest) / `npm run format`
@@ -22,10 +28,11 @@ Server grades answers (RPCs in supabase/migrations); scenes only emit `answer` e
 
 - Phaser stays out of the main bundle: import `@/games/startGame` only from lazy code; UI uses `@/games/templates`.
 - `QuestionSet` (src/lib/types.ts) is the contract between content and every game; validate with `parseQuestionSet()`.
-- Games extend `QuestionScene` (`src/games/shared/QuestionScene.ts`): implement `renderQuestion`, `dim`, `onCorrect`, `onWrong`, `revealCorrect`, `updateHud`, `showFinish`, build the screen in `create()`, and finish with `this.start()`. The base handles taps, the timer and timeout (-1), retry, scoring, and finishing.
+- Games extend `QuestionScene` (`src/games/shared/QuestionScene.ts`): implement `renderQuestion`, `dim`, `onCorrect`, `onWrong`, `revealCorrect`, `updateHud`, `showFinish`, build the screen in `create()`, and finish with `this.start()`. The base handles taps, the timer and timeout (-1), retry, scoring, points, lives, endless rounds, and finishing. A scene that paces questions itself overrides `beginQuestion` / `advance` / `retry` (see reef-runner).
 - New game template: a migration with `alter type public.game_template add value '<id>'` (alone in its own file), then `database.types.ts` (Enums + Constants), `templates.ts`, `startGame.ts` SCENES, and a scene extending `QuestionScene` (fish-catch is the smallest; boat-race shows the performance pattern: generate textures once, tile sprites for water, pooled effects, reduced-motion support, rules in a tested helper).
 - Games never see answers. Shuffling (`src/lib/shuffle.ts`) is done in `GamePlayer`; grading always uses the original choice index.
-- Timer / speed bonus: scenes get `GameOptions` ({timeLimitSeconds, speedBonus}) via `startGame`; they time each question with `src/games/shared/questionClock.ts` and send `elapsedMs` (and choice -1 on timeout) in the `answer` event. Points are computed server-side in `submit_answer()`; `src/lib/scoring.ts` mirrors the formula for teacher previews, so change both together.
+- Timer / speed bonus: scenes get `GameOptions` ({timeLimitSeconds, speedBonus}, plus Reef Runner's lives/endless/bestPoints) via `startGame`; they time each question with `src/games/shared/questionClock.ts` and send `elapsedMs` (and choice -1 on timeout) in the `answer` event. Points are computed server-side in `submit_answer()`; `src/lib/scoring.ts` mirrors the formula for teacher previews, so change both together.
+- Reef Runner rules (only that template; `settingsForTemplate()` stores them off for others): `lives` (null = off), `endless` (answers carry `round`; `play_answers` is keyed by session, question, round), and a streak bonus of +500 per answer already in the streak (max +2000), added in `submit_answer()` and mirrored by `answerPoints({ streak })`. Lives and endless are generic in `QuestionScene`; the streak bonus and lives enforcement are server-side and Reef Runner only. It never has a timer: only the first gate (and a gate replayed after a failed save) pauses on "Ready?"; later gates keep moving and take the reading time longer to arrive, and the speed bonus starts after it.
 - Sound: `src/games/sound.ts` synthesizes effects with Web Audio (`playSound('correct')` etc.); mute state lives there and in localStorage.
 - True/false is a normal two-choice question with exactly `['True','False']` (`isTrueFalse()` in `questionSet.ts`); shuffling skips it.
 - A scene with a timer or answers must handle both `answer-result` for a normal tap and for a timeout (chosenIndex -1); see the fish-catch scene.

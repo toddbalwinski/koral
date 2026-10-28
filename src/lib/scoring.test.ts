@@ -28,4 +28,14 @@ describe('answerPoints', () => {
   it('uses a 20 second window when there is no timer', () => {
     expect(answerPoints({ ...base, timeLimitSeconds: null, elapsedMs: 10000 })).toBe(750)
   })
+  it('adds the streak bonus on top: +500 per answer already in the streak, up to +2000', () => {
+    const flat = { ...base, speedBonus: false }
+    expect([0, 1, 2, 3, 4, 7].map((streak) => answerPoints({ ...flat, streak }))).toEqual([
+      1000, 1500, 2000, 2500, 3000, 3000,
+    ])
+    expect(answerPoints({ ...base, elapsedMs: 5000, streak: 1 })).toBe(1250)
+  })
+  it('gives no streak bonus for a wrong answer', () => {
+    expect(answerPoints({ ...base, correct: false, streak: 4 })).toBe(0)
+  })
 })

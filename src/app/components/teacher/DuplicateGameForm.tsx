@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { useAsync } from '@/app/hooks/useAsync'
 import { listClasses } from '@/lib/classes'
 import { errorMessage } from '@/lib/errors'
-import { createClassGame } from '@/lib/games'
+import { createClassGame, gameSettings } from '@/lib/games'
 import type { GameInstance } from '@/lib/games'
 
 type DuplicateGameFormProps = {
@@ -32,10 +32,7 @@ export function DuplicateGameForm({ game, onCopied, onCancel }: DuplicateGameFor
         title: title.trim(),
         template: game.template,
         revealAnswers: game.reveal_answers,
-        shuffleQuestions: game.shuffle_questions,
-        shuffleChoices: game.shuffle_choices,
-        speedBonus: game.speed_bonus,
-        timeLimitSeconds: game.time_limit_seconds,
+        settings: gameSettings(game),
         dueAt: null,
       })
       onCopied()

@@ -1,5 +1,5 @@
 import type { Tables } from '@/lib/database.types'
-import type { FinishedPlay } from '@/lib/games'
+import type { FinishedPlay, GameInstance } from '@/lib/games'
 import { supabase } from '@/lib/supabase'
 import type { MultipleChoiceQuestion, QuestionSet } from '@/lib/types'
 
@@ -8,7 +8,10 @@ export type PlayAnswer = Pick<Tables<'play_answers'>, 'session_id' | 'question_i
 // Supabase returns at most 1000 rows per request by default.
 const PAGE_SIZE = 1000
 
-/** Graded answers for these plays (RLS limits teachers to their own classes). */
+/**
+ * Graded first-round answers for these plays (RLS limits teachers to their own classes).
+ * Later rounds of endless games repeat the questions, so they're left out of accuracy.
+ */
 export async function listPlayAnswers(sessionIds: string[]): Promise<PlayAnswer[]> {
   if (sessionIds.length === 0) return []
   const rows: PlayAnswer[] = []
@@ -17,6 +20,7 @@ export async function listPlayAnswers(sessionIds: string[]): Promise<PlayAnswer[
       .from('play_answers')
       .select('session_id, question_id, is_correct')
       .in('session_id', sessionIds)
+      .eq('round', 0)
       .order('session_id')
       .order('question_id')
       .range(from, from + PAGE_SIZE - 1)
@@ -40,8 +44,16 @@ function isNewer(a: FinishedPlay, b: FinishedPlay): boolean {
   return new Date(a.completed_at).getTime() > new Date(b.completed_at).getTime()
 }
 
-/** How a game decides which of a student's plays is their best: by percent, or by points (speed-bonus games). */
+/** How a game decides which of a student's plays is their best: by percent, or by points. */
 export type RankBy = 'percent' | 'points'
+
+/**
+ * Points for speed-bonus and Reef Runner games, percent otherwise: the same rule
+ * class_leaderboard() uses on the server.
+ */
+export function rankByFor(game: Pick<GameInstance, 'speed_bonus' | 'template'>): RankBy {
+  return game.speed_bonus || game.template === 'reef-runner' ? 'points' : 'percent'
+}
 
 const rankValue = (play: FinishedPlay, rankBy: RankBy): number =>
   rankBy === 'points' ? (play.points ?? 0) : ratio(play)

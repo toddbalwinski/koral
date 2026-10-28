@@ -1,4 +1,6 @@
 import type { Json, Tables } from '@/lib/database.types'
+import { settingsForTemplate } from '@/lib/gameSettings'
+import type { GameSettings } from '@/lib/gameSettings'
 import { parsePlayableQuestionSet } from '@/lib/questionSet'
 import { supabase } from '@/lib/supabase'
 import type {
@@ -29,11 +31,13 @@ export type PlayableGame = {
   shuffleChoices: boolean
   speedBonus: boolean
   timeLimitSeconds: number | null
+  lives: number | null
+  endless: boolean
   questionSet: PlayableQuestionSet
 }
 
 const GAME_COLUMNS =
-  'id, class_id, content_id, template, title, reveal_answers, shuffle_questions, shuffle_choices, speed_bonus, time_limit_seconds, due_at, created_at'
+  'id, class_id, content_id, template, title, reveal_answers, shuffle_questions, shuffle_choices, speed_bonus, time_limit_seconds, lives, endless, due_at, created_at'
 
 /** Games in these classes, without content. Works for teachers and students. */
 export async function listGamesForClasses(classIds: string[]): Promise<GameInstance[]> {
@@ -61,6 +65,29 @@ export async function listTeacherGames(classId: string): Promise<ClassGame[]> {
   }))
 }
 
+function settingsColumns(settings: GameSettings) {
+  return {
+    shuffle_questions: settings.shuffleQuestions,
+    shuffle_choices: settings.shuffleChoices,
+    speed_bonus: settings.speedBonus,
+    time_limit_seconds: settings.timeLimitSeconds,
+    lives: settings.lives,
+    endless: settings.endless,
+  }
+}
+
+/** A game's stored settings, in the shape the forms edit. */
+export function gameSettings(game: GameInstance): GameSettings {
+  return {
+    shuffleQuestions: game.shuffle_questions,
+    shuffleChoices: game.shuffle_choices,
+    speedBonus: game.speed_bonus,
+    timeLimitSeconds: game.time_limit_seconds,
+    lives: game.lives,
+    endless: game.endless,
+  }
+}
+
 /** Assigns one of the teacher's saved question sets to a class as a game. */
 export async function createClassGame(input: {
   classId: string
@@ -68,51 +95,42 @@ export async function createClassGame(input: {
   title: string
   template: GameTemplateId
   revealAnswers: boolean
-  shuffleQuestions?: boolean
-  shuffleChoices?: boolean
-  speedBonus?: boolean
-  /** Seconds per question, or null for no timer. */
-  timeLimitSeconds?: number | null
+  settings: GameSettings
   /** ISO timestamp, or null for no due date. */
   dueAt: string | null
 }): Promise<void> {
+  const settings = settingsForTemplate(input.template, input.settings)
   const { error } = await supabase.from('game_instances').insert({
     class_id: input.classId,
     content_id: input.contentId,
     template: input.template,
     title: input.title,
     reveal_answers: input.revealAnswers,
-    shuffle_questions: input.shuffleQuestions ?? false,
-    shuffle_choices: input.shuffleChoices ?? false,
-    speed_bonus: input.speedBonus ?? false,
-    time_limit_seconds: input.timeLimitSeconds ?? null,
+    ...settingsColumns(settings),
     due_at: input.dueAt,
   })
   if (error) throw error
 }
 
-/** Changes a game's settings. The questions are edited separately (saveQuestionSet). */
+/** Changes a game's type and settings. The questions are edited separately (saveQuestionSet). */
 export async function updateGame(
   gameId: string,
   changes: {
     title: string
+    template: GameTemplateId
     revealAnswers: boolean
-    shuffleQuestions: boolean
-    shuffleChoices: boolean
-    speedBonus: boolean
-    timeLimitSeconds: number | null
+    settings: GameSettings
     dueAt: string | null
   },
 ): Promise<void> {
+  const settings = settingsForTemplate(changes.template, changes.settings)
   const { error } = await supabase
     .from('game_instances')
     .update({
       title: changes.title,
+      template: changes.template,
       reveal_answers: changes.revealAnswers,
-      shuffle_questions: changes.shuffleQuestions,
-      shuffle_choices: changes.shuffleChoices,
-      speed_bonus: changes.speedBonus,
-      time_limit_seconds: changes.timeLimitSeconds,
+      ...settingsColumns(settings),
       due_at: changes.dueAt,
     })
     .eq('id', gameId)
@@ -157,6 +175,8 @@ export async function getGameForPlay(gameId: string): Promise<PlayableGame> {
     shuffleChoices: data.shuffle_choices,
     speedBonus: data.speed_bonus,
     timeLimitSeconds: data.time_limit_seconds,
+    lives: data.lives,
+    endless: data.endless,
     questionSet: parsePlayableQuestionSet(data.question_set),
   }
 }
@@ -171,7 +191,10 @@ export async function startPlay(gameId: string, onlyIds?: string[]): Promise<str
   return data
 }
 
-/** Grades one answer on the server. Re-sending an answered question returns the original result. */
+/**
+ * Grades one answer on the server. Re-sending a question already answered in the same
+ * round returns the original result.
+ */
 export async function submitAnswer(
   sessionId: string,
   answer: AnswerSubmission,
@@ -182,6 +205,7 @@ export async function submitAnswer(
       question_id: answer.questionId,
       chosen_index: answer.choiceIndex,
       elapsed_ms: answer.elapsedMs === undefined ? undefined : Math.round(answer.elapsedMs),
+      round_number: answer.round ?? 0,
     })
     .single()
   if (error) throw error
