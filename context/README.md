@@ -2,15 +2,16 @@
 
 Living notes for Koral. Read these before starting work; update them when you finish.
 
-| Doc                                | Read it to...                                                                                                 |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| [CLAUDE.md](CLAUDE.md)             | Learn the rules, commands, and recipes for changing the code (written for AI assistants, useful for everyone) |
-| [status.md](status.md)             | See what the product does today, by role                                                                      |
-| [changelog.md](changelog.md)       | See what has been built, in order, with branches and commits                                                  |
-| [architecture.md](architecture.md) | Understand how it fits together: data model, functions, game protocol, file map                               |
-| [roadmap.md](roadmap.md)           | Decide what to build next (prioritized: now, next, later)                                                     |
-| [backlog.md](backlog.md)           | Browse every feature idea, sized, with what it needs                                                          |
-| [known-issues.md](known-issues.md) | Know the limits, risks, unverified areas, and open decisions                                                  |
+| Doc                                  | Read it to...                                                                                                 |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| [CLAUDE.md](CLAUDE.md)               | Learn the rules, commands, and recipes for changing the code (written for AI assistants, useful for everyone) |
+| [status.md](status.md)               | See what the product does today, by role                                                                      |
+| [changelog.md](changelog.md)         | See what has been built, in order, with branches and commits                                                  |
+| [architecture.md](architecture.md)   | Understand how it fits together: data model, functions, game protocol, file map                               |
+| [roadmap.md](roadmap.md)             | Decide what to build next (prioritized: now, next, later)                                                     |
+| [backlog.md](backlog.md)             | Browse every feature idea, sized, with what it needs                                                          |
+| [known-issues.md](known-issues.md)   | Know the limits, risks, unverified areas, and open decisions                                                  |
+| [perf-baseline.md](perf-baseline.md) | Check frame rates per game before and after changing a scene (`npm run perf`)                                 |
 
 ## Keeping these up to date
 
