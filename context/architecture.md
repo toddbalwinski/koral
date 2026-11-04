@@ -31,6 +31,7 @@ src/lib/                 Supabase access, types, and pure logic (each with tests
   play.ts                PlayRound: studentRound (server) and previewRound (local)
   questionSet.ts questionSetDraft.ts   validation and editor state
   shuffle.ts scoring.ts gameSettings.ts dates.ts   pure helpers
+  stars.ts               stars per play (game-design §5); mirrored in SQL by finish_play (node R2)
   database.types.ts      mirrors the migrations (edit by hand when the schema changes)
 supabase/migrations/     schema, RLS, RPCs, seed data (apply in filename order)
 content/question-bank/   source of the question bank (see below)

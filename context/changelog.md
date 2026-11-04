@@ -2,6 +2,13 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Stars - `r1-stars`
+
+- `src/lib/stars.ts` (game-design §5): `starsFor(correct, total)` (1 star from 50%, 2 from 80%, 3 at 100%,
+  integer maths so exact thresholds count), `endlessStarsFor(correct, questions, rounds)` (3 stars at
+  `rounds x questions` right answers, 2 at half, 1 at a quarter; default 2 rounds), and `playStars()`.
+  Pure logic only: nothing calls it yet; the server copy lands with the coins ledger (R2). No migrations.
+
 ## Reef Runner - `reef-runner`
 
 - Fourth game: a sea turtle swims up a reef with one lane per choice; the lane it's in when a gate arrives is
