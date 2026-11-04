@@ -1,0 +1,109 @@
+// Perf harness (see run.mjs): boots one scene with startGame, answers through the EventBus like a
+// student would (1.5 s to read, 7 of 10 right), restarts when a game ends, and records frame times.
+import { emitGameEvent, onGameEvent } from '@/games/EventBus'
+import { startGame } from '@/games/startGame'
+import type { GameTemplateId, PlayableQuestionSet } from '@/lib/types'
+
+const params = new URLSearchParams(location.search)
+const template = (params.get('game') ?? 'target-shoot') as GameTemplateId
+const timeLimitSeconds = params.get('timer') ? Number(params.get('timer')) : null
+const speedBonus = params.get('speed') === '1'
+const lives = template === 'reef-runner' ? Number(params.get('lives') ?? 2) : null
+
+const questionSet: PlayableQuestionSet = {
+  version: 1,
+  title: 'Perf',
+  gradeLevel: 4,
+  questions: Array.from({ length: 10 }, (_, i) => ({
+    id: `q${i}`,
+    prompt: `What is ${i + 3} x ${i + 4}?`,
+    choices: [
+      `${(i + 3) * (i + 4)}`,
+      `${(i + 3) * (i + 4) + 2}`,
+      `${(i + 3) * (i + 4) - 3}`,
+      `${(i + 3) * (i + 5)}`,
+    ],
+  })),
+}
+
+// 7 of 10 right: answers 2, 5, 8 of every 10 are wrong. The right answer is always choice 0.
+let answered = 0
+const wantWrong = () => [2, 5, 8].includes(answered % 10)
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let scene: any = null
+let scheduled = false
+let game: ReturnType<typeof startGame> | null = null
+const w = window as unknown as Record<string, unknown>
+w.__games = 0
+
+onGameEvent('current-scene-ready', (s) => (scene = s))
+onGameEvent('answer', (a) => {
+  const isCorrect = a.choiceIndex === 0
+  answered++
+  w.__answered = answered
+  setTimeout(
+    () =>
+      emitGameEvent('answer-result', {
+        questionId: a.questionId,
+        chosenIndex: a.choiceIndex,
+        isCorrect,
+        correctIndex: 0,
+        points: isCorrect ? 1000 : 0,
+      }),
+    120,
+  )
+})
+onGameEvent('game-complete', () => {
+  setTimeout(() => {
+    game?.destroy(true)
+    scene = null
+    boot()
+  }, 2500)
+})
+
+const boots: number[] = []
+w.__boots = boots
+function boot() {
+  boots.push(performance.now())
+  w.__games = (w.__games as number) + 1
+  game = startGame(template, document.getElementById('game')!, questionSet, {
+    timeLimitSeconds,
+    speedBonus,
+    lives,
+    endless: false,
+    bestPoints: 0,
+  })
+  w.__game = game
+}
+
+setInterval(() => {
+  if (!scene || scheduled) return
+  if (template === 'reef-runner') {
+    // Steer to the wanted lane during the approach; the gate arrival submits it.
+    const target = wantWrong() ? 1 : 0
+    if ((scene.phase === 'approach' || scene.phase === 'ready') && scene.lane !== target)
+      scene.steerTo(target)
+    return
+  }
+  if (scene.locked || !scene.choices?.length) return
+  scheduled = true
+  setTimeout(() => {
+    scheduled = false
+    if (!scene || scene.locked) return
+    const pick = scene.choices.find((c: { index: number }) => c.index === (wantWrong() ? 1 : 0))
+    if (pick) scene.submit(pick)
+  }, 1500)
+}, 100)
+
+// Frame recorder.
+const frames: number[] = []
+w.__frames = frames
+let last = performance.now()
+w.__record = false
+function tick(now: number) {
+  if (w.__record) frames.push(now - last, now)
+  last = now
+  requestAnimationFrame(tick)
+}
+requestAnimationFrame(tick)
+boot()
