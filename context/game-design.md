@@ -305,7 +305,7 @@ and the endless 3-star target (only when endless is on).
 | Reef Runner Standard, finish (50%)            | Students have 2 lives, and they meet the goal by getting through at least half the questions.                                                      |
 | Reef Runner endless, 1 life, speed bonus, 70% | Students have 1 life, faster answers earn more points, the questions repeat until their lives run out, and they need 70% correct to meet the goal. |
 
-Dates: the weekday name when the due date is within the next 7 days, otherwise "Nov 20".
+Dates: "today", "tomorrow", the weekday name when the due date is 2-6 days away, otherwise "Nov 20".
 
 **Class-level switches** (ClassDetail, next to the leaderboard toggle): **Rewards** (coins and the shop,
 default on) and **Class reef** (default on). Not per game.
