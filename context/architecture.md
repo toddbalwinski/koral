@@ -23,7 +23,8 @@ src/games/               Phaser code (must not import from src/app)
   EventBus.ts            typed events between scenes and React
   startGame.ts           boots a scene for a template
   templates.ts           template metadata for the UI (no Phaser import)
-  shared/                QuestionScene (base class for games), constants, questionClock (timer + elapsed time)
+  shared/                QuestionScene (base class for games), constants, questionClock (timer + elapsed time),
+                         juice.ts + juiceRunner.ts (effect plans and their Phaser runner), motion.ts (reduced motion)
   sound.ts               synthesized sound effects + mute state
   target-shoot/, fish-catch/, boat-race/, reef-runner/   the four scenes (boat-race also has race.ts, its pacing rules)
 src/lib/                 Supabase access, types, and pure logic (each with tests where it matters)

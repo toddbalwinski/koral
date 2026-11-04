@@ -21,7 +21,9 @@ Server grades answers (RPCs in supabase/migrations); scenes only emit `answer` e
 ## Layout
 
 - `src/app/` React UI (pages, components, hooks). `src/games/` Phaser code; must NOT import from `@/app`.
-- `src/games/shared/` has constants (canvas size, font), the sound effects, and the per-question clock; scenes import from there instead of redefining them. `src/lib/` Supabase access + shared types. `database.types.ts` mirrors the migration.
+- `src/games/shared/` has constants (canvas size, font), the sound effects, the per-question clock, the juice kit
+  (`juice.ts` plans, `juiceRunner.ts` plays them), and `motion.ts` (`reducedMotion()`); scenes import from there
+  instead of redefining them. `src/lib/` Supabase access + shared types. `database.types.ts` mirrors the migration.
 - `supabase/migrations/` schema + RLS. Change schema via a new migration, then update `database.types.ts`.
 
 ## Rules
@@ -33,6 +35,9 @@ Server grades answers (RPCs in supabase/migrations); scenes only emit `answer` e
 - Games never see answers. Shuffling (`src/lib/shuffle.ts`) is done in `GamePlayer`; grading always uses the original choice index.
 - Timer / speed bonus: scenes get `GameOptions` ({timeLimitSeconds, speedBonus}, plus Reef Runner's lives/endless/bestPoints) via `startGame`; they time each question with `src/games/shared/questionClock.ts` and send `elapsedMs` (and choice -1 on timeout) in the `answer` event. Points are computed server-side in `submit_answer()`; `src/lib/scoring.ts` mirrors the formula for teacher previews, so change both together.
 - Reef Runner rules (only that template; `settingsForTemplate()` stores them off for others): `lives` (null = off), `endless` (answers carry `round`; `play_answers` is keyed by session, question, round), and a streak bonus of +500 per answer already in the streak (max +2000), added in `submit_answer()` and mirrored by `answerPoints({ streak })`. Lives and endless are generic in `QuestionScene`; the streak bonus and lives enforcement are server-side and Reef Runner only. It never has a timer: only the first gate (and a gate replayed after a failed save) pauses on "Ready?"; later gates keep moving and take the reading time longer to arrive, and the speed bonus starts after it.
+- Game feel: scenes get effects from `effectPlan(event, comboTier(streak), reducedMotion())` and play them with
+  `createJuice(scene)`. Only `juiceRunner.ts` may shake the camera or emit particles, and only `motion.ts` reads
+  `prefers-reduced-motion` (a test enforces both). Numbers come from `context/game-design.md` §4.
 - Sound: `src/games/sound.ts` synthesizes effects with Web Audio (`playSound('correct')` etc.); mute state lives there and in localStorage.
 - True/false is a normal two-choice question with exactly `['True','False']` (`isTrueFalse()` in `questionSet.ts`); shuffling skips it.
 - A scene with a timer or answers must handle both `answer-result` for a normal tap and for a timeout (chosenIndex -1); see the fish-catch scene.

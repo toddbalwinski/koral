@@ -2,6 +2,21 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Juice kit - `a1-juice-kit`
+
+- `src/games/shared/juice.ts` (game-design §4): `comboTier(streak)` (tiers from 3, 5, and 8 in a row) and
+  `effectPlan(event, tier, reducedMotion)`, which returns the effects for correct, combo-up, wrong, reveal,
+  timeout, level complete, and perfect as data (hit-pause, squash, wobble, pulse, combo badge, pop-up, banner,
+  particles, shake, ✓/✗ badge, total time). Reduced motion drops shake, particles, squash, wobble, and pulses and
+  caps tweens at 150 ms.
+- `src/games/shared/juiceRunner.ts`: `createJuice(scene, { depth, comboAt })` plays a plan with one particle
+  emitter per scene (at most 32 particles), a dot texture generated once, and a HUD combo badge.
+- `src/games/shared/motion.ts`: the one `reducedMotion()` check, moved out of BoatRaceScene.
+- Tests: tier boundaries, budgets, timing limits (§4.4), reduced motion, determinism, and a source scan that only
+  the runner shakes the camera or emits particles. Scenes don't use the kit yet (node A2).
+- Verified: every event at every tier played in headless Chrome (SwiftShader WebGL), full and reduced motion,
+  with no errors.
+
 ## Reef Runner - `reef-runner`
 
 - Fourth game: a sea turtle swims up a reef with one lane per choice; the lane it's in when a gate arrives is
