@@ -28,6 +28,13 @@
 - `main` is protected by a GitHub ruleset (pull request required, both CI jobs must pass, no force pushes or
   deletions, empty bypass list). Changing it is a repo-admin task: Settings -> Rules -> Rulesets -> Protect Main.
 
+## Open bugs and risks (see platform-plan.md, Phase 0)
+
+- **Teacher stats can silently lose plays.** `listPlaySessions()` (`src/lib/games.ts`) has no paging, so
+  Supabase's default 1000-row limit cuts off the oldest finished plays in `ClassDetail` with no error (P1).
+- **Any account can choose the teacher role** and then read the question bank's answer keys (P2).
+- **Grades are fixed at 3-5** in types, validation, two DB checks, and three dropdowns (platform-plan 2a).
+
 ## Code health
 
 - Game scenes extend `QuestionScene` (`src/games/shared`); a new game only supplies visuals and hooks.

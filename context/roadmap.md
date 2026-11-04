@@ -3,7 +3,13 @@
 What to build next, in priority order. Every item links to its backlog entry (`#n`) for details.
 Update this when you finish or reprioritize; move finished work into [changelog.md](changelog.md).
 
+For the longer-term direction (grades 3-10, schools, content v2) and its phases, see
+[platform-plan.md](platform-plan.md). Its Phase 0 items (P1-P5) belong in "Now".
+
 ## Now (small, high value, independent)
+
+0. **Platform plan Phase 0** (P1-P5): page `listPlaySessions` (silently capped at 1000 rows), stop anyone
+   from choosing the teacher role, add URLs/routing, baseline the hosted migration history, error monitoring.
 
 1. **README, CSV export, CSV/paste import** (#40 done, #29, #1): lowers teacher effort, no new infrastructure.
 2. **Read-aloud (text-to-speech) and question explanations** (#26, #7): accessibility and learning value, no database change.
