@@ -9,6 +9,15 @@ Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
   the end screen, difficulty presets, goals (including a finish share for games with lives), the teacher form
   and summary sentence, the class reef, cosmetics, and the do-not-build list. No code changed.
 
+## Performance baseline - `n0-perf-baseline`
+
+- `npm run perf` (`scripts/perf/`): a harness page built with Vite outside the app bundle, played through the
+  EventBus in headless Chrome (Playwright, `playwright-core` dev dependency) with 4x CPU throttling, 60 s per game.
+  Serves the build by request interception, so it opens no port.
+- [perf-baseline.md](perf-baseline.md) records fps and frame times for all four games on WebGL (SwiftShader) and
+  Canvas. Finding: Reef Runner averages about 47 fps on software WebGL, not 60 (known-issues updated).
+- No app code or migrations changed.
+
 ## Reef Runner - `reef-runner`
 
 - Fourth game: a sea turtle swims up a reef with one lane per choice; the lane it's in when a gate arrives is
