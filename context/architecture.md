@@ -32,10 +32,12 @@ src/lib/                 Supabase access, types, and pure logic (each with tests
   play.ts                PlayRound: studentRound (server) and previewRound (local)
   questionSet.ts questionSetDraft.ts   validation and editor state
   shuffle.ts scoring.ts gameSettings.ts dates.ts   pure helpers
+  gamePresets.ts         difficulty presets, goals, and the form's summary sentence (game-design §8-§10)
+  stars.ts               stars per play (game-design §5); mirrored in SQL by finish_play (node R2)
   database.types.ts      mirrors the migrations (edit by hand when the schema changes)
 supabase/migrations/     schema, RLS, RPCs, seed data (apply in filename order)
 content/question-bank/   source of the question bank (see below)
-scripts/                 build-question-bank.mjs
+scripts/                 build-question-bank.mjs, test-db.sh, perf/ (frame-rate harness)
 ```
 
 ## Data model (public schema)
@@ -124,6 +126,8 @@ In the app: `QuestionBankPicker` (filters, select, add) -> `addBankQuestions` co
   (assertions for grading, points, timeouts, practice plays, the leaderboard, and privacy/RLS). Run it locally with
   `DATABASE_URL=... npm run test:db`; CI runs it as the `database` job. A deliberately broken points formula and a
   leaked answer key were both caught when checked.
+- Performance: `npm run perf` plays each game for 60 s in headless Chrome with 4x CPU throttling and prints fps
+  and frame times per game (`scripts/perf/`; method and baseline in [perf-baseline.md](perf-baseline.md)).
 - The whole app was exercised in headless Chrome against a mock of the Supabase API (not in the repo):
   requests are intercepted and answered from in-memory state, a fake session is placed in localStorage,
   and game scenes are driven through the `EventBus` module in dev mode. Useful to recreate if you add flows.
