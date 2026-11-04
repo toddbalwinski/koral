@@ -15,8 +15,9 @@ Update this when you finish or reprioritize; move finished work into [changelog.
 
 6. ~~**A fourth game** (#12)~~: Reef Runner done (see changelog). A fifth game can copy Boat Race's pattern
    (generated textures, pooled effects, pacing in a tested helper).
-7. **Rewards and progression** (#16-21): cumulative points, avatars/unlockables, badges, streak days.
-   Builds on the points already stored per answer.
+7. **Game feel, rewards, and teacher options** (#16-21, #27): specified in [game-design.md](game-design.md);
+   juice kit, presets and goals, stars and coins, end screen, then cosmetics and the class reef.
+   No cross-day streaks that reset (see game-design §13).
 8. **Student progress page and study modes** (#22, #23): history, improvement, flashcards.
 9. **More bank content** (#5 follow-ups): reading passages, deeper science/social studies, standards tags,
    difficulty, "save my question to my bank". Have a teacher review first.

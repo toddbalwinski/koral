@@ -2,6 +2,13 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Game design spec - `n1-game-design`
+
+- [game-design.md](game-design.md): the spec for game feel (juice catalogue with reduced-motion variants),
+  stars (including an endless rule), coins (first right answers and new star levels only; worked examples),
+  the end screen, difficulty presets, goals (including a finish share for games with lives), the teacher form
+  and summary sentence, the class reef, cosmetics, and the do-not-build list. No code changed.
+
 ## Reef Runner - `reef-runner`
 
 - Fourth game: a sea turtle swims up a reef with one lane per choice; the lane it's in when a gate arrives is
