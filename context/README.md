@@ -12,6 +12,7 @@ Living notes for Koral. Read these before starting work; update them when you fi
 | [backlog.md](backlog.md)             | Browse every feature idea, sized, with what it needs                                                          |
 | [known-issues.md](known-issues.md)   | Know the limits, risks, unverified areas, and open decisions                                                  |
 | [perf-baseline.md](perf-baseline.md) | Check frame rates per game before and after changing a scene (`npm run perf`)                                 |
+| [game-design.md](game-design.md)     | Build game feel, stars, coins, goals, presets, the class reef, or cosmetics (the spec; cite its sections)     |
 
 ## Keeping these up to date
 
