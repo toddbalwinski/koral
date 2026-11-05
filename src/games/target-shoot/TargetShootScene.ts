@@ -241,30 +241,7 @@ export class TargetShootScene extends QuestionScene<Target> {
     this.promptText.setText(great ? 'Great job!' : 'Nice try!')
     this.progressText.setText('All done!')
 
-    const panel = this.add.container(WIDTH / 2, TARGET_Y, [
-      this.add.rectangle(0, 0, 460, 200, COLOR.white).setRounded(32).setStrokeStyle(5, COLOR.teal),
-      this.add
-        .text(0, -30, `You got ${this.score} of ${total}!`, {
-          fontFamily: FONT,
-          fontSize: '42px',
-          fontStyle: 'bold',
-          color: '#062c55',
-        })
-        .setOrigin(0.5),
-      this.add
-        .text(0, 40, '⭐'.repeat(Math.max(1, Math.round((this.score / total) * 3))), {
-          fontSize: '44px',
-        })
-        .setOrigin(0.5),
-    ])
-    panel.setScale(0)
-    this.tweens.add({
-      targets: panel,
-      scale: 1,
-      duration: this.calm ? 150 : 450,
-      ease: 'Back.easeOut',
-    })
-
+    // The score, stars, and buttons are on the end screen (React, game-design §7).
     this.input.setDefaultCursor('default')
     this.crosshair.setVisible(false)
   }

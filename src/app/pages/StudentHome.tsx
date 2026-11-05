@@ -78,6 +78,7 @@ export function StudentHome({ profile }: { profile: Profile }) {
     gameId: string
     game: PlayableGame
     bestPoints: number
+    previousBest: { score: number; points: number } | null
   } | null>(null)
   const [board, setBoard] = useState<GameInstance | null>(null)
   const [opening, setOpening] = useState<string | null>(null)
@@ -88,7 +89,13 @@ export function StudentHome({ profile }: { profile: Profile }) {
     setOpening(game.id)
     try {
       const playable = await getGameForPlay(game.id)
-      setPlaying({ gameId: game.id, game: playable, bestPoints: bestPoints(game.id) })
+      const best = bestScore(game.id)
+      setPlaying({
+        gameId: game.id,
+        game: playable,
+        bestPoints: bestPoints(game.id),
+        previousBest: best ? { score: best.score, points: bestPoints(game.id) } : null,
+      })
     } catch {
       setPlayError("Oops! We couldn't open that game. Try again, or tell your teacher.")
     } finally {
@@ -235,6 +242,7 @@ export function StudentHome({ profile }: { profile: Profile }) {
           lives={playing.game.lives}
           endless={playing.game.endless}
           bestPoints={playing.bestPoints}
+          previousBest={playing.previousBest}
           newRound={(onlyIds) => studentRound(playing.gameId, onlyIds)}
           onSaved={sessions.reload}
           onClose={() => setPlaying(null)}

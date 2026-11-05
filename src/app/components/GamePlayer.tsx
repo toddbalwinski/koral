@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { EndScreen } from '@/app/components/EndScreen'
 import { PhaserGame } from '@/app/components/PhaserGame'
 import { isMuted, setMuted } from '@/games/sound'
 import { GAME_TEMPLATES } from '@/games/templates'
 import { errorMessage } from '@/lib/errors'
-import type { PlayRound } from '@/lib/play'
+import { endScreenModel } from '@/lib/endScreen'
+import type { FinishedRound, PlayRound } from '@/lib/play'
 import { shuffleRound } from '@/lib/shuffle'
 import type {
   AnswerSubmission,
@@ -32,6 +34,11 @@ export type GamePlayerProps = {
   /** The player's best points before this play, or null to not show one (previews). */
   bestPoints?: number | null
   /**
+   * The student's best earlier play (right answers and points), for "New best!" on the end
+   * screen. Null for a first play and for previews.
+   */
+  previousBest?: { score: number; points: number } | null
+  /**
    * Makes the round that grades answers and records the finish. Called again for
    * "Play again", and with the missed question ids for "Practice missed questions".
    */
@@ -53,6 +60,7 @@ export function GamePlayer({
   lives = null,
   endless = false,
   bestPoints = null,
+  previousBest = null,
   newRound,
   onSaved,
   onClose,
@@ -82,17 +90,30 @@ export function GamePlayer({
   const [progress, setProgress] = useState<ScoreUpdate | null>(null)
   const [result, setResult] = useState<GameResult | null>(null)
   const [save, setSave] = useState<SaveState>({ status: 'idle' })
+  const [final, setFinal] = useState<FinishedRound | null>(null)
+  // The end screen waits for the scene's short "Level complete!" moment.
+  const [showEnd, setShowEnd] = useState(false)
+  const [best, setBest] = useState(previousBest)
   // Fixed for each round: the caller's best changes once this play is saved, and passing
   // that straight through would restart the game under the end screen.
   const [roundBest, setRoundBest] = useState(bestPoints)
 
   useEffect(() => play.begin(), [play])
 
+  // Show the end screen a moment after the game ends; cancelled if a new round starts first.
+  const finished = result !== null
+  useEffect(() => {
+    if (!finished) return
+    const timer = window.setTimeout(() => setShowEnd(true), 1200)
+    return () => window.clearTimeout(timer)
+  }, [finished, round])
+
   const finish = useCallback(() => {
     if (play.saves) setSave({ status: 'saving' })
     play.finish().then(
       (final) => {
         setResult(final)
+        setFinal(final)
         if (!play.saves) return
         setSave({ status: 'saved' })
         onSaved?.()
@@ -127,6 +148,15 @@ export function GamePlayer({
     if (roundBest !== null && !play.practice) {
       setRoundBest(Math.max(roundBest, bestPoints ?? 0, result?.points ?? 0))
     }
+    // This play becomes part of the best for the next one (practice and previews don't count).
+    if (play.saves && !play.practice && final) {
+      setBest({
+        score: Math.max(best?.score ?? 0, final.score),
+        points: Math.max(best?.points ?? 0, final.points ?? 0),
+      })
+    }
+    setFinal(null)
+    setShowEnd(false)
     setSetup(makeSetup(onlyIds))
     setMissed([])
     setStreak(0)
@@ -138,6 +168,27 @@ export function GamePlayer({
   }
 
   const total = shuffle.questionSet.questions.length
+  const model =
+    final &&
+    endScreenModel(
+      {
+        score: final.score,
+        total: final.total,
+        questions: total,
+        endless,
+        practice: play.practice === true,
+        saved: play.saves,
+        stars: final.stars,
+        missedPrompts: missed.map(
+          (id) => shuffle.questionSet.questions.find((q) => q.id === id)?.prompt ?? '',
+        ),
+        points: showPoints ? (final.points ?? points) : undefined,
+      },
+      play.saves && best
+        ? { stars: final.previousBestStars ?? 0, score: best.score, points: best.points }
+        : null,
+      final.coinsAwarded,
+    )
 
   return (
     <div className="game-player" role="dialog" aria-modal="true" aria-label={title}>
@@ -182,46 +233,21 @@ export function GamePlayer({
           onScoreChange={setProgress}
           onComplete={handleComplete}
         />
+        {result && showEnd && (
+          <EndScreen
+            model={save.status === 'error' ? null : model}
+            saveError={save.status === 'error' ? save.message : null}
+            onRetrySave={finish}
+            missedCount={missed.length}
+            onPractice={() => startRound(missed)}
+            onPlayAgain={() => startRound()}
+            onDone={onClose}
+          />
+        )}
       </div>
 
       <footer className="game-player-footer" aria-live="polite">
-        {result ? (
-          <>
-            <span>
-              {save.status === 'saving' && 'Saving your score…'}
-              {save.status === 'saved' &&
-                (play.practice
-                  ? `Practice done! You got ${result.score} of ${result.total}. This doesn't change your score.`
-                  : `Score saved! You got ${result.score} of ${result.total}${showPoints ? ` and ${result.points ?? points} points` : ''}.`)}
-              {save.status === 'error' && `Couldn't save your score: ${save.message}`}
-              {!play.saves && 'Preview: scores are not saved.'}
-            </span>
-            <div className="button-row">
-              {save.status === 'error' && (
-                <button type="button" className="button button--light" onClick={finish}>
-                  Try saving again
-                </button>
-              )}
-              {missed.length > 0 && (
-                <button
-                  type="button"
-                  className="button button--light"
-                  onClick={() => startRound(missed)}
-                >
-                  Practice {missed.length} missed
-                </button>
-              )}
-              <button type="button" className="button button--light" onClick={() => startRound()}>
-                Play again
-              </button>
-              <button type="button" className="button button--primary" onClick={onClose}>
-                Done
-              </button>
-            </div>
-          </>
-        ) : (
-          <span>{info.howToPlay}</span>
-        )}
+        <span>{result ? '' : info.howToPlay}</span>
       </footer>
     </div>
   )

@@ -37,7 +37,7 @@ describe('endScreenModel', () => {
     expect(m.practice).toEqual({ prompts: prompts(5), more: 3 })
   })
 
-  it('perfect: 3 stars, nothing to practise, Done is the main button', () => {
+  it('perfect: 3 stars, nothing to practice, Done is the main button', () => {
     const m = endScreenModel(
       result({ score: 10, stars: 3, missedPrompts: [] }),
       { stars: 2, score: 9 },

@@ -179,13 +179,6 @@ export class FishCatchScene extends QuestionScene<Fish> {
   protected showFinish(total: number) {
     this.promptText.setText(this.score / total >= 0.8 ? 'Great job!' : 'Nice try!')
     this.hudText.setText('All done!')
-    this.add
-      .text(WIDTH / 2, 330, `You caught ${this.score} of ${total}! 🐟`, {
-        fontFamily: FONT,
-        fontSize: '44px',
-        fontStyle: 'bold',
-        color: '#ffffff',
-      })
-      .setOrigin(0.5)
+    // The score, stars, and buttons are on the end screen (React, game-design §7).
   }
 }

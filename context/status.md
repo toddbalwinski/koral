@@ -30,6 +30,9 @@ What the product does today (main plus `reef-runner`, 2026-10-26). For how it wa
 - Get layered feedback on every answer (squash, particle burst, score pop-up, ✓/✗ badges, a combo badge from 3 in a row),
   a "Ready?" pause before the first question (any tap or key skips it), and keys 1-4 in every game. With
   reduced motion turned on there is no shake, particles, or ambient movement.
+- See an end-of-level card: what they got right, stars (1 from 50%, 2 from 80%, 3 at 100%), "New best!", the
+  questions to practice, and coins earned (10 per question right for the first time, 5 per new star; never for
+  replays). Practicing what they missed is the main button when anything was missed; Done goes back.
 - Replay, or **practice just the questions they missed** (unscored and hidden from teachers).
 - Open a top-10 leaderboard ("First L." names) when the teacher enabled it; ranked by points for speed-bonus and Reef Runner games.
 

@@ -17,7 +17,7 @@ src/app/                 React UI
                          GameSetupFields: presets, goal, More options, summary), DuplicateGameForm,
                          EditQuestionsForm, QuestionSetEditor, QuestionBankPicker, ResultsView,
                          StudentsPanel, GameSettingsFields
-  components/            GamePlayer (overlay), PhaserGame (mounts Phaser), LazyGamePlayer,
+  components/            GamePlayer (overlay; EndScreen card after a game), PhaserGame (mounts Phaser), LazyGamePlayer,
                          LeaderboardDialog, AppHeader, StatusScreen
   hooks/                 useSession, useAsync, useQuestionSetDraft
 src/games/               Phaser code (must not import from src/app)
@@ -114,7 +114,8 @@ Never edit an applied migration; add a new one and update `database.types.ts`.
 4. `GamePlayer` maps the shuffled choice back to the original index (`shuffle.ts`), then `PlayRound.grade`:
    students -> `submit_answer`; teacher preview -> local grading with the same points formula.
 5. React replies `answer-result` (or `answer-failed` to retry); the scene shows feedback and moves on.
-6. On finish: `finish_play`. "Practice N missed" starts a new play with `only_ids`.
+6. On finish: `finish_play` (sets stars, pays coins), then `play_rewards` for the end screen (`endScreenModel()` in
+   `src/lib/endScreen.ts`). Previews compute stars locally. "Practice N missed" starts a new play with `only_ids`.
 
 Points: correct = 1000, or 500-1000 by speed when the speed bonus is on (window = time limit, else 20 s).
 Reef Runner adds a streak bonus: +500 per right answer already in the streak, up to +2000.

@@ -1,7 +1,18 @@
-import { finishPlay, startPlay, submitAnswer } from '@/lib/games'
+import { finishPlay, playRewards, startPlay, submitAnswer } from '@/lib/games'
 import type { GameInstance } from '@/lib/games'
 import { answerPoints } from '@/lib/scoring'
+import { playStars } from '@/lib/stars'
 import type { AnswerResult, AnswerSubmission, GameResult, QuestionSet } from '@/lib/types'
+
+/**
+ * A finished round: the score, plus the stars, coins, and previous best stars (game-design §5-§7).
+ * Practice rounds have no stars or coins; previews have local stars and no coins.
+ */
+export type FinishedRound = GameResult & {
+  stars: number | null
+  coinsAwarded: number | null
+  previousBestStars: number | null
+}
 
 /**
  * One round of a game, from first tap to final score. The game player doesn't know
@@ -15,8 +26,8 @@ export type PlayRound = {
   /** Called when the round appears on screen. Safe to call more than once. */
   begin: () => void
   grade: (answer: AnswerSubmission) => Promise<AnswerResult>
-  /** Ends the round and returns the score to show. */
-  finish: () => Promise<GameResult>
+  /** Ends the round and returns the score and rewards to show. */
+  finish: () => Promise<FinishedRound>
 }
 
 /** A student's round: every answer is graded and stored by the server. */
@@ -38,8 +49,18 @@ export function studentRound(gameId: string, onlyIds?: string[]): PlayRound {
     begin: () => void sessionId().catch(() => {}),
     grade: async (answer) => submitAnswer(await sessionId(), answer),
     finish: async () => {
-      const play = await finishPlay(await sessionId())
-      return { score: play.score, total: play.total, points: play.points ?? undefined }
+      const id = await sessionId()
+      const play = await finishPlay(id)
+      const base = { score: play.score, total: play.total, points: play.points ?? undefined }
+      const none = { stars: null, coinsAwarded: null, previousBestStars: null }
+      if (onlyIds !== undefined) return { ...base, ...none }
+      try {
+        const rewards = await playRewards(id)
+        return { ...base, ...rewards }
+      } catch {
+        // The score is saved; the end screen just goes without stars and coins.
+        return { ...base, ...none, stars: play.stars ?? null }
+      }
     },
   }
 }
@@ -54,8 +75,15 @@ export function previewRound(
   questionSet: QuestionSet,
   game: Pick<
     GameInstance,
-    'template' | 'reveal_answers' | 'speed_bonus' | 'time_limit_seconds' | 'lives' | 'endless'
+    | 'template'
+    | 'reveal_answers'
+    | 'speed_bonus'
+    | 'time_limit_seconds'
+    | 'lives'
+    | 'endless'
+    | 'endless_star_rounds'
   >,
+  { practice = false }: { practice?: boolean } = {},
 ): PlayRound {
   const reefRunner = game.template === 'reef-runner'
   // In answer order, like play_answers ordered by answered_at.
@@ -63,6 +91,7 @@ export function previewRound(
 
   return {
     saves: false,
+    practice,
     begin: () => {},
     grade: async ({ questionId, choiceIndex, elapsedMs, round = 0 }) => {
       const question = questionSet.questions.find((q) => q.id === questionId)
@@ -96,10 +125,24 @@ export function previewRound(
       graded.push({ key, chosenIndex: choiceIndex, isCorrect, points })
       return { questionId, chosenIndex: choiceIndex, isCorrect, correctIndex, points }
     },
-    finish: async () => ({
-      score: graded.filter((a) => a.isCorrect).length,
-      total: Math.max(questionSet.questions.length, graded.length),
-      points: graded.reduce((sum, a) => sum + a.points, 0),
-    }),
+    finish: async () => {
+      const score = graded.filter((a) => a.isCorrect).length
+      const stars = practice
+        ? null
+        : playStars({
+            correct: score,
+            questions: questionSet.questions.length,
+            endless: reefRunner && game.endless,
+            endlessStarRounds: game.endless_star_rounds,
+          })
+      return {
+        score,
+        total: Math.max(questionSet.questions.length, graded.length),
+        points: graded.reduce((sum, a) => sum + a.points, 0),
+        stars,
+        coinsAwarded: null,
+        previousBestStars: null,
+      }
+    },
   }
 }
