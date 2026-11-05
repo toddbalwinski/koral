@@ -1106,3 +1106,116 @@ h3 {
 .bank-item-meta {
   font-size: 0.85rem;
 }
+
+/* Game setup (new and edit game forms): game cards, difficulty presets, More options, summary. */
+fieldset.field {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+fieldset.field legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  margin-bottom: 6px;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.template-cards,
+.preset-buttons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.template-card,
+.preset-button {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.template-card:hover,
+.preset-button:hover {
+  border-color: var(--teal);
+}
+
+.template-card--on,
+.preset-button--on {
+  border-color: var(--teal-dark);
+  background: var(--aqua);
+  box-shadow: 0 0 0 2px var(--teal-dark) inset;
+}
+
+.template-card:focus-within,
+.preset-button:focus-visible {
+  outline: 3px solid var(--teal);
+  outline-offset: 2px;
+}
+
+.template-card input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.template-card {
+  position: relative;
+}
+
+.template-card-icon {
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
+.template-card-name,
+.preset-button strong {
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.template-card-text,
+.preset-button span {
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+.template-card small {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 0.8rem;
+}
+
+.more-options {
+  display: grid;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.more-options summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.game-summary {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--aqua);
+  color: var(--navy);
+}

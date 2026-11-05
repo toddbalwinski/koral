@@ -12,6 +12,7 @@ import {
   goalMet,
   presetSettings,
   settingsSummary,
+  switchTemplate,
 } from '@/lib/gamePresets'
 import type { Goal } from '@/lib/gamePresets'
 import { DEFAULT_GAME_SETTINGS, settingsForTemplate } from '@/lib/gameSettings'
@@ -246,5 +247,26 @@ describe('goals on a game (§9)', () => {
       'Finish the game (or get through at least half the questions)',
     )
     expect(goalDescription({ percent: null, finishPercent: 100 }, true)).toBe('Finish the game')
+  })
+})
+
+describe('switchTemplate', () => {
+  it('keeps the preset when the game type changes', () => {
+    const timed = presetSettings('relaxed', 'boat-race')
+    const reef = switchTemplate(timed, 'boat-race', 'reef-runner')
+    expect(detectPreset(reef, 'reef-runner')).toBe('relaxed')
+    expect(reef.lives).toBe(3)
+    expect(detectPreset(switchTemplate(reef, 'reef-runner', 'fish-catch'), 'fish-catch')).toBe(
+      'relaxed',
+    )
+  })
+
+  it('keeps custom knobs and gives Reef Runner default lives when it had none', () => {
+    const custom = { ...presetSettings('standard', 'target-shoot'), timeLimitSeconds: 20 }
+    const reef = switchTemplate(custom, 'target-shoot', 'reef-runner')
+    expect(reef.lives).toBe(DEFAULT_GAME_SETTINGS.lives)
+    expect(reef.timeLimitSeconds).toBeNull()
+    const back = switchTemplate(reef, 'reef-runner', 'target-shoot')
+    expect(back.lives).toBeNull()
   })
 })

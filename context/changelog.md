@@ -18,6 +18,20 @@ Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
   deleted game keeping coins. Deliberate breaks (practice paying, a wrong endless rule) were caught.
 - The migration only adds things and keeps `finish_play`'s result shape, so it is safe to apply before merging.
 
+## Teacher form with presets and goals - `b3-teacher-form`
+
+- New and Edit game forms (game-design §8-§10) share `GameSetupFields`: three preset buttons (Relaxed /
+  Standard / Challenge, "Custom" when a knob differs), the goal (finish, or 50-100% correct; for Reef Runner
+  with lives, how far a play that ran out of lives must get), a collapsed "More options" section (game name,
+  reveal answers, shuffles, timer or lives, speed bonus, endless, the endless 3-star target), and a live
+  summary sentence. `TemplatePicker` shows each game as a card with icon, description, and question types.
+  New games default to Standard (a 30 s timer). Switching game type keeps the preset (`switchTemplate()`).
+- Goals and the endless star target are saved (`createClassGame`, `updateGame`) and copied by Duplicate.
+- Component tests (jsdom + Testing Library, new dev dependencies): presets, Custom, More options keeping
+  values, goal and summary, the finish share, the endless target, and the game picker.
+- [Screenshot](evidence/b3-new-game-form.jpg). Dry run of a 10-question game from the bank: 19 actions, saved with the right preset and goal; see
+  [authoring-script.md](authoring-script.md) for the steps and the timed usability test.
+
 ## Goals in the database - `b2-goal-db`
 
 - Migration `20261105000000_game_goals.sql` (game-design §9, §5.2): `game_instances.goal_percent` (null = finish the
