@@ -5,6 +5,64 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      coin_ledger: {
+        Row: {
+          amount: number
+          created_at: string
+          game_id: string | null
+          id: string
+          question_id: string | null
+          reason: Database['public']['Enums']['coin_reason']
+          session_id: string | null
+          star_level: number | null
+          student_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          game_id?: string | null
+          id?: string
+          question_id?: string | null
+          reason: Database['public']['Enums']['coin_reason']
+          session_id?: string | null
+          star_level?: number | null
+          student_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          game_id?: string | null
+          id?: string
+          question_id?: string | null
+          reason?: Database['public']['Enums']['coin_reason']
+          session_id?: string | null
+          star_level?: number | null
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'coin_ledger_game_id_fkey'
+            columns: ['game_id']
+            isOneToOne: false
+            referencedRelation: 'game_instances'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'coin_ledger_session_id_fkey'
+            columns: ['session_id']
+            isOneToOne: false
+            referencedRelation: 'play_sessions'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'coin_ledger_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       class_members: {
         Row: {
           class_id: string
@@ -243,6 +301,7 @@ export type Database = {
           points: number | null
           practice_ids: string[] | null
           score: number | null
+          stars: number | null
           started_at: string
           student_id: string
           total: number
@@ -255,6 +314,7 @@ export type Database = {
           points?: number | null
           practice_ids?: string[] | null
           score?: number | null
+          stars?: number | null
           started_at?: string
           student_id?: string
           total: number
@@ -267,6 +327,7 @@ export type Database = {
           points?: number | null
           practice_ids?: string[] | null
           score?: number | null
+          stars?: number | null
           started_at?: string
           student_id?: string
           total?: number
@@ -399,6 +460,7 @@ export type Database = {
           points: number | null
           practice_ids: string[] | null
           score: number | null
+          stars: number | null
           started_at: string
           student_id: string
           total: number
@@ -422,6 +484,15 @@ export type Database = {
         }[]
       }
       generate_join_code: { Args: never; Returns: string }
+      my_coin_balance: { Args: never; Returns: number }
+      play_rewards: {
+        Args: { session_id: string }
+        Returns: {
+          coins_awarded: number
+          previous_best_stars: number
+          stars: number | null
+        }[]
+      }
       get_game_for_play: {
         Args: { game_id: string }
         Returns: {
@@ -484,6 +555,7 @@ export type Database = {
       teaches_class: { Args: { target_class: string }; Returns: boolean }
     }
     Enums: {
+      coin_reason: 'first_correct' | 'star_milestone'
       game_template: 'target-shoot' | 'fish-catch' | 'boat-race' | 'reef-runner'
       user_role: 'teacher' | 'student'
     }
@@ -503,6 +575,7 @@ export type Enums<T extends keyof DefaultSchema['Enums']> = DefaultSchema['Enums
 export const Constants = {
   public: {
     Enums: {
+      coin_reason: ['first_correct', 'star_milestone'],
       game_template: ['target-shoot', 'fish-catch', 'boat-race', 'reef-runner'],
       user_role: ['teacher', 'student'],
     },

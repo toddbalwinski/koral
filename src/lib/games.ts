@@ -226,6 +226,29 @@ export async function finishPlay(sessionId: string): Promise<FinishedPlay> {
   return data
 }
 
+/** What a finished play earned (game-design §6): its stars, its coins, and the best stars before it. */
+export type PlayRewards = { stars: number | null; coinsAwarded: number; previousBestStars: number }
+
+/** Rewards for one of the student's own finished plays (play_rewards()). */
+export async function playRewards(sessionId: string): Promise<PlayRewards> {
+  const { data, error } = await supabase.rpc('play_rewards', { session_id: sessionId })
+  if (error) throw error
+  const row = data[0]
+  if (!row) throw new Error("Couldn't load this play's rewards.")
+  return {
+    stars: row.stars,
+    coinsAwarded: row.coins_awarded,
+    previousBestStars: row.previous_best_stars,
+  }
+}
+
+/** The signed-in student's coins. */
+export async function myCoinBalance(): Promise<number> {
+  const { data, error } = await supabase.rpc('my_coin_balance')
+  if (error) throw error
+  return data
+}
+
 export type LeaderboardRow = {
   name: string
   score: number
