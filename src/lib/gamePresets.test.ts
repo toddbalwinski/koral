@@ -7,6 +7,8 @@ import {
   GOAL_PERCENTS,
   PRESETS,
   detectPreset,
+  goalDescription,
+  goalFromGame,
   goalMet,
   presetSettings,
   settingsSummary,
@@ -225,5 +227,24 @@ describe('settingsSummary (§10)', () => {
     expect(by('2026-11-10')).toMatch(/by Tuesday\.$/)
     expect(by('2026-11-11')).toMatch(/by Nov 11\.$/)
     expect(by('2026-11-02')).toMatch(/by Nov 2\.$/)
+  })
+})
+
+describe('goals on a game (§9)', () => {
+  it('reads the stored goal, defaulting the finish share', () => {
+    expect(goalFromGame({ goal_percent: null, goal_finish_percent: 50 })).toEqual(DEFAULT_GOAL)
+    expect(goalFromGame({ goal_percent: 80, goal_finish_percent: 25 })).toEqual({
+      percent: 80,
+      finishPercent: 25,
+    })
+  })
+
+  it('describes the goal for the Results view', () => {
+    expect(goalDescription({ percent: 80, finishPercent: 50 }, true)).toBe('At least 80% correct')
+    expect(goalDescription(DEFAULT_GOAL, false)).toBe('Finish the game')
+    expect(goalDescription(DEFAULT_GOAL, true)).toBe(
+      'Finish the game (or get through at least half the questions)',
+    )
+    expect(goalDescription({ percent: null, finishPercent: 100 }, true)).toBe('Finish the game')
   })
 })

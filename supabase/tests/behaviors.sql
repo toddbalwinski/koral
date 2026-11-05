@@ -273,12 +273,118 @@ do $$ begin
     'endless_needs_lives');
 end $$;
 
+-- Goals (game-design §9): settings, who can change them, and who meets them ---------------------
+-- The quiz has 3 questions (q1 -> 0, q2 -> 1, q3 -> 2).
+\set goal '''9a000000-0000-0000-0000-000000000004'''
+\set finish '''9a000000-0000-0000-0000-000000000005'''
+insert into public.game_instances (id, class_id, content_id, template, title, goal_percent)
+  values (:goal, :klass, :content, 'fish-catch', 'Goal 60%', 60);
+insert into public.game_instances (id, class_id, content_id, template, title, lives)
+  values (:finish, :klass, :content, 'reef-runner', 'Finish goal', 1);
+do $$ begin
+  -- Defaults: finish the game, a 50% finish share, and a 2-round endless star target.
+  assert (select goal_percent is null and goal_finish_percent = 50 and endless_star_rounds = 2
+          from public.game_instances where id = '9a000000-0000-0000-0000-000000000005'),
+    'goal defaults are wrong';
+  perform pg_temp.expect_error($q$ update public.game_instances set goal_percent = 0 where id = '9a000000-0000-0000-0000-000000000004' $q$, 'goal_percent');
+  perform pg_temp.expect_error($q$ update public.game_instances set goal_percent = 101 where id = '9a000000-0000-0000-0000-000000000004' $q$, 'goal_percent');
+  perform pg_temp.expect_error($q$ update public.game_instances set goal_finish_percent = 0 where id = '9a000000-0000-0000-0000-000000000004' $q$, 'goal_finish_percent');
+  perform pg_temp.expect_error($q$ update public.game_instances set goal_finish_percent = null where id = '9a000000-0000-0000-0000-000000000004' $q$, 'goal_finish_percent');
+  perform pg_temp.expect_error($q$ update public.game_instances set endless_star_rounds = 6 where id = '9a000000-0000-0000-0000-000000000004' $q$, 'endless_star_rounds');
+  perform pg_temp.expect_error($q$ update public.game_instances set endless_star_rounds = 0 where id = '9a000000-0000-0000-0000-000000000004' $q$, 'endless_star_rounds');
+end $$;
+
+-- Ana: a perfect practice play (never counts), then a real play with 1 of 3 right (below 60%).
+-- On the finish-goal game she runs out of her 1 life on the first question (1 of 3 answered).
+select pg_temp.act_as(:ana) \g /dev/null
+set role authenticated;
+do $$
+declare
+  s uuid;
+begin
+  s := public.start_play('9a000000-0000-0000-0000-000000000004', array['q1', 'q2', 'q3']);
+  perform public.submit_answer(s, 'q1', 0);
+  perform public.submit_answer(s, 'q2', 1);
+  perform public.submit_answer(s, 'q3', 2);
+  perform public.finish_play(s);
+  s := public.start_play('9a000000-0000-0000-0000-000000000004');
+  perform public.submit_answer(s, 'q1', 0);
+  perform public.submit_answer(s, 'q2', 0);
+  perform public.submit_answer(s, 'q3', 0);
+  perform public.finish_play(s);
+  s := public.start_play('9a000000-0000-0000-0000-000000000005');
+  perform public.submit_answer(s, 'q1', 1);
+  perform public.finish_play(s);
+
+  -- Students can't change a goal (RLS lets only the teacher update games).
+  update public.game_instances set goal_percent = 1, goal_finish_percent = 1
+    where id in ('9a000000-0000-0000-0000-000000000004', '9a000000-0000-0000-0000-000000000005');
+  -- A student sees only their own status.
+  assert (select count(*) from public.game_goal_status('9a000000-0000-0000-0000-000000000004')) = 1,
+    'a student must see only their own goal status';
+  assert not (select goal_met from public.game_goal_status('9a000000-0000-0000-0000-000000000004')),
+    'a practice play must never meet a goal';
+  assert not (select goal_met from public.game_goal_status('9a000000-0000-0000-0000-000000000005')),
+    'answering 1 of 3 must not meet a 50% finish share';
+end $$;
+reset role;
+do $$ begin
+  assert (select goal_percent = 60 from public.game_instances where id = '9a000000-0000-0000-0000-000000000004')
+     and (select goal_finish_percent = 50 from public.game_instances where id = '9a000000-0000-0000-0000-000000000005'),
+    'a student changed a goal';
+end $$;
+
+-- Ben: exactly 60% isn't possible with 3 questions, so 2 of 3 (66.7%) meets it. On the finish
+-- game he answers q1 right and q2 wrong, running out of lives after 2 of 3: exactly 50%+ counts.
+select pg_temp.act_as(:ben) \g /dev/null
+set role authenticated;
+do $$
+declare
+  s uuid;
+begin
+  s := public.start_play('9a000000-0000-0000-0000-000000000004');
+  perform public.submit_answer(s, 'q1', 0);
+  perform public.submit_answer(s, 'q2', 1);
+  perform public.submit_answer(s, 'q3', 0);
+  perform public.finish_play(s);
+  s := public.start_play('9a000000-0000-0000-0000-000000000005');
+  perform public.submit_answer(s, 'q1', 0);
+  perform public.submit_answer(s, 'q2', 0);
+  perform public.finish_play(s);
+  assert (select goal_met from public.game_goal_status('9a000000-0000-0000-0000-000000000004')),
+    '2 of 3 right must meet a 60% goal';
+  assert (select goal_met from public.game_goal_status('9a000000-0000-0000-0000-000000000005')),
+    'answering 2 of 3 before running out of lives must meet a 50% finish share';
+end $$;
+reset role;
+
+-- The teacher sees every student in the class, and a changed goal applies at once.
+select pg_temp.act_as(:teacher) \g /dev/null
+set role authenticated;
+do $$ begin
+  assert (select count(*) from public.game_goal_status('9a000000-0000-0000-0000-000000000004')) = 2,
+    'the teacher must see both students';
+  assert (select string_agg(p.display_name || '=' || g.goal_met, ',' order by p.display_name)
+          from public.game_goal_status('9a000000-0000-0000-0000-000000000004') g
+          join public.profiles p on p.id = g.student_id) = 'Ana Perez=false,Ben=true',
+    'teacher goal status is wrong';
+  update public.game_instances set goal_percent = 100 where id = '9a000000-0000-0000-0000-000000000004';
+  assert not exists (select 1 from public.game_goal_status('9a000000-0000-0000-0000-000000000004') where goal_met),
+    'raising the goal to 100% must apply to earlier plays';
+  -- 1 of 3 answered meets a 25% finish share (exactly at ceil is enough).
+  update public.game_instances set goal_finish_percent = 25 where id = '9a000000-0000-0000-0000-000000000005';
+  assert (select bool_and(goal_met) from public.game_goal_status('9a000000-0000-0000-0000-000000000005')),
+    'a lower finish share must count shorter plays';
+end $$;
+reset role;
+
 -- Classes: students cannot read other classes' games ---------------------------------------
 select pg_temp.act_as('44444444-4444-4444-4444-444444444444') \g /dev/null
 set role authenticated;
 do $$ begin
   assert (select count(*) from public.game_instances) = 0, 'a stranger must not see any games';
   assert (select count(*) from public.get_game_for_play('9a000000-0000-0000-0000-000000000001')) = 0, 'a stranger must not load a game';
+  assert (select count(*) from public.game_goal_status('9a000000-0000-0000-0000-000000000004')) = 0, 'a stranger must not see goal status';
 end $$;
 reset role;
 
