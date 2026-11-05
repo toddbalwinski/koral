@@ -43,19 +43,21 @@ scripts/                 build-question-bank.mjs, test-db.sh, perf/ (frame-rate 
 
 ## Data model (public schema)
 
-| Table            | Purpose                                                                                                                     |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `profiles`       | One row per user; `role` (teacher/student) is set once                                                                      |
-| `classes`        | Owned by a teacher; `join_code`, `grade_level`, `leaderboard_enabled`                                                       |
-| `class_members`  | Which students are in which class                                                                                           |
-| `worksheets`     | Source material (unused so far; reserved for import/AI)                                                                     |
-| `game_content`   | A teacher's question set as JSON; versioned (`archived_at`) so past plays keep their questions                              |
-| `game_instances` | A game assigned to a class: template, title, `reveal_answers`, shuffle flags, `speed_bonus`, `time_limit_seconds`, `due_at` |
-| `play_sessions`  | One row per play: score, points, `practice_ids` (non-null = practice play), `content_id`                                    |
-| `play_answers`   | One row per answered question per round: choice (-1 = timed out), correctness, points; key (session, question, round)       |
-| `question_bank`  | Built-in labelled questions (grade, subject, topic); readable by teachers only                                              |
+| Table            | Purpose                                                                                                                                                                   |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `profiles`       | One row per user; `role` (teacher/student) is set once                                                                                                                    |
+| `classes`        | Owned by a teacher; `join_code`, `grade_level`, `leaderboard_enabled`                                                                                                     |
+| `class_members`  | Which students are in which class                                                                                                                                         |
+| `worksheets`     | Source material (unused so far; reserved for import/AI)                                                                                                                   |
+| `game_content`   | A teacher's question set as JSON; versioned (`archived_at`) so past plays keep their questions                                                                            |
+| `game_instances` | A game assigned to a class: template, title, `reveal_answers`, shuffle flags, `speed_bonus`, `time_limit_seconds`, `due_at`                                               |
+| `play_sessions`  | One row per play: score, points, `stars` (0-3, null for practice), `practice_ids` (non-null = practice play), `content_id`                                                |
+| `play_answers`   | One row per answered question per round: choice (-1 = timed out), correctness, points; key (session, question, round)                                                     |
+| `question_bank`  | Built-in labelled questions (grade, subject, topic); readable by teachers only                                                                                            |
+| `coin_ledger`    | One row per coin award (game-design §6): `first_correct` (10, per question) or `star_milestone` (5, per level); read-only to students (own) and teachers (their students) |
 
-Enums: `user_role`, `game_template` (`target-shoot`, `fish-catch`, `boat-race`, `reef-runner`).
+Enums: `user_role`, `game_template` (`target-shoot`, `fish-catch`, `boat-race`, `reef-runner`), `coin_reason`
+(`first_correct`, `star_milestone`).
 `game_instances` also has `lives` (1-5, null = off) and `endless`; only Reef Runner uses them. Goals (game-design §9):
 `goal_percent` (null = finish the game, else 1-100), `goal_finish_percent` (1-100, default 50: how far a play that ran out
 of lives must get), and `endless_star_rounds` (1-5, default 2: the endless 3-star target, game-design §5.2). A question set is the
@@ -74,7 +76,9 @@ Students never read answer keys. All of these are `security definer`; each check
 | `get_game_for_play(game)`                                              | student | Game settings + questions with answers removed                                                                  |
 | `start_play(game, only_ids?)`                                          | student | Starts a play; `only_ids` makes it a practice play                                                              |
 | `submit_answer(session, question, choice, elapsed_ms?, round_number?)` | student | Grades one answer per round, computes points, enforces Reef Runner lives. Repeats return the first result       |
-| `finish_play(session)`                                                 | student | Totals score and points                                                                                         |
+| `finish_play(session)`                                                 | student | Totals score and points; non-practice plays also get `stars` and pay coins into `coin_ledger` (once each)       |
+| `play_rewards(session)`                                                | student | A finished play's stars, coins earned, and the best stars before it (own plays only)                            |
+| `my_coin_balance()`                                                    | student | The caller's total coins                                                                                        |
 | `game_goal_status(game)`                                               | both    | Per student, whether any finished non-practice play meets the goal; teachers see the class, students themselves |
 | `class_leaderboard(game)`                                              | both    | Top 10, "First L." names; only when the class turned it on; by points for speed-bonus and Reef Runner games     |
 
@@ -97,6 +101,7 @@ Helper predicates for RLS: `is_teacher()`, `teaches_class()`, `in_class()`, `is_
 | `20261029000000_reef_runner_template`               | `reef-runner` enum value                                   |
 | `20261029000001_reef_runner_lives_endless_streak`   | `lives`, `endless`, `play_answers.round`, streak bonus     |
 | `20261105000000_game_goals`                         | Goal columns, `endless_star_rounds`, `game_goal_status()`  |
+| `20261105000001_coins_ledger`                       | `play_sessions.stars`, `coin_ledger`, rewards RPCs         |
 
 Never edit an applied migration; add a new one and update `database.types.ts`.
 

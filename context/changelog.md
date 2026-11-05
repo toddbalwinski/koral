@@ -2,6 +2,22 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Stars and the coins ledger - `r2-coins-ledger`
+
+- Migration `20261105000001_coins_ledger.sql` (game-design §5-§6): `play_sessions.stars` (null for practice),
+  the `coin_reason` enum, and `coin_ledger`. `finish_play()` keeps its signature and result, and for non-practice
+  plays now sets stars (endless games use `endless_star_rounds`) and pays 10 coins per question right for the
+  first time and 5 per new star level. Unique indexes make both pay once, even if `finish_play` runs twice.
+  `play_rewards(session)` returns a play's stars, coins earned, and previous best stars; `my_coin_balance()` the
+  caller's total. RLS: students read their own rows, teachers their students', nobody writes directly; deleting a
+  game keeps its coins. `completed_at` now uses `clock_timestamp()` so plays finished in one transaction keep an order.
+- `src/lib/coins.ts` mirrors the formula (worked examples from §6.3 as tests); `playRewards()` and `myCoinBalance()`
+  in `games.ts`. Nothing shows coins yet (end screen: A3).
+- Behavior tests: first play, finish twice, same-answer replay, practice, a replay fixing 2, a jump to 3 stars,
+  milestones paying once, previous best, normal and endless stars, ledger privacy and write protection, and a
+  deleted game keeping coins. Deliberate breaks (practice paying, a wrong endless rule) were caught.
+- The migration only adds things and keeps `finish_play`'s result shape, so it is safe to apply before merging.
+
 ## Teacher form with presets and goals - `b3-teacher-form`
 
 - New and Edit game forms (game-design §8-§10) share `GameSetupFields`: three preset buttons (Relaxed /

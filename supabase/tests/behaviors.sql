@@ -378,6 +378,159 @@ do $$ begin
 end $$;
 reset role;
 
+-- Stars and coins (game-design §5, §6) --------------------------------------------------------
+-- Earlier plays already have stars: Ana's endless Reef Runner play got 7 right with 3 questions and the
+-- default 2-round target (6), so 3 stars; Ben's got 3 right, half the target, so 2 stars.
+do $$ begin
+  assert (select stars from public.play_sessions
+          where game_instance_id = '9a000000-0000-0000-0000-000000000003' and student_id = '22222222-2222-2222-2222-222222222222'
+            and practice_ids is null and completed_at is not null) = 3, 'endless stars for 7 right of a 6 target should be 3';
+  assert (select stars from public.play_sessions
+          where game_instance_id = '9a000000-0000-0000-0000-000000000003' and student_id = '33333333-3333-3333-3333-333333333333') = 2,
+    'endless stars for 3 right of a 6 target should be 2';
+  -- Practice plays get no stars.
+  assert not exists (select 1 from public.play_sessions where practice_ids is not null and stars is not null),
+    'practice plays must not get stars';
+end $$;
+
+\set coins '''9a000000-0000-0000-0000-000000000006'''
+insert into public.game_instances (id, class_id, content_id, template, title)
+  values (:coins, :klass, :content, 'target-shoot', 'Coins');
+
+select pg_temp.act_as(:ana) \g /dev/null
+set role authenticated;
+do $$
+declare
+  game constant uuid := '9a000000-0000-0000-0000-000000000006';
+  s uuid;
+  first_play uuid;
+  done public.play_sessions;
+  r record;
+  coins_here integer;
+  balance_before integer := public.my_coin_balance();
+begin
+  -- 1st play: q1 right, q2 and q3 wrong. 1 of 3 is 0 stars, so 10 coins.
+  s := public.start_play(game);
+  perform public.submit_answer(s, 'q1', 0);
+  perform public.submit_answer(s, 'q2', 0);
+  perform public.submit_answer(s, 'q3', 0);
+  done := public.finish_play(s);
+  assert done.stars = 0, 'stars should be 0 for 1 of 3, got ' || done.stars;
+  select * into r from public.play_rewards(s);
+  assert r.stars = 0 and r.coins_awarded = 10 and r.previous_best_stars = 0,
+    format('1st play rewards wrong: %s', r);
+  first_play := s;
+
+  -- finish_play again pays nothing more and reports the same rewards.
+  perform public.finish_play(s);
+  select * into r from public.play_rewards(s);
+  assert r.coins_awarded = 10, 'a second finish_play must not pay again';
+  assert (select count(*) from public.coin_ledger where session_id = s) = 1, 'a second finish_play wrote ledger rows';
+
+  -- Replay with the same answers: nothing new.
+  s := public.start_play(game);
+  perform public.submit_answer(s, 'q1', 0);
+  perform public.submit_answer(s, 'q2', 0);
+  perform public.submit_answer(s, 'q3', 0);
+  perform public.finish_play(s);
+  assert (select coins_awarded from public.play_rewards(s)) = 0, 'a replay with the same answers must pay 0';
+
+  -- Practice the two missed questions, both right: practice pays nothing and gets no stars.
+  s := public.start_play(game, array['q2', 'q3']);
+  perform public.submit_answer(s, 'q2', 1);
+  perform public.submit_answer(s, 'q3', 2);
+  done := public.finish_play(s);
+  assert done.stars is null, 'a practice play must not get stars';
+  assert (select coins_awarded from public.play_rewards(s)) = 0, 'a practice play must pay 0';
+
+  -- Replay that fixes the 2 missed: 20 for the questions, and 3 stars for the first time: 15.
+  s := public.start_play(game);
+  perform public.submit_answer(s, 'q1', 0);
+  perform public.submit_answer(s, 'q2', 1);
+  perform public.submit_answer(s, 'q3', 2);
+  done := public.finish_play(s);
+  select * into r from public.play_rewards(s);
+  assert r.stars = 3 and r.previous_best_stars = 0 and r.coins_awarded = 35, format('fixing 2 rewards wrong: %s', r);
+  assert (select sum(amount) from public.coin_ledger where session_id = s and reason = 'first_correct') = 20,
+    'fixing 2 questions must pay 20';
+  assert (select array_agg(star_level order by star_level) from public.coin_ledger
+          where session_id = s and reason = 'star_milestone') = '{1,2,3}',
+    'jumping to 3 stars must pay levels 1, 2, and 3';
+
+  -- Star milestones and questions pay once: a perfect replay and a 1-star replay pay 0.
+  s := public.start_play(game);
+  perform public.submit_answer(s, 'q1', 0);
+  perform public.submit_answer(s, 'q2', 1);
+  perform public.submit_answer(s, 'q3', 2);
+  perform public.finish_play(s);
+  select * into r from public.play_rewards(s);
+  assert r.coins_awarded = 0 and r.previous_best_stars = 3, format('perfect replay rewards wrong: %s', r);
+  s := public.start_play(game);
+  perform public.submit_answer(s, 'q1', 0);
+  perform public.submit_answer(s, 'q2', 1);
+  perform public.submit_answer(s, 'q3', 0);
+  perform public.finish_play(s);
+  assert (select coins_awarded from public.play_rewards(s)) = 0, 'a lower star level must pay 0';
+  assert (select stars from public.play_sessions where id = s) = 1, '2 of 3 right should be 1 star';
+
+  -- Endless: 2 right is below half the 6-answer target (3), so 1 star.
+  s := public.start_play('9a000000-0000-0000-0000-000000000003');
+  perform public.submit_answer(s, 'q1', 0, null, 0);
+  perform public.submit_answer(s, 'q2', 1, null, 0);
+  perform public.submit_answer(s, 'q3', 0, null, 0);
+  perform public.submit_answer(s, 'q1', 1, null, 1);
+  done := public.finish_play(s);
+  assert done.stars = 1, 'endless: 2 right of a 6 target should be 1 star, got ' || done.stars;
+
+  -- Rewards for an earlier play don't change: previous best is from plays finished before it.
+  select * into r from public.play_rewards(first_play);
+  assert r.coins_awarded = 10 and r.previous_best_stars = 0, format('earlier play rewards changed: %s', r);
+
+  select coalesce(sum(amount), 0) into coins_here from public.coin_ledger where game_id = game;
+  assert coins_here = 45, 'this game should have paid 45 in all, got ' || coins_here;
+  assert public.my_coin_balance() = balance_before + 45, 'the balance should grow by 45';
+
+  -- Nobody writes the ledger directly.
+  perform pg_temp.expect_error($q$ insert into public.coin_ledger (student_id, game_id, amount, reason, question_id)
+    values ('22222222-2222-2222-2222-222222222222', '9a000000-0000-0000-0000-000000000006', 1000, 'first_correct', 'qx') $q$,
+    'permission denied');
+  perform pg_temp.expect_error($q$ update public.coin_ledger set amount = 1000 $q$, 'permission denied');
+  perform pg_temp.expect_error($q$ delete from public.coin_ledger $q$, 'permission denied');
+  -- play_rewards is only for your own plays.
+  assert (select count(*) from public.play_rewards(
+    (select id from public.play_sessions where student_id = '33333333-3333-3333-3333-333333333333' limit 1))) = 0,
+    'a student must not read another student''s rewards';
+end $$;
+reset role;
+
+-- Ben can't see Ana's coins; the teacher can.
+select pg_temp.act_as(:ben) \g /dev/null
+set role authenticated;
+do $$ begin
+  assert not exists (select 1 from public.coin_ledger where student_id = '22222222-2222-2222-2222-222222222222'),
+    'a student must not read another student''s ledger';
+  assert exists (select 1 from public.coin_ledger), 'a student should read their own ledger';
+end $$;
+reset role;
+select pg_temp.act_as(:teacher) \g /dev/null
+set role authenticated;
+do $$ begin
+  assert (select sum(amount) from public.coin_ledger
+          where student_id = '22222222-2222-2222-2222-222222222222' and game_id = '9a000000-0000-0000-0000-000000000006') = 45,
+    'the teacher should read their students'' ledger';
+end $$;
+reset role;
+
+-- Deleting a game never takes coins away (game-design §13: nothing shrinks).
+do $$
+declare
+  before integer := (select sum(amount) from public.coin_ledger where student_id = '22222222-2222-2222-2222-222222222222');
+begin
+  delete from public.game_instances where id = '9a000000-0000-0000-0000-000000000006';
+  assert (select sum(amount) from public.coin_ledger where student_id = '22222222-2222-2222-2222-222222222222') = before,
+    'deleting a game must not remove coins';
+end $$;
+
 -- Classes: students cannot read other classes' games ---------------------------------------
 select pg_temp.act_as('44444444-4444-4444-4444-444444444444') \g /dev/null
 set role authenticated;
@@ -385,6 +538,8 @@ do $$ begin
   assert (select count(*) from public.game_instances) = 0, 'a stranger must not see any games';
   assert (select count(*) from public.get_game_for_play('9a000000-0000-0000-0000-000000000001')) = 0, 'a stranger must not load a game';
   assert (select count(*) from public.game_goal_status('9a000000-0000-0000-0000-000000000004')) = 0, 'a stranger must not see goal status';
+  assert (select count(*) from public.coin_ledger) = 0, 'a stranger must not see any coins';
+  assert public.my_coin_balance() = 0, 'a stranger has no coins';
 end $$;
 reset role;
 
