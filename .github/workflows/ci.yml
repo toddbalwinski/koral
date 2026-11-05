@@ -32,6 +32,22 @@ jobs:
       # Production dependencies only; fails on high or critical advisories.
       - run: npm audit --omit=dev --audit-level=high
 
+  e2e:
+    name: Browser smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # The real app against an in-memory Supabase: a student plays a game to the end screen
+      # with the keyboard; a teacher lands on the dashboard (e2e/smoke.mjs).
+      - run: npm run e2e
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+
   database:
     name: Database migrations and behavior tests
     runs-on: ubuntu-latest

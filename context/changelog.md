@@ -2,6 +2,22 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## QA evidence pass - `q1-qa-evidence`
+
+- [qa-evidence.md](qa-evidence.md): each proposal user story (Must, Should, Nice) mapped to its evidence (DB and
+  unit test names, CI runs, frame rates, keyboard and reduced-motion results, screenshots), 11 triaged open
+  defects, and a manual checklist for the hosted project.
+- New DB behavior tests for the acceptance criteria: roles set once, students can't make classes or read question
+  sets, unique join codes and joining (case-insensitive) onto the roster, one student can't read or change
+  another's plays, answers, or profile, and editing a played set keeps earlier results. Two deliberate breaks
+  (role change allowed, edit in place) were caught.
+- `assignments.test.ts` for the roster's per-assignment status.
+- Browser smoke test (`npm run e2e`, `e2e/`): the real app against an in-memory Supabase; a student plays Target
+  Shoot to the end screen with the keyboard and returns home, a teacher lands on the dashboard. Passed 6 of 6 local
+  runs (about 10 s); added to CI as a separate, non-required job.
+- Fresh measurements on `main`: fps (all games at 60 on Canvas, within 5% on WebGL on a quiet machine) and
+  keyboard-only play in all four games.
+
 ## End-of-level screen - `a3-end-screen`
 
 - `src/lib/endScreen.ts` (game-design §7): `endScreenModel(result, previousBest, coinsAwarded)` builds the card:
