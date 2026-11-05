@@ -104,3 +104,14 @@ describe('endScreenModel', () => {
     })
   })
 })
+
+describe('endScreenModel with points (speed bonus, Reef Runner)', () => {
+  it('shows the points and counts a points record as a new best', () => {
+    const m = endScreenModel(result({ points: 9200 }), { stars: 2, score: 8, points: 8800 }, 0)
+    expect(m.points).toBe(9200)
+    expect(m.newBest).toBe(true)
+  })
+  it('hides points for games scored by right answers', () => {
+    expect(endScreenModel(result(), null, 0).points).toBeNull()
+  })
+})
