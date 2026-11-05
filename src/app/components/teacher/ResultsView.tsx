@@ -4,11 +4,13 @@ import { errorMessage } from '@/lib/errors'
 import type { ClassGame, FinishedPlay } from '@/lib/games'
 import {
   answersByQuestion,
+  listGoalStatus,
   listPlayAnswers,
   pickPlays,
   questionAccuracy,
   rankByFor,
 } from '@/lib/results'
+import { goalDescription, goalFromGame } from '@/lib/gamePresets'
 import type { QuestionSet } from '@/lib/types'
 
 type ResultsViewProps = {
@@ -37,6 +39,17 @@ function Mark({ correct }: { correct: boolean | undefined }) {
   )
 }
 
+function GoalMark({ met, loading }: { met: boolean | undefined; loading: boolean }) {
+  if (met === undefined) return <span className="muted">{loading ? '…' : '—'}</span>
+  return met ? (
+    <span className="result-mark result-mark--right">
+      <span aria-hidden="true">✓</span> Met
+    </span>
+  ) : (
+    <span className="muted">Not yet</span>
+  )
+}
+
 /** Per-question accuracy and a student × question grid for one game. */
 export function ResultsView({ game, questionSet, students, plays, onClose }: ResultsViewProps) {
   // Same rule as the class leaderboard: speed-bonus and Reef Runner games rank by points.
@@ -44,6 +57,10 @@ export function ResultsView({ game, questionSet, students, plays, onClose }: Res
   const { best, latest } = pickPlays(plays, rankBy)
   const sessionIds = [...new Set([...best.values(), ...latest.values()].map((p) => p.id))].sort()
   const answers = useAsync(() => listPlayAnswers(sessionIds), [sessionIds.join(',')])
+  // Reloaded when plays change, since a new play can meet the goal.
+  const goals = useAsync(() => listGoalStatus(game.id), [game.id, plays.length])
+  const goal = goalFromGame(game)
+  const metCount = [...(goals.data?.values() ?? [])].filter(Boolean).length
 
   const questions = questionSet.questions
   const accuracy = questionAccuracy(questionSet, best.values(), answers.data ?? [])
@@ -119,6 +136,12 @@ export function ResultsView({ game, questionSet, students, plays, onClose }: Res
                 Each student's most recent play
                 <span className="table-sub">
                   ✓ right, ✗ wrong, — not answered (or the question changed since they played).
+                  Goal: {goalDescription(goal, game.lives !== null)}.
+                  {goals.data &&
+                    ` ${metCount} of ${students.length} ${students.length === 1 ? 'student' : 'students'} met it on any play.`}
+                  {goals.error
+                    ? ` Couldn't load who met the goal: ${errorMessage(goals.error)}`
+                    : null}
                 </span>
               </caption>
               <thead>
@@ -126,6 +149,7 @@ export function ResultsView({ game, questionSet, students, plays, onClose }: Res
                   <th scope="col">Student</th>
                   <th scope="col">Score</th>
                   {rankBy === 'points' && <th scope="col">Points</th>}
+                  <th scope="col">Goal</th>
                   {questions.map((q, i) => (
                     <th scope="col" key={q.id} title={q.prompt}>
                       Q{i + 1}
@@ -142,6 +166,12 @@ export function ResultsView({ game, questionSet, students, plays, onClose }: Res
                       <th scope="row">{student.displayName}</th>
                       <td>{play ? `${play.score} / ${play.total}` : 'Not played'}</td>
                       {rankBy === 'points' && <td>{play ? (play.points ?? 0) : '—'}</td>}
+                      <td>
+                        <GoalMark
+                          met={goals.data?.get(student.studentId)}
+                          loading={goals.loading}
+                        />
+                      </td>
                       {questions.map((q) => (
                         <td key={q.id}>
                           <Mark correct={play ? marks.get(q.id) : undefined} />

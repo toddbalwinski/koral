@@ -106,6 +106,23 @@ export function goalMet(
   return play.correct * 100 >= goal.percent * play.questions
 }
 
+/** The goal stored on a game (`game_instances.goal_percent` and `goal_finish_percent`). */
+export function goalFromGame(game: {
+  goal_percent: number | null
+  goal_finish_percent: number
+}): Goal {
+  return { percent: game.goal_percent, finishPercent: game.goal_finish_percent }
+}
+
+/** A short label, e.g. "At least 80% correct". `livesOn` says whether the finish share applies. */
+export function goalDescription(goal: Goal, livesOn: boolean): string {
+  if (goal.percent !== null) return `At least ${goal.percent}% correct`
+  const share = FINISH_SHARE[goal.finishPercent]
+  return livesOn && share
+    ? `Finish the game (or get through at least ${share} the questions)`
+    : 'Finish the game'
+}
+
 // Summary sentence --------------------------------------------------------------------------
 
 const FINISH_SHARE: Record<number, string> = {

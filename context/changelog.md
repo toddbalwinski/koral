@@ -2,6 +2,19 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Goals in the database - `b2-goal-db`
+
+- Migration `20261105000000_game_goals.sql` (game-design §9, §5.2): `game_instances.goal_percent` (null = finish the
+  game), `goal_finish_percent` (default 50), and `endless_star_rounds` (default 2), each with a check constraint;
+  `game_goal_status(game)` says per student whether any finished non-practice play meets the goal (computed when
+  read, so a changed goal applies at once; teachers see their class, students themselves, others nothing).
+- Results view: a Goal column ("✓ Met" / "Not yet") and the goal with how many students met it.
+  `goalFromGame()` and `goalDescription()` in `gamePresets.ts`. Teachers can set goals in B3.
+- Behavior tests: constraints and defaults, students can't change goals, practice plays never count, finish share
+  with lives (exact threshold counts), percent goals, changed goals apply to earlier plays, privacy. Two deliberate
+  breaks (counting practice plays, showing other students) were both caught.
+- The app now selects the new columns, so apply the migration to the hosted project before running this `main`.
+
 ## Juice kit - `a1-juice-kit`
 
 - `src/games/shared/juice.ts` (game-design §4): `comboTier(streak)` (tiers from 3, 5, and 8 in a row) and
