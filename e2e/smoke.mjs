@@ -1,0 +1,125 @@
+// Browser smoke test (npm run e2e): the real app, built against e2e/supabase-mock.ts, in
+// headless Chrome. A signed-in student plays a game to the end with the keyboard and sees the
+// end screen; a teacher lands on the dashboard. Exits non-zero on the first failed check.
+// Env: CHROME_PATH (defaults to Google Chrome on macOS).
+import { readFile } from 'node:fs/promises'
+import { extname, join } from 'node:path'
+import { fileURLToPath, URL } from 'node:url'
+import { chromium } from 'playwright-core'
+
+const DIST = fileURLToPath(new URL('../node_modules/.tmp/e2e-dist/', import.meta.url))
+// https, so crypto.randomUUID exists; nothing is fetched from the network.
+const ORIGIN = 'https://koral.e2e'
+const TYPES = {
+  '.html': 'text/html',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.svg': 'image/svg+xml',
+}
+
+const browser = await chromium.launch({
+  executablePath:
+    process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  headless: true,
+  args: ['--headless=new'],
+})
+let failures = 0
+function check(ok, what) {
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`)
+  if (!ok) failures++
+}
+
+async function open(as) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 860 } })
+  await context.route(`${ORIGIN}/**`, async (route) => {
+    const path = new URL(route.request().url()).pathname
+    const file = join(DIST, path === '/' ? 'index.html' : path)
+    try {
+      await route.fulfill({ body: await readFile(file), contentType: TYPES[extname(file)] })
+    } catch {
+      await route.fulfill({ status: 404, body: '' })
+    }
+  })
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', (e) => errors.push(String(e)))
+  page.on(
+    'console',
+    (m) => m.type() === 'error' && !m.text().includes('ERR_NAME') && errors.push(m.text()),
+  )
+  await page.goto(`${ORIGIN}/?as=${as}`)
+  return { context, page, errors }
+}
+
+try {
+  // Student: home, play with the keyboard, end screen, back home.
+  {
+    const { context, page, errors } = await open('student')
+    await page.getByRole('heading', { name: 'Room 5' }).waitFor()
+    check(true, 'student lands on their class page')
+    check(
+      (await page.getByRole('button', { name: /New game/ }).count()) === 0,
+      'student sees no teacher tools',
+    )
+
+    await page
+      .getByRole('button', { name: /Times tables/ })
+      .first()
+      .click()
+    await page.locator('canvas').waitFor()
+    await page.waitForTimeout(800)
+    await page.keyboard.press('Space') // skip "Ready?"
+    // Always answer 1: right except question 3, so 4 of 5. Keys while locked are ignored.
+    const deadline = Date.now() + 90_000
+    while (Date.now() < deadline && (await page.locator('.end-screen h2').count()) === 0) {
+      await page.keyboard.press('Digit1')
+      await page.waitForTimeout(400)
+    }
+    await page.waitForFunction(() => {
+      const h = document.querySelector('.end-screen h2')
+      return h && !h.textContent.includes('Saving')
+    })
+    const card = await page.locator('.end-screen').innerText()
+    check(card.includes('You got 4 of 5 right'), 'end screen leads with what they got right')
+    check(
+      (await page.locator('.end-screen-stars').getAttribute('aria-label')) === '2 of 3 stars',
+      'end screen shows 2 stars for 80%',
+    )
+    check(
+      card.includes('+50 coins for 4 new right answers and 2 new stars'),
+      'end screen shows the coins earned',
+    )
+    check(card.includes('What is 5 x 4?'), 'end screen lists the missed question to practice')
+    check(
+      (await page.locator('.end-screen .button--primary').innerText()).includes(
+        'Practice 1 missed',
+      ),
+      'practicing is the main button',
+    )
+
+    await page.getByRole('button', { name: 'Done' }).click()
+    await page.getByRole('heading', { name: 'Room 5' }).waitFor()
+    check(
+      (await page.getByText(/Best: 4 of 5/).count()) > 0,
+      'Done returns home and the card shows the best score',
+    )
+    check(errors.length === 0, `no page errors (${errors.join('; ')})`)
+    await context.close()
+  }
+
+  // Teacher: lands on the dashboard (roles route to their own tools).
+  {
+    const { context, page, errors } = await open('teacher')
+    await page.getByRole('complementary', { name: 'Your classes' }).waitFor()
+    check(true, 'teacher lands on the teacher dashboard')
+    check((await page.getByText('Room 5').count()) > 0, 'teacher sees their class')
+    check(errors.length === 0, `no page errors (${errors.join('; ')})`)
+    await context.close()
+  }
+} catch (error) {
+  check(false, `smoke test crashed: ${error.message.split('\n')[0]}`)
+}
+
+await browser.close()
+console.log(failures === 0 ? 'Smoke test passed.' : `${failures} check(s) failed.`)
+process.exit(failures === 0 ? 0 : 1)

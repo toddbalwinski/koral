@@ -1,0 +1,350 @@
+// In-memory stand-in for the Supabase client, swapped in for src/lib/supabase.ts by
+// e2e/vite.config.mjs. Enough of the query builder and RPCs for a teacher to load the
+// dashboard and a student to play a game to the end. Grading, stars, and coins follow the
+// server's rules (via the client mirrors), so the screens show realistic results.
+// Signed in as ?as=student (default) or ?as=teacher.
+import { playCoins } from '@/lib/coins'
+import { playStars } from '@/lib/stars'
+
+type Row = Record<string, unknown>
+
+const TEACHER = '11111111-1111-1111-1111-111111111111'
+const ANA = '22222222-2222-2222-2222-222222222222'
+const BEN = '33333333-3333-3333-3333-333333333333'
+const CLASS = 'c0000000-0000-0000-0000-000000000001'
+const CONTENT = 'c1000000-0000-0000-0000-000000000001'
+const GAME = '9a000000-0000-0000-0000-000000000001'
+const NOW = '2026-11-05T12:00:00.000Z'
+
+// Every right answer is choice 1 (index 0) except question 3.
+const QUESTIONS = Array.from({ length: 5 }, (_, i) => ({
+  id: `q${i + 1}`,
+  prompt: `What is ${i + 3} x 4?`,
+  choices:
+    i === 2 ? [`${(i + 3) * 4 + 1}`, `${(i + 3) * 4}`] : [`${(i + 3) * 4}`, `${(i + 3) * 4 + 2}`],
+  answerIndex: i === 2 ? 1 : 0,
+}))
+
+const db: Record<string, Row[]> = {
+  profiles: [
+    { id: TEACHER, role: 'teacher', display_name: 'Tina Teacher', created_at: NOW },
+    { id: ANA, role: 'student', display_name: 'Ana Perez', created_at: NOW },
+    { id: BEN, role: 'student', display_name: 'Ben', created_at: NOW },
+  ],
+  classes: [
+    {
+      id: CLASS,
+      teacher_id: TEACHER,
+      name: 'Room 5',
+      grade_level: 4,
+      join_code: 'ABC234',
+      leaderboard_enabled: false,
+      created_at: NOW,
+    },
+  ],
+  class_members: [
+    { class_id: CLASS, student_id: ANA, joined_at: NOW },
+    { class_id: CLASS, student_id: BEN, joined_at: NOW },
+  ],
+  game_content: [
+    {
+      id: CONTENT,
+      teacher_id: TEACHER,
+      title: 'Times tables',
+      question_set: { version: 1, title: 'Times tables', gradeLevel: 4, questions: QUESTIONS },
+      archived_at: null,
+      created_at: NOW,
+    },
+  ],
+  game_instances: [
+    {
+      id: GAME,
+      class_id: CLASS,
+      content_id: CONTENT,
+      template: 'target-shoot',
+      title: 'Times tables',
+      reveal_answers: true,
+      shuffle_questions: false,
+      shuffle_choices: false,
+      speed_bonus: false,
+      time_limit_seconds: 30,
+      lives: null,
+      endless: false,
+      due_at: null,
+      goal_percent: null,
+      goal_finish_percent: 50,
+      endless_star_rounds: 2,
+      created_at: NOW,
+    },
+  ],
+  play_sessions: [],
+  play_answers: [],
+  question_bank: [],
+}
+
+const role = new URLSearchParams(location.search).get('as') === 'teacher' ? 'teacher' : 'student'
+const me = role === 'teacher' ? TEACHER : ANA
+let nextId = 1
+const newId = () => `00000000-0000-0000-0000-${String(nextId++).padStart(12, '0')}`
+
+type Result = { data: unknown; error: null | { message: string } }
+
+/** Joins for `rel(cols)` in a select: which column of the row points at the related table. */
+const EMBEDS: Record<string, string> = { profiles: 'student_id', game_content: 'content_id' }
+
+class Query implements PromiseLike<Result> {
+  private filters: ((row: Row) => boolean)[] = []
+  private sort: { column: string; ascending: boolean }[] = []
+  private columns = '*'
+  private mode: 'select' | 'insert' | 'update' | 'delete' = 'select'
+  private payload: Row | Row[] | null = null
+  private one: 'single' | 'maybe' | null = null
+
+  constructor(private table: string) {}
+
+  select(columns = '*') {
+    this.columns = columns
+    return this
+  }
+  eq(column: string, value: unknown) {
+    this.filters.push((r) => r[column] === value)
+    return this
+  }
+  in(column: string, values: unknown[]) {
+    this.filters.push((r) => values.includes(r[column]))
+    return this
+  }
+  is(column: string, value: unknown) {
+    this.filters.push((r) => (r[column] ?? null) === value)
+    return this
+  }
+  not(column: string, _op: 'is', value: unknown) {
+    this.filters.push((r) => (r[column] ?? null) !== value)
+    return this
+  }
+  order(column: string, options: { ascending?: boolean } = {}) {
+    this.sort.push({ column, ascending: options.ascending ?? true })
+    return this
+  }
+  range() {
+    return this
+  }
+  limit() {
+    return this
+  }
+  insert(rows: Row | Row[]) {
+    this.mode = 'insert'
+    this.payload = rows
+    return this
+  }
+  update(patch: Row) {
+    this.mode = 'update'
+    this.payload = patch
+    return this
+  }
+  delete() {
+    this.mode = 'delete'
+    return this
+  }
+  single() {
+    this.one = 'single'
+    return this
+  }
+  maybeSingle() {
+    this.one = 'maybe'
+    return this
+  }
+
+  private run(): Result {
+    const table = (db[this.table] ??= [])
+    let rows: Row[]
+    if (this.mode === 'insert') {
+      const list = Array.isArray(this.payload) ? this.payload : [this.payload!]
+      rows = list.map((r) => ({ id: newId(), created_at: NOW, ...r }))
+      table.push(...rows)
+    } else {
+      rows = table.filter((r) => this.filters.every((f) => f(r)))
+      if (this.mode === 'update') rows.forEach((r) => Object.assign(r, this.payload))
+      if (this.mode === 'delete') db[this.table] = table.filter((r) => !rows.includes(r))
+    }
+    for (const { column, ascending } of [...this.sort].reverse()) {
+      rows = [...rows].sort((a, b) => {
+        const x = String(a[column] ?? '')
+        const y = String(b[column] ?? '')
+        return (x < y ? -1 : x > y ? 1 : 0) * (ascending ? 1 : -1)
+      })
+    }
+    const embeds = [...this.columns.matchAll(/(\w+)\(([^)]*)\)/g)].map((m) => m[1])
+    const shaped = rows.map((r) => {
+      const out: Row = { ...r }
+      for (const rel of embeds) {
+        out[rel] = (db[rel] ?? []).find((x) => x.id === r[EMBEDS[rel]]) ?? null
+      }
+      return out
+    })
+    if (this.one) {
+      if (shaped.length === 0 && this.one === 'single') {
+        return { data: null, error: { message: 'No rows' } }
+      }
+      return { data: shaped[0] ?? null, error: null }
+    }
+    return { data: shaped, error: null }
+  }
+
+  then<A = Result, B = never>(
+    onFulfilled?: ((value: Result) => A | PromiseLike<A>) | null,
+    onRejected?: ((reason: unknown) => B | PromiseLike<B>) | null,
+  ): PromiseLike<A | B> {
+    return Promise.resolve(this.run()).then(onFulfilled, onRejected)
+  }
+}
+
+/** An RPC result that can also be read with .single() / .maybeSingle(). */
+function reply(data: unknown) {
+  const done = Promise.resolve({ data, error: null })
+  const first = Promise.resolve({
+    data: Array.isArray(data) ? (data[0] ?? null) : data,
+    error: null,
+  })
+  return { then: done.then.bind(done), single: () => first, maybeSingle: () => first }
+}
+
+function fail(message: string) {
+  const done = Promise.resolve({ data: null, error: { message } })
+  return { then: done.then.bind(done), single: () => done, maybeSingle: () => done }
+}
+
+function sessionRow(id: unknown) {
+  return db.play_sessions.find((s) => s.id === id)
+}
+
+const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
+  get_game_for_play: ({ game_id }) => {
+    const game = db.game_instances.find((g) => g.id === game_id)
+    const content = db.game_content.find((c) => c.id === game?.content_id)
+    if (!game || !content) return reply([])
+    const set = content.question_set as { questions: (typeof QUESTIONS)[number][] }
+    return reply([
+      {
+        ...game,
+        question_set: {
+          ...set,
+          questions: set.questions.map(({ id, prompt, choices }) => ({ id, prompt, choices })),
+        },
+      },
+    ])
+  },
+  start_play: ({ game_id, only_ids }) => {
+    const id = newId()
+    const questions = (only_ids as string[] | undefined)?.length ?? QUESTIONS.length
+    db.play_sessions.push({
+      id,
+      game_instance_id: game_id,
+      student_id: me,
+      content_id: CONTENT,
+      total: questions,
+      score: null,
+      points: null,
+      stars: null,
+      practice_ids: only_ids ?? null,
+      started_at: NOW,
+      completed_at: null,
+    })
+    return reply(id)
+  },
+  submit_answer: ({ session_id, question_id, chosen_index, round_number }) => {
+    const previous = db.play_answers.find(
+      (a) =>
+        a.session_id === session_id &&
+        a.question_id === question_id &&
+        a.round === (round_number ?? 0),
+    )
+    const question = QUESTIONS.find((q) => q.id === question_id)
+    if (!question) return fail('That question is not in this game.')
+    const row = previous ?? {
+      session_id,
+      question_id,
+      round: round_number ?? 0,
+      chosen_index,
+      is_correct: chosen_index === question.answerIndex,
+      points: chosen_index === question.answerIndex ? 1000 : 0,
+    }
+    if (!previous) db.play_answers.push(row)
+    return reply({
+      is_correct: row.is_correct,
+      correct_index: question.answerIndex,
+      recorded_index: row.chosen_index,
+      points: row.points,
+    })
+  },
+  finish_play: ({ session_id }) => {
+    const play = sessionRow(session_id)!
+    if (play.completed_at) return reply(play)
+    const answers = db.play_answers.filter((a) => a.session_id === session_id)
+    const right = answers.filter((a) => a.is_correct)
+    play.score = right.length
+    play.total = Math.max(Number(play.total), answers.length)
+    play.points = right.length * 1000
+    play.completed_at = new Date().toISOString()
+    if (!play.practice_ids) {
+      play.stars = playStars({ correct: right.length, questions: QUESTIONS.length, endless: false })
+    }
+    return reply(play)
+  },
+  play_rewards: ({ session_id }) => {
+    const play = sessionRow(session_id)!
+    const earlier = db.play_sessions.filter(
+      (s) =>
+        s !== play &&
+        s.student_id === play.student_id &&
+        s.game_instance_id === play.game_instance_id &&
+        s.completed_at &&
+        !s.practice_ids,
+    )
+    const ids = (sessions: Row[]) =>
+      db.play_answers
+        .filter((a) => a.is_correct && sessions.some((s) => s.id === a.session_id))
+        .map((a) => String(a.question_id))
+    const previousBestStars = Math.max(0, ...earlier.map((s) => Number(s.stars ?? 0)))
+    const { coins } = playCoins({
+      rightIds: ids([play]),
+      alreadyRightIds: ids(earlier),
+      stars: Number(play.stars ?? 0),
+      previousBestStars,
+    })
+    return reply([
+      { stars: play.stars, coins_awarded: coins, previous_best_stars: previousBestStars },
+    ])
+  },
+  my_coin_balance: () => reply(0),
+  game_goal_status: () => reply([]),
+  class_leaderboard: () => reply([]),
+}
+
+const session = {
+  access_token: 'e2e',
+  token_type: 'bearer',
+  expires_in: 3600,
+  refresh_token: 'e2e',
+  user: { id: me, email: `${role}@e2e.test` },
+}
+
+export const supabase = {
+  from: (table: string) => new Query(table),
+  rpc: (name: string, args: Row = {}) => (rpcs[name] ?? (() => fail(`No RPC ${name}`)))(args),
+  auth: {
+    onAuthStateChange(callback: (event: string, next: typeof session) => void) {
+      setTimeout(() => callback('INITIAL_SESSION', session), 0)
+      return { data: { subscription: { unsubscribe() {} } } }
+    },
+    async getSession() {
+      return { data: { session }, error: null }
+    },
+    async signInWithOAuth() {
+      return { data: null, error: null }
+    },
+    async signOut() {
+      return { error: null }
+    },
+  },
+}

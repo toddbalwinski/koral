@@ -531,6 +531,127 @@ begin
     'deleting a game must not remove coins';
 end $$;
 
+-- Proposal acceptance criteria (context/qa-evidence.md) ----------------------------------------
+\set cara '''55555555-5555-5555-5555-555555555555'''
+insert into auth.users (id, email, raw_user_meta_data) values (:cara, 'c@test', '{"full_name":"Cara"}');
+
+-- Must 1: roles are set once, and students can't use teacher tools or read answer keys.
+select pg_temp.act_as(:cara) \g /dev/null
+set role authenticated;
+do $$ begin
+  assert (select role from public.set_my_role('student')) = 'student', 'a new account picks its role once';
+  perform pg_temp.expect_error($q$ select public.set_my_role('teacher') $q$, 'already set');
+end $$;
+reset role;
+select pg_temp.act_as(:ana) \g /dev/null
+set role authenticated;
+do $$ begin
+  perform pg_temp.expect_error($q$ select public.set_my_role('teacher') $q$, 'already set');
+  perform pg_temp.expect_error(
+    $q$ insert into public.classes (teacher_id, name, grade_level) values ('22222222-2222-2222-2222-222222222222', 'Mine', 3) $q$,
+    'row-level security');
+  assert (select count(*) from public.game_content) = 0, 'students must not read question sets (answer keys)';
+  perform pg_temp.expect_error(
+    $q$ select public.save_question_set('c1000000-0000-0000-0000-000000000001', 'x', '{}') $q$, 'not found');
+end $$;
+reset role;
+
+-- Must 2: a class gets a unique 6-character code; a student joins with it and is on the roster.
+select pg_temp.act_as(:teacher) \g /dev/null
+set role authenticated;
+do $$
+declare
+  a public.classes;
+  b public.classes;
+begin
+  insert into public.classes (teacher_id, name, grade_level)
+    values ('11111111-1111-1111-1111-111111111111', 'Room 6', 4) returning * into a;
+  insert into public.classes (teacher_id, name, grade_level)
+    values ('11111111-1111-1111-1111-111111111111', 'Room 7', 4) returning * into b;
+  assert a.join_code ~ '^[A-HJKMNP-Z2-9]{6}$', 'join codes are 6 characters with no look-alikes: ' || a.join_code;
+  assert a.join_code <> b.join_code, 'two classes got the same code';
+  perform set_config('test.room6', a.join_code, false);
+end $$;
+reset role;
+select pg_temp.act_as(:cara) \g /dev/null
+set role authenticated;
+do $$ begin
+  perform pg_temp.expect_error($q$ select public.join_class('NOPE22') $q$, 'no class has that code');
+  -- Codes are matched ignoring case and spaces.
+  assert (select name from public.join_class(' ' || lower(current_setting('test.room6')) || ' ')) = 'Room 6',
+    'a student should join with a valid code';
+  assert (select count(*) from public.classes where name = 'Room 6') = 1, 'the student should see the class they joined';
+end $$;
+reset role;
+select pg_temp.act_as(:teacher) \g /dev/null
+set role authenticated;
+do $$ begin
+  assert exists (
+    select 1 from public.class_members m join public.classes c on c.id = m.class_id
+    join public.profiles p on p.id = m.student_id
+    where c.name = 'Room 6' and p.display_name = 'Cara'
+  ), 'the student should appear on the teacher''s roster';
+  perform pg_temp.expect_error($q$ select public.join_class(current_setting('test.room6')) $q$, 'only students');
+end $$;
+reset role;
+
+-- Must 5: one student can't read or change another student's results.
+select pg_temp.act_as(:ben) \g /dev/null
+set role authenticated;
+do $$ begin
+  assert exists (select 1 from public.play_sessions), 'a student should read their own plays';
+  assert not exists (select 1 from public.play_sessions where student_id = '22222222-2222-2222-2222-222222222222'),
+    'a student must not read another student''s plays';
+  assert not exists (
+    select 1 from public.play_answers pa
+    where pa.session_id in (select id from public.play_sessions where student_id = '22222222-2222-2222-2222-222222222222')
+  ), 'a student must not read another student''s answers';
+  assert (select count(*) from public.play_answers pa
+          join public.play_sessions ps on ps.id = pa.session_id
+          where ps.student_id <> '33333333-3333-3333-3333-333333333333') = 0,
+    'every answer a student can read must be their own';
+  perform pg_temp.expect_error($q$ update public.play_sessions set score = 99 $q$, 'permission denied');
+  perform pg_temp.expect_error($q$ delete from public.play_answers $q$, 'permission denied');
+  -- Another student's profile is private too.
+  assert not exists (select 1 from public.profiles where id = '22222222-2222-2222-2222-222222222222'),
+    'a student must not read another student''s profile';
+end $$;
+reset role;
+
+-- Should 2: editing a played question set saves a new version; earlier results keep theirs.
+select pg_temp.act_as(:teacher) \g /dev/null
+set role authenticated;
+do $$
+declare
+  played_before integer := (select count(*) from public.play_sessions where content_id = 'c1000000-0000-0000-0000-000000000001');
+  ana_scores text := (select string_agg(score::text, ',' order by completed_at) from public.play_sessions
+                      where content_id = 'c1000000-0000-0000-0000-000000000001' and student_id = '22222222-2222-2222-2222-222222222222');
+  new_id uuid;
+begin
+  assert played_before > 0, 'the quiz should have plays before the edit';
+  new_id := public.save_question_set('c1000000-0000-0000-0000-000000000001', 'Quiz (fixed)',
+    '{"version":1,"title":"Quiz (fixed)","gradeLevel":3,"questions":[
+      {"id":"q1","prompt":"a (typo fixed)","choices":["True","False"],"answerIndex":0},
+      {"id":"q2","prompt":"b","choices":["True","False"],"answerIndex":1},
+      {"id":"q3","prompt":"c","choices":["x","y","z"],"answerIndex":2}]}');
+  assert new_id <> 'c1000000-0000-0000-0000-000000000001', 'a played set must be saved as a new version';
+  assert (select archived_at is not null from public.game_content where id = 'c1000000-0000-0000-0000-000000000001'),
+    'the old version should be archived';
+  assert not exists (select 1 from public.game_instances where content_id = 'c1000000-0000-0000-0000-000000000001'),
+    'games should move to the new version';
+  assert (select question_set -> 'questions' -> 0 ->> 'prompt' from public.game_content where id = new_id) = 'a (typo fixed)',
+    'the edit should be saved';
+  assert (select count(*) from public.play_sessions where content_id = 'c1000000-0000-0000-0000-000000000001') = played_before,
+    'earlier plays must keep their version';
+  assert (select string_agg(score::text, ',' order by completed_at) from public.play_sessions
+          where content_id = 'c1000000-0000-0000-0000-000000000001' and student_id = '22222222-2222-2222-2222-222222222222') = ana_scores,
+    'earlier results must not change';
+  -- Saving over the archived version is refused (someone else already changed it).
+  perform pg_temp.expect_error(
+    $q$ select public.save_question_set('c1000000-0000-0000-0000-000000000001', 'x', '{}') $q$, 'changed somewhere else');
+end $$;
+reset role;
+
 -- Classes: students cannot read other classes' games ---------------------------------------
 select pg_temp.act_as('44444444-4444-4444-4444-444444444444') \g /dev/null
 set role authenticated;
