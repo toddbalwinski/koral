@@ -5,6 +5,7 @@ import {
   GAME_WIDTH as WIDTH,
 } from '@/games/shared/constants'
 import { computerGain, playerGain, playerPlace } from '@/games/boat-race/race'
+import { reducedMotion } from '@/games/shared/motion'
 import { QuestionScene } from '@/games/shared/QuestionScene'
 import type { Choice } from '@/games/shared/QuestionScene'
 import type { AnswerResult, PlayableQuestion } from '@/lib/types'
@@ -46,9 +47,6 @@ type Boat = {
   /** Share of the course covered so far (0 to 1 over the whole game). */
   progress: number
 }
-
-const reducedMotion = () =>
-  typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 /**
  * Multiple-choice "boat race": your boat races three others. Every question is a stretch of
