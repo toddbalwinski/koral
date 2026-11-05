@@ -652,6 +652,109 @@ begin
 end $$;
 reset role;
 
+-- Cosmetics shop (game-design §12) ------------------------------------------------------------
+do $$ begin
+  assert (select count(*) from public.cosmetic_items) = 10, 'the shop should have 10 items';
+  assert (select rewards_enabled from public.classes where id = 'c0000000-0000-0000-0000-000000000001'),
+    'rewards are on by default';
+end $$;
+
+select pg_temp.act_as(:ana) \g /dev/null
+set role authenticated;
+do $$
+declare
+  before integer := public.my_coin_balance();
+  item record;
+begin
+  assert before >= 40, 'Ana should have coins to spend, has ' || before;
+  perform public.buy_cosmetic('burst-pink');
+  assert public.my_coin_balance() = before - 40, 'buying should cost the item''s price';
+  assert exists (select 1 from public.student_cosmetics where item_id = 'burst-pink'), 'the item should be owned';
+  assert (select amount from public.coin_ledger where reason = 'purchase' and cosmetic_id = 'burst-pink') = -40,
+    'a purchase is a negative ledger row';
+  perform pg_temp.expect_error($q$ select public.buy_cosmetic('burst-pink') $q$, 'already have');
+  perform pg_temp.expect_error($q$ select public.buy_cosmetic('nope') $q$, 'no such item');
+
+  -- Equip only what you own, in its own slot; null goes back to the classic look.
+  perform pg_temp.expect_error($q$ select public.equip_cosmetic('reef-shell', 'shell-sunset') $q$, 'don''t have');
+  perform pg_temp.expect_error($q$ select public.equip_cosmetic('boat-sail', 'burst-pink') $q$, 'not for that slot');
+  perform public.equip_cosmetic('fish-burst', 'burst-pink');
+  assert (select item_id from public.student_equipped where slot = 'fish-burst') = 'burst-pink', 'equip should stick';
+  perform public.equip_cosmetic('fish-burst', null);
+  assert not exists (select 1 from public.student_equipped where slot = 'fish-burst'), 'null should unequip';
+
+  -- Spend down: every refused item costs more than the balance, which never goes negative.
+  for item in select * from public.cosmetic_items order by price, id loop
+    begin
+      perform public.buy_cosmetic(item.id);
+    exception when others then
+      if sqlerrm like '%already have%' then
+        continue;
+      end if;
+      assert sqlerrm like '%not enough coins%', 'unexpected error: ' || sqlerrm;
+      assert item.price > public.my_coin_balance(), 'refused an item the student could afford';
+    end;
+  end loop;
+  assert public.my_coin_balance() >= 0, 'the balance went negative';
+
+  -- Nobody writes the shop tables directly.
+  perform pg_temp.expect_error($q$ insert into public.student_cosmetics (student_id, item_id)
+    values ('22222222-2222-2222-2222-222222222222', 'hull-gold') $q$, 'permission denied');
+  perform pg_temp.expect_error($q$ insert into public.student_equipped (student_id, slot, item_id)
+    values ('22222222-2222-2222-2222-222222222222', 'boat-hull', 'hull-gold') $q$, 'permission denied');
+  perform pg_temp.expect_error($q$ update public.cosmetic_items set price = 1 $q$, 'permission denied');
+end $$;
+reset role;
+
+-- Cara has no coins: buying is refused and nothing changes.
+select pg_temp.act_as(:cara) \g /dev/null
+set role authenticated;
+do $$ begin
+  perform pg_temp.expect_error($q$ select public.buy_cosmetic('cursor-coral') $q$, 'not enough coins');
+  assert public.my_coin_balance() = 0 and not exists (select 1 from public.student_cosmetics),
+    'a refused purchase must change nothing';
+  assert (select count(*) from public.cosmetic_items) = 10, 'students can read the catalogue';
+end $$;
+reset role;
+
+-- Ben can't see what Ana owns or wears.
+select pg_temp.act_as(:ben) \g /dev/null
+set role authenticated;
+do $$ begin
+  assert not exists (select 1 from public.student_cosmetics where student_id = '22222222-2222-2222-2222-222222222222'),
+    'a student must not read another student''s items';
+  assert not exists (select 1 from public.student_equipped where student_id = '22222222-2222-2222-2222-222222222222'),
+    'a student must not read another student''s equipped items';
+  -- Students can't switch rewards off for the class.
+  update public.classes set rewards_enabled = false where id = 'c0000000-0000-0000-0000-000000000001';
+end $$;
+reset role;
+do $$ begin
+  assert (select rewards_enabled from public.classes where id = 'c0000000-0000-0000-0000-000000000001'),
+    'a student switched rewards off';
+end $$;
+
+-- The teacher can switch rewards off; coins still accrue (they're only hidden in the app).
+select pg_temp.act_as(:teacher) \g /dev/null
+set role authenticated;
+update public.classes set rewards_enabled = false where id = 'c0000000-0000-0000-0000-000000000001';
+reset role;
+select pg_temp.act_as(:ana) \g /dev/null
+set role authenticated;
+do $$
+declare
+  s uuid := public.start_play('9a000000-0000-0000-0000-000000000004');
+begin
+  assert not (select rewards_enabled from public.classes where id = 'c0000000-0000-0000-0000-000000000001'),
+    'the teacher should switch rewards off';
+  perform public.submit_answer(s, 'q1', 0);
+  perform public.submit_answer(s, 'q2', 1);
+  perform public.submit_answer(s, 'q3', 2);
+  perform public.finish_play(s);
+  assert (select coins_awarded from public.play_rewards(s)) > 0, 'coins still accrue with rewards off';
+end $$;
+reset role;
+
 -- Classes: students cannot read other classes' games ---------------------------------------
 select pg_temp.act_as('44444444-4444-4444-4444-444444444444') \g /dev/null
 set role authenticated;

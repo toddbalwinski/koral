@@ -12,3 +12,4 @@ for file in supabase/migrations/*.sql; do
   psql_run -f "$file"
 done
 psql_run -f supabase/tests/behaviors.sql
+bash supabase/tests/concurrency.sh
