@@ -177,6 +177,28 @@ describe('effects go through the kit', () => {
     }
   })
 
+  it('every game scene plays its feedback through the kit', () => {
+    const scenes = Object.entries(sources).filter(([path]) => /Scene\.ts$/.test(path))
+    expect(scenes.length).toBeGreaterThanOrEqual(5)
+    for (const [path, code] of scenes) {
+      if (path.endsWith('/shared/QuestionScene.ts')) {
+        expect(code, path).toMatch(/effectPlan\(/)
+        expect(code, path).toMatch(/createJuice\(/)
+      } else {
+        expect(code, path).toMatch(/this\.juice\.play\(/)
+        // The old hand-rolled pop-up is gone; pop-ups come from plans.
+        expect(code, path).not.toMatch(/floatText\(/)
+      }
+    }
+  })
+
+  it('every game scene respects reduced motion', () => {
+    const scenes = Object.entries(sources).filter(
+      ([path]) => /Scene\.ts$/.test(path) && !path.includes('/shared/'),
+    )
+    for (const [path, code] of scenes) expect(code, path).toMatch(/this\.calm\b/)
+  })
+
   it('matchMedia for reduced motion lives only in the shared helper', () => {
     const offenders = Object.entries(sources)
       .filter(([path]) => path !== '/src/games/shared/motion.ts' && !path.endsWith('.test.ts'))
