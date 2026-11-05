@@ -8,6 +8,7 @@ export type Database = {
       coin_ledger: {
         Row: {
           amount: number
+          cosmetic_id: string | null
           created_at: string
           game_id: string | null
           id: string
@@ -19,6 +20,7 @@ export type Database = {
         }
         Insert: {
           amount: number
+          cosmetic_id?: string | null
           created_at?: string
           game_id?: string | null
           id?: string
@@ -30,6 +32,7 @@ export type Database = {
         }
         Update: {
           amount?: number
+          cosmetic_id?: string | null
           created_at?: string
           game_id?: string | null
           id?: string
@@ -104,6 +107,7 @@ export type Database = {
           join_code: string
           leaderboard_enabled: boolean
           name: string
+          rewards_enabled: boolean
           teacher_id: string
         }
         Insert: {
@@ -113,6 +117,7 @@ export type Database = {
           join_code?: string
           leaderboard_enabled?: boolean
           name: string
+          rewards_enabled?: boolean
           teacher_id?: string
         }
         Update: {
@@ -122,6 +127,7 @@ export type Database = {
           join_code?: string
           leaderboard_enabled?: boolean
           name?: string
+          rewards_enabled?: boolean
           teacher_id?: string
         }
         Relationships: [
@@ -133,6 +139,27 @@ export type Database = {
             referencedColumns: ['id']
           },
         ]
+      }
+      cosmetic_items: {
+        Row: {
+          id: string
+          name: string
+          price: number
+          slot: string
+        }
+        Insert: {
+          id: string
+          name: string
+          price: number
+          slot: string
+        }
+        Update: {
+          id?: string
+          name?: string
+          price?: number
+          slot?: string
+        }
+        Relationships: []
       }
       game_content: {
         Row: {
@@ -377,6 +404,42 @@ export type Database = {
         }
         Relationships: []
       }
+      student_cosmetics: {
+        Row: {
+          bought_at: string
+          item_id: string
+          student_id: string
+        }
+        Insert: {
+          bought_at?: string
+          item_id: string
+          student_id: string
+        }
+        Update: {
+          bought_at?: string
+          item_id?: string
+          student_id?: string
+        }
+        Relationships: []
+      }
+      student_equipped: {
+        Row: {
+          item_id: string
+          slot: string
+          student_id: string
+        }
+        Insert: {
+          item_id: string
+          slot: string
+          student_id: string
+        }
+        Update: {
+          item_id?: string
+          slot?: string
+          student_id?: string
+        }
+        Relationships: []
+      }
       question_bank: {
         Row: {
           answer_index: number
@@ -450,6 +513,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      equip_cosmetic: { Args: { slot: string; item_id: string | null }; Returns: undefined }
       finish_play: {
         Args: { session_id: string }
         Returns: {
@@ -466,6 +530,7 @@ export type Database = {
           total: number
         }
       }
+      buy_cosmetic: { Args: { item_id: string }; Returns: number }
       class_leaderboard: {
         Args: { game_id: string }
         Returns: {
@@ -520,6 +585,7 @@ export type Database = {
           join_code: string
           leaderboard_enabled: boolean
           name: string
+          rewards_enabled: boolean
           teacher_id: string
         }
       }
@@ -555,7 +621,7 @@ export type Database = {
       teaches_class: { Args: { target_class: string }; Returns: boolean }
     }
     Enums: {
-      coin_reason: 'first_correct' | 'star_milestone'
+      coin_reason: 'first_correct' | 'star_milestone' | 'purchase'
       game_template: 'target-shoot' | 'fish-catch' | 'boat-race' | 'reef-runner'
       user_role: 'teacher' | 'student'
     }
@@ -575,7 +641,7 @@ export type Enums<T extends keyof DefaultSchema['Enums']> = DefaultSchema['Enums
 export const Constants = {
   public: {
     Enums: {
-      coin_reason: ['first_correct', 'star_milestone'],
+      coin_reason: ['first_correct', 'star_milestone', 'purchase'],
       game_template: ['target-shoot', 'fish-catch', 'boat-race', 'reef-runner'],
       user_role: ['teacher', 'student'],
     },

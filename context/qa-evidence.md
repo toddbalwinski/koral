@@ -146,10 +146,14 @@ Gap: milestones are per assignment for the whole class, not per student (the sto
 
 > At least a small set of cosmetic items can be purchased with coins from completing assignments.
 
-Partly built. Coins exist: `finish_play` pays 10 per question right for the first time and 5 per new star
-(DB tests in "Stars and coins"; unit tests `coins.test.ts` with the worked examples from game-design §6.3),
-and the end screen shows them. The shop and equipping (node R3) are planned for 12/15. Note the design rule:
-coins reward new right answers, not completions, so replays can't farm them.
+Met (node R3).
+
+| Criterion                          | Evidence                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A small set of items to buy        | 10 items across the four games at fixed prices (`src/lib/cosmetics.ts`; unit tests `cosmetics.test.ts`, including "matches the prices the database charges"). DB test: "the shop should have 10 items".                                                                                                                                                                                                                  |
+| Bought with coins from assignments | Coins: 10 per question right for the first time, 5 per new star (DB tests in "Stars and coins"). DB tests: "buying should cost the item's price", "a purchase is a negative ledger row", "not enough coins" for a student with none, "already have" on a second buy. Concurrency: `supabase/tests/concurrency.sh` (two buys at once: one goes through, the other is refused; removing the lock was caught at -30 coins). |
+| Worn in the games                  | DB tests: equip only owned items in their own slot; null for the classic look. Scenes change colors only ([screenshots](evidence/r3-cosmetics.jpg)). Smoke test: buy a 40-coin item with 50 coins, then wear it. Component tests: `ShopDialog.test.tsx` (buy, can't afford, wear, classic, no urgency words).                                                                                                            |
+| Teacher control                    | DB tests: rewards on by default, the teacher can turn them off, a student can't, and coins still accrue while off.                                                                                                                                                                                                                                                                                                       |
 
 ### N2. Class reef
 

@@ -5,6 +5,7 @@ import {
   GAME_WIDTH as WIDTH,
 } from '@/games/shared/constants'
 import type { EffectPlan } from '@/games/shared/juice'
+import { cosmeticLook } from '@/lib/cosmetics'
 import { QuestionScene } from '@/games/shared/QuestionScene'
 import type { Choice } from '@/games/shared/QuestionScene'
 import type { AnswerResult, PlayableQuestion } from '@/lib/types'
@@ -121,6 +122,9 @@ export class FishCatchScene extends QuestionScene<Fish> {
 
   protected onCorrect(fish: Fish, result: AnswerResult, plan: EffectPlan) {
     const { container } = fish
+    // A bubbles cosmetic only changes the burst's colors (game-design §12).
+    const tints = cosmeticLook(this.options.cosmetics, 'fish-burst')?.tints as number[] | undefined
+    if (tints && plan.particles) plan = { ...plan, particles: { ...plan.particles, tints } }
     this.tweens.killTweensOf(container)
     fish.body.setStrokeStyle(10, 0x2ecc71)
     this.juice.play(plan, {

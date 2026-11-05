@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { GamesPanel } from '@/app/components/teacher/GamesPanel'
 import { StudentsPanel } from '@/app/components/teacher/StudentsPanel'
 import { useAsync } from '@/app/hooks/useAsync'
-import { listClassStudents, setLeaderboard } from '@/lib/classes'
+import { listClassStudents, setLeaderboard, setRewards } from '@/lib/classes'
 import type { ClassRow } from '@/lib/classes'
 import { errorMessage } from '@/lib/errors'
 import { listPlaySessions, listTeacherGames } from '@/lib/games'
@@ -15,6 +15,7 @@ export function ClassDetail({ classRow }: { classRow: ClassRow }) {
   const [copied, setCopied] = useState(false)
   const [leaderboard, setLeaderboardOn] = useState(classRow.leaderboard_enabled)
   const [boardError, setBoardError] = useState<string | null>(null)
+  const [rewards, setRewardsOn] = useState(classRow.rewards_enabled)
 
   const games = useAsync(() => listTeacherGames(classRow.id), [classRow.id])
   const students = useAsync(() => listClassStudents(classRow.id), [classRow.id])
@@ -34,6 +35,17 @@ export function ClassDetail({ classRow }: { classRow: ClassRow }) {
       await setLeaderboard(classRow.id, enabled)
     } catch (err) {
       setLeaderboardOn(!enabled)
+      setBoardError(errorMessage(err))
+    }
+  }
+
+  async function toggleRewards(enabled: boolean) {
+    setRewardsOn(enabled)
+    setBoardError(null)
+    try {
+      await setRewards(classRow.id, enabled)
+    } catch (err) {
+      setRewardsOn(!enabled)
       setBoardError(errorMessage(err))
     }
   }
@@ -72,6 +84,17 @@ export function ClassDetail({ classRow }: { classRow: ClassRow }) {
           onChange={(e) => void toggleLeaderboard(e.target.checked)}
         />
         <span>Show a top-scores leaderboard to students (first name and last initial)</span>
+      </label>
+      <label className="checkbox-field">
+        <input
+          type="checkbox"
+          checked={rewards}
+          onChange={(e) => void toggleRewards(e.target.checked)}
+        />
+        <span>
+          Coins and the shop: students earn coins for questions they get right for the first time
+          and spend them on looks for the games
+        </span>
       </label>
       {boardError && (
         <p className="form-error" role="alert">

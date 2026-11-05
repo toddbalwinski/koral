@@ -688,10 +688,10 @@ begin
     begin
       perform public.buy_cosmetic(item.id);
     exception when others then
-      if sqlerrm like '%already have%' then
+      if sqlerrm ilike '%already have%' then
         continue;
       end if;
-      assert sqlerrm like '%not enough coins%', 'unexpected error: ' || sqlerrm;
+      assert sqlerrm ilike '%not enough coins%', 'unexpected error: ' || sqlerrm;
       assert item.price > public.my_coin_balance(), 'refused an item the student could afford';
     end;
   end loop;

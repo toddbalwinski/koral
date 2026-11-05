@@ -6,6 +6,7 @@ import {
   GAME_WIDTH as WIDTH,
 } from '@/games/shared/constants'
 import type { EffectPlan } from '@/games/shared/juice'
+import { cosmeticLook } from '@/lib/cosmetics'
 import { QuestionScene } from '@/games/shared/QuestionScene'
 import type { Choice } from '@/games/shared/QuestionScene'
 import type { AnswerResult, PlayableQuestion } from '@/lib/types'
@@ -98,8 +99,11 @@ export class TargetShootScene extends QuestionScene<Target> {
   }
 
   private createCrosshair() {
-    const ring = this.add.circle(0, 0, 20).setStrokeStyle(4, COLOR.white)
-    const lines = this.add.graphics().lineStyle(4, COLOR.white)
+    // A crosshair cosmetic only changes its color (game-design §12).
+    const color =
+      (cosmeticLook(this.options.cosmetics, 'target-cursor')?.color as number) ?? COLOR.white
+    const ring = this.add.circle(0, 0, 20).setStrokeStyle(4, color)
+    const lines = this.add.graphics().lineStyle(4, color)
     lines
       .lineBetween(-30, 0, -10, 0)
       .lineBetween(10, 0, 30, 0)
@@ -138,11 +142,15 @@ export class TargetShootScene extends QuestionScene<Target> {
 
   private createTarget(x: number, y: number, label: string, index: number): Target {
     const r = TARGET_RADIUS
-    const ring = this.add.circle(0, 0, r, COLOR.coral).setStrokeStyle(5, COLOR.white)
+    // A target cosmetic only changes the ring colors (game-design §12).
+    const look = cosmeticLook(this.options.cosmetics, 'target-rings')
+    const outer = (look?.outer as number) ?? COLOR.coral
+    const inner = (look?.inner as number) ?? COLOR.white
+    const ring = this.add.circle(0, 0, r, outer).setStrokeStyle(5, COLOR.white)
     const rings = [
-      this.add.circle(0, 0, r * 0.82, COLOR.white),
-      this.add.circle(0, 0, r * 0.66, COLOR.coral),
-      this.add.circle(0, 0, r * 0.5, COLOR.white),
+      this.add.circle(0, 0, r * 0.82, inner),
+      this.add.circle(0, 0, r * 0.66, outer),
+      this.add.circle(0, 0, r * 0.5, inner),
     ]
     const text = this.add
       .text(0, 0, label, {

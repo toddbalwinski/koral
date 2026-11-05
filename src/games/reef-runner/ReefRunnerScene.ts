@@ -6,6 +6,7 @@ import {
   GAME_WIDTH as WIDTH,
 } from '@/games/shared/constants'
 import type { EffectPlan } from '@/games/shared/juice'
+import { cosmeticLook } from '@/lib/cosmetics'
 import { GO_MS, readingMs } from '@/games/shared/pacing'
 import { QuestionScene } from '@/games/shared/QuestionScene'
 import type { Choice, FinishReason, QuestionSceneData } from '@/games/shared/QuestionScene'
@@ -282,13 +283,18 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
       this.add.circle(-5, -45, 2.5, COLOR.navy),
       this.add.circle(5, -45, 2.5, COLOR.navy),
     ]
-    const shell = this.add.ellipse(0, 0, 54, 66, COLOR.shell).setStrokeStyle(3, COLOR.shellEdge)
+    // A shell cosmetic only changes the shell's colors (game-design §12).
+    const look = cosmeticLook(this.options.cosmetics, 'reef-shell')
+    const shell = (look?.shell as number) ?? COLOR.shell
+    const edge = (look?.shellEdge as number) ?? COLOR.shellEdge
+    const inner = (look?.shellInner as number) ?? COLOR.shellInner
+    const shellShape = this.add.ellipse(0, 0, 54, 66, shell).setStrokeStyle(3, edge)
     const pattern = [
-      this.add.ellipse(0, 0, 26, 32, COLOR.shellInner),
-      this.add.circle(-14, -16, 6, COLOR.shellInner),
-      this.add.circle(14, -16, 6, COLOR.shellInner),
-      this.add.circle(-14, 16, 6, COLOR.shellInner),
-      this.add.circle(14, 16, 6, COLOR.shellInner),
+      this.add.ellipse(0, 0, 26, 32, inner),
+      this.add.circle(-14, -16, 6, inner),
+      this.add.circle(14, -16, 6, inner),
+      this.add.circle(-14, 16, 6, inner),
+      this.add.circle(14, 16, 6, inner),
     ]
 
     // Gentle paddling; a handful of looping tweens is cheap. Still with reduced motion.
@@ -319,7 +325,7 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
         tail,
         head,
         ...eyes,
-        shell,
+        shellShape,
         ...pattern,
       ])
       .setDepth(4)
