@@ -24,8 +24,9 @@
 
 ## CI coverage
 
-- CI covers unit tests, the database behavior tests, build, and audit. It does NOT run the browser flows
-  (the mock-API end to end run); see backlog #41. There is no deployment step yet: migrations are applied by hand
+- CI covers unit tests, the database behavior tests, build, audit, and a browser smoke test against an in-memory
+  Supabase (`npm run e2e`, not a required check). Flows against the hosted project are still manual
+  (checklist in [qa-evidence.md](qa-evidence.md)). There is no deployment step yet: migrations are applied by hand
   and no hosting is configured.
 - `main` is protected by a GitHub ruleset (pull request required, both CI jobs must pass, no force pushes or
   deletions, empty bypass list). Changing it is a repo-admin task: Settings -> Rules -> Rulesets -> Protect Main.

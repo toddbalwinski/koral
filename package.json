@@ -15,7 +15,8 @@
     "test": "vitest run",
     "bank:build": "node scripts/build-question-bank.mjs",
     "test:db": "bash scripts/test-db.sh",
-    "perf": "vite build --config scripts/perf/vite.config.mjs && node scripts/perf/run.mjs"
+    "perf": "vite build --config scripts/perf/vite.config.mjs && node scripts/perf/run.mjs",
+    "e2e": "vite build --config e2e/vite.config.mjs && node e2e/smoke.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.117.3",

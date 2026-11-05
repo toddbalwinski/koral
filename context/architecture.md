@@ -137,6 +137,9 @@ In the app: `QuestionBankPicker` (filters, select, add) -> `addBankQuestions` co
   (assertions for grading, points, timeouts, practice plays, the leaderboard, and privacy/RLS). Run it locally with
   `DATABASE_URL=... npm run test:db`; CI runs it as the `database` job. A deliberately broken points formula and a
   leaked answer key were both caught when checked.
+- Browser smoke test: `npm run e2e` builds the real app against an in-memory Supabase (`e2e/supabase-mock.ts`)
+  and plays a game to the end screen with the keyboard in headless Chrome (`e2e/smoke.mjs`); CI job "Browser smoke
+  test" (not a required check).
 - Performance: `npm run perf` plays each game for 60 s in headless Chrome with 4x CPU throttling and prints fps
   and frame times per game (`scripts/perf/`; method and baseline in [perf-baseline.md](perf-baseline.md)).
 - The whole app was exercised in headless Chrome against a mock of the Supabase API (not in the repo):
