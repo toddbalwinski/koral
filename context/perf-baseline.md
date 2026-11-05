@@ -1,0 +1,77 @@
+# Performance baseline
+
+Frame times for each game on `main` before the game-feel work (2026-11-04, `d936f1d`). Later changes to a
+scene must stay at or within 5% of its average fps here, measured the same way.
+
+## How it was measured
+
+`npm run perf` (see `scripts/perf/`). It builds a small harness page with Vite (outside the app bundle),
+opens it in headless Chrome with **4x CPU throttling** at 1366x768 (a common Chromebook screen), and plays
+each game for **60 s** through the EventBus like a student: 1.5 s to read each question, 7 of 10 answers
+right, the server's reply after 120 ms, and a new game 2.5 s after the end screen. Reef Runner has its
+default 2 lives, so it restarts when they run out. The page is served from disk by request interception,
+so no local port is opened.
+
+- **avg fps**: frames / seconds over the 60 s.
+- **worst (in play)**: the longest frame, leaving out the 1.5 s after a game (re)starts (Phaser boot and
+  texture generation, which a student sees once, behind "Play again").
+- **worst (all)**: the longest frame including restarts.
+- **> 20 ms**: frames that missed 50 fps.
+
+Two renderers, because headless Chrome on its own has no WebGL and Phaser falls back to Canvas:
+
+- **WebGL (SwiftShader)**: software WebGL, the pessimistic stand-in for a weak integrated GPU and what
+  headless Chrome uses on Linux CI. Its rasterizer runs on its own threads, so CPU throttling barely
+  changes it; it shows fill-rate cost.
+- **Canvas**: the 2D fallback; CPU-bound, so it shows the cost of game logic, tweens, and drawing calls.
+
+Machine: Apple M2 Max (12 cores), Chrome stable, macOS. 4x throttling of this CPU is still faster than a
+school Chromebook (Celeron N4020 class), so treat these as relative numbers for spotting regressions, and
+confirm on real hardware before the final report.
+
+## Results
+
+Two 60 s passes on WebGL, one on Canvas; 4x CPU throttle; defaults (no timer, no speed bonus; Reef Runner
+2 lives). Each game answered 21 questions per pass (Reef Runner 5, since its gates take 9-11 s to arrive).
+
+| Game         | WebGL avg fps (pass 1 / 2) | WebGL worst in play | WebGL worst incl. restart | WebGL > 20 ms | Canvas avg fps | Canvas worst |
+| ------------ | -------------------------- | ------------------- | ------------------------- | ------------- | -------------- | ------------ |
+| Target Shoot | 59.3 / 58.2                | 83 ms               | 183 ms                    | 11 / 73       | 60.0           | 17 ms        |
+| Fish Catch   | 59.4 / 59.4                | 67 ms               | 267 ms                    | 9 / 8         | 60.0           | 17 ms        |
+| Boat Race    | 58.8 / 58.7                | 83 ms               | 467 ms                    | 13 / 13       | 60.0           | 33 ms        |
+| Reef Runner  | **47.3 / 47.4**            | 83 ms               | 83 ms                     | 739 / 748     | 60.0           | 17 ms        |
+
+p95 frame time was 16.8 ms for every game except Reef Runner on WebGL (33.4 ms, i.e. it alternates between
+60 and 30 fps). Reef Runner restarted 0 times (5 gates in 60 s with 7 of 10 right never used up 2 lives
+before the run ended); the others restarted twice.
+
+## Findings
+
+- **CPU is not the bottleneck today.** On Canvas, every game holds 60 fps at 4x throttle with no frame
+  over 33 ms. Game logic, tweens, and draw calls fit easily.
+- **Reef Runner drops to about 47 fps on software WebGL**, and the same happens without throttling (49 fps
+  at 1x in a 30 s check), so it is most likely fill-rate bound (not yet profiled): the full-screen scrolling floor tile sprite, lane strips,
+  and large translucent prompt and gate panels redraw every frame. The other three games stay near 59.
+  This contradicts the "held 60 fps with 4x CPU throttling" note in known-issues.md, which was likely
+  measured on Canvas or a GPU. A real Chromebook GPU is faster than SwiftShader, so this needs a check on
+  real hardware, but it is the game with the least headroom for added effects.
+- **Restart hitches**: starting a new game costs one 180-470 ms frame on WebGL (texture generation and
+  upload; Boat Race generates the most textures). Students see it once, behind "Play again". Not counted in
+  the in-play worst.
+- **Single in-play hitches of 67-83 ms** on WebGL happen a few times per minute in every game, when a new
+  question's objects are created (inferred from timing, not profiled). Canvas shows none, so they look like
+  upload/compile cost on the software GPU.
+- **For the 5% gate (A2):** compare WebGL avg fps per game against 95% of the mean of the two passes (Target
+  Shoot >= 55.8, Fish Catch >= 56.4, Boat Race >= 55.8, Reef Runner >= 45.0) and Canvas should stay at 60. Run-to-run noise was under 2%.
+
+## Re-running
+
+```sh
+npm run perf                               # all four games, SwiftShader WebGL, 4x, 60 s each
+RENDERER=canvas npm run perf               # Canvas renderer
+PERF_SECONDS=20 npm run perf -- reef-runner
+REDUCED=1 npm run perf                     # with prefers-reduced-motion
+```
+
+Each line of output is one game as JSON. Close other heavy apps first; numbers move a few percent between
+runs (compare a scene against its own baseline, not against another game).
