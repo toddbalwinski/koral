@@ -15,6 +15,8 @@ export type GameTemplateInfo = {
    * the speed bonus on also shows points.
    */
   scoring: 'correct' | 'points'
+  /** The question types it can play, for the game picker. */
+  worksWith: string
 }
 
 export const GAME_TEMPLATES: Record<GameTemplateId, GameTemplateInfo> = {
@@ -25,6 +27,7 @@ export const GAME_TEMPLATES: Record<GameTemplateId, GameTemplateInfo> = {
     description: 'Tap the target with the right answer.',
     howToPlay: 'Tap the target with the right answer.',
     scoring: 'correct',
+    worksWith: 'Multiple choice and true/false',
   },
   'reef-runner': {
     id: 'reef-runner',
@@ -34,6 +37,7 @@ export const GAME_TEMPLATES: Record<GameTemplateId, GameTemplateInfo> = {
     howToPlay:
       'Swim into the lane with the right answer: ← → (or A/D), keys 1–4, or tap a lane. Press ↑ or swipe up to swim through now.',
     scoring: 'points',
+    worksWith: 'Multiple choice and true/false',
   },
   'fish-catch': {
     id: 'fish-catch',
@@ -42,6 +46,7 @@ export const GAME_TEMPLATES: Record<GameTemplateId, GameTemplateInfo> = {
     description: 'Catch the fish that swims with the right answer.',
     howToPlay: 'Tap the fish with the right answer.',
     scoring: 'correct',
+    worksWith: 'Multiple choice and true/false',
   },
   'boat-race': {
     id: 'boat-race',
@@ -50,6 +55,7 @@ export const GAME_TEMPLATES: Record<GameTemplateId, GameTemplateInfo> = {
     description: 'Race the other boats. Right answers make you faster!',
     howToPlay: 'Tap the buoy with the right answer to speed up your boat.',
     scoring: 'correct',
+    worksWith: 'Multiple choice and true/false',
   },
 }
 

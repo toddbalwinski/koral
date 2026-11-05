@@ -2,6 +2,7 @@
 // (context/game-design.md §8-§10). The server checks goals the same way (node B2).
 import { DEFAULT_GAME_SETTINGS, settingsForTemplate } from '@/lib/gameSettings'
 import type { GameSettings } from '@/lib/gameSettings'
+import { DEFAULT_ENDLESS_STAR_ROUNDS } from '@/lib/stars'
 import type { GameTemplateId } from '@/lib/types'
 
 export type PresetId = 'relaxed' | 'standard' | 'challenge'
@@ -77,6 +78,40 @@ export function detectPreset(
     )
   })
   return match ? match.id : 'custom'
+}
+
+/**
+ * Settings after the game type changes: a preset stays the same preset; custom knobs carry
+ * over, and Reef Runner gets the default lives if it had none (lives are stored off elsewhere).
+ */
+export function switchTemplate(
+  settings: GameSettings,
+  from: GameTemplateId,
+  to: GameTemplateId,
+): GameSettings {
+  const preset = detectPreset(settings, from)
+  if (preset !== 'custom') return presetSettings(preset, to, settings)
+  const lives =
+    to === 'reef-runner' && settings.lives === null ? DEFAULT_GAME_SETTINGS.lives : settings.lives
+  return settingsForTemplate(to, { ...settings, lives })
+}
+
+/** Everything about how a game plays, as the new and edit game forms hold it. */
+export type GameSetup = {
+  settings: GameSettings
+  goal: Goal
+  endlessStarRounds: number
+  revealAnswers: boolean
+}
+
+/** A new game: Standard, "finish the game", answers revealed. */
+export function defaultGameSetup(template: GameTemplateId): GameSetup {
+  return {
+    settings: presetSettings(DEFAULT_PRESET, template),
+    goal: DEFAULT_GOAL,
+    endlessStarRounds: DEFAULT_ENDLESS_STAR_ROUNDS,
+    revealAnswers: true,
+  }
 }
 
 // Goals -------------------------------------------------------------------------------------

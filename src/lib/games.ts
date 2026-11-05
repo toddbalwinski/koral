@@ -1,7 +1,10 @@
 import type { Json, Tables } from '@/lib/database.types'
+import { DEFAULT_GOAL } from '@/lib/gamePresets'
+import type { Goal } from '@/lib/gamePresets'
 import { settingsForTemplate } from '@/lib/gameSettings'
 import type { GameSettings } from '@/lib/gameSettings'
 import { parsePlayableQuestionSet } from '@/lib/questionSet'
+import { DEFAULT_ENDLESS_STAR_ROUNDS } from '@/lib/stars'
 import { supabase } from '@/lib/supabase'
 import type {
   AnswerResult,
@@ -65,6 +68,15 @@ export async function listTeacherGames(classId: string): Promise<ClassGame[]> {
   }))
 }
 
+/** Goal columns (game-design §9); the endless 3-star target (§5.2). */
+function goalColumns(goal: Goal = DEFAULT_GOAL, endlessStarRounds = DEFAULT_ENDLESS_STAR_ROUNDS) {
+  return {
+    goal_percent: goal.percent,
+    goal_finish_percent: goal.finishPercent,
+    endless_star_rounds: endlessStarRounds,
+  }
+}
+
 function settingsColumns(settings: GameSettings) {
   return {
     shuffle_questions: settings.shuffleQuestions,
@@ -96,6 +108,8 @@ export async function createClassGame(input: {
   template: GameTemplateId
   revealAnswers: boolean
   settings: GameSettings
+  goal?: Goal
+  endlessStarRounds?: number
   /** ISO timestamp, or null for no due date. */
   dueAt: string | null
 }): Promise<void> {
@@ -107,6 +121,7 @@ export async function createClassGame(input: {
     title: input.title,
     reveal_answers: input.revealAnswers,
     ...settingsColumns(settings),
+    ...goalColumns(input.goal, input.endlessStarRounds),
     due_at: input.dueAt,
   })
   if (error) throw error
@@ -120,6 +135,8 @@ export async function updateGame(
     template: GameTemplateId
     revealAnswers: boolean
     settings: GameSettings
+    goal: Goal
+    endlessStarRounds: number
     dueAt: string | null
   },
 ): Promise<void> {
@@ -131,6 +148,7 @@ export async function updateGame(
       template: changes.template,
       reveal_answers: changes.revealAnswers,
       ...settingsColumns(settings),
+      ...goalColumns(changes.goal, changes.endlessStarRounds),
       due_at: changes.dueAt,
     })
     .eq('id', gameId)
