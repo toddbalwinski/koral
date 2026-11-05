@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { GameSettingsFields } from '@/app/components/teacher/GameSettingsFields'
+import { GameSetupFields } from '@/app/components/teacher/GameSetupFields'
 import { QuestionSetEditor } from '@/app/components/teacher/QuestionSetEditor'
+import { TemplatePicker } from '@/app/components/teacher/TemplatePicker'
 import { useAsync } from '@/app/hooks/useAsync'
 import { useQuestionSetDraft } from '@/app/hooks/useQuestionSetDraft'
 import { GAME_TEMPLATE_LIST } from '@/games/templates'
+import { defaultGameSetup, switchTemplate } from '@/lib/gamePresets'
 import { dueAtFromDateInput } from '@/lib/dates'
-import { DEFAULT_GAME_SETTINGS } from '@/lib/gameSettings'
 import { errorMessage } from '@/lib/errors'
 import { createClassGame } from '@/lib/games'
 import { draftFrom, emptyDraft, hasContent } from '@/lib/questionSetDraft'
@@ -35,8 +36,7 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
 
   const editor = useQuestionSetDraft(() => emptyDraft(gradeLevel))
   const [template, setTemplate] = useState<GameTemplateId>(GAME_TEMPLATE_LIST[0].id)
-  const [revealAnswers, setRevealAnswers] = useState(true)
-  const [settings, setSettings] = useState(DEFAULT_GAME_SETTINGS)
+  const [setup, setSetup] = useState(() => defaultGameSetup(GAME_TEMPLATE_LIST[0].id))
   const [dueDate, setDueDate] = useState('')
   // The game name follows the question set title until the teacher types their own.
   const [customTitle, setCustomTitle] = useState<string | null>(null)
@@ -44,6 +44,11 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
   const title = customTitle ?? setTitle
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  function pickTemplate(next: GameTemplateId) {
+    setSetup({ ...setup, settings: switchTemplate(setup.settings, template, next) })
+    setTemplate(next)
+  }
 
   function pickSource(value: string) {
     if (value.startsWith('sample:')) {
@@ -82,8 +87,10 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
         contentId: contentId!,
         title: title.trim() || setTitle.trim(),
         template,
-        revealAnswers,
-        settings,
+        revealAnswers: setup.revealAnswers,
+        settings: setup.settings,
+        goal: setup.goal,
+        endlessStarRounds: setup.endlessStarRounds,
         dueAt: dueAtFromDateInput(dueDate),
       })
       onCreated()
@@ -138,25 +145,7 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
         )
       )}
 
-      <label className="field">
-        <span>Game type</span>
-        <select value={template} onChange={(e) => setTemplate(e.target.value as GameTemplateId)}>
-          {GAME_TEMPLATE_LIST.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.icon} {t.name}: {t.description}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="field">
-        <span>Game name</span>
-        <input
-          value={title}
-          onChange={(e) => setCustomTitle(e.target.value)}
-          placeholder="Same as the question set title"
-          maxLength={120}
-        />
-      </label>
+      <TemplatePicker value={template} onChange={pickTemplate} />
       <label className="field">
         <span>Due date (optional)</span>
         <input
@@ -167,15 +156,23 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
         />
         <small>Students see "Due" on the game. They can still play after it.</small>
       </label>
-      <label className="checkbox-field">
-        <input
-          type="checkbox"
-          checked={revealAnswers}
-          onChange={(e) => setRevealAnswers(e.target.checked)}
-        />
-        <span>Show the right answer after a wrong one</span>
-      </label>
-      <GameSettingsFields template={template} settings={settings} onChange={setSettings} />
+      <GameSetupFields
+        template={template}
+        value={setup}
+        onChange={setSetup}
+        dueAt={dueAtFromDateInput(dueDate)}
+        moreOptions={
+          <label className="field">
+            <span>Game name</span>
+            <input
+              value={title}
+              onChange={(e) => setCustomTitle(e.target.value)}
+              placeholder="Same as the question set title"
+              maxLength={120}
+            />
+          </label>
+        }
+      />
       {editor.errors.size > 0 && source === NEW && (
         <p className="form-error" role="alert">
           Fix the highlighted {editor.errors.size === 1 ? 'problem' : 'problems'} to create the

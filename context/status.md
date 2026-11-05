@@ -9,12 +9,14 @@ What the product does today (main plus `reef-runner`, 2026-10-26). For how it wa
 - See a roster, remove students, and turn a class leaderboard on or off.
 - Build question sets: type questions, add true/false, start from a sample, or add from the **question bank**
   (588 labelled questions, grades 3-5; filter by grade, subject, topic, or search). Added questions are editable copies.
-- Create games from a set: choose a template, due date, reveal-answers, shuffle (questions/choices),
-  a per-question timer (10-60 s), and a speed bonus. Reef Runner swaps the timer for lives (off or 1-5,
-  default 2) and an endless mode. Edit settings or questions later (changes are versioned
+- Create games from a set in a short form: question set, game (cards with icon, description, and question
+  types), due date, difficulty preset (Relaxed / Standard / Challenge; Standard by default, a 30 s timer), and a
+  goal (finish the game, or at least 50-100% correct), with a sentence summarizing what students will get.
+  "More options" (collapsed) holds the game name, reveal-answers, shuffles, the timer (10-60 s), the speed
+  bonus, and Reef Runner's lives, endless mode, and endless 3-star target; changing one shows "Custom". Edit settings or questions later (changes are versioned
   so past results stay valid), duplicate a game into another class, preview it, or delete it.
 - See results per game: per-question accuracy, a student-by-question grid, and who met the game's goal (finish the game
-  by default; goals can't be set in the form yet).
+  set in the game form).
 
 ## Students can
 

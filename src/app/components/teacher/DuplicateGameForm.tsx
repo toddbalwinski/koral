@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { useAsync } from '@/app/hooks/useAsync'
 import { listClasses } from '@/lib/classes'
 import { errorMessage } from '@/lib/errors'
+import { goalFromGame } from '@/lib/gamePresets'
 import { createClassGame, gameSettings } from '@/lib/games'
 import type { GameInstance } from '@/lib/games'
 
@@ -33,6 +34,8 @@ export function DuplicateGameForm({ game, onCopied, onCancel }: DuplicateGameFor
         template: game.template,
         revealAnswers: game.reveal_answers,
         settings: gameSettings(game),
+        goal: goalFromGame(game),
+        endlessStarRounds: game.endless_star_rounds,
         dueAt: null,
       })
       onCopied()

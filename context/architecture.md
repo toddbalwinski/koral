@@ -13,7 +13,8 @@ format check, tests, build).
 ```
 src/app/                 React UI
   pages/                 SignInPage, RoleChoicePage, TeacherDashboard, StudentHome
-  components/teacher/    ClassDetail, GamesPanel, NewGameForm, EditGameForm, DuplicateGameForm,
+  components/teacher/    ClassDetail, GamesPanel, NewGameForm, EditGameForm (both use TemplatePicker and
+                         GameSetupFields: presets, goal, More options, summary), DuplicateGameForm,
                          EditQuestionsForm, QuestionSetEditor, QuestionBankPicker, ResultsView,
                          StudentsPanel, GameSettingsFields
   components/            GamePlayer (overlay), PhaserGame (mounts Phaser), LazyGamePlayer,
