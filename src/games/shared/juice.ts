@@ -52,8 +52,8 @@ export type EffectPlan = {
   pulse: { scale: number; times: number; ms: number } | null
   /** Tween the combo badge to `to` (0 hides it); `yoyo` makes it a punch. */
   combo: { to: number; ms: number; yoyo: boolean } | null
-  /** The floating score text. */
-  popup: { scale: number; risePx: number; ms: number } | null
+  /** The floating score text: held still for `stayMs`, then rises and fades over `ms`. */
+  popup: { scale: number; risePx: number; stayMs: number; ms: number } | null
   /** A notice or title popping in ("Time's up!", "Level complete!"). */
   banner: { ms: number } | null
   particles: {
@@ -96,7 +96,7 @@ function fullPlan(event: JuiceEvent, tier: ComboTier): EffectPlan {
     case 'correct':
       plan.hitPauseMs = [60, 70, 80, 90][tier]
       plan.squash = { scaleX: 1.25, scaleY: 0.8, inMs: 90, outMs: 180 }
-      plan.popup = { scale: tier === 0 ? 1 : 1.15, risePx: 50, ms: 600 }
+      plan.popup = { scale: tier === 0 ? 1 : 1.15, risePx: 50, stayMs: 0, ms: 600 }
       plan.particles = {
         count: [10, 14, 18, 24][tier],
         kind: tier === 3 ? 'ring' : 'burst',
@@ -145,7 +145,13 @@ function calm(plan: EffectPlan): EffectPlan {
     shake: null,
     // The badge fades in or out instead of punching.
     combo: plan.combo && { to: plan.combo.to === 0 ? 0 : 1, ms: cap(plan.combo.ms), yoyo: false },
-    popup: plan.popup && { scale: plan.popup.scale, risePx: 0, ms: cap(plan.popup.ms) },
+    // Held still long enough to read, then a short fade in place.
+    popup: plan.popup && {
+      scale: plan.popup.scale,
+      risePx: 0,
+      stayMs: 450,
+      ms: cap(plan.popup.ms),
+    },
     banner: plan.banner && { ms: cap(plan.banner.ms) },
   }
 }
@@ -157,7 +163,7 @@ function longest(plan: EffectPlan): number {
     plan.wobble?.ms ?? 0,
     plan.pulse ? plan.pulse.ms * plan.pulse.times : 0,
     plan.combo ? plan.combo.ms * (plan.combo.yoyo ? 2 : 1) : 0,
-    plan.popup?.ms ?? 0,
+    plan.popup ? plan.popup.stayMs + plan.popup.ms : 0,
     plan.banner?.ms ?? 0,
     plan.particles?.lifespanMs ?? 0,
     plan.shake?.ms ?? 0,

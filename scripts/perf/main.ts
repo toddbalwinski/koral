@@ -9,6 +9,8 @@ const template = (params.get('game') ?? 'target-shoot') as GameTemplateId
 const timeLimitSeconds = params.get('timer') ? Number(params.get('timer')) : null
 const speedBonus = params.get('speed') === '1'
 const lives = template === 'reef-runner' ? Number(params.get('lives') ?? 2) : null
+// manual=1: nobody answers automatically (for keyboard and tap checks driven from outside).
+const manual = params.get('manual') === '1'
 
 const questionSet: PlayableQuestionSet = {
   version: 1,
@@ -40,6 +42,7 @@ onGameEvent('current-scene-ready', (s) => (scene = s))
 onGameEvent('answer', (a) => {
   const isCorrect = a.choiceIndex === 0
   answered++
+  w.__lastChoice = a.choiceIndex
   w.__answered = answered
   setTimeout(
     () =>
@@ -77,7 +80,7 @@ function boot() {
 }
 
 setInterval(() => {
-  if (!scene || scheduled) return
+  if (manual || !scene || scheduled) return
   if (template === 'reef-runner') {
     // Steer to the wanted lane during the approach; the gate arrival submits it.
     const target = wantWrong() ? 1 : 0

@@ -4,6 +4,7 @@ import {
   GAME_HEIGHT as HEIGHT,
   GAME_WIDTH as WIDTH,
 } from '@/games/shared/constants'
+import type { EffectPlan } from '@/games/shared/juice'
 import { QuestionScene } from '@/games/shared/QuestionScene'
 import type { Choice } from '@/games/shared/QuestionScene'
 import type { AnswerResult, PlayableQuestion } from '@/lib/types'
@@ -33,7 +34,10 @@ export class FishCatchScene extends QuestionScene<Fish> {
     bg.fillGradientStyle(0x7fdbe8, 0x7fdbe8, 0x0b4f8a, 0x0b4f8a, 1)
     bg.fillRect(0, 0, WIDTH, HEIGHT)
 
-    this.add.rectangle(WIDTH / 2, 80, 720, 110, 0xffffff).setRounded(28)
+    this.add
+      .rectangle(WIDTH / 2, 80, 720, 110, 0xffffff)
+      .setRounded(28)
+      .setDepth(6)
     this.promptText = this.add
       .text(WIDTH / 2, 80, '', {
         fontFamily: FONT,
@@ -44,6 +48,7 @@ export class FishCatchScene extends QuestionScene<Fish> {
         wordWrap: { width: 660 },
       })
       .setOrigin(0.5)
+      .setDepth(6)
     this.hudText = this.add
       .text(WIDTH / 2, HEIGHT - 28, '', {
         fontFamily: FONT,
@@ -55,6 +60,11 @@ export class FishCatchScene extends QuestionScene<Fish> {
     this.createNotice(170)
 
     this.start()
+  }
+
+  // The HUD line is centred, so the combo badge sits at the bottom right.
+  protected juiceLayout() {
+    return { depth: 4, comboAt: { x: WIDTH - 90, y: HEIGHT - 28 } }
   }
 
   protected renderQuestion(question: PlayableQuestion): Fish[] {
@@ -83,7 +93,11 @@ export class FishCatchScene extends QuestionScene<Fish> {
     const shape = this.add.container(0, 0, [tail, body, eye])
     if (!fromLeft) shape.setScale(-1, 1) // face left
     // Start on screen (not off the edge) so every answer is tappable right away.
-    const container = this.add.container(fromLeft ? 130 : WIDTH - 130, y, [shape, text])
+    const container = this.add.container(fromLeft ? 130 : WIDTH - 130, y, [
+      shape,
+      text,
+      ...this.numberBadge(-78, -30, index),
+    ])
     const fish: Fish = { index, container, shape, body }
     body.setInteractive({ useHandCursor: true })
     body.on('pointerdown', () => this.submit(fish))
@@ -105,18 +119,55 @@ export class FishCatchScene extends QuestionScene<Fish> {
     for (const f of this.choices) f.container.setAlpha(chosen && f !== chosen ? 0.5 : 1)
   }
 
-  protected onCorrect(fish: Fish, result: AnswerResult) {
-    this.floatText(fish.container.x, fish.container.y - 60, this.scoreLabel(result))
-    this.tweens.killTweensOf(fish.container)
-    this.tweens.add({ targets: fish.container, y: -80, duration: 600, ease: 'Quad.easeIn' })
-  }
-
-  protected onWrong(fish: Fish) {
-    fish.body.setFillStyle(0xe5484d)
-  }
-
-  protected revealCorrect(fish: Fish) {
+  protected onCorrect(fish: Fish, result: AnswerResult, plan: EffectPlan) {
+    const { container } = fish
+    this.tweens.killTweensOf(container)
     fish.body.setStrokeStyle(10, 0x2ecc71)
+    this.juice.play(plan, {
+      x: container.x,
+      y: container.y,
+      target: container,
+      badgeIn: container,
+      badgeAt: { x: 78, y: -30 },
+      popup: this.scoreLabel(result),
+      popupAt: { x: container.x, y: container.y - 60 },
+    })
+    // Caught: after the squash the fish is reeled up and away (not with reduced motion).
+    if (this.calm) return
+    this.tweens.add({
+      targets: container,
+      y: -80,
+      duration: 450,
+      delay: plan.totalMs - 300,
+      ease: 'Quad.easeIn',
+    })
+  }
+
+  protected onWrong(fish: Fish, plan: EffectPlan) {
+    const { container } = fish
+    // Stop swimming so the wobble reads.
+    this.tweens.killTweensOf(container)
+    fish.body.setFillStyle(0xe5484d)
+    this.juice.play(plan, {
+      x: container.x,
+      y: container.y,
+      target: container,
+      badgeIn: container,
+      badgeAt: { x: 78, y: -30 },
+    })
+  }
+
+  protected revealCorrect(fish: Fish, plan: EffectPlan) {
+    const { container } = fish
+    this.tweens.killTweensOf(container)
+    fish.body.setStrokeStyle(10, 0x2ecc71)
+    this.juice.play(plan, {
+      x: container.x,
+      y: container.y,
+      target: container,
+      badgeIn: container,
+      badgeAt: { x: 78, y: -30 },
+    })
   }
 
   protected updateHud() {
