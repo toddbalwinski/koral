@@ -55,7 +55,9 @@ scripts/                 build-question-bank.mjs, test-db.sh, perf/ (frame-rate 
 | `question_bank`  | Built-in labelled questions (grade, subject, topic); readable by teachers only                                              |
 
 Enums: `user_role`, `game_template` (`target-shoot`, `fish-catch`, `boat-race`, `reef-runner`).
-`game_instances` also has `lives` (1-5, null = off) and `endless`; only Reef Runner uses them. A question set is the
+`game_instances` also has `lives` (1-5, null = off) and `endless`; only Reef Runner uses them. Goals (game-design §9):
+`goal_percent` (null = finish the game, else 1-100), `goal_finish_percent` (1-100, default 50: how far a play that ran out
+of lives must get), and `endless_star_rounds` (1-5, default 2: the endless 3-star target, game-design §5.2). A question set is the
 `QuestionSet` type in `src/lib/types.ts`: title, grade, and 1+ questions with 2-4 choices and an `answerIndex`.
 True/false is a two-choice question whose choices are exactly `True`, `False`.
 
@@ -63,16 +65,17 @@ True/false is a two-choice question whose choices are exactly `True`, `False`.
 
 Students never read answer keys. All of these are `security definer`; each checks the caller.
 
-| Function                                                               | Who     | What                                                                                                        |
-| ---------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------- |
-| `set_my_role(role)`                                                    | any     | Sets the role once                                                                                          |
-| `join_class(code)`                                                     | student | Adds the caller to a class                                                                                  |
-| `save_question_set(id, title, set)`                                    | teacher | Edits in place until first played, then saves a new version                                                 |
-| `get_game_for_play(game)`                                              | student | Game settings + questions with answers removed                                                              |
-| `start_play(game, only_ids?)`                                          | student | Starts a play; `only_ids` makes it a practice play                                                          |
-| `submit_answer(session, question, choice, elapsed_ms?, round_number?)` | student | Grades one answer per round, computes points, enforces Reef Runner lives. Repeats return the first result   |
-| `finish_play(session)`                                                 | student | Totals score and points                                                                                     |
-| `class_leaderboard(game)`                                              | both    | Top 10, "First L." names; only when the class turned it on; by points for speed-bonus and Reef Runner games |
+| Function                                                               | Who     | What                                                                                                            |
+| ---------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------- |
+| `set_my_role(role)`                                                    | any     | Sets the role once                                                                                              |
+| `join_class(code)`                                                     | student | Adds the caller to a class                                                                                      |
+| `save_question_set(id, title, set)`                                    | teacher | Edits in place until first played, then saves a new version                                                     |
+| `get_game_for_play(game)`                                              | student | Game settings + questions with answers removed                                                                  |
+| `start_play(game, only_ids?)`                                          | student | Starts a play; `only_ids` makes it a practice play                                                              |
+| `submit_answer(session, question, choice, elapsed_ms?, round_number?)` | student | Grades one answer per round, computes points, enforces Reef Runner lives. Repeats return the first result       |
+| `finish_play(session)`                                                 | student | Totals score and points                                                                                         |
+| `game_goal_status(game)`                                               | both    | Per student, whether any finished non-practice play meets the goal; teachers see the class, students themselves |
+| `class_leaderboard(game)`                                              | both    | Top 10, "First L." names; only when the class turned it on; by points for speed-bonus and Reef Runner games     |
 
 Helper predicates for RLS: `is_teacher()`, `teaches_class()`, `in_class()`, `is_my_student()`.
 
@@ -92,6 +95,7 @@ Helper predicates for RLS: `is_teacher()`, `teaches_class()`, `in_class()`, `is_
 | `20261028000000_boat_race_template`                 | `boat-race` enum value                                     |
 | `20261029000000_reef_runner_template`               | `reef-runner` enum value                                   |
 | `20261029000001_reef_runner_lives_endless_streak`   | `lives`, `endless`, `play_answers.round`, streak bonus     |
+| `20261105000000_game_goals`                         | Goal columns, `endless_star_rounds`, `game_goal_status()`  |
 
 Never edit an applied migration; add a new one and update `database.types.ts`.
 

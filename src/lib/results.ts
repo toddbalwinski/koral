@@ -30,6 +30,16 @@ export async function listPlayAnswers(sessionIds: string[]): Promise<PlayAnswer[
   }
 }
 
+/**
+ * student id -> whether any of their finished, non-practice plays meets the game's goal
+ * (game_goal_status() decides; game-design §9). Teachers get their whole class.
+ */
+export async function listGoalStatus(gameId: string): Promise<Map<string, boolean>> {
+  const { data, error } = await supabase.rpc('game_goal_status', { game_id: gameId })
+  if (error) throw error
+  return new Map(data.map((row) => [row.student_id, row.goal_met]))
+}
+
 /** Average score across plays as a whole percent, or null when there are none. */
 export function averagePercent(plays: readonly FinishedPlay[]): number | null {
   if (plays.length === 0) return null

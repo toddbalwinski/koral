@@ -37,7 +37,7 @@ export type PlayableGame = {
 }
 
 const GAME_COLUMNS =
-  'id, class_id, content_id, template, title, reveal_answers, shuffle_questions, shuffle_choices, speed_bonus, time_limit_seconds, lives, endless, due_at, created_at'
+  'id, class_id, content_id, template, title, reveal_answers, shuffle_questions, shuffle_choices, speed_bonus, time_limit_seconds, lives, endless, due_at, created_at, goal_percent, goal_finish_percent, endless_star_rounds'
 
 /** Games in these classes, without content. Works for teachers and students. */
 export async function listGamesForClasses(classIds: string[]): Promise<GameInstance[]> {

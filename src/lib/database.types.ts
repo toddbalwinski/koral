@@ -128,6 +128,9 @@ export type Database = {
           created_at: string
           due_at: string | null
           endless: boolean
+          endless_star_rounds: number
+          goal_finish_percent: number
+          goal_percent: number | null
           id: string
           lives: number | null
           reveal_answers: boolean
@@ -144,6 +147,9 @@ export type Database = {
           created_at?: string
           due_at?: string | null
           endless?: boolean
+          endless_star_rounds?: number
+          goal_finish_percent?: number
+          goal_percent?: number | null
           id?: string
           lives?: number | null
           reveal_answers?: boolean
@@ -160,6 +166,9 @@ export type Database = {
           created_at?: string
           due_at?: string | null
           endless?: boolean
+          endless_star_rounds?: number
+          goal_finish_percent?: number
+          goal_percent?: number | null
           id?: string
           lives?: number | null
           reveal_answers?: boolean
@@ -403,6 +412,13 @@ export type Database = {
           score: number
           student_name: string
           total: number
+        }[]
+      }
+      game_goal_status: {
+        Args: { game_id: string }
+        Returns: {
+          goal_met: boolean
+          student_id: string
         }[]
       }
       generate_join_code: { Args: never; Returns: string }

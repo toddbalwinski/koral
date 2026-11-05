@@ -13,7 +13,8 @@ What the product does today (main plus `reef-runner`, 2026-10-26). For how it wa
   a per-question timer (10-60 s), and a speed bonus. Reef Runner swaps the timer for lives (off or 1-5,
   default 2) and an endless mode. Edit settings or questions later (changes are versioned
   so past results stay valid), duplicate a game into another class, preview it, or delete it.
-- See results per game: per-question accuracy and a student-by-question grid.
+- See results per game: per-question accuracy, a student-by-question grid, and who met the game's goal (finish the game
+  by default; goals can't be set in the form yet).
 
 ## Students can
 
