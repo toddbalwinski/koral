@@ -5,7 +5,7 @@ import {
   GAME_WIDTH as WIDTH,
 } from '@/games/shared/constants'
 import { computerGain, playerGain, playerPlace } from '@/games/boat-race/race'
-import { reducedMotion } from '@/games/shared/motion'
+import type { EffectPlan } from '@/games/shared/juice'
 import { QuestionScene } from '@/games/shared/QuestionScene'
 import type { Choice } from '@/games/shared/QuestionScene'
 import type { AnswerResult, PlayableQuestion } from '@/lib/types'
@@ -67,14 +67,12 @@ export class BoatRaceScene extends QuestionScene<Buoy> {
   private waveFront?: GameObjects.TileSprite
   private spray: GameObjects.Image[] = []
   private nextSpray = 0
-  private calm = false
 
   constructor() {
     super(BoatRaceScene.KEY)
   }
 
   create() {
-    this.calm = reducedMotion()
     this.makeTextures()
     this.boats = []
     this.spray = []
@@ -100,7 +98,7 @@ export class BoatRaceScene extends QuestionScene<Buoy> {
     this.add
       .rectangle(WIDTH / 2, 62, 640, 84, 0xffffff)
       .setRounded(26)
-      .setDepth(4)
+      .setDepth(7)
     this.promptText = this.add
       .text(WIDTH / 2, 62, '', {
         fontFamily: FONT,
@@ -111,7 +109,7 @@ export class BoatRaceScene extends QuestionScene<Buoy> {
         wordWrap: { width: 600 },
       })
       .setOrigin(0.5)
-      .setDepth(4)
+      .setDepth(7)
     this.hudText = this.add
       .text(WIDTH / 2, HEIGHT - 26, '', {
         fontFamily: FONT,
@@ -127,6 +125,11 @@ export class BoatRaceScene extends QuestionScene<Buoy> {
     }
 
     this.start()
+  }
+
+  // Effects draw over the buoys (depth 5) but under the prompt (7); the HUD line is centred.
+  protected juiceLayout() {
+    return { depth: 6, comboAt: { x: WIDTH - 90, y: HEIGHT - 26 } }
   }
 
   update(_time: number, delta: number) {
@@ -343,7 +346,10 @@ export class BoatRaceScene extends QuestionScene<Buoy> {
     const room = width - 28
     if (text.width > room) text.setScale(room / text.width)
 
-    const container = this.add.container(x, BUTTON_Y, [body, text]).setScale(0).setDepth(5)
+    const container = this.add
+      .container(x, BUTTON_Y, [body, text, ...this.numberBadge(-width / 2 + 8, -38, index)])
+      .setScale(0)
+      .setDepth(5)
     const buoy: Buoy = { index, container, body }
     body.setInteractive({ useHandCursor: true })
     body.on('pointerover', () => !this.locked && container.setScale(1.05))
@@ -352,7 +358,7 @@ export class BoatRaceScene extends QuestionScene<Buoy> {
     this.tweens.add({
       targets: container,
       scale: 1,
-      duration: 300,
+      duration: this.calm ? 150 : 300,
       delay: index * 70,
       ease: 'Back.easeOut',
     })
@@ -363,26 +369,47 @@ export class BoatRaceScene extends QuestionScene<Buoy> {
     for (const b of this.choices) b.container.setAlpha(chosen && b !== chosen ? 0.5 : 1)
   }
 
-  protected onCorrect(buoy: Buoy, result: AnswerResult) {
-    const player = this.boats[0].container
-    this.floatText(player.x, player.y - 56, this.scoreLabel(result))
-    this.tweens.add({ targets: buoy.container, scale: 1.12, duration: 140, yoyo: true })
+  protected onCorrect(buoy: Buoy, result: AnswerResult, plan: EffectPlan) {
     buoy.body.setStrokeStyle(8, 0x2ecc71)
+    const player = this.boats[0].container
+    // The buoy squashes and bursts; the points pop up over your boat.
+    this.juice.play(plan, {
+      x: buoy.container.x,
+      y: buoy.container.y,
+      target: buoy.container,
+      badgeIn: buoy.container,
+      badgeAt: { x: buoy.body.width / 2 - 8, y: -38 },
+    })
+    this.juice.play(
+      { ...plan, squash: null, particles: null, badge: null },
+      {
+        x: player.x,
+        y: player.y - 56,
+        popup: this.scoreLabel(result),
+      },
+    )
   }
 
-  protected onWrong(buoy: Buoy) {
+  protected onWrong(buoy: Buoy, plan: EffectPlan) {
     buoy.body.setFillStyle(0xe5484d)
-    this.tweens.add({
-      targets: buoy.container,
-      x: buoy.container.x + 8,
-      duration: 50,
-      yoyo: true,
-      repeat: 4,
+    this.juice.play(plan, {
+      x: buoy.container.x,
+      y: buoy.container.y,
+      target: buoy.container,
+      badgeIn: buoy.container,
+      badgeAt: { x: buoy.body.width / 2 - 8, y: -38 },
     })
   }
 
-  protected revealCorrect(buoy: Buoy) {
+  protected revealCorrect(buoy: Buoy, plan: EffectPlan) {
     buoy.body.setStrokeStyle(10, 0x2ecc71)
+    this.juice.play(plan, {
+      x: buoy.container.x,
+      y: buoy.container.y,
+      target: buoy.container,
+      badgeIn: buoy.container,
+      badgeAt: { x: buoy.body.width / 2 - 8, y: -38 },
+    })
   }
 
   protected updateHud() {
@@ -421,10 +448,10 @@ export class BoatRaceScene extends QuestionScene<Buoy> {
       'Third place! 🥉',
       'Fourth place. Try again!',
     ]
-    this.time.delayedCall(1500, () => this.showBanner(titles[place], total, place === 0))
+    this.time.delayedCall(1500, () => this.showBanner(titles[place], total))
   }
 
-  private showBanner(title: string, total: number, won: boolean) {
+  private showBanner(title: string, total: number) {
     const panel = this.add.container(WIDTH / 2, 452, [
       this.add.rectangle(0, 0, 520, 130, 0xffffff).setRounded(30).setStrokeStyle(5, 0x1fb5c9),
       this.add
@@ -445,28 +472,11 @@ export class BoatRaceScene extends QuestionScene<Buoy> {
         .setOrigin(0.5),
     ])
     panel.setDepth(8).setScale(0)
-    this.tweens.add({ targets: panel, scale: 1, duration: 420, ease: 'Back.easeOut' })
-
-    if (won) {
-      const tints = [0xffc94d, 0xff7f6e, 0x8f7bff, 0x4fd1a5, 0xffffff]
-      for (let i = 0; i < this.spray.length; i++) {
-        const dot = this.spray[i]
-        this.tweens.killTweensOf(dot)
-        dot
-          .setPosition(WIDTH / 2 + (i - 8) * 18, 380)
-          .setTint(tints[i % tints.length])
-          .setAlpha(1)
-          .setScale(0.8)
-          .setVisible(true)
-        this.tweens.add({
-          targets: dot,
-          y: 250 - (i % 4) * 30,
-          alpha: 0,
-          duration: 900 + (i % 5) * 120,
-          ease: 'Cubic.easeOut',
-          onComplete: () => dot.setVisible(false),
-        })
-      }
-    }
+    this.tweens.add({
+      targets: panel,
+      scale: 1,
+      duration: this.calm ? 150 : 420,
+      ease: 'Back.easeOut',
+    })
   }
 }

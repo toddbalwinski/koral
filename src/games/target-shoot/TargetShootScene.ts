@@ -5,6 +5,7 @@ import {
   GAME_HEIGHT as HEIGHT,
   GAME_WIDTH as WIDTH,
 } from '@/games/shared/constants'
+import type { EffectPlan } from '@/games/shared/juice'
 import { QuestionScene } from '@/games/shared/QuestionScene'
 import type { Choice } from '@/games/shared/QuestionScene'
 import type { AnswerResult, PlayableQuestion } from '@/lib/types'
@@ -46,6 +47,7 @@ export class TargetShootScene extends QuestionScene<Target> {
       .rectangle(WIDTH / 2, 96, 720, 128, COLOR.white)
       .setRounded(28)
       .setStrokeStyle(5, COLOR.teal)
+      .setDepth(6)
     this.promptText = this.add
       .text(WIDTH / 2, 96, '', {
         fontFamily: FONT,
@@ -56,6 +58,7 @@ export class TargetShootScene extends QuestionScene<Target> {
         wordWrap: { width: 660 },
       })
       .setOrigin(0.5)
+      .setDepth(6)
 
     const hudStyle = { fontFamily: FONT, fontSize: '26px', fontStyle: 'bold', color: '#062c55' }
     this.progressText = this.add.text(32, HEIGHT - 38, '', hudStyle).setOrigin(0, 0.5)
@@ -77,7 +80,8 @@ export class TargetShootScene extends QuestionScene<Target> {
     bg.fillStyle(COLOR.sandDark).fillEllipse(WIDTH / 2, HEIGHT + 30, WIDTH * 1.5, 190)
     bg.fillStyle(COLOR.sand).fillEllipse(WIDTH / 2, HEIGHT + 50, WIDTH * 1.4, 170)
 
-    // Ambient bubbles drifting up.
+    // Ambient bubbles drifting up (none with reduced motion).
+    if (this.calm) return
     for (let i = 0; i < 12; i++) {
       const bubble = this.add
         .circle((i * 71 + 30) % WIDTH, HEIGHT - 60, 4 + (i % 4) * 2, COLOR.white, 0.25)
@@ -111,6 +115,7 @@ export class TargetShootScene extends QuestionScene<Target> {
   }
 
   private shotRipple(x: number, y: number) {
+    if (this.calm) return
     const ripple = this.add.circle(x, y, 10).setStrokeStyle(4, COLOR.white).setDepth(9)
     this.tweens.add({
       targets: ripple,
@@ -150,7 +155,9 @@ export class TargetShootScene extends QuestionScene<Target> {
     const maxTextWidth = r * 0.95
     if (text.width > maxTextWidth) text.setScale(maxTextWidth / text.width)
 
-    const container = this.add.container(x, y, [ring, ...rings, text]).setScale(0)
+    const container = this.add
+      .container(x, y, [ring, ...rings, text, ...this.numberBadge(-r * 0.75, -r * 0.75, index)])
+      .setScale(0)
     const target: Target = { index, container, ring }
 
     // Shapes use a top-left local origin, so the hit circle is centred at (r, r).
@@ -162,10 +169,11 @@ export class TargetShootScene extends QuestionScene<Target> {
     this.tweens.add({
       targets: container,
       scale: 1,
-      duration: 350,
+      duration: this.calm ? 150 : 350,
       delay: index * 90,
       ease: 'Back.easeOut',
     })
+    if (this.calm) return target
     this.tweens.add({
       targets: container,
       y: y - 18,
@@ -182,39 +190,44 @@ export class TargetShootScene extends QuestionScene<Target> {
     for (const t of this.choices) t.container.setAlpha(chosen && t !== chosen ? 0.5 : 1)
   }
 
-  protected onCorrect(target: Target, result: AnswerResult) {
-    this.popTarget(target)
-    this.floatText(target.container.x, target.container.y - 90, this.scoreLabel(result))
-  }
-
-  protected onWrong(target: Target) {
-    this.missTarget(target)
-  }
-
-  protected revealCorrect(target: Target) {
+  protected onCorrect(target: Target, result: AnswerResult, plan: EffectPlan) {
+    const { container } = target
+    this.tweens.killTweensOf(container)
     target.ring.setStrokeStyle(10, COLOR.right)
-  }
-
-  private popTarget(target: Target) {
-    this.tweens.killTweensOf(target.container)
-    this.tweens.add({
-      targets: target.container,
-      scale: 1.4,
-      alpha: 0,
-      duration: 280,
-      ease: 'Quad.easeOut',
+    this.juice.play(plan, {
+      x: container.x,
+      y: container.y,
+      target: container,
+      badgeIn: container,
+      badgeAt: { x: TARGET_RADIUS * 0.75, y: -TARGET_RADIUS * 0.75 },
+      popup: this.scoreLabel(result),
+      popupAt: { x: container.x, y: container.y - 90 },
     })
   }
 
-  private missTarget(target: Target) {
+  protected onWrong(target: Target, plan: EffectPlan) {
+    const { container } = target
     target.ring.setFillStyle(COLOR.wrong)
-    this.tweens.killTweensOf(target.container)
-    this.tweens.add({
-      targets: target.container,
-      x: target.container.x + 10,
-      duration: 50,
-      yoyo: true,
-      repeat: 4,
+    this.tweens.killTweensOf(container)
+    this.juice.play(plan, {
+      x: container.x,
+      y: container.y,
+      target: container,
+      badgeIn: container,
+      badgeAt: { x: TARGET_RADIUS * 0.75, y: -TARGET_RADIUS * 0.75 },
+    })
+  }
+
+  protected revealCorrect(target: Target, plan: EffectPlan) {
+    const { container } = target
+    target.ring.setStrokeStyle(10, COLOR.right)
+    this.tweens.killTweensOf(container)
+    this.juice.play(plan, {
+      x: container.x,
+      y: container.y,
+      target: container,
+      badgeIn: container,
+      badgeAt: { x: TARGET_RADIUS * 0.75, y: -TARGET_RADIUS * 0.75 },
     })
   }
 
@@ -245,7 +258,12 @@ export class TargetShootScene extends QuestionScene<Target> {
         .setOrigin(0.5),
     ])
     panel.setScale(0)
-    this.tweens.add({ targets: panel, scale: 1, duration: 450, ease: 'Back.easeOut' })
+    this.tweens.add({
+      targets: panel,
+      scale: 1,
+      duration: this.calm ? 150 : 450,
+      ease: 'Back.easeOut',
+    })
 
     this.input.setDefaultCursor('default')
     this.crosshair.setVisible(false)

@@ -5,6 +5,8 @@ import {
   GAME_HEIGHT as HEIGHT,
   GAME_WIDTH as WIDTH,
 } from '@/games/shared/constants'
+import type { EffectPlan } from '@/games/shared/juice'
+import { GO_MS, readingMs } from '@/games/shared/pacing'
 import { QuestionScene } from '@/games/shared/QuestionScene'
 import type { Choice, FinishReason, QuestionSceneData } from '@/games/shared/QuestionScene'
 import type { AnswerResult, PlayableQuestion } from '@/lib/types'
@@ -18,14 +20,6 @@ const MAX_LANES = 4
 const DECOR_COUNT = 10
 /** How long a gate takes to reach the turtle once it starts moving. */
 const APPROACH_MS = 7000
-/**
- * Reading time: a base plus a little per character. The first gate holds still under
- * "Ready?" for this long; later gates keep moving and take this much longer to arrive.
- */
-const READY_BASE_MS = 1800
-const READY_PER_CHAR_MS = 12
-const READY_MAX_MS = 4500
-const GO_MS = 600
 /** How long the gate takes to rush in after an early submit. */
 const DASH_MS = 300
 /** Bubbles that circle the turtle while an answer is being graded. */
@@ -91,6 +85,9 @@ type Gate = {
 export class ReefRunnerScene extends QuestionScene<Lane> {
   static readonly KEY = 'ReefRunnerScene'
   protected readonly retryMessage = "Let's try that one again."
+  // Reef Runner paces its own first gate ("Ready?") and steers with the keys.
+  protected readyFirst = false
+  protected keyChoices = false
 
   /** How long the player took, fixed when they answer (on arrival or on ↑). */
   private answerMs = 0
@@ -145,6 +142,11 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
     this.swirl = []
     this.streakBubbles = []
     this.lifeIcons = []
+  }
+
+  // Effects draw under the prompt and HUD (6); the HUD's streak bubbles are the combo display.
+  protected juiceLayout() {
+    return { depth: 5, comboAt: null }
   }
 
   create() {
@@ -217,7 +219,8 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
       this.decor.push(this.add.container(PMath.Between(30, WIDTH - 30), y, parts).setAlpha(0.55))
     }
 
-    // A few ambient bubbles drifting up.
+    // A few ambient bubbles drifting up (none with reduced motion).
+    if (this.calm) return
     for (let i = 0; i < 6; i++) {
       const bubble = this.add
         .circle((i * 137 + 60) % WIDTH, FIELD_BOTTOM, 4 + (i % 3) * 2, COLOR.white, 0.2)
@@ -288,13 +291,15 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
       this.add.circle(14, 16, 6, COLOR.shellInner),
     ]
 
-    // Gentle paddling; a handful of looping tweens is cheap.
-    for (const [part, swing] of [
-      [frontLeft, 22],
-      [frontRight, -22],
-      [backLeft, -14],
-      [backRight, 14],
-    ] as const) {
+    // Gentle paddling; a handful of looping tweens is cheap. Still with reduced motion.
+    for (const [part, swing] of this.calm
+      ? []
+      : ([
+          [frontLeft, 22],
+          [frontRight, -22],
+          [backLeft, -14],
+          [backRight, 14],
+        ] as const)) {
       this.tweens.add({
         targets: part,
         angle: part.angle + swing,
@@ -615,15 +620,14 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
       this.swimSpeed = (distance * 1000) / APPROACH_MS
       this.startReady()
     } else {
-      this.swimSpeed = (distance * 1000) / (this.readingMs() + APPROACH_MS)
-      this.startApproach(this.readingMs())
+      this.swimSpeed = (distance * 1000) / (this.readingTime() + APPROACH_MS)
+      this.startApproach(this.readingTime())
     }
   }
 
-  private readingMs(): number {
-    const question = this.currentQuestion()
-    const chars = question.prompt.length + question.choices.join('').length
-    return Math.min(READY_BASE_MS + chars * READY_PER_CHAR_MS, READY_MAX_MS)
+  /** The first gate waits this long under "Ready?"; later gates take this much longer to arrive. */
+  private readingTime(): number {
+    return readingMs(this.currentQuestion())
   }
 
   /**
@@ -652,7 +656,7 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
     this.tweens.killTweensOf(this.banner)
     this.banner.setText('Ready?').setAlpha(1).setVisible(true)
     this.readyTimer?.remove()
-    this.readyTimer = this.time.delayedCall(this.readingMs(), () => {
+    this.readyTimer = this.time.delayedCall(this.readingTime(), () => {
       this.banner.setText('Go!')
       this.readyTimer = this.time.delayedCall(GO_MS, () => {
         this.tweens.add({ targets: this.banner, alpha: 0, duration: 250 })
@@ -725,23 +729,31 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
     this.swimTo(lane.index)
   }
 
-  protected onCorrect(lane: Lane, result: AnswerResult) {
+  protected onCorrect(lane: Lane, result: AnswerResult, plan: EffectPlan) {
     this.followChoice(lane)
     this.markLane(lane, true)
     this.streak = Math.min(this.streak + 1, STREAK_MAX)
-    this.celebrate(result.points)
+    // The turtle squashes and bubbles burst; the points pop up beside it, clear of the card
+    // text just above, and stay on screen in the rightmost lane.
+    const { x, y } = this.turtle
+    this.juice.play(plan, { x, y, target: this.turtle })
+    this.juice.play(
+      { ...plan, squash: null, particles: null },
+      { x: Math.min(x + 76, WIDTH - 50), y, popup: `+${result.points}` },
+    )
   }
 
-  protected onWrong(lane: Lane) {
+  protected onWrong(lane: Lane, plan: EffectPlan) {
     this.followChoice(lane)
     this.markLane(lane, false)
     // Matches the server: a wrong answer resets the streak bonus.
     this.streak = 0
-    this.tweens.add({ targets: lane.container, x: '+=8', duration: 50, yoyo: true, repeat: 4 })
+    this.juice.play(plan, { x: lane.container.x, y: lane.container.y, target: lane.container })
   }
 
-  protected revealCorrect(lane: Lane) {
+  protected revealCorrect(lane: Lane, plan: EffectPlan) {
     this.markLane(lane, true)
+    this.juice.play(plan, { x: lane.container.x, y: lane.container.y, target: lane.container })
   }
 
   protected afterResult(result: AnswerResult) {
@@ -760,31 +772,13 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
     lane.digit.setText(right ? '✓' : '✗').setColor(right ? '#1e8449' : '#c0392b')
   }
 
-  /** The points earned, a little turtle hop, and the swirl bubbles burst outward. */
-  private celebrate(points: number) {
-    const { x, y } = this.turtle
-    // Beside the turtle, clear of the card text just above it; kept on screen in the
-    // rightmost lane.
-    this.floatText(Math.min(x + 76, WIDTH - 50), y, `+${points}`)
-    this.tweens.add({ targets: this.turtle, scale: 1.18, duration: 160, yoyo: true })
-    this.swirl.forEach((bubble, i) => {
-      const angle = (i * Math.PI * 2) / SWIRL_COUNT
-      bubble.setPosition(x, y).setAlpha(1).setVisible(true)
-      this.tweens.add({
-        targets: bubble,
-        x: x + Math.cos(angle) * 90,
-        y: y + Math.sin(angle) * 70,
-        alpha: 0,
-        duration: 600,
-        ease: 'Quad.easeOut',
-        onComplete: () => bubble.setVisible(false),
-      })
-    })
-  }
-
   private fadeLife(index: number) {
     const icon = this.lifeIcons[index]
     if (!icon) return
+    if (this.calm) {
+      icon.setAlpha(0.25)
+      return
+    }
     this.tweens.add({
       targets: icon,
       scale: 1.5,
@@ -859,8 +853,13 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
     for (const strip of this.laneStrips) strip.setVisible(false)
     this.laneLines.clear()
     this.tweens.killTweensOf(this.turtle)
-    this.tweens.add({ targets: this.turtle, x: WIDTH / 2, duration: 500, ease: 'Sine.easeInOut' })
-    this.tweens.add({ targets: this.turtle, angle: 360, duration: 900, delay: 400 })
+    this.tweens.add({
+      targets: this.turtle,
+      x: WIDTH / 2,
+      duration: this.calm ? 150 : 500,
+      ease: 'Sine.easeInOut',
+    })
+    if (!this.calm) this.tweens.add({ targets: this.turtle, angle: 360, duration: 900, delay: 400 })
 
     // The best is only known for real plays; previews don't show it.
     const best = this.options.bestPoints ?? null
@@ -892,6 +891,11 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
       ])
       .setDepth(8)
       .setScale(0)
-    this.tweens.add({ targets: panel, scale: 1, duration: 450, ease: 'Back.easeOut' })
+    this.tweens.add({
+      targets: panel,
+      scale: 1,
+      duration: this.calm ? 150 : 450,
+      ease: 'Back.easeOut',
+    })
   }
 }

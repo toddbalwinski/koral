@@ -18,7 +18,7 @@
 - Behavior on slow or offline networks beyond the retry path ("Oops, tap again").
 - Every game on a real school Chromebook. With 4x CPU throttling in headless Chrome all four hold 60 fps on the
   Canvas renderer, but on software WebGL (SwiftShader) Reef Runner averages about 47 fps (the others about 59).
-  See [perf-baseline.md](perf-baseline.md).
+  See [perf-baseline.md](perf-baseline.md). After A2, Target Shoot is closest to its 5% limit on WebGL.
 - The hosted Supabase project has no migration history table (`supabase_migrations.schema_migrations`):
   migrations were pasted into the SQL editor, so `supabase db push` would try to re-run all of them.
 

@@ -64,6 +64,20 @@ before the run ended); the others restarted twice.
 - **For the 5% gate (A2):** compare WebGL avg fps per game against 95% of the mean of the two passes (Target
   Shoot >= 55.8, Fish Catch >= 56.4, Boat Race >= 55.8, Reef Runner >= 45.0) and Canvas should stay at 60. Run-to-run noise was under 2%.
 
+## After the game-feel work (A2, 2026-11-05)
+
+Same method, 60 s per game. Threshold = 95% of the baseline mean.
+
+| Game         | WebGL avg fps | Threshold | Canvas avg fps |
+| ------------ | ------------- | --------- | -------------- |
+| Target Shoot | 56.3 / 57.1   | 55.8      | 60.0           |
+| Fish Catch   | 59.6          | 56.4      | 60.0           |
+| Boat Race    | 58.6          | 55.8      | 60.0           |
+| Reef Runner  | 49.1          | 45.0      | 60.0           |
+
+All within 5%. Target Shoot has the least margin now (about 3.5% below its baseline on WebGL); keep its effects as
+they are or cheaper. Reef Runner got faster: the kit's burst replaced its 10-bubble swirl burst.
+
 ## Re-running
 
 ```sh

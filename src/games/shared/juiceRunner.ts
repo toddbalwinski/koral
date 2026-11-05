@@ -35,8 +35,9 @@ export type PlayOptions = {
   /** A choice's container: the ✓/✗ badge is added to it at `badgeAt` (local coordinates). */
   badgeIn?: GameObjects.Container
   badgeAt?: { x: number; y: number }
-  /** Pop-up text, e.g. "+850". */
+  /** Pop-up text, e.g. "+850", and where it starts (default: x, y). */
   popup?: string
+  popupAt?: { x: number; y: number }
   /** A banner (notice or title) to pop in. */
   banner?: GameObjects.GameObject & { scale: number }
 }
@@ -49,11 +50,12 @@ export type Juice = {
 
 /**
  * Sets up effects for a scene. `depth` keeps effects below the prompt box (§4.4);
- * `comboAt` is where the combo badge sits in the HUD.
+ * `comboAt` is where the combo badge sits in the HUD, or null for a scene with its own
+ * streak display.
  */
 export function createJuice(
   scene: Scene,
-  options: { depth: number; comboAt: { x: number; y: number } },
+  options: { depth: number; comboAt: { x: number; y: number } | null },
 ): Juice {
   if (!scene.textures.exists(DOT)) {
     const g = scene.make.graphics({ x: 0, y: 0 }, false)
@@ -77,7 +79,7 @@ export function createJuice(
     .setDepth(options.depth)
 
   const combo = scene.add
-    .text(options.comboAt.x, options.comboAt.y, '', {
+    .text(options.comboAt?.x ?? 0, options.comboAt?.y ?? 0, '', {
       fontFamily: GAME_FONT,
       fontSize: '22px',
       fontStyle: 'bold',
@@ -88,6 +90,7 @@ export function createJuice(
     .setOrigin(0.5)
     .setDepth(options.depth + 1)
     .setScale(0)
+    .setVisible(options.comboAt !== null)
 
   function burst(plan: NonNullable<EffectPlan['particles']>, x: number, y: number) {
     const key = plan.tints.join(',')
@@ -160,8 +163,9 @@ export function createJuice(
         else fire()
       }
       if (plan.popup && o.popup) {
+        const at = o.popupAt ?? { x: o.x, y: o.y }
         const text = scene.add
-          .text(o.x, o.y, o.popup, {
+          .text(at.x, at.y, o.popup, {
             fontFamily: GAME_FONT,
             fontSize: '42px',
             fontStyle: 'bold',
@@ -173,8 +177,9 @@ export function createJuice(
           .setScale(plan.popup.scale)
         scene.tweens.add({
           targets: text,
-          y: o.y - plan.popup.risePx,
+          y: at.y - plan.popup.risePx,
           alpha: 0,
+          delay: plan.popup.stayMs,
           duration: plan.popup.ms,
           onComplete: () => text.destroy(),
         })
@@ -194,6 +199,7 @@ export function createJuice(
     },
 
     setCombo(tier, streak, plan) {
+      if (!options.comboAt) return
       scene.tweens.killTweensOf(combo)
       if (tier > 0) combo.setText(`🔥 ${streak} in a row`)
       // Bigger badge for higher tiers.

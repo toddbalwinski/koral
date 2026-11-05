@@ -17,12 +17,12 @@ const everyPlan = (reduced: boolean) =>
     TIERS.map((tier) => ({ event, tier, plan: effectPlan(event, tier, reduced) })),
   )
 
-/** Every duration in a plan except the hit-pause (a pause is not motion). */
+/** Every duration in a plan except pauses (the hit-pause and a pop-up's hold are not motion). */
 function motionDurations(plan: EffectPlan): number[] {
   const found: number[] = []
   const walk = (value: unknown, key: string) => {
-    if (typeof value === 'number' && /ms$/i.test(key) && key !== 'hitPauseMs' && key !== 'totalMs')
-      found.push(value)
+    const pause = ['hitPauseMs', 'stayMs', 'totalMs'].includes(key)
+    if (typeof value === 'number' && /ms$/i.test(key) && !pause) found.push(value)
     else if (value && typeof value === 'object')
       for (const [k, v] of Object.entries(value)) walk(v, k)
   }
@@ -42,6 +42,7 @@ describe('effectPlan (§4.2)', () => {
     expect(plans.map((p) => p.hitPauseMs)).toEqual([60, 70, 80, 90])
     expect(plans.map((p) => p.particles?.count)).toEqual([10, 14, 18, 24])
     expect(plans.map((p) => p.popup?.scale)).toEqual([1, 1.15, 1.15, 1.15])
+    expect(plans.every((p) => p.popup?.stayMs === 0)).toBe(true)
     expect(plans.every((p) => p.badge === 'check' && p.squash !== null)).toBe(true)
     expect(plans.every((p) => p.shake === null)).toBe(true)
   })
@@ -125,6 +126,8 @@ describe('reduced motion (§4.3)', () => {
     for (const { plan } of everyPlan(true)) {
       for (const ms of motionDurations(plan)) expect(ms).toBeLessThanOrEqual(REDUCED_MAX_MS)
       if (plan.popup) expect(plan.popup.risePx).toBe(0)
+      // Held still long enough to read before it fades.
+      if (plan.popup) expect(plan.popup.stayMs).toBe(450)
       if (plan.combo) expect(plan.combo.yoyo).toBe(false)
     }
   })
@@ -175,6 +178,28 @@ describe('effects go through the kit', () => {
       expect(sources[path]).toBeDefined()
       expect(sources[path]).not.toMatch(/target-shoot|fish-catch|boat-race|reef-runner/)
     }
+  })
+
+  it('every game scene plays its feedback through the kit', () => {
+    const scenes = Object.entries(sources).filter(([path]) => /Scene\.ts$/.test(path))
+    expect(scenes.length).toBeGreaterThanOrEqual(5)
+    for (const [path, code] of scenes) {
+      if (path.endsWith('/shared/QuestionScene.ts')) {
+        expect(code, path).toMatch(/effectPlan\(/)
+        expect(code, path).toMatch(/createJuice\(/)
+      } else {
+        expect(code, path).toMatch(/this\.juice\.play\(/)
+        // The old hand-rolled pop-up is gone; pop-ups come from plans.
+        expect(code, path).not.toMatch(/floatText\(/)
+      }
+    }
+  })
+
+  it('every game scene respects reduced motion', () => {
+    const scenes = Object.entries(sources).filter(
+      ([path]) => /Scene\.ts$/.test(path) && !path.includes('/shared/'),
+    )
+    for (const [path, code] of scenes) expect(code, path).toMatch(/this\.calm\b/)
   })
 
   it('matchMedia for reduced motion lives only in the shared helper', () => {
