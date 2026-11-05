@@ -13,7 +13,7 @@ Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 - Goals and the endless star target are saved (`createClassGame`, `updateGame`) and copied by Duplicate.
 - Component tests (jsdom + Testing Library, new dev dependencies): presets, Custom, More options keeping
   values, goal and summary, the finish share, the endless target, and the game picker.
-- Dry run of a 10-question game from the bank: 19 actions, saved with the right preset and goal; see
+- [Screenshot](evidence/b3-new-game-form.jpg). Dry run of a 10-question game from the bank: 19 actions, saved with the right preset and goal; see
   [authoring-script.md](authoring-script.md) for the steps and the timed usability test.
 
 ## Goals in the database - `b2-goal-db`
