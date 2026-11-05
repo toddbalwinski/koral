@@ -453,7 +453,8 @@ begin
   assert r.stars = 3 and r.previous_best_stars = 0 and r.coins_awarded = 35, format('fixing 2 rewards wrong: %s', r);
   assert (select sum(amount) from public.coin_ledger where session_id = s and reason = 'first_correct') = 20,
     'fixing 2 questions must pay 20';
-  assert (select array_agg(star_level order by star_level) from public.coin_ledger where session_id = s) = '{1,2,3}',
+  assert (select array_agg(star_level order by star_level) from public.coin_ledger
+          where session_id = s and reason = 'star_milestone') = '{1,2,3}',
     'jumping to 3 stars must pay levels 1, 2, and 3';
 
   -- Star milestones and questions pay once: a perfect replay and a 1-star replay pay 0.
@@ -470,6 +471,16 @@ begin
   perform public.submit_answer(s, 'q3', 0);
   perform public.finish_play(s);
   assert (select coins_awarded from public.play_rewards(s)) = 0, 'a lower star level must pay 0';
+  assert (select stars from public.play_sessions where id = s) = 1, '2 of 3 right should be 1 star';
+
+  -- Endless: 2 right is below half the 6-answer target (3), so 1 star.
+  s := public.start_play('9a000000-0000-0000-0000-000000000003');
+  perform public.submit_answer(s, 'q1', 0, null, 0);
+  perform public.submit_answer(s, 'q2', 1, null, 0);
+  perform public.submit_answer(s, 'q3', 0, null, 0);
+  perform public.submit_answer(s, 'q1', 1, null, 1);
+  done := public.finish_play(s);
+  assert done.stars = 1, 'endless: 2 right of a 6 target should be 1 star, got ' || done.stars;
 
   -- Rewards for an earlier play don't change: previous best is from plays finished before it.
   select * into r from public.play_rewards(first_play);
