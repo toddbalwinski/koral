@@ -1,7 +1,13 @@
 import { Scene, Scenes } from 'phaser'
-import type { GameObjects } from 'phaser'
+import type { GameObjects, Time } from 'phaser'
 import { emitGameEvent, onGameEvent } from '@/games/EventBus'
-import { GAME_FONT, GAME_WIDTH } from '@/games/shared/constants'
+import { GAME_FONT, GAME_HEIGHT, GAME_WIDTH } from '@/games/shared/constants'
+import { comboTier, effectPlan } from '@/games/shared/juice'
+import type { EffectPlan } from '@/games/shared/juice'
+import { createJuice } from '@/games/shared/juiceRunner'
+import type { Juice } from '@/games/shared/juiceRunner'
+import { reducedMotion } from '@/games/shared/motion'
+import { GO_MS, choiceForKey, readingMs } from '@/games/shared/pacing'
 import { createQuestionClock } from '@/games/shared/questionClock'
 import { playSound } from '@/games/sound'
 import type { AnswerResult, GameOptions, PlayableQuestion, PlayableQuestionSet } from '@/lib/types'
@@ -28,6 +34,11 @@ export type FinishReason = 'complete' | 'out-of-lives'
  * one and the game ends when they run out; with `endless`, the questions start again in a new
  * shuffled `round` instead of finishing. A scene that paces questions itself can override
  * `beginQuestion`, `advance`, and `retry`.
+ *
+ * Game feel (context/game-design.md §3-§4): the first question waits under "Ready?" (any tap or
+ * key skips to "Go!"), keys 1-4 choose answers, and every result comes with an effect plan for
+ * the scene to play with `this.juice`. The base plays the combo badge, timeout, and finish
+ * effects itself. `this.calm` is true when the player asked for reduced motion.
  */
 export abstract class QuestionScene<C extends Choice> extends Scene {
   protected questions: PlayableQuestion[] = []
@@ -46,6 +57,18 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
   protected locked = true
   protected choices: C[] = []
   protected noticeText!: GameObjects.Text
+  protected juice!: Juice
+  /** Reduced motion (see motion.ts): scenes skip ambient loops and big motion. */
+  protected calm = false
+  /** Right answers in a row (all rounds); drives the combo tier. */
+  protected comboStreak = 0
+  /** Wait under "Ready?" before the first question. Scenes with their own pacing turn it off. */
+  protected readyFirst = true
+  /** Keys 1-4 choose answers. Scenes with their own controls turn it off. */
+  protected keyChoices = true
+  private readyPhase = false
+  private readyDone = false
+  private firstTimer: Time.TimerEvent | null = null
   private clock!: ReturnType<typeof createQuestionClock>
   private clockRunning = false
   /** Question indexes in the order this round asks them. */
@@ -70,16 +93,26 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
     this.locked = true
     this.pending = null
     this.choices = []
+    this.calm = reducedMotion()
+    this.comboStreak = 0
+    this.readyPhase = false
+    this.readyDone = false
+    this.firstTimer = null
   }
 
   /** Draws the prompt, updates the HUD, and returns one choice per answer. */
   protected abstract renderQuestion(question: PlayableQuestion): C[]
   /** Dims every choice except `chosen`; `null` restores them all. */
   protected abstract dim(chosen: C | null): void
-  protected abstract onCorrect(choice: C, result: AnswerResult): void
-  protected abstract onWrong(choice: C): void
+  /** `plan` is the feedback for this answer (game-design §4.2); play it with `this.juice`. */
+  protected abstract onCorrect(choice: C, result: AnswerResult, plan: EffectPlan): void
+  protected abstract onWrong(choice: C, plan: EffectPlan): void
   /** Marks the right answer after a wrong one (only called when answers are revealed). */
-  protected abstract revealCorrect(choice: C): void
+  protected abstract revealCorrect(choice: C, plan: EffectPlan): void
+  /** Where effects draw (below the prompt box) and where the combo badge sits. */
+  protected juiceLayout(): { depth: number; comboAt: { x: number; y: number } | null } {
+    return { depth: 4, comboAt: { x: GAME_WIDTH / 2, y: GAME_HEIGHT - 38 } }
+  }
   protected abstract updateHud(): void
   /** Runs after every graded answer, including timeouts, before the HUD updates. Optional. */
   protected afterResult?(result: AnswerResult): void
@@ -102,8 +135,44 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
    * this and call `startClock()` and set `locked = false` when it's ready.
    */
   protected beginQuestion() {
+    if (this.readyFirst && !this.readyDone) {
+      this.holdForReady()
+      return
+    }
     this.locked = false
     this.startClock()
+  }
+
+  /** The first question shows its choices, locked, under "Ready?" for the reading time. */
+  private holdForReady() {
+    this.locked = true
+    this.readyPhase = true
+    this.noticeText.setText('Ready?').setVisible(true)
+    this.firstTimer = this.time.delayedCall(readingMs(this.currentQuestion()), () => this.readyGo())
+  }
+
+  /** "Go!", then the choices unlock and the clock starts. Any tap or key gets here early. */
+  private readyGo() {
+    if (!this.readyPhase) return
+    this.readyPhase = false
+    this.firstTimer?.remove()
+    this.noticeText.setText('Go!')
+    this.firstTimer = this.time.delayedCall(GO_MS, () => {
+      this.firstTimer = null
+      this.readyDone = true
+      this.noticeText.setVisible(false)
+      this.locked = false
+      this.startClock()
+    })
+  }
+
+  private onKey(event: KeyboardEvent) {
+    if (event.repeat) return
+    if (this.readyPhase) return this.readyGo()
+    if (!this.keyChoices) return
+    const index = choiceForKey(event.code, this.choices.length)
+    const choice = index === null ? undefined : this.choices.find((c) => c.index === index)
+    if (choice) this.submit(choice)
   }
 
   /** Starts timing the question (and its timer, if the game has one). */
@@ -168,6 +237,10 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
     this.events.once(Scenes.Events.DESTROY, unsubscribe)
 
     this.clock = createQuestionClock(this, this.options.timeLimitSeconds)
+    this.juice = createJuice(this, this.juiceLayout())
+    this.input.keyboard?.on('keydown', (event: KeyboardEvent) => this.onKey(event))
+    // A tap during "Ready?" skips to "Go!"; it never answers (the choices are still locked).
+    this.input.on('pointerdown', () => this.readyPhase && this.readyGo())
     this.showQuestion()
     emitGameEvent('current-scene-ready', this)
   }
@@ -204,6 +277,11 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
     this.pending = 'timeout'
     playSound('timeup')
     this.noticeText.setText("Time's up!").setVisible(true)
+    this.juice.play(effectPlan('timeout', comboTier(this.comboStreak), this.calm), {
+      x: this.noticeText.x,
+      y: this.noticeText.y,
+      banner: this.noticeText,
+    })
     emitGameEvent('answer', {
       questionId: this.currentQuestion().id,
       choiceIndex: -1,
@@ -228,18 +306,30 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
     this.points += result.points
     if (!result.isCorrect && this.livesLeft !== null && this.livesLeft > 0) this.livesLeft--
 
+    const tierBefore = comboTier(this.comboStreak)
+    this.comboStreak = result.isCorrect ? this.comboStreak + 1 : 0
+    const tier = comboTier(this.comboStreak)
+    let comboPlan: EffectPlan | null = null
     if (result.isCorrect && choice) {
       this.score++
       playSound('correct')
-      this.onCorrect(choice, result)
+      this.onCorrect(choice, result, effectPlan('correct', tier, this.calm))
     } else {
       if (choice) {
         playSound('wrong')
-        this.onWrong(choice)
+        comboPlan = effectPlan('wrong', tierBefore, this.calm)
+        this.onWrong(choice, comboPlan)
+      } else {
+        comboPlan = effectPlan('timeout', tierBefore, this.calm)
       }
       const right = this.choices.find((c) => c.index === result.correctIndex)
-      if (right) this.revealCorrect(right)
+      if (right) this.revealCorrect(right, effectPlan('reveal', 0, this.calm))
     }
+    if (tier > tierBefore) {
+      comboPlan = effectPlan('combo-up', tier, this.calm)
+      this.juice.play(comboPlan, { x: GAME_WIDTH / 2, y: GAME_HEIGHT / 2 })
+    }
+    this.juice.setCombo(tier, this.comboStreak, comboPlan)
 
     this.afterResult?.(result)
     this.updateHud()
@@ -261,25 +351,19 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
     this.retry()
   }
 
-  /** Floats a short message (like "+850") up from a point and fades it out. */
-  protected floatText(x: number, y: number, message: string) {
-    const text = this.add
-      .text(x, y, message, {
-        fontFamily: GAME_FONT,
-        fontSize: '42px',
-        fontStyle: 'bold',
-        color: '#2ecc71',
-      })
-      .setOrigin(0.5)
-      .setStroke('#ffffff', 6)
-      .setDepth(8)
-    this.tweens.add({
-      targets: text,
-      y: y - 50,
-      alpha: 0,
-      duration: 800,
-      onComplete: () => text.destroy(),
-    })
+  /** A round number badge for a choice, so players know which key picks it (keys 1-4). */
+  protected numberBadge(x: number, y: number, index: number): GameObjects.GameObject[] {
+    return [
+      this.add.circle(x, y, 17, 0x062c55).setStrokeStyle(3, 0xffffff),
+      this.add
+        .text(x, y, String(index + 1), {
+          fontFamily: GAME_FONT,
+          fontSize: '22px',
+          fontStyle: 'bold',
+          color: '#ffffff',
+        })
+        .setOrigin(0.5),
+    ]
   }
 
   /** "+points" when the speed bonus is on, otherwise "+1". */
@@ -326,6 +410,12 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
     this.stopClock()
     playSound('finish')
     this.showFinish(total, reason)
+    const perfect = reason === 'complete' && this.score === total
+    this.juice.setCombo(0, 0, null)
+    this.juice.play(effectPlan(perfect ? 'perfect' : 'level-complete', 0, this.calm), {
+      x: GAME_WIDTH / 2,
+      y: GAME_HEIGHT,
+    })
     emitGameEvent('game-complete', { score: this.score, total, points: this.points })
   }
 }

@@ -25,6 +25,9 @@ What the product does today (main plus `reef-runner`, 2026-10-26). For how it wa
   answers early). It swims continuously from gate to gate, scores points with a streak bonus, ends on
   "Level complete!" or when lives run out, and in endless mode keeps going with a running gate count and
   a personal best.
+- Get layered feedback on every answer (squash, particle burst, score pop-up, ✓/✗ badges, a combo badge from 3 in a row),
+  a "Ready?" pause before the first question (any tap or key skips it), and keys 1-4 in every game. With
+  reduced motion turned on there is no shake, particles, or ambient movement.
 - Replay, or **practice just the questions they missed** (unscored and hidden from teachers).
 - Open a top-10 leaderboard ("First L." names) when the teacher enabled it; ranked by points for speed-bonus and Reef Runner games.
 

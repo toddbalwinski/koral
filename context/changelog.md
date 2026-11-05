@@ -15,6 +15,23 @@ Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
   breaks (counting practice plays, showing other students) were both caught.
 - The app now selects the new columns, so apply the migration to the hosted project before running this `main`.
 
+## Juice in the four scenes - `a2-juice-scenes`
+
+- `QuestionScene` (game-design §3-§4): tracks the streak and combo tier, hands each result's effect plan to the
+  scene (`onCorrect(choice, result, plan)`, `onWrong(choice, plan)`, `revealCorrect(choice, plan)`), plays the
+  combo badge, timeout, and finish effects (confetti, a light shake on a perfect game), adds a "Ready?" pause
+  before the first question (reading time, then "Go!"; any tap or key skips to "Go!"), and keys 1-4.
+  `src/games/shared/pacing.ts` holds the reading time (moved from Reef Runner) and the key mapping, with tests.
+- Target Shoot, Fish Catch, Boat Race: number badges on choices, kit feedback, prompt drawn above effects,
+  reduced motion stops ambient loops. Boat Race's own winner confetti is replaced by the kit's finish effect.
+  Reef Runner keeps its own "Ready?", steering, and streak meter; its feedback and pop-ups use the kit.
+- Kit: pop-ups can start at their own point (`popupAt`) and hold still for 450 ms with reduced motion.
+- Perf harness: `manual=1` turns off auto-answering for keyboard checks.
+- Verified in headless Chrome: every game in full and reduced motion with no errors
+  ([full](evidence/a2-feedback-full-motion.jpg), [reduced](evidence/a2-feedback-reduced-motion.jpg)); keyboard-only
+  play (a key skips "Ready?", 1-4 answer, 9 is ignored, Reef Runner steers with arrows); fps within 5% of the
+  baseline on WebGL and 60 on Canvas ([perf-baseline.md](perf-baseline.md)).
+
 ## Juice kit - `a1-juice-kit`
 
 - `src/games/shared/juice.ts` (game-design §4): `comboTier(streak)` (tiers from 3, 5, and 8 in a row) and
