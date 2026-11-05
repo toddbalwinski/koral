@@ -4,6 +4,7 @@
 // server's rules (via the client mirrors), so the screens show realistic results.
 // Signed in as ?as=student (default) or ?as=teacher.
 import { playCoins } from '@/lib/coins'
+import { COSMETICS } from '@/lib/cosmetics'
 import { playStars } from '@/lib/stars'
 
 type Row = Record<string, unknown>
@@ -39,6 +40,7 @@ const db: Record<string, Row[]> = {
       grade_level: 4,
       join_code: 'ABC234',
       leaderboard_enabled: false,
+      rewards_enabled: true,
       created_at: NOW,
     },
   ],
@@ -80,7 +82,11 @@ const db: Record<string, Row[]> = {
   play_sessions: [],
   play_answers: [],
   question_bank: [],
+  student_cosmetics: [],
+  student_equipped: [],
 }
+/** Coins: earned when a play finishes (play_rewards), spent in the shop. */
+let coins = 0
 
 const role = new URLSearchParams(location.search).get('as') === 'teacher' ? 'teacher' : 'student'
 const me = role === 'teacher' ? TEACHER : ANA
@@ -293,30 +299,51 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
   },
   play_rewards: ({ session_id }) => {
     const play = sessionRow(session_id)!
-    const earlier = db.play_sessions.filter(
-      (s) =>
-        s !== play &&
-        s.student_id === play.student_id &&
-        s.game_instance_id === play.game_instance_id &&
-        s.completed_at &&
-        !s.practice_ids,
-    )
-    const ids = (sessions: Row[]) =>
-      db.play_answers
-        .filter((a) => a.is_correct && sessions.some((s) => s.id === a.session_id))
-        .map((a) => String(a.question_id))
-    const previousBestStars = Math.max(0, ...earlier.map((s) => Number(s.stars ?? 0)))
-    const { coins } = playCoins({
-      rightIds: ids([play]),
-      alreadyRightIds: ids(earlier),
-      stars: Number(play.stars ?? 0),
-      previousBestStars,
-    })
-    return reply([
-      { stars: play.stars, coins_awarded: coins, previous_best_stars: previousBestStars },
-    ])
+    if (play.rewards === undefined) {
+      const earlier = db.play_sessions.filter(
+        (s) =>
+          s !== play &&
+          s.student_id === play.student_id &&
+          s.game_instance_id === play.game_instance_id &&
+          s.completed_at &&
+          !s.practice_ids,
+      )
+      const ids = (sessions: Row[]) =>
+        db.play_answers
+          .filter((a) => a.is_correct && sessions.some((s) => s.id === a.session_id))
+          .map((a) => String(a.question_id))
+      const previousBestStars = Math.max(0, ...earlier.map((s) => Number(s.stars ?? 0)))
+      const awarded = playCoins({
+        rightIds: ids([play]),
+        alreadyRightIds: ids(earlier),
+        stars: Number(play.stars ?? 0),
+        previousBestStars,
+      }).coins
+      coins += awarded
+      play.rewards = {
+        stars: play.stars,
+        coins_awarded: awarded,
+        previous_best_stars: previousBestStars,
+      }
+    }
+    return reply([play.rewards])
   },
-  my_coin_balance: () => reply(0),
+  my_coin_balance: () => reply(coins),
+  buy_cosmetic: ({ item_id }) => {
+    const item = COSMETICS.find((c) => c.id === item_id)
+    if (!item) return fail('No such item.')
+    if (db.student_cosmetics.some((r) => r.item_id === item_id))
+      return fail('You already have that.')
+    if (coins < item.price) return fail('Not enough coins.')
+    coins -= item.price
+    db.student_cosmetics.push({ student_id: me, item_id, bought_at: NOW })
+    return reply(coins)
+  },
+  equip_cosmetic: ({ slot, item_id }) => {
+    db.student_equipped = db.student_equipped.filter((r) => r.slot !== slot)
+    if (item_id) db.student_equipped.push({ student_id: me, slot, item_id })
+    return reply(null)
+  },
   game_goal_status: () => reply([]),
   class_leaderboard: () => reply([]),
 }
