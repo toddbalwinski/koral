@@ -245,6 +245,7 @@ export function GamesPanel({
                   }
                 : preview.questionSet,
               preview.game,
+              { practice: onlyIds !== undefined },
             )
           }
           onClose={() => setPreview(null)}

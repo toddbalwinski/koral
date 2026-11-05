@@ -21,6 +21,7 @@ const reef = {
   time_limit_seconds: null,
   lives: 2,
   endless: true,
+  endless_star_rounds: 2,
 } as const
 
 describe('previewRound', () => {
@@ -35,7 +36,7 @@ describe('previewRound', () => {
       points.push((await round.grade({ questionId, choiceIndex, round: r })).points)
     }
     expect(points).toEqual([1000, 1500, 2000])
-    expect(await round.finish()).toEqual({ score: 3, total: 3, points: 4500 })
+    expect(await round.finish()).toMatchObject({ score: 3, total: 3, points: 4500 })
   })
 
   it('returns the original result for a retry in the same round', async () => {
@@ -66,5 +67,22 @@ describe('previewRound', () => {
     const fresh = previewRound(questionSet, { ...reef, template: 'target-shoot' })
     expect((await fresh.grade({ questionId: 'q1', choiceIndex: 1 })).points).toBe(1000)
     expect((await fresh.grade({ questionId: 'q2', choiceIndex: 0 })).points).toBe(1000)
+  })
+
+  it('finishes with local stars and no coins; practice previews get no stars', async () => {
+    const timed = { ...reef, template: 'target-shoot', endless: false } as const
+    const round = previewRound(questionSet, timed)
+    await round.grade({ questionId: 'q1', choiceIndex: 1 })
+    await round.grade({ questionId: 'q2', choiceIndex: 1 })
+    expect(await round.finish()).toMatchObject({ score: 1, total: 2, stars: 1, coinsAwarded: null })
+    // Endless Reef Runner: 3 right of a 2-round target (4) is 2 stars.
+    const endless = previewRound(questionSet, reef)
+    await endless.grade({ questionId: 'q1', choiceIndex: 1 })
+    await endless.grade({ questionId: 'q2', choiceIndex: 0 })
+    await endless.grade({ questionId: 'q1', choiceIndex: 1, round: 1 })
+    expect((await endless.finish()).stars).toBe(2)
+    const practice = previewRound(questionSet, timed, { practice: true })
+    expect(practice.practice).toBe(true)
+    expect((await practice.finish()).stars).toBeNull()
   })
 })

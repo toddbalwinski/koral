@@ -420,7 +420,7 @@ export class BoatRaceScene extends QuestionScene<Buoy> {
 
   // ---- finish ----------------------------------------------------------------------------
 
-  protected showFinish(total: number) {
+  protected showFinish() {
     this.promptText.setText('Race over!')
     this.hudText.setText('All done!')
 
@@ -448,26 +448,19 @@ export class BoatRaceScene extends QuestionScene<Buoy> {
       'Third place! 🥉',
       'Fourth place. Try again!',
     ]
-    this.time.delayedCall(1500, () => this.showBanner(titles[place], total))
+    this.time.delayedCall(1500, () => this.showBanner(titles[place]))
   }
 
-  private showBanner(title: string, total: number) {
+  /** The race result; the score and buttons are on the end screen (React, game-design §7). */
+  private showBanner(title: string) {
     const panel = this.add.container(WIDTH / 2, 452, [
-      this.add.rectangle(0, 0, 520, 130, 0xffffff).setRounded(30).setStrokeStyle(5, 0x1fb5c9),
+      this.add.rectangle(0, 0, 520, 84, 0xffffff).setRounded(30).setStrokeStyle(5, 0x1fb5c9),
       this.add
-        .text(0, -22, title, {
+        .text(0, 0, title, {
           fontFamily: FONT,
           fontSize: '42px',
           fontStyle: 'bold',
           color: '#062c55',
-        })
-        .setOrigin(0.5),
-      this.add
-        .text(0, 30, `You got ${this.score} of ${total} right!`, {
-          fontFamily: FONT,
-          fontSize: '28px',
-          fontStyle: 'bold',
-          color: '#1d6f86',
         })
         .setOrigin(0.5),
     ])

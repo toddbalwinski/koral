@@ -861,41 +861,6 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
     })
     if (!this.calm) this.tweens.add({ targets: this.turtle, angle: 360, duration: 900, delay: 400 })
 
-    // The best is only known for real plays; previews don't show it.
-    const best = this.options.bestPoints ?? null
-    const highScore =
-      best === null ? null : this.points > best ? 'New high score! 🎉' : `Your best: ${best} pts`
-    const style = { fontFamily: FONT, fontStyle: 'bold', color: '#062c55' }
-    const right = `${this.score} right ${this.score === 1 ? 'answer' : 'answers'}`
-    const panel = this.add
-      .container(WIDTH / 2, 290, [
-        this.add
-          .rectangle(0, 0, 480, highScore ? 230 : 180, COLOR.white)
-          .setRounded(32)
-          .setStrokeStyle(5, COLOR.teal),
-        this.add
-          .text(0, highScore ? -62 : -32, `${this.points} points`, { ...style, fontSize: '46px' })
-          .setOrigin(0.5),
-        this.add.text(0, highScore ? 0 : 30, right, { ...style, fontSize: '30px' }).setOrigin(0.5),
-        ...(highScore
-          ? [
-              this.add
-                .text(0, 56, highScore, {
-                  ...style,
-                  fontSize: '30px',
-                  color: this.points > (best ?? 0) ? '#1e8449' : '#062c55',
-                })
-                .setOrigin(0.5),
-            ]
-          : []),
-      ])
-      .setDepth(8)
-      .setScale(0)
-    this.tweens.add({
-      targets: panel,
-      scale: 1,
-      duration: this.calm ? 150 : 450,
-      ease: 'Back.easeOut',
-    })
+    // Points, stars, and "New best!" are on the end screen (React, game-design §7).
   }
 }

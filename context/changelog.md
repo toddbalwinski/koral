@@ -2,6 +2,21 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## End-of-level screen - `a3-end-screen`
+
+- `src/lib/endScreen.ts` (game-design §7): `endScreenModel(result, previousBest, coinsAwarded)` builds the card:
+  "You got 8 of 10 right" (endless: "You got 14 right before your lives ran out"), stars, points for points games,
+  "New best!" (stars, right answers, or points beat the previous best play), up to 5 questions to practice, and
+  coins with the reason ("+25 coins for 2 new right answers and a new star"), worked back from the coins and stars.
+  Practice plays show no stars or coins; previews show local stars and no coins.
+- `EndScreen` (React) appears over the game 1.2 s after it ends; stars pop in one at a time (at once with
+  reduced motion). "Practice N missed" is the main button when anything was missed, then Play again and Done.
+  No shop link or upsell. The scenes keep their short finish moment and no longer draw score panels.
+- `PlayRound.finish()` now returns stars, coins, and previous best stars (`play_rewards` after `finish_play`;
+  without it the card still shows the score). `previewRound` takes `{ practice }` and computes stars locally.
+- Verified in headless Chrome with a stubbed server: first play, a Reef Runner new best with points, and
+  reduced motion; Play again clears the card; Exit closes ([screenshot](evidence/a3-end-screen.jpg)).
+
 ## Stars and the coins ledger - `r2-coins-ledger`
 
 - Migration `20261105000001_coins_ledger.sql` (game-design §5-§6): `play_sessions.stars` (null for practice),

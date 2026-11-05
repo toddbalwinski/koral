@@ -966,6 +966,7 @@ h3 {
 }
 
 .game-player-stage {
+  position: relative;
   flex: 1;
   min-height: 0;
   display: grid;
@@ -1218,4 +1219,101 @@ fieldset.field legend {
   border-radius: 12px;
   background: var(--aqua);
   color: var(--navy);
+}
+
+/* End-of-level card over the game (game-design §7). */
+.end-screen {
+  position: absolute;
+  inset: auto 1rem;
+  max-width: 460px;
+  margin: 0 auto;
+  display: grid;
+  gap: 0.6rem;
+  padding: 1.25rem 1.5rem;
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 20px 50px rgb(0 0 0 / 0.35);
+  text-align: center;
+  max-height: calc(100% - 2rem);
+  overflow-y: auto;
+  animation: end-screen-in 250ms ease-out both;
+}
+
+.end-screen h2 {
+  margin: 0;
+  color: var(--navy);
+  font-size: 1.5rem;
+}
+
+.end-screen p {
+  margin: 0;
+}
+
+.end-screen .button-row {
+  justify-content: center;
+}
+
+.end-screen-points {
+  font-weight: 700;
+  color: var(--teal-dark);
+}
+
+.end-screen-stars {
+  font-size: 2.6rem;
+  letter-spacing: 0.2rem;
+  line-height: 1;
+}
+
+.end-star {
+  color: #d5e6ee;
+  display: inline-block;
+}
+
+.end-star--on {
+  color: #ffc94d;
+  animation: end-star-in 350ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.end-screen-best {
+  font-weight: 700;
+  color: var(--success);
+}
+
+.end-screen-practice {
+  text-align: left;
+  padding: 0.6rem 0.9rem;
+  border-radius: 12px;
+  background: var(--aqua);
+}
+
+.end-screen-practice ul {
+  margin: 0.3rem 0 0;
+  padding-left: 1.2rem;
+}
+
+.end-screen-coins {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+@keyframes end-screen-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes end-star-in {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .end-screen,
+  .end-star--on {
+    animation: none;
+  }
 }
