@@ -2,6 +2,18 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Question builder - `question-builder`
+
+- Writing and editing questions opens a full-screen builder (`QuestionBuilder`, replaces `QuestionSetEditor`):
+  a sidebar lists every question with what it still needs ("Pick the right answer") and jumps to it; each question
+  folds to one line (prompt and answer), and picking one opens it and folds the rest; Expand all / Collapse all.
+  The Enter-to-next-box typing flow is kept and opens the next question. On phones the list is a strip of numbers.
+- Edit questions opens it directly (Back asks before dropping unsaved changes). In New game, "Write new questions"
+  or a sample opens it; Done returns to the form, which shows a one-line summary of the questions.
+- After a failed save, every question with a problem opens and is marked in the list. Questions nothing was typed
+  into are dropped on save instead of blocking it (`dropBlankQuestions`, tested with `questionNeeds`).
+- Smoke test: the builder lists the questions, jumps to one, and closes.
+
 ## Integration of open PRs - `integrate-open-prs`
 
 - Merged the open PRs into one branch: React and React DOM 19.3.1 (#6, #7), supabase-js 2.118.0 (#5), the

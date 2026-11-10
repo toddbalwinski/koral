@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import type { FormEvent } from 'react'
-import { QuestionSetEditor } from '@/app/components/teacher/QuestionSetEditor'
+import { QuestionBuilder } from '@/app/components/teacher/QuestionBuilder'
 import { useQuestionSetDraft } from '@/app/hooks/useQuestionSetDraft'
 import { errorMessage } from '@/lib/errors'
 import { draftFrom } from '@/lib/questionSetDraft'
@@ -14,7 +13,7 @@ type EditQuestionsFormProps = {
   onCancel: () => void
 }
 
-/** Edits a saved question set. Results from earlier plays are kept (see save_question_set). */
+/** Edits a saved question set in the full-screen builder. Earlier results are kept (see save_question_set). */
 export function EditQuestionsForm({
   contentId,
   questionSet,
@@ -22,11 +21,11 @@ export function EditQuestionsForm({
   onCancel,
 }: EditQuestionsFormProps) {
   const editor = useQuestionSetDraft(() => draftFrom(questionSet, { copy: false }))
+  const [dirty, setDirty] = useState(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  async function handleSubmit(event: FormEvent) {
-    event.preventDefault()
+  async function save() {
     setError(null)
     const validated = editor.validate()
     if (!validated) return
@@ -40,37 +39,32 @@ export function EditQuestionsForm({
     }
   }
 
+  function close() {
+    if (
+      dirty &&
+      !window.confirm('Leave without saving? Your changes to these questions will be lost.')
+    ) {
+      return
+    }
+    onCancel()
+  }
+
   return (
-    <form className="card form form--wide" onSubmit={handleSubmit} noValidate>
-      <h3>Edit questions: {questionSet.title}</h3>
-      <p className="muted">
-        Changes apply to every game that uses these questions. Results from earlier plays stay as
-        they were.
-      </p>
-      <QuestionSetEditor
-        draft={editor.draft}
-        onChange={editor.setDraft}
-        errors={editor.errors}
-        focusErrorsSignal={editor.focusErrorsSignal}
-      />
-      {editor.errors.size > 0 && (
-        <p className="form-error" role="alert">
-          Fix the highlighted {editor.errors.size === 1 ? 'problem' : 'problems'} to save.
-        </p>
-      )}
-      {error && (
-        <p className="form-error" role="alert">
-          {error}
-        </p>
-      )}
-      <div className="button-row">
-        <button type="submit" className="button button--primary" disabled={pending}>
-          {pending ? 'Saving…' : 'Save questions'}
-        </button>
-        <button type="button" className="button button--ghost" onClick={onCancel}>
-          Cancel
-        </button>
-      </div>
-    </form>
+    <QuestionBuilder
+      heading="Edit questions"
+      note="Changes apply to every game that uses these questions. Results from earlier plays stay as they were."
+      draft={editor.draft}
+      onChange={(draft) => {
+        setDirty(true)
+        editor.setDraft(draft)
+      }}
+      errors={editor.errors}
+      focusErrorsSignal={editor.focusErrorsSignal}
+      primaryLabel={pending ? 'Saving…' : 'Save questions'}
+      onPrimary={() => void save()}
+      pending={pending}
+      error={error}
+      onClose={close}
+    />
   )
 }

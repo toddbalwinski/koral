@@ -133,6 +133,21 @@ try {
     await page.getByRole('complementary', { name: 'Your classes' }).waitFor()
     check(true, 'teacher lands on the teacher dashboard')
     check((await page.getByText('Room 5').count()) > 0, 'teacher sees their class')
+
+    // Question builder: opens full screen, lists every question, jumps to one, closes.
+    await page.getByText('More').first().click()
+    await page.getByRole('button', { name: 'Edit questions' }).click()
+    const toc = page.getByRole('navigation', { name: 'Questions' })
+    await toc.waitFor()
+    check((await toc.getByRole('listitem').count()) === 5, 'the builder lists all 5 questions')
+    await toc.getByRole('button', { name: /What is 5 x 4/ }).click()
+    check(
+      (await page.getByRole('textbox', { name: 'Question 3', exact: true }).inputValue()) ===
+        'What is 5 x 4?',
+      'picking a question in the list opens it',
+    )
+    await page.getByRole('button', { name: 'Back' }).click()
+    check((await page.locator('dialog.builder').count()) === 0, 'Back closes the builder')
     check(errors.length === 0, `no page errors (${errors.join('; ')})`)
     await context.close()
   }

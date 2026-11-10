@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { GameSetupFields } from '@/app/components/teacher/GameSetupFields'
-import { QuestionSetEditor } from '@/app/components/teacher/QuestionSetEditor'
+import { QuestionBuilder } from '@/app/components/teacher/QuestionBuilder'
 import { TemplatePicker } from '@/app/components/teacher/TemplatePicker'
 import { useAsync } from '@/app/hooks/useAsync'
 import { useQuestionSetDraft } from '@/app/hooks/useQuestionSetDraft'
@@ -10,7 +10,7 @@ import { defaultGameSetup, switchTemplate } from '@/lib/gamePresets'
 import { dueAtFromDateInput } from '@/lib/dates'
 import { errorMessage } from '@/lib/errors'
 import { createClassGame } from '@/lib/games'
-import { draftFrom, emptyDraft, hasContent } from '@/lib/questionSetDraft'
+import { draftFrom, emptyDraft, hasContent, questionNeeds } from '@/lib/questionSetDraft'
 import { createQuestionSet, listQuestionSets } from '@/lib/questionSets'
 import { SAMPLE_QUESTION_SETS } from '@/lib/sampleQuestionSets'
 import type { GameTemplateId, GradeLevel } from '@/lib/types'
@@ -44,6 +44,10 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
   const title = customTitle ?? setTitle
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [builderOpen, setBuilderOpen] = useState(false)
+
+  const questionCount = editor.draft.questions.length
+  const notReady = editor.draft.questions.filter((q) => questionNeeds(q) !== null).length
 
   function pickTemplate(next: GameTemplateId) {
     setSetup({ ...setup, settings: switchTemplate(setup.settings, template, next) })
@@ -62,9 +66,11 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
       const sample = SAMPLE_QUESTION_SETS[Number(value.slice('sample:'.length))]
       editor.reset(draftFrom(sample, { copy: true }))
       setPicked(NEW)
+      setBuilderOpen(true)
       return
     }
     setPicked(value)
+    if (value === NEW) setBuilderOpen(true)
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -72,7 +78,10 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
     setError(null)
     let contentId = saved?.id
     const validated = contentId ? null : editor.validate()
-    if (!contentId && !validated) return
+    if (!contentId && !validated) {
+      setBuilderOpen(true)
+      return
+    }
 
     setPending(true)
     try {
@@ -136,13 +145,37 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
         <p className="muted">Loading your question sets…</p>
       ) : (
         source === NEW && (
-          <QuestionSetEditor
-            draft={editor.draft}
-            onChange={editor.setDraft}
-            errors={editor.errors}
-            focusErrorsSignal={editor.focusErrorsSignal}
-          />
+          <div className="question-summary">
+            <p>
+              <strong>{editor.draft.title.trim() || 'Untitled question set'}</strong>
+              <span className="muted">
+                {' · '}
+                {questionCount} {questionCount === 1 ? 'question' : 'questions'}
+                {notReady > 0 && `, ${notReady} still ${notReady === 1 ? 'needs' : 'need'} work`}
+              </span>
+            </p>
+            <button
+              type="button"
+              className="button button--secondary"
+              onClick={() => setBuilderOpen(true)}
+            >
+              {hasContent(editor.draft) ? 'Edit questions' : 'Write questions'}
+            </button>
+          </div>
         )
+      )}
+      {builderOpen && source === NEW && (
+        <QuestionBuilder
+          heading="Write questions"
+          note="These questions are saved with the game when you create it."
+          draft={editor.draft}
+          onChange={editor.setDraft}
+          errors={editor.errors}
+          focusErrorsSignal={editor.focusErrorsSignal}
+          primaryLabel="Done"
+          onPrimary={() => setBuilderOpen(false)}
+          onClose={() => setBuilderOpen(false)}
+        />
       )}
 
       <TemplatePicker value={template} onChange={pickTemplate} />

@@ -153,3 +153,39 @@ export function addBankQuestions(
   }
   return { ...draft, questions: [...kept, ...added] }
 }
+
+/**
+ * What a draft question still needs, in the order a teacher fills it in, or null when it is
+ * ready to save. Shown in the question builder's sidebar; saving still runs the full checks.
+ */
+export function questionNeeds(q: DraftQuestion): string | null {
+  if (isBlank(q)) return 'Not started'
+  if (q.prompt.trim() === '') return 'Needs a question'
+  if (q.choices.filter((c) => c.trim() !== '').length < LIMITS.minChoices) return 'Needs 2 choices'
+  if (q.answerIndex === null || q.choices[q.answerIndex]?.trim() === '') {
+    return 'Pick the right answer'
+  }
+  return null
+}
+
+/** The indexes of questions with a save problem, from issue keys like "q3.prompt". */
+export function questionsWithIssues(keys: Iterable<string>): Set<number> {
+  const found = new Set<number>()
+  for (const key of keys) {
+    const match = /^q(\d+)\./.exec(key)
+    if (match) found.add(Number(match[1]))
+  }
+  return found
+}
+
+/**
+ * The draft without questions nothing was typed into (Enter on the last choice leaves one),
+ * so they don't block saving. Returns the same draft when there is nothing to drop, and keeps
+ * a fully blank draft as it is so saving can say what to fill in.
+ */
+export function dropBlankQuestions(draft: QuestionSetDraft): QuestionSetDraft {
+  const kept = draft.questions.filter((q) => !isBlank(q))
+  return kept.length === draft.questions.length || kept.length === 0
+    ? draft
+    : { ...draft, questions: kept }
+}

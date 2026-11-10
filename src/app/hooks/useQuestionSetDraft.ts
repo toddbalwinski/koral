@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { parseQuestionSet, questionSetIssues } from '@/lib/questionSet'
-import { draftToCandidate } from '@/lib/questionSetDraft'
+import { draftToCandidate, dropBlankQuestions } from '@/lib/questionSetDraft'
 import type { QuestionSetDraft } from '@/lib/questionSetDraft'
 import type { QuestionSet } from '@/lib/types'
 
@@ -24,7 +24,9 @@ export function useQuestionSetDraft(initial: () => QuestionSetDraft) {
 
   /** The validated question set, or null after showing the teacher what to fix. */
   function validate(): QuestionSet | null {
-    const candidate = draftToCandidate(draft)
+    const pruned = dropBlankQuestions(draft)
+    if (pruned !== draft) setDraft(pruned)
+    const candidate = draftToCandidate(pruned)
     if (questionSetIssues(candidate).length > 0) {
       setShowErrors(true)
       setFocusErrorsSignal((n) => n + 1)
