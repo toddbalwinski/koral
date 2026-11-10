@@ -2,6 +2,8 @@
 // student would (1.5 s to read, 7 of 10 right), restarts when a game ends, and records frame times.
 import { emitGameEvent, onGameEvent } from '@/games/EventBus'
 import { startGame } from '@/games/startGame'
+import { COSMETICS } from '@/lib/cosmetics'
+import type { EquippedCosmetics } from '@/lib/cosmetics'
 import type { GameTemplateId, PlayableQuestionSet } from '@/lib/types'
 
 const params = new URLSearchParams(location.search)
@@ -11,6 +13,14 @@ const speedBonus = params.get('speed') === '1'
 const lives = template === 'reef-runner' ? Number(params.get('lives') ?? 2) : null
 // manual=1: nobody answers automatically (for keyboard and tap checks driven from outside).
 const manual = params.get('manual') === '1'
+// cosmetics=id,id: wear these items (e.g. for screenshots of each look).
+const cosmetics: EquippedCosmetics = Object.fromEntries(
+  (params.get('cosmetics') ?? '')
+    .split(',')
+    .map((id) => COSMETICS.find((c) => c.id === id))
+    .filter((c) => c !== undefined)
+    .map((c) => [c.slot, c.id]),
+)
 
 const questionSet: PlayableQuestionSet = {
   version: 1,
@@ -75,6 +85,7 @@ function boot() {
     lives,
     endless: false,
     bestPoints: 0,
+    cosmetics,
   })
   w.__game = game
 }

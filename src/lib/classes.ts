@@ -38,6 +38,15 @@ export async function setLeaderboard(classId: string, enabled: boolean): Promise
   if (error) throw error
 }
 
+/** Turns coins and the shop on or off for a class (coins still accrue when off). */
+export async function setRewards(classId: string, enabled: boolean): Promise<void> {
+  const { error } = await supabase
+    .from('classes')
+    .update({ rewards_enabled: enabled })
+    .eq('id', classId)
+  if (error) throw error
+}
+
 export async function joinClass(code: string): Promise<ClassRow> {
   const { data, error } = await supabase.rpc('join_class', { code })
   if (error) throw error

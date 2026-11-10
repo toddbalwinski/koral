@@ -1,4 +1,5 @@
 // Shared app-level domain types (used by both app/ and games/).
+import type { EquippedCosmetics } from '@/lib/cosmetics'
 import type { Enums } from '@/lib/database.types'
 
 export type GradeLevel = 3 | 4 | 5
@@ -84,4 +85,6 @@ export type GameOptions = {
   endless?: boolean
   /** Reef Runner: the player's best points so far; null or omitted when unknown (previews). */
   bestPoints?: number | null
+  /** Cosmetics the student wears (game-design §12); scenes only change colors. */
+  cosmetics?: EquippedCosmetics
 }

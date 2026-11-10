@@ -6,6 +6,7 @@ import {
 } from '@/games/shared/constants'
 import { computerGain, playerGain, playerPlace } from '@/games/boat-race/race'
 import type { EffectPlan } from '@/games/shared/juice'
+import { cosmeticLook } from '@/lib/cosmetics'
 import { QuestionScene } from '@/games/shared/QuestionScene'
 import type { Choice } from '@/games/shared/QuestionScene'
 import type { AnswerResult, PlayableQuestion } from '@/lib/types'
@@ -197,7 +198,11 @@ export class BoatRaceScene extends QuestionScene<Buoy> {
       g.fillStyle(0xffffff, 1).fillCircle(6, 6, 6)
     })
 
-    BOAT_COLORS.forEach((color, i) => {
+    // Hull and sail cosmetics only recolor the player's boat (game-design §12).
+    const hull = cosmeticLook(this.options.cosmetics, 'boat-hull')?.hull as number | undefined
+    const sail = cosmeticLook(this.options.cosmetics, 'boat-sail')?.sail as number[] | undefined
+    BOAT_COLORS.forEach((boatColor, i) => {
+      const color = i === 0 && hull !== undefined ? hull : boatColor
       draw(`br-boat-${i}`, 96, 58, (g) => {
         // Hull, with a white stripe along the top edge.
         g.fillStyle(color, 1)
@@ -207,8 +212,20 @@ export class BoatRaceScene extends QuestionScene<Buoy> {
         g.fillStyle(0xffffff, 1).fillRoundedRect(28, 18, 26, 17, 4)
         g.fillStyle(NAVY, 1).fillCircle(41, 26, 4)
         g.fillStyle(NAVY, 1).fillRect(68, 4, 3, 31)
-        g.fillStyle(0xffffff, 1).fillTriangle(72, 6, 72, 32, 92, 32)
-        g.fillStyle(color, 1).fillTriangle(72, 22, 72, 32, 84, 32)
+        if (i === 0 && sail) {
+          // Horizontal bands across the sail triangle (72,6)-(72,32)-(92,32).
+          const width = (y: number) => (20 * (y - 6)) / 26
+          sail.forEach((band, k) => {
+            const y0 = 6 + (26 * k) / sail.length
+            const y1 = 6 + (26 * (k + 1)) / sail.length
+            g.fillStyle(band, 1)
+              .fillTriangle(72, y0, 72 + width(y0), y0, 72 + width(y1), y1)
+              .fillTriangle(72, y0, 72 + width(y1), y1, 72, y1)
+          })
+        } else {
+          g.fillStyle(0xffffff, 1).fillTriangle(72, 6, 72, 32, 92, 32)
+          g.fillStyle(color, 1).fillTriangle(72, 22, 72, 32, 84, 32)
+        }
       })
     })
   }

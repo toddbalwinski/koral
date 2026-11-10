@@ -4,6 +4,7 @@ import { AppHeader } from '@/app/components/AppHeader'
 import { LeaderboardDialog } from '@/app/components/LeaderboardDialog'
 import { GameCover, GameShelf } from '@/app/components/GameCover'
 import { LazyGamePlayer } from '@/app/components/LazyGamePlayer'
+import { ShopDialog } from '@/app/components/ShopDialog'
 import { useAsync } from '@/app/hooks/useAsync'
 import { GAME_TEMPLATES } from '@/games/templates'
 import { joinClass, listClasses } from '@/lib/classes'
@@ -11,8 +12,10 @@ import { byDueDate, formatShortDate, isPast } from '@/lib/dates'
 import { errorMessage } from '@/lib/errors'
 import { getGameForPlay, listGamesForClasses, listPlaySessions } from '@/lib/games'
 import type { GameInstance, PlayableGame } from '@/lib/games'
+import type { EquippedCosmetics } from '@/lib/cosmetics'
 import { studentRound } from '@/lib/play'
 import type { Profile } from '@/lib/profiles'
+import { buyCosmetic, equipCosmetic, loadMyCosmetics } from '@/lib/shop'
 
 function JoinClassForm({
   first,
@@ -79,6 +82,25 @@ export function StudentHome({ profile }: { profile: Profile }) {
   const games = useAsync(() => listGamesForClasses(classIds), [classIds.join(',')])
   const gameIds = (games.data ?? []).map((g) => g.id)
   const sessions = useAsync(() => listPlaySessions(gameIds), [gameIds.join(',')])
+  // Coins and the shop show when any of the student's classes has rewards on (game-design §12).
+  const rewardsOn = (classes.data ?? []).some((c) => c.rewards_enabled)
+  const mine = useAsync(() => (rewardsOn ? loadMyCosmetics() : Promise.resolve(null)), [rewardsOn])
+  const [shopOpen, setShopOpen] = useState(false)
+  const [shopBusy, setShopBusy] = useState(false)
+  const [shopError, setShopError] = useState<string | null>(null)
+
+  async function shopAction(action: () => Promise<unknown>) {
+    setShopBusy(true)
+    setShopError(null)
+    try {
+      await action()
+      mine.reload()
+    } catch (err) {
+      setShopError(errorMessage(err))
+    } finally {
+      setShopBusy(false)
+    }
+  }
 
   const [joinedMessage, setJoinedMessage] = useState<string | null>(null)
   const [playing, setPlaying] = useState<{
@@ -86,6 +108,9 @@ export function StudentHome({ profile }: { profile: Profile }) {
     game: PlayableGame
     bestPoints: number
     previousBest: { score: number; points: number } | null
+    // Fixed when the game opens, so a coin reload after the play can't restart the game.
+    cosmetics: EquippedCosmetics | undefined
+    showCoins: boolean
   } | null>(null)
   const [board, setBoard] = useState<GameInstance | null>(null)
   const [opening, setOpening] = useState<string | null>(null)
@@ -102,6 +127,8 @@ export function StudentHome({ profile }: { profile: Profile }) {
         game: playable,
         bestPoints: bestPoints(game.id),
         previousBest: best ? { score: best.score, points: bestPoints(game.id) } : null,
+        cosmetics: mine.data?.equipped,
+        showCoins: (classes.data ?? []).some((c) => c.id === game.class_id && c.rewards_enabled),
       })
     } catch {
       setPlayError("Oops! We couldn't open that game. Try again, or tell your teacher.")
@@ -259,8 +286,23 @@ export function StudentHome({ profile }: { profile: Profile }) {
                 ? 'student-side student-side--first'
                 : 'student-side'
             }
-            aria-labelledby="join-title"
+            aria-label="Coins and classes"
           >
+            {rewardsOn && mine.data && (
+              <section className="panel-tonal rewards-panel" aria-labelledby="coins-title">
+                <h2 className="section-title" id="coins-title">
+                  Your coins
+                </h2>
+                <p className="rewards-coins num">{mine.data.balance.toLocaleString()}</p>
+                <button
+                  type="button"
+                  className="button button--secondary button--small"
+                  onClick={() => setShopOpen(true)}
+                >
+                  Open the shop
+                </button>
+              </section>
+            )}
             <JoinClassForm
               first={!classes.loading && classList.length === 0}
               onJoined={(name) => {
@@ -270,6 +312,21 @@ export function StudentHome({ profile }: { profile: Profile }) {
             />
           </aside>
         </div>
+        {shopOpen && mine.data && (
+          <ShopDialog
+            balance={mine.data.balance}
+            owned={mine.data.owned}
+            equipped={mine.data.equipped}
+            busy={shopBusy}
+            error={shopError}
+            onBuy={(id) => void shopAction(() => buyCosmetic(id))}
+            onEquip={(slot, id) => void shopAction(() => equipCosmetic(slot, id))}
+            onClose={() => {
+              setShopOpen(false)
+              setShopError(null)
+            }}
+          />
+        )}
       </main>
 
       {board && (
@@ -294,8 +351,13 @@ export function StudentHome({ profile }: { profile: Profile }) {
           endless={playing.game.endless}
           bestPoints={playing.bestPoints}
           previousBest={playing.previousBest}
+          cosmetics={playing.cosmetics}
+          showCoins={playing.showCoins}
           newRound={(onlyIds) => studentRound(playing.gameId, onlyIds)}
-          onSaved={sessions.reload}
+          onSaved={() => {
+            sessions.reload()
+            mine.reload()
+          }}
           onClose={() => setPlaying(null)}
         />
       )}
