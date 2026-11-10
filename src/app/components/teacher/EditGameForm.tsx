@@ -74,7 +74,7 @@ export function EditGameForm({ game, onSaved, onCancel }: EditGameFormProps) {
 
   return (
     <form className="card form" onSubmit={handleSubmit}>
-      <h3>Edit game</h3>
+      <h3>Edit game: {game.title}</h3>
       <TemplatePicker value={template} onChange={pickTemplate} />
       <small className="muted">
         Changing the game type keeps the questions and earlier scores.

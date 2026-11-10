@@ -202,7 +202,9 @@ export function GamePlayer({
             {progress?.score ?? 0} / {progress?.total ?? total}
           </span>{' '}
           right
-          {showPoints && <span className="game-player-points num">{points} pts</span>}
+          {showPoints && (
+            <span className="game-player-points num">{points.toLocaleString()} pts</span>
+          )}
           {streak >= 2 && <span className="game-player-streak">{streak} in a row!</span>}
         </span>
         <button

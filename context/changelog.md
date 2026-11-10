@@ -17,6 +17,12 @@ Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
   class panel beside them (above them on a phone until the student is in a class).
 - `GameCover` draws flat cover art for each game type; it replaces the emoji icons in the template picker, the
   teacher's list, and the student's cards. The game player is flat navy with words instead of emoji.
+- Second pass: first-run screens show what happens next and the four games beside the one action; edit,
+  duplicate and question forms name the game; forms share one width; question tools no longer overlap the prompt;
+  the phone Students tab no longer scrolls the page sideways (a hidden header label escaped its table frame);
+  point totals use thousands separators; the phone game bar fits on one line.
+- `e2e/supabase-mock.ts` also takes `?as=new-teacher`, `new-student`, `no-role` and `signed-out` for first-run
+  screens, fills in class defaults on insert, answers `join_class` and `set_my_role`, and scopes classes like RLS.
 - `e2e/supabase-mock.ts`: two more students and a past-due Fish Catch game with three plays, and students read
   only their own plays (as RLS does), so screens are judged at realistic density.
 

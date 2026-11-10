@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import logoUrl from '@/app/assets/koral-logo.svg'
+import { GameShelf } from '@/app/components/GameCover'
 import { ClassDetail } from '@/app/components/teacher/ClassDetail'
 import { NewClassForm } from '@/app/components/teacher/NewClassForm'
 import { useAsync } from '@/app/hooks/useAsync'
@@ -48,12 +49,27 @@ export function TeacherDashboard({ profile }: { profile: Profile }) {
     )
   } else if (!selected) {
     main = (
-      <div className="column welcome">
-        <h1 className="greeting">Make your first class</h1>
-        <p className="lede">
-          You'll get a six-letter code. Students type it in to join, then play the games you make.
-        </p>
-        <NewClassForm onCreated={handleCreated} />
+      <div className="column">
+        <header className="title-row">
+          <h1 className="greeting">Make your first class</h1>
+          <p className="lede">
+            You'll get a six-letter code. Students type it in to join, then play the games you make.
+          </p>
+        </header>
+        <div className="first-run">
+          <NewClassForm onCreated={handleCreated} />
+          <section className="panel-tonal first-run-steps" aria-labelledby="steps-title">
+            <h2 className="section-title" id="steps-title">
+              How it works
+            </h2>
+            <ol>
+              <li>Make a class. Koral gives it a six-letter code.</li>
+              <li>Make a game: pick questions, then one of four games to play them in.</li>
+              <li>Students sign in, type the code, and the game is on their home.</li>
+            </ol>
+            <GameShelf />
+          </section>
+        </div>
       </div>
     )
   } else {

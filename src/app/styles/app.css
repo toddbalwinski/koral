@@ -495,6 +495,16 @@ p {
   padding: 14px;
 }
 
+.sidebar .form .button-row {
+  flex-wrap: nowrap;
+}
+
+.sidebar .form .button {
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
 .sidebar-user {
   margin-top: auto;
   display: grid;
@@ -534,13 +544,54 @@ p {
   margin: 0 auto;
   box-sizing: border-box;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
   align-content: start;
 }
 
-.welcome {
-  max-width: 540px;
+/* First run: the one action on the left, what happens next on the right (6 + 6 columns). */
+.first-run {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+  align-items: start;
+}
+
+.first-run-steps {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+}
+
+.first-run-steps ol {
   margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 8px;
+}
+
+.game-shelf {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.game-shelf li {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.game-shelf-cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  height: auto;
+  border-radius: var(--radius-inner);
 }
 
 /* ---------- Teacher: class page ---------- */
@@ -673,6 +724,7 @@ p {
 
 .panel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 
@@ -681,14 +733,6 @@ p {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-}
-
-.panel .form {
-  max-width: 46rem;
-}
-
-.panel .form--wide {
-  max-width: none;
 }
 
 /* Game rows: cover, name, due, who played, average, actions. */
@@ -850,6 +894,7 @@ p {
 /* ---------- Tables ---------- */
 
 .table-card {
+  position: relative; /* keeps visually-hidden header labels inside the scroll frame */
   overflow-x: auto;
 }
 
@@ -1058,6 +1103,10 @@ p {
 }
 
 .question-card-head {
+  float: left;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
   padding: 0;
   font-weight: 600;
   color: var(--text);
@@ -1065,8 +1114,8 @@ p {
 
 .question-card-tools {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 14px;
+  right: 12px;
   gap: 2px;
 }
 
@@ -1197,6 +1246,21 @@ p {
   grid-column: span 3;
   position: sticky;
   top: 24px;
+}
+
+.student-side--first {
+  grid-column: 1 / span 5;
+  grid-row: 1;
+  position: static;
+}
+
+.student-grid:has(.student-side--first) .student-classes {
+  grid-column: 6 / -1;
+  grid-row: 1;
+}
+
+.student-side--first .join-form {
+  padding: 24px;
 }
 
 .join-form {
@@ -1351,12 +1415,17 @@ p {
 }
 
 .game-player-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-weight: 600;
   font-size: 18px;
 }
 
 .game-player-score {
   margin-left: auto;
+  white-space: nowrap;
   font-weight: 600;
   font-size: 16px;
 }
@@ -1747,8 +1816,23 @@ fieldset.field legend {
 
 @media (max-width: 960px) {
   .student-classes,
-  .student-side {
+  .student-side,
+  .student-grid:has(.student-side--first) .student-classes {
     grid-column: 1 / -1;
+    grid-row: auto;
+  }
+
+  .student-side--first {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+
+  .first-run {
+    grid-template-columns: 1fr;
+  }
+
+  .game-shelf {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .student-side {
@@ -1847,6 +1931,28 @@ fieldset.field legend {
 }
 
 @media (max-width: 560px) {
+  .game-player-bar {
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .game-player-title {
+    font-size: 16px;
+  }
+
+  .game-player-streak,
+  .game-player-points {
+    display: none;
+  }
+
+  /* Tables scroll inside their frame with the name column held in place. */
+  .table-card .table tr > :first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--surface);
+  }
+
   .play-grid {
     grid-template-columns: 1fr;
   }

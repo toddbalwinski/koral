@@ -2,7 +2,8 @@
 // e2e/vite.config.mjs. Enough of the query builder and RPCs for a teacher to load the
 // dashboard and a student to play a game to the end. Grading, stars, and coins follow the
 // server's rules (via the client mirrors), so the screens show realistic results.
-// Signed in as ?as=student (default) or ?as=teacher.
+// Signed in as ?as=student (default) or ?as=teacher; for first-run screens also ?as=new-teacher,
+// ?as=new-student (no classes yet), ?as=no-role (role not picked), or ?as=signed-out.
 import { playCoins } from '@/lib/coins'
 import { playStars } from '@/lib/stars'
 
@@ -145,8 +146,18 @@ const db: Record<string, Row[]> = {
   question_bank: [],
 }
 
-const role = new URLSearchParams(location.search).get('as') === 'teacher' ? 'teacher' : 'student'
-const me = role === 'teacher' ? TEACHER : ANA
+const as = new URLSearchParams(location.search).get('as') ?? 'student'
+const role = as.endsWith('teacher') ? 'teacher' : 'student'
+const NEWCOMER = '66666666-6666-6666-6666-666666666666'
+const me = as === 'teacher' ? TEACHER : as === 'student' ? ANA : NEWCOMER
+if (me === NEWCOMER) {
+  db.profiles.push({
+    id: NEWCOMER,
+    role: as === 'no-role' ? null : role,
+    display_name: 'Sam Rivera',
+    created_at: NOW,
+  })
+}
 let nextId = 1
 const newId = () => `00000000-0000-0000-0000-${String(nextId++).padStart(12, '0')}`
 
@@ -223,13 +234,29 @@ class Query implements PromiseLike<Result> {
     let rows: Row[]
     if (this.mode === 'insert') {
       const list = Array.isArray(this.payload) ? this.payload : [this.payload!]
-      rows = list.map((r) => ({ id: newId(), created_at: NOW, ...r }))
+      // Column defaults the database fills in.
+      const defaults: Row =
+        this.table === 'classes'
+          ? {
+              teacher_id: me,
+              join_code: 'KRL' + String(nextId).padStart(3, '7'),
+              leaderboard_enabled: false,
+            }
+          : {}
+      rows = list.map((r) => ({ id: newId(), created_at: NOW, ...defaults, ...r }))
       table.push(...rows)
     } else {
       rows = table.filter((r) => this.filters.every((f) => f(r)))
-      // RLS: a student reads only their own plays.
+      // RLS: a student reads only their own plays; classes are the teacher's own or joined.
       if (this.table === 'play_sessions' && role === 'student') {
         rows = rows.filter((r) => r.student_id === me)
+      }
+      if (this.table === 'classes') {
+        rows = rows.filter(
+          (r) =>
+            r.teacher_id === me ||
+            db.class_members.some((m) => m.class_id === r.id && m.student_id === me),
+        )
       }
       if (this.mode === 'update') rows.forEach((r) => Object.assign(r, this.payload))
       if (this.mode === 'delete') db[this.table] = table.filter((r) => !rows.includes(r))
@@ -383,6 +410,19 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
       { stars: play.stars, coins_awarded: coins, previous_best_stars: previousBestStars },
     ])
   },
+  set_my_role: ({ new_role }) => {
+    const profile = db.profiles.find((p) => p.id === me)!
+    profile.role = new_role
+    return reply(profile)
+  },
+  join_class: ({ code }) => {
+    const found = db.classes.find((c) => c.join_code === String(code).trim().toUpperCase())
+    if (!found) return fail('No class has that code. Check it with your teacher.')
+    if (!db.class_members.some((m) => m.class_id === found.id && m.student_id === me)) {
+      db.class_members.push({ class_id: found.id, student_id: me, joined_at: NOW })
+    }
+    return reply(found)
+  },
   my_coin_balance: () => reply(0),
   game_goal_status: () => reply([]),
   class_leaderboard: () => reply([]),
@@ -401,11 +441,11 @@ export const supabase = {
   rpc: (name: string, args: Row = {}) => (rpcs[name] ?? (() => fail(`No RPC ${name}`)))(args),
   auth: {
     onAuthStateChange(callback: (event: string, next: typeof session) => void) {
-      setTimeout(() => callback('INITIAL_SESSION', session), 0)
+      setTimeout(() => callback('INITIAL_SESSION', as === 'signed-out' ? null! : session), 0)
       return { data: { subscription: { unsubscribe() {} } } }
     },
     async getSession() {
-      return { data: { session }, error: null }
+      return { data: { session: as === 'signed-out' ? null : session }, error: null }
     },
     async signInWithOAuth() {
       return { data: null, error: null }

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { AppHeader } from '@/app/components/AppHeader'
 import { LeaderboardDialog } from '@/app/components/LeaderboardDialog'
-import { GameCover } from '@/app/components/GameCover'
+import { GameCover, GameShelf } from '@/app/components/GameCover'
 import { LazyGamePlayer } from '@/app/components/LazyGamePlayer'
 import { useAsync } from '@/app/hooks/useAsync'
 import { GAME_TEMPLATES } from '@/games/templates'
@@ -171,6 +171,17 @@ export function StudentHome({ profile }: { profile: Profile }) {
 
         <div className="student-grid">
           <div className="student-classes">
+            {!classes.loading && classList.length === 0 && (
+              <section className="panel-tonal first-run-steps" aria-labelledby="shelf-title">
+                <h2 className="section-title" id="shelf-title">
+                  Games you'll play
+                </h2>
+                <p className="muted">
+                  Your teacher turns your class work into these games. Join to see yours.
+                </p>
+                <GameShelf />
+              </section>
+            )}
             {classList.map((c) => {
               const classGames = allGames.filter((g) => g.class_id === c.id)
               return (
@@ -211,7 +222,7 @@ export function StudentHome({ profile }: { profile: Profile }) {
                                     {!best
                                       ? 'Not played yet'
                                       : GAME_TEMPLATES[game.template].scoring === 'points'
-                                        ? `Best: ${bestPoints(game.id)} points`
+                                        ? `Best: ${bestPoints(game.id).toLocaleString()} points`
                                         : `Best: ${best.score} of ${best.total}`}
                                   </span>
                                   <span className="button button--primary button--small">

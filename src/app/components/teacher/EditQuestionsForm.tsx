@@ -42,7 +42,7 @@ export function EditQuestionsForm({
 
   return (
     <form className="card form form--wide" onSubmit={handleSubmit} noValidate>
-      <h3>Edit questions</h3>
+      <h3>Edit questions: {questionSet.title}</h3>
       <p className="muted">
         Changes apply to every game that uses these questions. Results from earlier plays stay as
         they were.

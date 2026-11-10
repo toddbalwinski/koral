@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react'
+import { GAME_TEMPLATE_LIST } from '@/games/templates'
 import type { GameTemplateId } from '@/lib/types'
 
 /**
@@ -103,5 +104,19 @@ export function Avatar({ id, name }: { id: string; name: string }) {
     >
       {initials}
     </span>
+  )
+}
+
+/** All four games, cover and name: what Koral plays, for first-run screens. */
+export function GameShelf() {
+  return (
+    <ul className="game-shelf">
+      {GAME_TEMPLATE_LIST.map((t) => (
+        <li key={t.id}>
+          <GameCover template={t.id} className="game-shelf-cover" />
+          <span>{t.name}</span>
+        </li>
+      ))}
+    </ul>
   )
 }

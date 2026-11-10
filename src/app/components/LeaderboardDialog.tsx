@@ -42,7 +42,9 @@ export function LeaderboardDialog({ gameId, title, speedBonus, onClose }: Leader
             className={row.isMe ? 'leaderboard-row leaderboard-row--me' : 'leaderboard-row'}
           >
             <span>{row.name || 'Student'}</span>
-            <span>{speedBonus ? `${row.points} pts` : `${row.score} / ${row.total}`}</span>
+            <span>
+              {speedBonus ? `${row.points.toLocaleString()} pts` : `${row.score} / ${row.total}`}
+            </span>
           </li>
         ))}
       </ol>
