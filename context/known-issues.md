@@ -13,7 +13,11 @@
 ## Unverified
 
 - The teacher and student screens against the real Supabase project got only a partial manual pass;
-  the full flows were verified against a mock API and the SQL in a local Postgres.
+  the full flows were verified against a mock API and the SQL in a local Postgres. Not yet tried on the hosted
+  project at all: the UI pass, the question builder, the new question types, and the Quiz game.
+- Hosted migrations are applied by hand through `20261110000001_question_types` (2026-11-10). To confirm the
+  schema matches, run the read-only check query from the question-types work (enum, columns, the 7-argument
+  `submit_answer`, grants, the allow-list, `answer_key`/`answer_number`).
 - Fish Catch with 4 choices on small phone screens.
 - Behavior on slow or offline networks beyond the retry path ("Oops, tap again").
 - Every game on a real school Chromebook. With 4x CPU throttling in headless Chrome all four hold 60 fps on the
@@ -28,8 +32,10 @@
   Supabase (`npm run e2e`, not a required check). Flows against the hosted project are still manual
   (checklist in [qa-evidence.md](qa-evidence.md)). There is no deployment step yet: migrations are applied by hand
   and no hosting is configured.
-- `main` is protected by a GitHub ruleset (pull request required, both CI jobs must pass, no force pushes or
-  deletions, empty bypass list). Changing it is a repo-admin task: Settings -> Rules -> Rulesets -> Protect Main.
+- `main` is protected by a GitHub ruleset (pull request required, the database job must pass, the branch must be
+  up to date with `main`, no force pushes or deletions, empty bypass list). A stale branch fails with a misleading
+  "Required status check ... is expected"; update it with `main` first. To land several PRs, merge them into one
+  integration branch (merge, not rebase) so each original PR still shows as merged. Changing it is a repo-admin task: Settings -> Rules -> Rulesets -> Protect Main.
 
 ## Open bugs and risks (see platform-plan.md, Phase 0)
 
@@ -39,6 +45,12 @@
 - **Grades are fixed at 3-5** in types, validation, two DB checks, and three dropdowns (platform-plan 2a).
 
 ## Code health
+
+- The Quiz game still downloads Phaser, because `GamePlayer` imports `PhaserGame` directly. Lazy-load
+  `PhaserGame` inside `GamePlayer` if Quiz load time matters.
+- Typed answers are lowercased by JavaScript (previews) and Postgres (real grading); they can differ for some
+  non-ASCII letters. The server's grade is the one that counts.
+- Typed answers earn a smaller speed bonus than taps, because typing is slower.
 
 - Game scenes extend `QuestionScene` (`src/games/shared`); a new game only supplies visuals and hooks.
   Tie-break rule differs slightly: Results prefer the most recent play on ties, the leaderboard the earliest.
@@ -61,3 +73,10 @@
 - Check `origin/main`'s migrations before naming a new one: two branches picked the same timestamps twice
   (reef-runner had to rename to `20261029*`). Build function changes on the newest definitions.
 - Scenes can be tapped the instant they spawn in tests; allow a few hundred ms before clicking.
+- `get_game_for_play` used to remove only `answerIndex`; any new answer field would have leaked. It now copies an
+  allow-list. Keep it that way: new question fields are hidden from students unless added on purpose.
+- `submit_answer` returns a stored answer before validating a repeat, so a test of a bad answer must use a question
+  not yet answered in that session.
+- After `npm ci` or a dependency bump, restart the Vite dev server (`--force`); it can serve stale pre-bundled
+  modules and render a blank page.
+- `e2e/supabase-mock.ts` must mirror the server: it grades with `gradeAnswer()` and copies the same allow-list.
