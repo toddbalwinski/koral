@@ -2,6 +2,15 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Integration of open PRs - `integrate-open-prs`
+
+- Merged the open PRs into one branch: React and React DOM 19.3.1 (#6, #7), supabase-js 2.118.0 (#5), the
+  dev-tools group (#23: jsdom 30, playwright-core 1.64, vitest 5.1, eslint 10.14 and others), the platform plan
+  notes (#12), the cosmetics shop (#26), and the two still-new backlog items from `srikar-docs-ci-update`.
+- The shop's coins and Shop button sit in a "Your coins" panel beside the student's games; the rewards switch sits
+  with the leaderboard switch on the class page; shop emoji replaced with words; status.md describes the three CI
+  jobs and what the ruleset requires.
+
 ## Cosmetics shop - `r3-cosmetics`
 
 - Migrations `20261105000002_coin_reason_purchase.sql` (the `purchase` coin reason, alone) and

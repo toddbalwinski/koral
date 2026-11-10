@@ -2046,6 +2046,10 @@ fieldset.field legend {
   font-size: 18px;
 }
 
+.shop > .button:last-child {
+  justify-self: end;
+}
+
 .shop-balance {
   font-weight: 600;
   font-variant-numeric: tabular-nums;

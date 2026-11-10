@@ -105,9 +105,10 @@ try {
     )
 
     // Shop: spend the 50 coins on a 40-coin item and wear it.
-    await page.getByText('🪙 50 coins').waitFor()
+    const coins = page.getByRole('region', { name: 'Your coins' })
+    await coins.getByText('50', { exact: true }).waitFor()
     check(true, 'home shows the coins earned')
-    await page.getByRole('button', { name: /Shop/ }).click()
+    await coins.getByRole('button', { name: /shop/ }).click()
     const shop = page.getByRole('dialog', { name: 'Shop' })
     await shop.getByText('You have 50 coins').waitFor()
     const item = shop.locator('li', { hasText: 'Coral crosshair' })
