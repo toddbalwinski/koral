@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { EndScreen } from '@/app/components/EndScreen'
 import { PhaserGame } from '@/app/components/PhaserGame'
 import { QuizStage } from '@/app/components/QuizStage'
@@ -11,6 +11,14 @@ import { endScreenModel } from '@/lib/endScreen'
 import type { FinishedRound, PlayRound } from '@/lib/play'
 import { templateFits } from '@/lib/questionSet'
 import { shuffleRound } from '@/lib/shuffle'
+import {
+  canReadAloud,
+  questionSpeech,
+  readAloudOn,
+  setReadAloud,
+  speak,
+  stopSpeaking,
+} from '@/lib/speech'
 import type {
   AnswerSubmission,
   GameResult,
@@ -107,6 +115,17 @@ export function GamePlayer({
   const [streak, setStreak] = useState(0)
   const [points, setPoints] = useState(0)
   const [muted, setMutedState] = useState(isMuted)
+  // Read-aloud: the question on screen, and whether to read each one as it appears.
+  const [readAloud, setReadAloudState] = useState(readAloudOn)
+  const shownQuestion = useRef<{ prompt: string; choices: string[] } | null>(null)
+  const onQuestionShown = useCallback(
+    (question: { prompt: string; choices: string[] }) => {
+      shownQuestion.current = question
+      if (readAloud) speak(questionSpeech(question.prompt, question.choices))
+    },
+    [readAloud],
+  )
+  useEffect(() => stopSpeaking, [])
   const [progress, setProgress] = useState<ScoreUpdate | null>(null)
   const [result, setResult] = useState<GameResult | null>(null)
   const [save, setSave] = useState<SaveState>({ status: 'idle' })
@@ -245,6 +264,22 @@ export function GamePlayer({
         >
           {muted ? 'Unmute' : 'Mute'}
         </button>
+        {canReadAloud() && (
+          <button
+            type="button"
+            className="button button--ghost-light"
+            aria-pressed={readAloud}
+            onClick={() => {
+              const on = !readAloud
+              setReadAloud(on)
+              setReadAloudState(on)
+              const question = shownQuestion.current
+              if (on && question) speak(questionSpeech(question.prompt, question.choices))
+            }}
+          >
+            Read aloud
+          </button>
+        )}
         <button type="button" className="button button--ghost-light" onClick={onClose}>
           Exit
         </button>
@@ -259,6 +294,7 @@ export function GamePlayer({
             onAnswer={onAnswer}
             onScoreChange={setProgress}
             onComplete={handleComplete}
+            onQuestionShown={onQuestionShown}
           />
         ) : (
           <PhaserGame

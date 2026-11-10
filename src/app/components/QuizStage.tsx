@@ -20,6 +20,8 @@ type QuizStageProps = {
   onAnswer: (answer: AnswerSubmission) => Promise<AnswerResult>
   onScoreChange?: (update: ScoreUpdate) => void
   onComplete?: (result: GameResult) => void
+  /** A new question is on screen (for read-aloud). */
+  onQuestionShown?: (question: { prompt: string; choices: string[] }) => void
 }
 
 type Phase = 'answering' | 'checking' | 'result'
@@ -54,6 +56,7 @@ export function QuizStage({
   onAnswer,
   onScoreChange,
   onComplete,
+  onQuestionShown,
 }: QuizStageProps) {
   const questions = questionSet.questions
   const total = questions.length
@@ -98,6 +101,12 @@ export function QuizStage({
   )
 
   // A new question: reset the answer, restart the clock, and put focus on the first control.
+  useEffect(() => {
+    if (question) onQuestionShown?.({ prompt: question.prompt, choices: question.choices })
+    // Once per question, not when the callback changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index])
+
   useEffect(() => {
     shownAt.current = performance.now()
     cardRef.current?.querySelector<HTMLElement>('input, .quiz-choice')?.focus()

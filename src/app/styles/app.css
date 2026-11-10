@@ -211,6 +211,12 @@ p {
   background: rgb(255 255 255 / 0.12);
 }
 
+.button--ghost-light[aria-pressed='true'],
+.button--ghost-light[aria-pressed='true']:hover {
+  background: #fff;
+  color: var(--primary);
+}
+
 .button--small {
   min-height: 32px;
   padding: 0 12px;
@@ -2765,8 +2771,13 @@ fieldset.field legend {
 
 @media (max-width: 560px) {
   .game-player-bar {
+    flex-wrap: wrap;
     gap: 8px;
     padding: 10px 12px;
+  }
+
+  .game-player-title {
+    flex-basis: 100%;
   }
 
   .game-player-title {
