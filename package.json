@@ -22,7 +22,7 @@
     "@supabase/supabase-js": "^2.117.3",
     "phaser": "^4.2.1",
     "react": "^19.3.0",
-    "react-dom": "^19.3.0"
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
