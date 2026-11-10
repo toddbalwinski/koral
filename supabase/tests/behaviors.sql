@@ -55,7 +55,7 @@ insert into public.game_instances (id, class_id, content_id, template, title, li
 
 -- Templates and seed data ------------------------------------------------------------------
 do $$ begin
-  assert enum_range(null::public.game_template)::text = '{target-shoot,fish-catch,boat-race,reef-runner}',
+  assert enum_range(null::public.game_template)::text = '{target-shoot,fish-catch,boat-race,reef-runner,quiz}',
     'game_template values changed: ' || enum_range(null::public.game_template)::text;
   assert (select count(*) from public.question_bank) >= 500, 'question bank is not seeded';
   assert not exists (
@@ -766,5 +766,96 @@ do $$ begin
   assert public.my_coin_balance() = 0, 'a stranger has no coins';
 end $$;
 reset role;
+
+-- Question types: word bank, typed words, typed numbers, pick all that apply ----------------
+insert into public.game_content (id, teacher_id, title, question_set)
+  values ('c1000000-0000-0000-0000-000000000009', '11111111-1111-1111-1111-111111111111', 'Types',
+  '{"version":1,"title":"Types","gradeLevel":3,"secret":"top","questions":[
+    {"id":"w","type":"blank","prompt":"The cat ___.","choices":["sat","sit"],"answerIndex":0},
+    {"id":"t","type":"text","prompt":"___ is red.","answers":["Mars","the red planet"],"secret":"x"},
+    {"id":"n","type":"number","prompt":"Half of 9?","answer":"9/2"},
+    {"id":"m","type":"multi","prompt":"Even?","choices":["2","3","4"],"answerIndexes":[0,2]}]}');
+insert into public.game_instances (id, class_id, content_id, template, title, reveal_answers)
+  values ('9a000000-0000-0000-0000-000000000009', 'c0000000-0000-0000-0000-000000000001',
+    'c1000000-0000-0000-0000-000000000009', 'quiz', 'Types quiz', true);
+insert into public.game_instances (id, class_id, content_id, template, title, time_limit_seconds, reveal_answers)
+  values ('9a000000-0000-0000-0000-00000000000a', 'c0000000-0000-0000-0000-000000000001',
+    'c1000000-0000-0000-0000-000000000009', 'quiz', 'Timed types quiz', 20, false);
+
+select pg_temp.act_as('33333333-3333-3333-3333-333333333333') \g /dev/null
+set role authenticated;
+do $$
+declare
+  g record;
+  q jsonb;
+  s uuid;
+  r record;
+  done public.play_sessions;
+begin
+  -- Students get each question rebuilt from id, type, prompt, and choices only.
+  select * into g from public.get_game_for_play('9a000000-0000-0000-0000-000000000009');
+  for q in select * from jsonb_array_elements(g.question_set -> 'questions') loop
+    assert (select array_agg(k order by k) from jsonb_object_keys(q) k) <@ array['choices','id','prompt','type'],
+      'a student question has extra keys: ' || q::text;
+  end loop;
+  assert not (g.question_set::text ~ '(answer|Mars|9/2|"x")'), 'an answer leaked: ' || g.question_set::text;
+  assert g.question_set -> 'questions' -> 1 -> 'choices' = '[]'::jsonb, 'a typed question has no choices';
+
+  s := public.start_play('9a000000-0000-0000-0000-000000000009');
+  select * into r from public.submit_answer(s, 'w', 0);
+  assert r.is_correct and r.correct_index = 0, 'word bank grades by choice';
+  select * into r from public.submit_answer(s, 't', answer_text => '  THE red   Planet ');
+  assert r.is_correct and r.correct_text = 'Mars' and r.recorded_index is null,
+    'typed words ignore case and spaces and show an accepted answer';
+  select * into r from public.submit_answer(s, 'n', answer_text => '4.5');
+  assert r.is_correct and r.correct_text = '9/2', 'numbers compare by value (4.5 = 9/2)';
+  select * into r from public.submit_answer(s, 'm', chosen_indexes => array[2, 0]);
+  assert r.is_correct and r.correct_indexes = array[0, 2], 'pick-all is right on an exact match';
+  -- A repeat returns the stored result.
+  select * into r from public.submit_answer(s, 'n', answer_text => '4');
+  assert r.is_correct, 'a repeat answer must return the original result';
+  assert (select answer_text from public.play_answers where session_id = s and question_id = 't')
+    = '  THE red   Planet ', 'the typed answer is stored as typed';
+  done := public.finish_play(s);
+  assert done.score = 4 and done.total = 4, 'all four types count toward the score';
+
+  -- Wrong answers, and answers of the wrong kind.
+  s := public.start_play('9a000000-0000-0000-0000-000000000009');
+  select * into r from public.submit_answer(s, 't', answer_text => 'Venus');
+  assert not r.is_correct, 'a wrong word is wrong';
+  select * into r from public.submit_answer(s, 'n', answer_text => '1/3');
+  assert not r.is_correct, 'a wrong number is wrong';
+  -- Checked before 'm' is answered: a repeat returns the stored result without checking.
+  perform pg_temp.expect_error(format($q$ select public.submit_answer(%L, 'm', chosen_indexes => array[]::integer[]) $q$, s), 'not in this question');
+  perform pg_temp.expect_error(format($q$ select public.submit_answer(%L, 'm', chosen_indexes => array[0, 7]) $q$, s), 'not in this question');
+  perform pg_temp.expect_error(format($q$ select public.submit_answer(%L, 'm', 0) $q$, s), 'not in this question');
+  select * into r from public.submit_answer(s, 'm', chosen_indexes => array[0]);
+  assert not r.is_correct, 'a partial pick is wrong';
+  perform pg_temp.expect_error(format($q$ select public.submit_answer(%L, 'w', answer_text => 'sat') $q$, s), 'not in this question');
+  perform pg_temp.expect_error(format($q$ select public.submit_answer(%L, 'w', 0, answer_text => 'sat') $q$, s), 'not in this question');
+  perform pg_temp.expect_error(format($q$ select public.submit_answer(%L, 'w', 5) $q$, s), 'not in this question');
+  perform pg_temp.expect_error(format($q$ select public.submit_answer(%L, 'w', -1) $q$, s), 'not in this question');
+
+  -- Hidden answers stay hidden; a timeout works for every type in a timed game.
+  s := public.start_play('9a000000-0000-0000-0000-00000000000a');
+  select * into r from public.submit_answer(s, 'w', 1);
+  assert not r.is_correct and r.correct_index is null, 'hidden answers are not revealed';
+  select * into r from public.submit_answer(s, 't', -1, 20000);
+  assert not r.is_correct and r.correct_text is null, 'a typed question can time out';
+  select * into r from public.submit_answer(s, 'm', -1, 20000);
+  assert not r.is_correct and r.correct_indexes is null, 'a pick-all question can time out';
+  perform pg_temp.expect_error(format($q$ select public.submit_answer(%L, 'n', answer_text => repeat('9', 61)) $q$, s), 'not valid');
+  perform pg_temp.expect_error(format($q$ select public.submit_answer(%L, 'n', 0) $q$, s), 'not valid');
+  perform pg_temp.expect_error(format($q$ select public.submit_answer(%L, 'n', answer_text => null) $q$, s), 'not valid');
+end $$;
+reset role;
+
+do $$ begin
+  assert public.answer_number('1,000') = array[1000, 1]::numeric[], 'thousands commas are ignored';
+  assert public.answer_number('3/0') is null and public.answer_number('abc') is null
+    and public.answer_number('.') is null, 'only numbers parse';
+  assert public.answer_number('-.5') = array[-0.5, 1]::numeric[], 'a bare decimal parses';
+  assert public.answer_key(e' New\tYork ') = 'new york', 'typed words compare without case or extra spaces';
+end $$;
 
 \echo All database checks passed.

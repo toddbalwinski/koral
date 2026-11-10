@@ -1,3 +1,4 @@
+import { gradeAnswer, revealFor } from '@/lib/grading'
 import { finishPlay, playRewards, startPlay, submitAnswer } from '@/lib/games'
 import type { GameInstance } from '@/lib/games'
 import { answerPoints } from '@/lib/scoring'
@@ -87,24 +88,28 @@ export function previewRound(
 ): PlayRound {
   const reefRunner = game.template === 'reef-runner'
   // In answer order, like play_answers ordered by answered_at.
-  const graded: { key: string; chosenIndex: number; isCorrect: boolean; points: number }[] = []
+  const graded: { key: string; chosenIndex: number | null; isCorrect: boolean; points: number }[] =
+    []
 
   return {
     saves: false,
     practice,
     begin: () => {},
-    grade: async ({ questionId, choiceIndex, elapsedMs, round = 0 }) => {
+    grade: async (answer) => {
+      const { questionId, elapsedMs, round = 0 } = answer
       const question = questionSet.questions.find((q) => q.id === questionId)
       if (!question) throw new Error('That question is not in this game.')
       if (round < 0 || round > 999 || (round > 0 && !(reefRunner && game.endless))) {
         throw new Error('That round is not in this game.')
       }
-      const correctIndex = game.reveal_answers ? question.answerIndex : null
+      const reveal = game.reveal_answers
+        ? revealFor(question)
+        : { correctIndex: null, correctIndexes: null, correctText: null }
       const key = `${round}:${questionId}`
       const previous = graded.find((a) => a.key === key)
       if (previous) {
         const { chosenIndex, isCorrect, points } = previous
-        return { questionId, chosenIndex, isCorrect, correctIndex, points }
+        return { questionId, chosenIndex, isCorrect, ...reveal, points }
       }
       if (
         reefRunner &&
@@ -113,7 +118,8 @@ export function previewRound(
       ) {
         throw new Error('No lives left.')
       }
-      const isCorrect = choiceIndex === question.answerIndex
+      const isCorrect = gradeAnswer(question, answer)
+      const chosenIndex = answer.choiceIndex ?? null
       const streak = graded.length - graded.findLastIndex((a) => !a.isCorrect) - 1
       const points = answerPoints({
         correct: isCorrect,
@@ -122,8 +128,8 @@ export function previewRound(
         timeLimitSeconds: game.time_limit_seconds,
         streak: reefRunner ? streak : undefined,
       })
-      graded.push({ key, chosenIndex: choiceIndex, isCorrect, points })
-      return { questionId, chosenIndex: choiceIndex, isCorrect, correctIndex, points }
+      graded.push({ key, chosenIndex, isCorrect, points })
+      return { questionId, chosenIndex, isCorrect, ...reveal, points }
     },
     finish: async () => {
       const score = graded.filter((a) => a.isCorrect).length

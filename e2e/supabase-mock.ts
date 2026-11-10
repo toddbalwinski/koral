@@ -6,7 +6,9 @@
 // ?as=new-student (no classes yet), ?as=no-role (role not picked), or ?as=signed-out.
 import { playCoins } from '@/lib/coins'
 import { COSMETICS } from '@/lib/cosmetics'
+import { gradeAnswer, revealFor } from '@/lib/grading'
 import { playStars } from '@/lib/stars'
+import type { Question } from '@/lib/types'
 
 type Row = Record<string, unknown>
 
@@ -21,6 +23,27 @@ const CALEB = '44444444-4444-4444-4444-444444444444'
 const MAYA = '55555555-5555-5555-5555-555555555555'
 const CONTENT2 = 'c1000000-0000-0000-0000-000000000002'
 const GAME2 = '9a000000-0000-0000-0000-000000000002'
+// A Quiz game with one question of each new type.
+const CONTENT3 = 'c1000000-0000-0000-0000-000000000003'
+const GAME3 = '9a000000-0000-0000-0000-000000000003'
+const MIXED: Question[] = [
+  {
+    id: 'w',
+    type: 'blank',
+    prompt: 'The cat ___ on the mat.',
+    choices: ['sat', 'sit'],
+    answerIndex: 0,
+  },
+  { id: 't', type: 'text', prompt: '___ is the red planet.', answers: ['Mars'] },
+  { id: 'n', type: 'number', prompt: 'What is half of 9?', answer: '9/2' },
+  {
+    id: 'm',
+    type: 'multi',
+    prompt: 'Pick the even numbers.',
+    choices: ['2', '3', '4'],
+    answerIndexes: [0, 2],
+  },
+]
 const DUE_PAST = '2026-11-03T23:59:00.000Z'
 const NOW = '2026-11-05T12:00:00.000Z'
 
@@ -86,6 +109,14 @@ const db: Record<string, Row[]> = {
       archived_at: null,
       created_at: NOW,
     },
+    {
+      id: CONTENT3,
+      teacher_id: TEACHER,
+      title: 'Mixed review',
+      question_set: { version: 1, title: 'Mixed review', gradeLevel: 4, questions: MIXED },
+      archived_at: null,
+      created_at: NOW,
+    },
   ],
   game_instances: [
     {
@@ -125,6 +156,25 @@ const db: Record<string, Row[]> = {
       goal_finish_percent: 50,
       endless_star_rounds: 2,
       created_at: NOW,
+    },
+    {
+      id: GAME3,
+      class_id: CLASS,
+      content_id: CONTENT3,
+      template: 'quiz',
+      title: 'Mixed review',
+      reveal_answers: true,
+      shuffle_questions: false,
+      shuffle_choices: false,
+      speed_bonus: false,
+      time_limit_seconds: null,
+      lives: null,
+      endless: false,
+      due_at: null,
+      goal_percent: null,
+      goal_finish_percent: 50,
+      endless_star_rounds: 2,
+      created_at: '2026-11-05T12:00:01.000Z',
     },
   ],
   play_sessions: [
@@ -314,6 +364,12 @@ function fail(message: string) {
   return { then: done.then.bind(done), single: () => done, maybeSingle: () => done }
 }
 
+/** The questions in a saved question set. */
+function questionsOf(contentId: string): Question[] {
+  const content = db.game_content.find((c) => c.id === contentId)
+  return (content?.question_set as { questions: Question[] } | undefined)?.questions ?? []
+}
+
 function sessionRow(id: unknown) {
   return db.play_sessions.find((s) => s.id === id)
 }
@@ -323,25 +379,32 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
     const game = db.game_instances.find((g) => g.id === game_id)
     const content = db.game_content.find((c) => c.id === game?.content_id)
     if (!game || !content) return reply([])
-    const set = content.question_set as { questions: (typeof QUESTIONS)[number][] }
+    const set = content.question_set as { questions: Question[] }
+    // Like the server: an allow-list, so no answer key of any type reaches the student.
     return reply([
       {
         ...game,
         question_set: {
           ...set,
-          questions: set.questions.map(({ id, prompt, choices }) => ({ id, prompt, choices })),
+          questions: set.questions.map((q) => ({
+            id: q.id,
+            ...(q.type && { type: q.type }),
+            prompt: q.prompt,
+            choices: 'choices' in q ? q.choices : [],
+          })),
         },
       },
     ])
   },
   start_play: ({ game_id, only_ids }) => {
     const id = newId()
-    const questions = (only_ids as string[] | undefined)?.length ?? QUESTIONS.length
+    const contentId = db.game_instances.find((g) => g.id === game_id)?.content_id ?? CONTENT
+    const questions = (only_ids as string[] | undefined)?.length ?? questionsOf(contentId).length
     db.play_sessions.push({
       id,
       game_instance_id: game_id,
       student_id: me,
-      content_id: CONTENT,
+      content_id: contentId,
       total: questions,
       score: null,
       points: null,
@@ -352,27 +415,47 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
     })
     return reply(id)
   },
-  submit_answer: ({ session_id, question_id, chosen_index, round_number }) => {
+  submit_answer: ({
+    session_id,
+    question_id,
+    chosen_index,
+    round_number,
+    answer_text,
+    chosen_indexes,
+  }) => {
     const previous = db.play_answers.find(
       (a) =>
         a.session_id === session_id &&
         a.question_id === question_id &&
         a.round === (round_number ?? 0),
     )
-    const question = QUESTIONS.find((q) => q.id === question_id)
+    const content = sessionRow(session_id)?.content_id as string
+    const question = questionsOf(content).find((q) => q.id === question_id)
     if (!question) return fail('That question is not in this game.')
+    // Grades like submit_answer() on the server, through the client mirror.
+    const right = gradeAnswer(question, {
+      questionId: String(question_id),
+      choiceIndex: chosen_index as number | undefined,
+      text: answer_text as string | undefined,
+      choiceIndexes: chosen_indexes as number[] | undefined,
+    })
     const row = previous ?? {
       session_id,
       question_id,
       round: round_number ?? 0,
-      chosen_index,
-      is_correct: chosen_index === question.answerIndex,
-      points: chosen_index === question.answerIndex ? 1000 : 0,
+      chosen_index: chosen_index ?? null,
+      answer_text: answer_text ?? null,
+      chosen_indexes: chosen_indexes ?? null,
+      is_correct: right,
+      points: right ? 1000 : 0,
     }
     if (!previous) db.play_answers.push(row)
+    const reveal = revealFor(question)
     return reply({
       is_correct: row.is_correct,
-      correct_index: question.answerIndex,
+      correct_index: reveal.correctIndex,
+      correct_indexes: reveal.correctIndexes,
+      correct_text: reveal.correctText,
       recorded_index: row.chosen_index,
       points: row.points,
     })
@@ -387,7 +470,11 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
     play.points = right.length * 1000
     play.completed_at = new Date().toISOString()
     if (!play.practice_ids) {
-      play.stars = playStars({ correct: right.length, questions: QUESTIONS.length, endless: false })
+      play.stars = playStars({
+        correct: right.length,
+        questions: questionsOf(String(play.content_id)).length,
+        endless: false,
+      })
     }
     return reply(play)
   },

@@ -36,7 +36,7 @@ describe('shuffleRound', () => {
     // The server's right answer is the original 'y' (index 2).
     const grade = wrapGrade(async ({ questionId, choiceIndex }) => ({
       questionId,
-      chosenIndex: choiceIndex,
+      chosenIndex: choiceIndex ?? null,
       isCorrect: choiceIndex === 2,
       correctIndex: 2,
       points: 0,
@@ -44,7 +44,39 @@ describe('shuffleRound', () => {
     const tapped = shown.indexOf('y')
     const result = await grade({ questionId: 'a', choiceIndex: tapped })
     expect(result.isCorrect).toBe(true)
-    expect(shown[result.chosenIndex]).toBe('y')
+    expect(shown[result.chosenIndex!]).toBe('y')
     expect(shown[result.correctIndex!]).toBe('y')
+  })
+})
+
+describe('pick-all through the shuffle', () => {
+  it('maps picks back to the original order and the right answers forward', async () => {
+    const set = {
+      version: 1 as const,
+      title: 't',
+      gradeLevel: 3 as const,
+      questions: [{ id: 'm', type: 'multi' as const, prompt: 'p', choices: ['a', 'b', 'c'] }],
+    }
+    const { questionSet, wrapGrade } = shuffleRound(
+      set,
+      { questions: false, choices: true },
+      () => 0,
+    )
+    const shown = questionSet.questions[0].choices
+    // The original right answers are 'a' and 'c' (0 and 2).
+    const grade = wrapGrade(async ({ questionId, choiceIndexes }) => ({
+      questionId,
+      chosenIndex: null,
+      isCorrect: [...(choiceIndexes ?? [])].sort().join() === '0,2',
+      correctIndex: null,
+      correctIndexes: [0, 2],
+      points: 0,
+    }))
+    const result = await grade({
+      questionId: 'm',
+      choiceIndexes: [shown.indexOf('c'), shown.indexOf('a')],
+    })
+    expect(result.isCorrect).toBe(true)
+    expect(result.correctIndexes!.map((i) => shown[i]).sort()).toEqual(['a', 'c'])
   })
 })

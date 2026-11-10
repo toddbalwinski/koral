@@ -6,16 +6,13 @@ import type {
   AnswerResult,
   AnswerSubmission,
   GameResult,
-  GameTemplateId,
+  ArcadeTemplateId,
   PlayableQuestionSet,
   ScoreUpdate,
 } from '@/lib/types'
 
-// A slow school network shouldn't leave a child staring at a frozen game.
-const GRADE_TIMEOUT_MS = 15_000
-
 type PhaserGameProps = {
-  template: GameTemplateId
+  template: ArcadeTemplateId
   questionSet: PlayableQuestionSet
   /** Seconds per question, or null for no timer. */
   timeLimitSeconds: number | null
@@ -28,17 +25,10 @@ type PhaserGameProps = {
   bestPoints?: number | null
   /** What the student wears; keep the same object between renders or the game restarts. */
   cosmetics?: EquippedCosmetics
-  /** Grades an answer. The game stays locked until this settles, then shows feedback or asks for a retry. */
+  /** Grades an answer (rejecting after a timeout). The game stays locked until this settles, then shows feedback or asks for a retry. */
   onAnswer: (answer: AnswerSubmission) => Promise<AnswerResult>
   onScoreChange?: (update: ScoreUpdate) => void
   onComplete?: (result: GameResult) => void
-}
-
-function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const timer = window.setTimeout(() => reject(new Error('Timed out')), ms)
-    promise.then(resolve, reject).finally(() => window.clearTimeout(timer))
-  })
 }
 
 /**
@@ -85,7 +75,7 @@ export function PhaserGame({
   useEffect(
     () =>
       onGameEvent('answer', (answer) => {
-        withTimeout(onAnswer(answer), GRADE_TIMEOUT_MS).then(
+        onAnswer(answer).then(
           (result) => emitGameEvent('answer-result', result),
           () => emitGameEvent('answer-failed', { questionId: answer.questionId }),
         )

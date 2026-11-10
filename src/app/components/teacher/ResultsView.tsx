@@ -1,6 +1,7 @@
 import { useAsync } from '@/app/hooks/useAsync'
 import type { ClassStudent } from '@/lib/classes'
 import { errorMessage } from '@/lib/errors'
+import { correctAnswerText } from '@/lib/grading'
 import type { ClassGame, FinishedPlay } from '@/lib/games'
 import {
   answersByQuestion,
@@ -108,7 +109,7 @@ export function ResultsView({ game, questionSet, students, plays, onClose }: Res
                     <th scope="row" className="results-prompt">
                       {row.question.prompt}
                     </th>
-                    <td>{row.question.choices[row.question.answerIndex]}</td>
+                    <td>{correctAnswerText(row.question)}</td>
                     <td>
                       {row.percent === null ? (
                         <span className="muted">No answers yet</span>

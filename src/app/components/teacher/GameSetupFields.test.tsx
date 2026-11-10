@@ -123,9 +123,9 @@ describe('TemplatePicker', () => {
     const card = reef.closest('label')!
     expect(card.querySelector('svg.template-card-cover')).not.toBeNull()
     expect(card.textContent).toMatch(/Swim the turtle/)
-    expect(card.textContent).toMatch(/Multiple choice and true\/false/)
+    expect(card.textContent).toMatch(/Multiple choice, true\/false, fill in the blank/)
     fireEvent.click(reef)
     expect(picked).toBe('reef-runner')
-    expect(screen.getAllByRole('radio')).toHaveLength(4)
+    expect(screen.getAllByRole('radio')).toHaveLength(5)
   })
 })

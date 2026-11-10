@@ -123,6 +123,39 @@ try {
     await item.getByRole('button', { name: 'Wearing ✓' }).waitFor()
     check(true, 'a bought item can be worn')
     await shop.getByRole('button', { name: 'Close' }).click()
+
+    // Quiz: one question of each new type (word bank, typed word, number, pick all).
+    await page
+      .getByRole('button', { name: /Mixed review/ })
+      .first()
+      .click()
+    const quiz = page.locator('.quiz')
+    await quiz.waitFor()
+    await quiz.getByRole('button', { name: 'sat', exact: true }).click()
+    await quiz.getByText('Right!').waitFor()
+    check(
+      (await quiz.locator('.quiz-blank--filled').innerText()) === 'sat',
+      'the word fills the blank',
+    )
+    await quiz.getByRole('button', { name: 'Next question' }).click()
+    await quiz.getByLabel('Your answer').fill('  mars ')
+    await quiz.getByRole('button', { name: 'Check' }).click()
+    await quiz.getByText('Right!').waitFor()
+    check(true, 'a typed word is graded without case or extra spaces')
+    await quiz.getByRole('button', { name: 'Next question' }).click()
+    await quiz.getByLabel('Your number').fill('4.5')
+    await quiz.getByRole('button', { name: 'Check' }).click()
+    await quiz.getByText('Right!').waitFor()
+    check(true, 'a typed number is graded by value (4.5 = 9/2)')
+    await quiz.getByRole('button', { name: 'Next question' }).click()
+    await quiz.getByRole('button', { name: '2', exact: true }).click()
+    await quiz.getByRole('button', { name: 'Check' }).click()
+    await quiz.getByText(/Not quite/).waitFor()
+    check(true, 'a partial pick-all answer is wrong')
+    await quiz.getByRole('button', { name: 'Finish' }).click()
+    await page.locator('.end-screen h2', { hasText: 'You got 3 of 4 right' }).waitFor()
+    check(true, 'the quiz ends on the end screen with the score')
+    await page.getByRole('button', { name: 'Done' }).click()
     check(errors.length === 0, `no page errors (${errors.join('; ')})`)
     await context.close()
   }
@@ -135,8 +168,9 @@ try {
     check((await page.getByText('Room 5').count()) > 0, 'teacher sees their class')
 
     // Question builder: opens full screen, lists every question, jumps to one, closes.
-    await page.getByText('More').first().click()
-    await page.getByRole('button', { name: 'Edit questions' }).click()
+    const timesTables = page.locator('.game-row', { hasText: 'Times tables' })
+    await timesTables.getByText('More').click()
+    await timesTables.getByRole('button', { name: 'Edit questions' }).click()
     const toc = page.getByRole('navigation', { name: 'Questions' })
     await toc.waitFor()
     check((await toc.getByRole('listitem').count()) === 5, 'the builder lists all 5 questions')

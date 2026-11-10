@@ -5,11 +5,11 @@ import { FishCatchScene } from '@/games/fish-catch/FishCatchScene'
 import { ReefRunnerScene } from '@/games/reef-runner/ReefRunnerScene'
 import { GAME_HEIGHT, GAME_WIDTH } from '@/games/shared/constants'
 import { TargetShootScene } from '@/games/target-shoot/TargetShootScene'
-import type { GameOptions, GameTemplateId, PlayableQuestionSet } from '@/lib/types'
+import type { GameOptions, ArcadeTemplateId, PlayableQuestionSet } from '@/lib/types'
 
 type SceneClass = { readonly KEY: string; new (): Scene }
 
-const SCENES: Record<GameTemplateId, SceneClass> = {
+const SCENES: Record<ArcadeTemplateId, SceneClass> = {
   'target-shoot': TargetShootScene,
   'fish-catch': FishCatchScene,
   'boat-race': BoatRaceScene,
@@ -18,7 +18,7 @@ const SCENES: Record<GameTemplateId, SceneClass> = {
 
 /** Boots a Phaser game for `template` inside `parent`. Call `game.destroy(true)` to tear down. */
 export function startGame(
-  template: GameTemplateId,
+  template: ArcadeTemplateId,
   parent: HTMLElement,
   questionSet: PlayableQuestionSet,
   options: GameOptions,

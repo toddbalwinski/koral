@@ -1,10 +1,15 @@
+import { answerKey, parseNumber } from '@/lib/grading'
 import type {
+  GameTemplateId,
   GradeLevel,
-  MultipleChoiceQuestion,
   PlayableQuestion,
   PlayableQuestionSet,
+  Question,
   QuestionSet,
+  QuestionType,
 } from '@/lib/types'
+
+const QUESTION_TYPES: readonly QuestionType[] = ['blank', 'text', 'number', 'multi']
 
 const GRADES: readonly GradeLevel[] = [3, 4, 5]
 
@@ -16,7 +21,14 @@ export const LIMITS = {
   choice: 60,
   minChoices: 2,
   maxChoices: 4,
+  /** Accepted answers for a typed blank. */
+  maxAnswers: 5,
+  /** Characters in a typed number answer. */
+  number: 20,
 } as const
+
+/** Where a typed blank's prompt shows the gap. */
+export const BLANK = '___'
 
 /**
  * Where a problem is, so an editor can show it next to the right field:
@@ -54,7 +66,7 @@ function questionIssues(
     add(issueKey.question(q, 'prompt'), 'This question is not valid.')
     return issues
   }
-  const { id, prompt, choices, answerIndex } = value
+  const { id, prompt, type } = value
 
   if (typeof id !== 'string' || !id || id.length > LIMITS.questionId) {
     add(issueKey.question(q, 'id'), 'This question has no valid id.')
@@ -65,12 +77,39 @@ function questionIssues(
     seenIds.add(id)
   }
 
+  if (type !== undefined && !QUESTION_TYPES.includes(type as QuestionType)) {
+    add(issueKey.question(q, 'prompt'), "This question type isn't supported.")
+    return issues
+  }
+
   if (typeof prompt !== 'string' || !prompt.trim()) {
     add(issueKey.question(q, 'prompt'), 'Write the question.')
   } else if (prompt.length > LIMITS.prompt) {
     add(issueKey.question(q, 'prompt'), `Keep the question under ${LIMITS.prompt} characters.`)
+  } else if ((type === 'blank' || type === 'text') && !prompt.includes(BLANK)) {
+    add(issueKey.question(q, 'prompt'), `Put ${BLANK} where the blank goes.`)
   }
 
+  if (type === 'text' || type === 'number') {
+    if (!requireAnswer) {
+      // Students get typed questions with no choices and no answer.
+      if (!Array.isArray(value.choices) || value.choices.length > 0) {
+        add(issueKey.question(q, 'choices'), 'This question is not valid.')
+      }
+      return issues
+    }
+    if (type === 'number') {
+      const { answer } = value
+      if (typeof answer !== 'string' || answer.length > LIMITS.number || !parseNumber(answer)) {
+        add(issueKey.choice(q, 0), 'Write a number, like 12, 0.5 or 3/4.')
+      }
+      return issues
+    }
+    textAnswerIssues(value.answers, q, add)
+    return issues
+  }
+
+  const { choices } = value
   if (
     !Array.isArray(choices) ||
     choices.length < LIMITS.minChoices ||
@@ -97,13 +136,49 @@ function questionIssues(
     }
   })
 
-  if (
-    requireAnswer &&
-    (typeof answerIndex !== 'number' || !Number.isInteger(answerIndex) || !(answerIndex in choices))
-  ) {
-    add(issueKey.question(q, 'answer'), 'Mark the correct answer.')
+  if (!requireAnswer) return issues
+  if (type === 'multi') {
+    const picks = value.answerIndexes
+    const valid =
+      Array.isArray(picks) &&
+      picks.length > 0 &&
+      new Set(picks).size === picks.length &&
+      picks.every((i) => typeof i === 'number' && Number.isInteger(i) && i in choices)
+    if (!valid) add(issueKey.question(q, 'answer'), 'Check every right answer.')
+  } else {
+    const { answerIndex } = value
+    if (
+      typeof answerIndex !== 'number' ||
+      !Number.isInteger(answerIndex) ||
+      !(answerIndex in choices)
+    ) {
+      add(issueKey.question(q, 'answer'), 'Mark the correct answer.')
+    }
   }
   return issues
+}
+
+function textAnswerIssues(
+  answers: unknown,
+  q: number,
+  add: (key: string, message: string) => void,
+): void {
+  if (!Array.isArray(answers) || answers.length < 1 || answers.length > LIMITS.maxAnswers) {
+    add(issueKey.question(q, 'answer'), `Give 1–${LIMITS.maxAnswers} accepted answers.`)
+    return
+  }
+  const seen = new Set<string>()
+  answers.forEach((answer: unknown, a) => {
+    const key = issueKey.choice(q, a)
+    if (typeof answer !== 'string' || !answer.trim()) {
+      add(key, 'Fill in this answer or remove it.')
+    } else if (answer.length > LIMITS.choice) {
+      add(key, `Keep answers under ${LIMITS.choice} characters.`)
+    } else {
+      if (seen.has(answerKey(answer))) add(key, 'Two answers are the same.')
+      seen.add(answerKey(answer))
+    }
+  })
 }
 
 /**
@@ -154,8 +229,41 @@ function assertValid(value: unknown, requireAnswers: boolean): void {
   if (first) throw new Error(`Invalid question set: ${describe(first)}`)
 }
 
-function pickQuestion({ id, prompt, choices }: PlayableQuestion): PlayableQuestion {
-  return { id, prompt, choices: [...choices] }
+/** A validated question with only its own type's keys, so nothing else is ever stored or sent. */
+function cleanQuestion(q: Question): Question {
+  const { id, prompt } = q
+  switch (q.type) {
+    case 'text':
+      return { id, type: 'text', prompt, answers: [...q.answers] }
+    case 'number':
+      return { id, type: 'number', prompt, answer: q.answer }
+    case 'multi':
+      return {
+        id,
+        type: 'multi',
+        prompt,
+        choices: [...q.choices],
+        answerIndexes: [...q.answerIndexes].sort((a, b) => a - b),
+      }
+    default:
+      return {
+        id,
+        ...(q.type ? { type: q.type } : {}),
+        prompt,
+        choices: [...q.choices],
+        answerIndex: q.answerIndex,
+      }
+  }
+}
+
+/** What students get: no answer keys. Typed questions have no choices. */
+function playableQuestion(q: Question | PlayableQuestion): PlayableQuestion {
+  return {
+    id: q.id,
+    ...(q.type ? { type: q.type } : {}),
+    prompt: q.prompt,
+    choices: 'choices' in q ? [...q.choices] : [],
+  }
 }
 
 /** Validates JSON from `game_content.question_set` (typed as Json) into a QuestionSet. */
@@ -166,10 +274,7 @@ export function parseQuestionSet(value: unknown): QuestionSet {
     version: 1,
     title: set.title,
     gradeLevel: set.gradeLevel,
-    questions: set.questions.map((q): MultipleChoiceQuestion => ({
-      ...pickQuestion(q),
-      answerIndex: q.answerIndex,
-    })),
+    questions: set.questions.map(cleanQuestion),
   }
 }
 
@@ -190,13 +295,26 @@ export function parsePlayableQuestionSet(value: unknown): PlayableQuestionSet {
     version: 1,
     title: set.title,
     gradeLevel: set.gradeLevel,
-    questions: set.questions.map(pickQuestion),
+    questions: set.questions.map(playableQuestion),
   }
 }
 
-/** Drops the answer key, so a teacher preview plays exactly what students get. */
+/** Drops the answer keys, so a teacher preview plays exactly what students get. */
 export function toPlayable(questionSet: QuestionSet): PlayableQuestionSet {
-  return { ...questionSet, questions: questionSet.questions.map(pickQuestion) }
+  return { ...questionSet, questions: questionSet.questions.map(playableQuestion) }
+}
+
+/** Arcade games are built around tapping one choice: multiple choice, true/false, word-bank blanks. */
+export function playsInArcade(question: { type?: QuestionType }): boolean {
+  return question.type === undefined || question.type === 'blank'
+}
+
+/** Whether a game template can play every question in a set (Quiz plays every type). */
+export function templateFits(
+  template: GameTemplateId,
+  questions: readonly { type?: QuestionType }[],
+): boolean {
+  return template === 'quiz' || questions.every(playsInArcade)
 }
 
 export const TRUE_FALSE_CHOICES = ['True', 'False'] as const
