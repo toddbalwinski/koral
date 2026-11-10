@@ -8,11 +8,12 @@ import type { GameSetup } from '@/lib/gamePresets'
 import { DEFAULT_GAME_SETTINGS } from '@/lib/gameSettings'
 import { errorMessage } from '@/lib/errors'
 import { gameSettings, updateGame } from '@/lib/games'
-import type { GameInstance } from '@/lib/games'
+import type { ClassGame } from '@/lib/games'
+import { playsInArcade, tryParseQuestionSet } from '@/lib/questionSet'
 import type { GameTemplateId } from '@/lib/types'
 
 type EditGameFormProps = {
-  game: GameInstance
+  game: ClassGame
   onSaved: () => void
   onCancel: () => void
 }
@@ -41,6 +42,10 @@ export function EditGameForm({ game, onSaved, onCancel }: EditGameFormProps) {
     }
   })
 
+  // Typed and pick-all questions only play in the Quiz game.
+  const onlyQuiz = !(tryParseQuestionSet(game.questionSet)?.questions ?? []).every(playsInArcade)
+  const shown = onlyQuiz ? 'quiz' : template
+
   function pickTemplate(next: GameTemplateId) {
     setSetup({ ...setup, settings: switchTemplate(setup.settings, template, next) })
     setTemplate(next)
@@ -58,7 +63,7 @@ export function EditGameForm({ game, onSaved, onCancel }: EditGameFormProps) {
         dueDate === dateInputFromDueAt(game.due_at) ? game.due_at : dueAtFromDateInput(dueDate)
       await updateGame(game.id, {
         title: title.trim(),
-        template,
+        template: shown,
         revealAnswers: setup.revealAnswers,
         settings: setup.settings,
         goal: setup.goal,
@@ -75,7 +80,7 @@ export function EditGameForm({ game, onSaved, onCancel }: EditGameFormProps) {
   return (
     <form className="card form" onSubmit={handleSubmit}>
       <h3>Edit game: {game.title}</h3>
-      <TemplatePicker value={template} onChange={pickTemplate} />
+      <TemplatePicker value={shown} onChange={pickTemplate} onlyQuiz={onlyQuiz} />
       <small className="muted">
         Changing the game type keeps the questions and earlier scores.
       </small>
@@ -100,7 +105,7 @@ export function EditGameForm({ game, onSaved, onCancel }: EditGameFormProps) {
         </div>
       </label>
       <GameSetupFields
-        template={template}
+        template={shown}
         value={setup}
         onChange={setSetup}
         dueAt={

@@ -222,6 +222,8 @@ export async function submitAnswer(
       session_id: sessionId,
       question_id: answer.questionId,
       chosen_index: answer.choiceIndex,
+      answer_text: answer.text,
+      chosen_indexes: answer.choiceIndexes,
       elapsed_ms: answer.elapsedMs === undefined ? undefined : Math.round(answer.elapsedMs),
       round_number: answer.round ?? 0,
     })
@@ -232,6 +234,8 @@ export async function submitAnswer(
     chosenIndex: data.recorded_index,
     isCorrect: data.is_correct,
     correctIndex: data.correct_index,
+    correctIndexes: data.correct_indexes,
+    correctText: data.correct_text,
     points: data.points,
   }
 }

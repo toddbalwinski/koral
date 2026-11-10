@@ -41,12 +41,20 @@ export function shuffleRound(
 
   function wrapGrade(grade: (a: AnswerSubmission) => Promise<AnswerResult>) {
     return async (answer: AnswerSubmission): Promise<AnswerResult> => {
-      const original = order.get(answer.questionId)?.[answer.choiceIndex] ?? answer.choiceIndex
-      const result = await grade({ ...answer, choiceIndex: original })
+      const perm = order.get(answer.questionId)
+      const toOriginal = (shown: number) => perm?.[shown] ?? shown
+      const result = await grade({
+        ...answer,
+        ...(answer.choiceIndex !== undefined && { choiceIndex: toOriginal(answer.choiceIndex) }),
+        ...(answer.choiceIndexes && { choiceIndexes: answer.choiceIndexes.map(toOriginal) }),
+      })
       return {
         ...result,
         chosenIndex: toShuffled(result.questionId, result.chosenIndex) ?? result.chosenIndex,
         correctIndex: toShuffled(result.questionId, result.correctIndex),
+        ...(result.correctIndexes && {
+          correctIndexes: result.correctIndexes.map((i) => toShuffled(result.questionId, i)!),
+        }),
       }
     }
   }

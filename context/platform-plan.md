@@ -51,6 +51,8 @@ migration widening both checks to `between 0 and 12`. Show only the grades we ha
 
 ### 2b. Content model v2 (L, needs DB) - the main unlock
 
+Partly done (`question-types`): a per-question `type` (kept `version: 1`; no type = multiple choice) with word-bank and typed blanks, numbers and pick-all, graded by type in `submit_answer()`. Ordering, matching, passages and images are still open.
+
 `QuestionSet` is `version: 1`: multiple choice only, 200-character prompts, 60-character choices, no media.
 Upper grades need:
 

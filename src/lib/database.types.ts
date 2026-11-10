@@ -283,8 +283,10 @@ export type Database = {
       }
       play_answers: {
         Row: {
+          answer_text: string | null
           answered_at: string
-          chosen_index: number
+          chosen_index: number | null
+          chosen_indexes: number[] | null
           is_correct: boolean
           points: number
           question_id: string
@@ -292,8 +294,10 @@ export type Database = {
           session_id: string
         }
         Insert: {
+          answer_text?: string | null
           answered_at?: string
-          chosen_index: number
+          chosen_index?: number | null
+          chosen_indexes?: number[] | null
           is_correct: boolean
           points?: number
           question_id: string
@@ -301,8 +305,10 @@ export type Database = {
           session_id: string
         }
         Update: {
+          answer_text?: string | null
           answered_at?: string
-          chosen_index?: number
+          chosen_index?: number | null
+          chosen_indexes?: number[] | null
           is_correct?: boolean
           points?: number
           question_id?: string
@@ -605,7 +611,9 @@ export type Database = {
       start_play: { Args: { game_id: string; only_ids?: string[] }; Returns: string }
       submit_answer: {
         Args: {
-          chosen_index: number
+          answer_text?: string
+          chosen_index?: number
+          chosen_indexes?: number[]
           elapsed_ms?: number
           question_id: string
           round_number?: number
@@ -613,16 +621,18 @@ export type Database = {
         }
         Returns: {
           correct_index: number | null
+          correct_indexes: number[] | null
+          correct_text: string | null
           is_correct: boolean
           points: number
-          recorded_index: number
+          recorded_index: number | null
         }[]
       }
       teaches_class: { Args: { target_class: string }; Returns: boolean }
     }
     Enums: {
       coin_reason: 'first_correct' | 'star_milestone' | 'purchase'
-      game_template: 'target-shoot' | 'fish-catch' | 'boat-race' | 'reef-runner'
+      game_template: 'target-shoot' | 'fish-catch' | 'boat-race' | 'reef-runner' | 'quiz'
       user_role: 'teacher' | 'student'
     }
     CompositeTypes: {
@@ -642,7 +652,7 @@ export const Constants = {
   public: {
     Enums: {
       coin_reason: ['first_correct', 'star_milestone', 'purchase'],
-      game_template: ['target-shoot', 'fish-catch', 'boat-race', 'reef-runner'],
+      game_template: ['target-shoot', 'fish-catch', 'boat-race', 'reef-runner', 'quiz'],
       user_role: ['teacher', 'student'],
     },
   },

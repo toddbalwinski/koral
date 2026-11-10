@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { EndScreen } from '@/app/components/EndScreen'
 import { PhaserGame } from '@/app/components/PhaserGame'
+import { QuizStage } from '@/app/components/QuizStage'
 import { isMuted, setMuted } from '@/games/sound'
 import { GAME_TEMPLATES } from '@/games/templates'
 import { errorMessage } from '@/lib/errors'
 import type { EquippedCosmetics } from '@/lib/cosmetics'
 import { endScreenModel } from '@/lib/endScreen'
 import type { FinishedRound, PlayRound } from '@/lib/play'
+import { templateFits } from '@/lib/questionSet'
 import { shuffleRound } from '@/lib/shuffle'
 import type {
   AnswerSubmission,
@@ -15,6 +17,13 @@ import type {
   PlayableQuestionSet,
   ScoreUpdate,
 } from '@/lib/types'
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = window.setTimeout(() => reject(new Error('Timed out')), ms)
+    promise.then(resolve, reject).finally(() => window.clearTimeout(timer))
+  })
+}
 
 type SaveState = { status: 'idle' | 'saving' | 'saved' } | { status: 'error'; message: string }
 
@@ -137,11 +146,13 @@ export function GamePlayer({
     [finish],
   )
 
-  // Grades through the shuffle mapping, and tracks misses and the current streak.
+  // Grades through the shuffle mapping, and tracks misses and the current streak. A slow
+  // school network shouldn't leave a child staring at a frozen game: after 15 s the answer
+  // fails and the game asks to try again.
   const onAnswer = useMemo(() => {
     const grade = shuffle.wrapGrade(play.grade)
     return async (answer: AnswerSubmission) => {
-      const result = await grade(answer)
+      const result = await withTimeout(grade(answer), 15_000)
       setStreak((s) => (result.isCorrect ? s + 1 : 0))
       setPoints((p) => p + result.points)
       if (!result.isCorrect)
@@ -230,20 +241,31 @@ export function GamePlayer({
       </header>
 
       <div className="game-player-stage">
-        <PhaserGame
-          key={round}
-          template={template}
-          questionSet={shuffle.questionSet}
-          timeLimitSeconds={timeLimitSeconds}
-          speedBonus={speedBonus}
-          lives={lives}
-          endless={endless}
-          bestPoints={play.practice ? null : roundBest}
-          cosmetics={cosmetics}
-          onAnswer={onAnswer}
-          onScoreChange={setProgress}
-          onComplete={handleComplete}
-        />
+        {template === 'quiz' || !templateFits(template, shuffle.questionSet.questions) ? (
+          <QuizStage
+            key={round}
+            questionSet={shuffle.questionSet}
+            timeLimitSeconds={timeLimitSeconds}
+            onAnswer={onAnswer}
+            onScoreChange={setProgress}
+            onComplete={handleComplete}
+          />
+        ) : (
+          <PhaserGame
+            key={round}
+            template={template}
+            questionSet={shuffle.questionSet}
+            timeLimitSeconds={timeLimitSeconds}
+            speedBonus={speedBonus}
+            lives={lives}
+            endless={endless}
+            bestPoints={play.practice ? null : roundBest}
+            cosmetics={cosmetics}
+            onAnswer={onAnswer}
+            onScoreChange={setProgress}
+            onComplete={handleComplete}
+          />
+        )}
         {result && showEnd && (
           <EndScreen
             model={save.status === 'error' ? null : model}

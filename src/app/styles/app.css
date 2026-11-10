@@ -1045,7 +1045,7 @@ p {
   color: var(--muted);
 }
 
-/* ---------- Question set editor ---------- */
+/* ---------- Question builder (full screen) ---------- */
 
 .field input[aria-invalid='true'],
 .field select[aria-invalid='true'],
@@ -1060,18 +1060,194 @@ p {
   font-weight: 500;
 }
 
-.question-editor {
+body:has(dialog.builder[open]) {
+  overflow: hidden;
+}
+
+/* One full-screen sheet: a bar on top, the question list on the left, the questions on the right. */
+.builder {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
   display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  background: var(--ground);
+  color: var(--text);
+}
+
+.builder:not([open]) {
+  display: none;
+}
+
+.builder::backdrop {
+  background: var(--ground);
+}
+
+.builder-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.builder-heading {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.builder-count {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.builder-alert {
+  padding: 10px 24px;
+  background: var(--pill-negative-bg);
+  color: var(--pill-negative-ink);
+  font-size: 14px;
+}
+
+.builder-body {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+}
+
+.builder-nav {
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  border-right: 1px solid var(--border);
+}
+
+.builder-nav-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 16px 16px 8px 20px;
+}
+
+.builder-nav-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.builder-toc {
+  list-style: none;
+  margin: 0;
+  padding: 0 8px 8px;
+  overflow-y: auto;
+  display: grid;
+  align-content: start;
+  gap: 2px;
+}
+
+.builder-toc-item {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: start;
+  gap: 4px;
+  min-height: 44px;
+  padding: 8px 10px 8px 6px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms var(--ease);
+}
+
+.builder-toc-item:hover {
+  background: var(--raised);
+}
+
+.builder-toc-item[aria-current='true'] {
+  background: var(--active);
+}
+
+.builder-toc-num {
+  color: var(--muted);
+  text-align: right;
+  padding-right: 6px;
+}
+
+.builder-toc-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.builder-toc-prompt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.builder-toc-item[aria-current='true'] .builder-toc-prompt {
+  font-weight: 600;
+}
+
+.builder-toc-need {
+  color: var(--pill-warning-ink);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.builder-toc-need--bad {
+  color: var(--negative);
+  font-weight: 500;
+}
+
+.builder-nav-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 16px 16px;
+  border-top: 1px solid var(--rule);
+}
+
+.builder-main {
+  min-height: 0;
+  overflow-y: auto;
+  scroll-padding-top: 16px;
+}
+
+.builder-sheet {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 32px 32px 120px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 
-.question-editor-meta {
+.builder-meta {
   display: grid;
-  grid-template-columns: 1fr 9rem;
+  grid-template-columns: minmax(0, 1fr) 9rem;
   gap: 12px;
   align-items: start;
 }
 
+.builder-title input {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.builder-note,
 .question-editor-hint {
   font-size: 14px;
 }
@@ -1090,35 +1266,96 @@ p {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
 }
 
-.question-card fieldset {
-  position: relative;
-  display: grid;
-  gap: 10px;
-  margin: 0;
-  padding: 14px 16px 16px;
-  border: 0;
-  border-radius: var(--radius-inner);
-  background: var(--raised);
+/* A question folds to one line: its number, its prompt, its answer, what it still needs. */
+.question-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  scroll-margin-top: 16px;
+}
+
+.question-card[aria-current='true'] {
+  border-color: var(--control);
 }
 
 .question-card-head {
-  float: left;
-  min-height: 32px;
   display: flex;
   align-items: center;
-  padding: 0;
-  font-weight: 600;
+  gap: 8px;
+  padding: 6px 8px 6px 4px;
+}
+
+.question-card-toggle {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font: inherit;
+  font-size: 15px;
   color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.question-card-toggle:hover {
+  background: var(--ground);
+}
+
+.question-card-chevron {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 2px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(-45deg);
+  transition: transform 160ms var(--ease);
+}
+
+.question-card--open .question-card-chevron {
+  transform: rotate(45deg);
+}
+
+.question-card-label {
+  flex: none;
+  font-weight: 600;
+}
+
+.question-card-summary {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.question-card-toggle .builder-toc-need {
+  margin-left: auto;
 }
 
 .question-card-tools {
-  position: absolute;
-  top: 14px;
-  right: 12px;
+  display: flex;
+  flex: none;
   gap: 2px;
+}
+
+.question-card-body {
+  display: grid;
+  gap: 12px;
+  padding: 4px 20px 20px 46px;
+}
+
+.question-prompt {
+  font-size: 17px !important;
 }
 
 .choice-list {
@@ -1133,7 +1370,25 @@ p {
   gap: 8px;
 }
 
-.choice-row input[type='radio'] {
+.choice-row--plain {
+  grid-template-columns: 1fr auto;
+}
+
+.question-type {
+  justify-self: start;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.question-type select {
+  width: auto;
+  min-height: 34px;
+  padding: 4px 10px;
+  font-size: 14px;
+}
+
+.choice-row input[type='radio'],
+.choice-row input[type='checkbox'] {
   width: 18px;
   height: 18px;
   margin: 0;
@@ -1145,8 +1400,9 @@ p {
 }
 
 .choice-input {
+  box-sizing: border-box;
   min-width: 0;
-  min-height: 38px;
+  height: 40px;
   padding: 6px 12px;
   border: 1px solid var(--control);
   border-radius: var(--radius-inner);
@@ -1163,6 +1419,136 @@ p {
 
 .question-card-note {
   font-size: 13px;
+}
+
+.builder-add-end {
+  justify-self: start;
+}
+
+/* In the New game form: the questions as one line, with the button that opens the builder. */
+.question-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius-inner);
+  background: var(--raised);
+}
+
+/* Phone: the question list becomes a strip of numbers above the questions. */
+@media (max-width: 860px) {
+  .builder-bar {
+    gap: 8px;
+    padding: 8px 12px;
+  }
+
+  .builder-heading {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .builder-count {
+    display: none;
+  }
+
+  .builder-primary {
+    margin-left: auto;
+  }
+
+  .builder-body {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .builder-nav {
+    grid-template-rows: none;
+    grid-template-columns: minmax(0, 1fr);
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .builder-nav-head {
+    padding: 8px 12px 0 16px;
+  }
+
+  .builder-toc {
+    grid-auto-flow: column;
+    grid-auto-columns: 44px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 8px 12px;
+  }
+
+  .builder-toc-item {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    padding: 0;
+    align-items: center;
+  }
+
+  .builder-toc-num {
+    padding: 0;
+    text-align: center;
+    color: var(--text);
+  }
+
+  .builder-toc-text {
+    display: none;
+  }
+
+  .builder-nav-add {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 0 12px 10px;
+    border-top: 0;
+  }
+
+  .builder-sheet {
+    padding: 20px 16px 96px;
+  }
+
+  .builder-meta {
+    grid-template-columns: 1fr;
+  }
+
+  .question-card-body {
+    padding: 4px 14px 16px;
+  }
+
+  .question-card-head {
+    align-items: flex-start;
+    gap: 0;
+  }
+
+  .question-card-toggle {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+
+  .question-card-summary {
+    flex-basis: 100%;
+    padding-left: 24px;
+    font-size: 14px;
+  }
+
+  .question-card-toggle .builder-toc-need {
+    margin-left: 24px;
+  }
+
+  /* The number carries the question's state: amber while it needs work, red with a problem. */
+  .builder-toc-item--needs .builder-toc-num {
+    color: var(--pill-warning-ink);
+    box-shadow: inset 0 -2px 0 #e9b64c; /* taste-skill-ignore: state underline, not a shadow */
+  }
+
+  .builder-toc-item--bad .builder-toc-num {
+    color: var(--negative);
+    font-weight: 600;
+    box-shadow: inset 0 -2px 0 var(--negative); /* taste-skill-ignore: state underline, not a shadow */
+  }
 }
 
 /* An empty block keeps its place and says one sentence. */
@@ -1469,6 +1855,204 @@ p {
   color: #ffd27a;
 }
 
+/* ---------- Quiz game (plain HTML, every question type) ---------- */
+
+.quiz {
+  width: min(100%, 680px);
+  max-height: 100%;
+  overflow-y: auto;
+  box-sizing: border-box;
+  display: grid;
+  gap: 20px;
+  padding: 28px;
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.quiz-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.quiz-time {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.quiz-time--low {
+  color: var(--negative);
+}
+
+.quiz-prompt {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.quiz-blank {
+  display: inline-block;
+  min-width: 4em;
+  margin: 0 4px;
+  padding: 0 8px;
+  border-bottom: 3px solid var(--accent);
+  color: var(--accent-ink);
+  text-align: center;
+}
+
+.quiz-blank--filled {
+  border-bottom-color: var(--positive);
+  color: var(--positive);
+}
+
+.quiz-answer {
+  display: grid;
+  gap: 16px;
+}
+
+.quiz-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.quiz-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 14px;
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 140ms var(--ease),
+    background-color 140ms var(--ease);
+}
+
+.quiz-choice:hover:not(:disabled) {
+  border-color: var(--control);
+}
+
+.quiz-choice:disabled {
+  cursor: default;
+}
+
+.quiz-key {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--raised);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.quiz-choice--picked {
+  border-color: var(--primary);
+  background: var(--aqua);
+}
+
+.quiz-choice--right {
+  border-color: var(--positive);
+  background: var(--pill-positive-bg);
+}
+
+.quiz-choice--wrong {
+  border-color: var(--negative);
+  background: var(--pill-negative-bg);
+}
+
+/* Not colour alone: a mark after the words. */
+.quiz-choice--right::after,
+.quiz-choice--wrong::after {
+  margin-left: auto;
+  font-weight: 700;
+}
+
+.quiz-choice--right::after {
+  content: '✓';
+  color: var(--positive);
+}
+
+.quiz-choice--wrong::after {
+  content: '✗';
+  color: var(--negative);
+}
+
+.quiz-input {
+  font-size: 22px !important;
+  min-height: 52px !important;
+}
+
+.quiz-input--right {
+  border-color: var(--positive) !important;
+  background: var(--pill-positive-bg) !important;
+}
+
+.quiz-input--wrong {
+  border-color: var(--negative) !important;
+  background: var(--pill-negative-bg) !important;
+}
+
+.quiz-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.quiz-actions .button {
+  margin-left: auto;
+  min-height: 44px;
+  padding: 0 22px;
+  font-size: 16px;
+}
+
+.quiz-feedback {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.quiz-feedback--right {
+  color: var(--positive);
+}
+
+.quiz-feedback--wrong {
+  color: var(--negative);
+}
+
+.quiz-hint {
+  color: var(--muted);
+}
+
+@media (max-width: 560px) {
+  .quiz {
+    padding: 20px;
+  }
+
+  .quiz-prompt {
+    font-size: 22px;
+  }
+
+  .quiz-choices {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ---------- Leaderboard ---------- */
 
 .leaderboard {
@@ -1622,6 +2206,15 @@ fieldset.field legend {
   border-color: var(--primary);
   box-shadow: inset 0 0 0 1px var(--primary); /* taste-skill-ignore: selected ring */
   background: var(--aqua);
+}
+
+.template-card--off {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.template-card--off:hover {
+  border-color: var(--control);
 }
 
 .template-card:focus-within {
@@ -1982,10 +2575,6 @@ fieldset.field legend {
 
   .panel-head {
     flex-wrap: wrap;
-  }
-
-  .question-editor-meta {
-    grid-template-columns: 1fr;
   }
 
   .tile-value {

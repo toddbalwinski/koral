@@ -1,17 +1,24 @@
 # Status
 
-What the product does today (main plus `reef-runner`, 2026-10-26). For how it was built see
+What the product does today (2026-11-10): `main` plus the `question-builder` and `question-types` branches, which
+are not merged yet. Their migrations are already applied to the hosted project. For how it was built see
 [changelog.md](changelog.md); for what is missing see [roadmap.md](roadmap.md) and [known-issues.md](known-issues.md).
 
 ## Teachers can
 
-- Sign in with Google, choose the Teacher role once, and create classes (each has a join code).
+- Sign in with Google, choose the Teacher role once, and create classes (each has a join code). A sidebar lists the
+  classes; a class page leads with one fact from its data ("1 of 4 students hasn't played Fractions, which was due
+  Nov 3"), then the class code, students, plays, and class average. Games are rows with cover art, due date, who has
+  played, the average, Preview, Results, and a More menu.
 - See a roster, remove students, and turn a class leaderboard on or off, and coins and the shop on or off
   (on by default; coins still accrue when off).
-- Build question sets: type questions, add true/false, start from a sample, or add from the **question bank**
-  (588 labelled questions, grades 3-5; filter by grade, subject, topic, or search). Added questions are editable copies.
-- Create games from a set in a short form: question set, game (cards with icon, description, and question
-  types), due date, difficulty preset (Relaxed / Standard / Challenge; Standard by default, a 30 s timer), and a
+- Build question sets in a full-screen **question builder**: a sidebar lists every question with what it still needs
+  and jumps to it; each question folds to one line. Question types: multiple choice, true/false, fill in the blank
+  with a word bank, fill in the blank by typing (1-5 accepted answers), a number answer ("3/4" = "0.75"), and pick
+  all that apply. Start from a sample, or add from the **question bank** (588 labelled multiple-choice questions,
+  grades 3-5; filter by grade, subject, topic, or search). Added questions are editable copies.
+- Create games from a set in a short form: question set, game (cards with cover art, description, and question
+  types; the four arcade games are greyed out for sets with typed or pick-all questions, which play in **Quiz**), due date, difficulty preset (Relaxed / Standard / Challenge; Standard by default, a 30 s timer), and a
   goal (finish the game, or at least 50-100% correct), with a sentence summarizing what students will get.
   "More options" (collapsed) holds the game name, reveal-answers, shuffles, the timer (10-60 s), the speed
   bonus, and Reef Runner's lives, endless mode, and endless 3-star target; changing one shows "Custom". Edit settings or questions later (changes are versioned
@@ -21,9 +28,12 @@ What the product does today (main plus `reef-runner`, 2026-10-26). For how it wa
 
 ## Students can
 
-- Sign in, choose the Student role, and join a class with its code.
-- Play assigned games (Target Shoot, Fish Catch, Boat Race, Reef Runner) with sound (mutable), a timer when set, points when the
+- Sign in, choose the Student role, and join a class with its code. Home says what to play next ("Fractions was due
+  Nov 3. You can still play it.") and shows each game as a card with cover art, best score, and Play.
+- Play assigned games (Target Shoot, Fish Catch, Boat Race, Reef Runner, Quiz) with sound (mutable), a timer when set, points when the
   speed bonus is on, and a streak badge. Due dates show as gentle nudges, never errors.
+- **Quiz**: one question card at a time, for every question type. Tap a choice (or keys 1-4); type a word or a
+  number, or tick every right answer, then Check. The blank fills in with the answer.
 - Reef Runner: steer a turtle into the lane with the right answer (arrows, A/D, 1-4, tap, swipe; ↑ or swipe up
   answers early). It swims continuously from gate to gate, scores points with a streak bonus, ends on
   "Level complete!" or when lives run out, and in endless mode keeps going with a running gate count and
@@ -41,7 +51,8 @@ What the product does today (main plus `reef-runner`, 2026-10-26). For how it wa
 
 ## Platform
 
-- Answers are graded on the server; students never receive answer keys.
+- Answers are graded on the server for every question type; students get each question rebuilt from an
+  allow-list (id, type, prompt, choices), so no answer key can reach them.
 - Question bank is data in the database, seeded from `content/question-bank`, readable by teachers only.
 - CI (GitHub Actions) runs three jobs on every push and pull request: `Typecheck, lint, test, build`
   (also `npm audit`), `Database migrations and behavior tests` (all migrations on a fresh Postgres 16, then
@@ -52,5 +63,6 @@ What the product does today (main plus `reef-runner`, 2026-10-26). For how it wa
 
 ## Not built yet
 
-Images, other question types, import (CSV/paste/AI), live hosted mode, rewards/avatars, progress pages,
-CSV export, accessibility extras, guest join, more games. See [backlog.md](backlog.md).
+Images, ordering and matching questions, typed answers in the arcade games, import (CSV/paste/AI), live hosted
+mode, the class reef, progress pages, CSV export, URLs per screen, accessibility extras (read-aloud), guest join,
+hosting/deployment. See [backlog.md](backlog.md).

@@ -15,10 +15,11 @@ src/app/                 React UI
   pages/                 SignInPage, RoleChoicePage, TeacherDashboard, StudentHome
   components/teacher/    ClassDetail, GamesPanel, NewGameForm, EditGameForm (both use TemplatePicker and
                          GameSetupFields: presets, goal, More options, summary), DuplicateGameForm,
-                         EditQuestionsForm, QuestionSetEditor, QuestionBankPicker, ResultsView,
-                         StudentsPanel, GameSettingsFields
-  components/            GamePlayer (overlay; EndScreen card after a game), ShopDialog, PhaserGame (mounts Phaser), LazyGamePlayer,
-                         LeaderboardDialog, AppHeader, StatusScreen
+                         EditQuestionsForm, QuestionBuilder (full-screen editor, every question type),
+                         QuestionBankPicker, ResultsView, StudentsPanel, GameSettingsFields
+  components/            GamePlayer (overlay; EndScreen card after a game; PhaserGame or QuizStage), QuizStage
+                         (the Quiz game, React only), ShopDialog, PhaserGame (mounts Phaser), LazyGamePlayer,
+                         GameCover (cover art per template + Avatar), LeaderboardDialog, AppHeader, StatusScreen
   hooks/                 useSession, useAsync, useQuestionSetDraft
 src/games/               Phaser code (must not import from src/app)
   EventBus.ts            typed events between scenes and React
@@ -31,7 +32,9 @@ src/games/               Phaser code (must not import from src/app)
 src/lib/                 Supabase access, types, and pure logic (each with tests where it matters)
   games.ts classes.ts profiles.ts questionSets.ts questionBank.ts results.ts   data access
   play.ts                PlayRound: studentRound (server) and previewRound (local)
-  questionSet.ts questionSetDraft.ts   validation and editor state
+  questionSet.ts questionSetDraft.ts   validation (per question type), playsInArcade/templateFits, editor state
+  grading.ts             grading per question type (gradeAnswer, numbers, typed words); mirrored by submit_answer
+  classSummary.ts        the one-line finding on a teacher's class page
   shuffle.ts scoring.ts gameSettings.ts dates.ts   pure helpers
   gamePresets.ts         difficulty presets, goals, and the form's summary sentence (game-design §8-§10)
   stars.ts               stars per play (game-design §5); mirrored in SQL by finish_play (node R2)
@@ -52,13 +55,17 @@ scripts/                 build-question-bank.mjs, test-db.sh, perf/ (frame-rate 
 | `game_content`                           | A teacher's question set as JSON; versioned (`archived_at`) so past plays keep their questions                                                                                                                                             |
 | `game_instances`                         | A game assigned to a class: template, title, `reveal_answers`, shuffle flags, `speed_bonus`, `time_limit_seconds`, `due_at`                                                                                                                |
 | `play_sessions`                          | One row per play: score, points, `stars` (0-3, null for practice), `practice_ids` (non-null = practice play), `content_id`                                                                                                                 |
-| `play_answers`                           | One row per answered question per round: choice (-1 = timed out), correctness, points; key (session, question, round)                                                                                                                      |
+| `play_answers`                           | One row per answered question per round: exactly one of `chosen_index` (-1 = timed out), `answer_text` (typed), `chosen_indexes` (pick-all); correctness, points; key (session, question, round)                                           |
 | `question_bank`                          | Built-in labelled questions (grade, subject, topic); readable by teachers only                                                                                                                                                             |
 | `coin_ledger`                            | One row per coin award or purchase (game-design §6, §12): `first_correct` (+10 per question), `star_milestone` (+5 per level), `purchase` (minus the price, with `cosmetic_id`); read-only to students (own) and teachers (their students) |
 | `cosmetic_items`                         | The shop catalogue: id, slot, name, fixed price (seeded by migration; mirrored by `src/lib/cosmetics.ts`)                                                                                                                                  |
 | `student_cosmetics` / `student_equipped` | What a student owns, and the item worn per slot (no row = classic look); read-only to the student                                                                                                                                          |
 
-Enums: `user_role`, `game_template` (`target-shoot`, `fish-catch`, `boat-race`, `reef-runner`), `coin_reason`
+Enums: `user_role`, `game_template` (`target-shoot`, `fish-catch`, `boat-race`, `reef-runner`, `quiz`), `coin_reason`
+
+Question JSON (`game_content.question_set`, `version: 1`): each question has `id`, `prompt`, and an optional `type`.
+No type = multiple choice or true/false (`choices`, `answerIndex`); `blank` = word bank (same fields, prompt has
+`___`); `text` (`answers`, 1-5); `number` (`answer`, e.g. "3/4"); `multi` (`choices`, `answerIndexes`).
 (`first_correct`, `star_milestone`, `purchase`). `classes.rewards_enabled` (default on) shows or hides coins and the shop.
 `game_instances` also has `lives` (1-5, null = off) and `endless`; only Reef Runner uses them. Goals (game-design §9):
 `goal_percent` (null = finish the game, else 1-100), `goal_finish_percent` (1-100, default 50: how far a play that ran out
@@ -70,21 +77,21 @@ True/false is a two-choice question whose choices are exactly `True`, `False`.
 
 Students never read answer keys. All of these are `security definer`; each checks the caller.
 
-| Function                                                               | Who     | What                                                                                                            |
-| ---------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------- |
-| `set_my_role(role)`                                                    | any     | Sets the role once                                                                                              |
-| `join_class(code)`                                                     | student | Adds the caller to a class                                                                                      |
-| `save_question_set(id, title, set)`                                    | teacher | Edits in place until first played, then saves a new version                                                     |
-| `get_game_for_play(game)`                                              | student | Game settings + questions with answers removed                                                                  |
-| `start_play(game, only_ids?)`                                          | student | Starts a play; `only_ids` makes it a practice play                                                              |
-| `submit_answer(session, question, choice, elapsed_ms?, round_number?)` | student | Grades one answer per round, computes points, enforces Reef Runner lives. Repeats return the first result       |
-| `finish_play(session)`                                                 | student | Totals score and points; non-practice plays also get `stars` and pay coins into `coin_ledger` (once each)       |
-| `play_rewards(session)`                                                | student | A finished play's stars, coins earned, and the best stars before it (own plays only)                            |
-| `my_coin_balance()`                                                    | student | The caller's total coins                                                                                        |
-| `buy_cosmetic(item)`                                                   | student | Buys an item if the balance covers it (locked per student); returns the coins left                              |
-| `equip_cosmetic(slot, item)`                                           | student | Wears an owned item in its slot; null for the classic look                                                      |
-| `game_goal_status(game)`                                               | both    | Per student, whether any finished non-practice play meets the goal; teachers see the class, students themselves |
-| `class_leaderboard(game)`                                              | both    | Top 10, "First L." names; only when the class turned it on; by points for speed-bonus and Reef Runner games     |
+| Function                                                                                               | Who     | What                                                                                                                                                       |
+| ------------------------------------------------------------------------------------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `set_my_role(role)`                                                                                    | any     | Sets the role once                                                                                                                                         |
+| `join_class(code)`                                                                                     | student | Adds the caller to a class                                                                                                                                 |
+| `save_question_set(id, title, set)`                                                                    | teacher | Edits in place until first played, then saves a new version                                                                                                |
+| `get_game_for_play(game)`                                                                              | student | Game settings + questions rebuilt from id, type, prompt, choices                                                                                           |
+| `start_play(game, only_ids?)`                                                                          | student | Starts a play; `only_ids` makes it a practice play                                                                                                         |
+| `submit_answer(session, question, choice?, elapsed_ms?, round_number?, answer_text?, chosen_indexes?)` | student | Grades one answer per round by question type, computes points, enforces Reef Runner lives. Wrong-kind answers are refused; repeats return the first result |
+| `finish_play(session)`                                                                                 | student | Totals score and points; non-practice plays also get `stars` and pay coins into `coin_ledger` (once each)                                                  |
+| `play_rewards(session)`                                                                                | student | A finished play's stars, coins earned, and the best stars before it (own plays only)                                                                       |
+| `my_coin_balance()`                                                                                    | student | The caller's total coins                                                                                                                                   |
+| `buy_cosmetic(item)`                                                                                   | student | Buys an item if the balance covers it (locked per student); returns the coins left                                                                         |
+| `equip_cosmetic(slot, item)`                                                                           | student | Wears an owned item in its slot; null for the classic look                                                                                                 |
+| `game_goal_status(game)`                                                                               | both    | Per student, whether any finished non-practice play meets the goal; teachers see the class, students themselves                                            |
+| `class_leaderboard(game)`                                                                              | both    | Top 10, "First L." names; only when the class turned it on; by points for speed-bonus and Reef Runner games                                                |
 
 Helper predicates for RLS: `is_teacher()`, `teaches_class()`, `in_class()`, `is_my_student()`.
 
@@ -108,6 +115,8 @@ Helper predicates for RLS: `is_teacher()`, `teaches_class()`, `in_class()`, `is_
 | `20261105000001_coins_ledger`                       | `play_sessions.stars`, `coin_ledger`, rewards RPCs                          |
 | `20261105000002_coin_reason_purchase`               | `purchase` enum value                                                       |
 | `20261105000003_cosmetics_shop`                     | Shop catalogue, owned and equipped items, buy/equip RPCs, `rewards_enabled` |
+| `20261110000000_quiz_template`                      | `quiz` enum value                                                           |
+| `20261110000001_question_types`                     | Typed and pick-all answers, grading by type, allow-list for students        |
 
 Never edit an applied migration; add a new one and update `database.types.ts`.
 
@@ -115,6 +124,8 @@ Never edit an applied migration; add a new one and update `database.types.ts`.
 
 1. Student opens a game: `get_game_for_play` -> `GamePlayer` (settings, shuffled per round in the browser).
 2. `PhaserGame` starts a scene with the questions and `GameOptions` (timer, speed bonus; lives, endless, best points).
+   Quiz games, and arcade games whose set has typed or pick-all questions (`templateFits()`), render `QuizStage`
+   instead; it calls the same `onAnswer` with `text` or `choiceIndexes` for those types.
 3. The scene (a `QuestionScene` subclass) emits `answer` {questionId, choiceIndex, elapsedMs, round?}; `-1` means the timer ran out.
    With lives the game ends when they run out; endless games start a new shuffled `round` instead of finishing.
 4. `GamePlayer` maps the shuffled choice back to the original index (`shuffle.ts`), then `PlayRound.grade`:

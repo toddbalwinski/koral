@@ -1,7 +1,7 @@
 import type { Tables } from '@/lib/database.types'
 import type { FinishedPlay, GameInstance } from '@/lib/games'
 import { supabase } from '@/lib/supabase'
-import type { MultipleChoiceQuestion, QuestionSet } from '@/lib/types'
+import type { Question, QuestionSet } from '@/lib/types'
 
 export type PlayAnswer = Pick<Tables<'play_answers'>, 'session_id' | 'question_id' | 'is_correct'>
 
@@ -92,7 +92,7 @@ export function pickPlays(plays: readonly FinishedPlay[], rankBy: RankBy = 'perc
 }
 
 export type QuestionAccuracy = {
-  question: MultipleChoiceQuestion
+  question: Question
   /** Zero-based position in the question set (shown as Q1, Q2, …). */
   index: number
   correct: number

@@ -1,18 +1,30 @@
-import { LIMITS, TRUE_FALSE_CHOICES } from '@/lib/questionSet'
+import { parseNumber } from '@/lib/grading'
+import { BLANK, LIMITS, TRUE_FALSE_CHOICES } from '@/lib/questionSet'
 import type { BankQuestion } from '@/lib/questionBank'
-import type { GradeLevel, MultipleChoiceQuestion, QuestionSet } from '@/lib/types'
+import type { GradeLevel, Question, QuestionSet, QuestionType } from '@/lib/types'
 
 // Editor state for a question set. Unlike a QuestionSet it may be incomplete:
 // blank fields, no correct answer marked yet.
 
+/** 'choice' is plain multiple choice (and true/false), stored with no type. */
+export type DraftType = 'choice' | QuestionType
+
 export type DraftQuestion = {
   /** Stable key for React and element ids; never saved. */
   key: string
+  type: DraftType
   prompt: string
+  /**
+   * The editor's answer rows: the choices (choice, blank, multi), the accepted answers
+   * (text), or the one number (number).
+   */
   choices: string[]
+  /** The right choice (choice, blank). */
   answerIndex: number | null
+  /** The right choices (multi). */
+  answerIndexes: number[]
   /** The saved question this was loaded from. Its id is kept only while nothing changes. */
-  original: MultipleChoiceQuestion | null
+  original: Question | null
 }
 
 export type QuestionSetDraft = {
@@ -23,7 +35,7 @@ export type QuestionSetDraft = {
 
 /** What a draft turns into. Validate with questionSetIssues() / parseQuestionSet(). */
 export type QuestionSetCandidate = Omit<QuestionSet, 'questions'> & {
-  questions: (Omit<MultipleChoiceQuestion, 'answerIndex'> & { answerIndex: number | null })[]
+  questions: ({ id: string } & Record<string, unknown>)[]
 }
 
 let lastKey = 0
@@ -35,9 +47,11 @@ function newKey(): string {
 export function emptyQuestion(): DraftQuestion {
   return {
     key: newKey(),
+    type: 'choice',
     prompt: '',
     choices: Array.from({ length: LIMITS.minChoices }, () => ''),
     answerIndex: null,
+    answerIndexes: [],
     original: null,
   }
 }
@@ -52,13 +66,98 @@ export function toTrueFalse(question: DraftQuestion): DraftQuestion {
   const answer = question.answerIndex
   return {
     ...question,
+    type: 'choice',
     choices: [...TRUE_FALSE_CHOICES],
     answerIndex: answer === 0 || answer === 1 ? answer : null,
+    answerIndexes: [],
+  }
+}
+
+/**
+ * Switches a question's type, keeping what still fits: the prompt always, the rows as
+ * choices or accepted answers, and a single right choice as the first pick-all answer.
+ */
+export function withType(question: DraftQuestion, type: DraftType): DraftQuestion {
+  const typed = question.choices.filter((c) => c.trim() !== '')
+  const rows = (min: number, max: number) => {
+    const kept = (typed.length ? typed : question.choices).slice(0, max)
+    while (kept.length < min) kept.push('')
+    return kept
+  }
+  // Answer indexes stay valid only if no row was dropped.
+  const sameRows = typed.length === question.choices.length
+  switch (type) {
+    case 'text':
+      return {
+        ...question,
+        type,
+        choices: rows(1, LIMITS.maxAnswers),
+        answerIndex: null,
+        answerIndexes: [],
+      }
+    case 'number':
+      return { ...question, type, choices: rows(1, 1), answerIndex: null, answerIndexes: [] }
+    case 'multi':
+      return {
+        ...question,
+        type,
+        choices: rows(LIMITS.minChoices, LIMITS.maxChoices),
+        answerIndex: null,
+        answerIndexes:
+          question.type === 'multi'
+            ? question.answerIndexes
+            : sameRows && question.answerIndex !== null
+              ? [question.answerIndex]
+              : [],
+      }
+    default:
+      return {
+        ...question,
+        type,
+        choices: rows(LIMITS.minChoices, LIMITS.maxChoices),
+        answerIndex:
+          question.type === 'choice' || question.type === 'blank'
+            ? question.answerIndex
+            : question.type === 'multi' && sameRows && question.answerIndexes.length === 1
+              ? question.answerIndexes[0]
+              : null,
+        answerIndexes: [],
+      }
   }
 }
 
 export function emptyDraft(gradeLevel: GradeLevel): QuestionSetDraft {
   return { title: '', gradeLevel, questions: [emptyQuestion()] }
+}
+
+function draftQuestion(q: Question, copy: boolean): DraftQuestion {
+  const base = {
+    key: newKey(),
+    prompt: q.prompt,
+    answerIndex: null,
+    answerIndexes: [],
+    original: copy ? null : q,
+  }
+  switch (q.type) {
+    case 'text':
+      return { ...base, type: 'text', choices: [...q.answers] }
+    case 'number':
+      return { ...base, type: 'number', choices: [q.answer] }
+    case 'multi':
+      return {
+        ...base,
+        type: 'multi',
+        choices: [...q.choices],
+        answerIndexes: [...q.answerIndexes],
+      }
+    default:
+      return {
+        ...base,
+        type: q.type ?? 'choice',
+        choices: [...q.choices],
+        answerIndex: q.answerIndex,
+      }
+  }
 }
 
 /**
@@ -69,13 +168,7 @@ export function draftFrom(questionSet: QuestionSet, { copy }: { copy: boolean })
   return {
     title: questionSet.title,
     gradeLevel: questionSet.gradeLevel,
-    questions: questionSet.questions.map((q) => ({
-      key: newKey(),
-      prompt: q.prompt,
-      choices: [...q.choices],
-      answerIndex: q.answerIndex,
-      original: copy ? null : q,
-    })),
+    questions: questionSet.questions.map((q) => draftQuestion(q, copy)),
   }
 }
 
@@ -87,16 +180,31 @@ export function hasContent(draft: QuestionSetDraft): boolean {
   )
 }
 
-function sameQuestion(
-  a: MultipleChoiceQuestion,
-  b: Omit<QuestionSetCandidate['questions'][number], 'id'>,
-): boolean {
-  return (
-    a.prompt === b.prompt &&
-    a.answerIndex === b.answerIndex &&
-    a.choices.length === b.choices.length &&
-    a.choices.every((c, i) => c === b.choices[i])
-  )
+/**
+ * One question as it would be saved, given its id. Keys are in the same order as
+ * parseQuestionSet() writes them, so an unchanged question serializes the same.
+ */
+function candidateQuestion(q: DraftQuestion, id: string): { id: string } & Record<string, unknown> {
+  const prompt = q.prompt.trim()
+  const rows = q.choices.map((c) => c.trim())
+  switch (q.type) {
+    case 'text':
+      return { id, type: 'text', prompt, answers: rows.filter((r) => r !== '') }
+    case 'number':
+      return { id, type: 'number', prompt, answer: rows[0] ?? '' }
+    case 'multi':
+      return {
+        id,
+        type: 'multi',
+        prompt,
+        choices: rows,
+        answerIndexes: [...q.answerIndexes].sort((a, b) => a - b),
+      }
+    case 'blank':
+      return { id, type: 'blank', prompt, choices: rows, answerIndex: q.answerIndex }
+    default:
+      return { id, prompt, choices: rows, answerIndex: q.answerIndex }
+  }
 }
 
 /**
@@ -110,14 +218,10 @@ export function draftToCandidate(draft: QuestionSetDraft): QuestionSetCandidate 
     title: draft.title.trim(),
     gradeLevel: draft.gradeLevel,
     questions: draft.questions.map((q) => {
-      const trimmed = {
-        prompt: q.prompt.trim(),
-        choices: q.choices.map((c) => c.trim()),
-        answerIndex: q.answerIndex,
-      }
-      const id =
-        q.original && sameQuestion(q.original, trimmed) ? q.original.id : crypto.randomUUID()
-      return { id, ...trimmed }
+      const kept = q.original && candidateQuestion(q, q.original.id)
+      return kept && JSON.stringify(kept) === JSON.stringify(q.original)
+        ? kept
+        : candidateQuestion(q, crypto.randomUUID())
     }),
   }
 }
@@ -145,11 +249,63 @@ export function addBankQuestions(
     have.add(key)
     added.push({
       key: newKey(),
+      type: 'choice',
       prompt: b.prompt,
       choices: [...b.choices],
       answerIndex: b.answerIndex,
+      answerIndexes: [],
       original: null,
     })
   }
   return { ...draft, questions: [...kept, ...added] }
+}
+
+/**
+ * What a draft question still needs, in the order a teacher fills it in, or null when it is
+ * ready to save. Shown in the question builder's sidebar; saving still runs the full checks.
+ */
+export function questionNeeds(q: DraftQuestion): string | null {
+  if (isBlank(q)) return 'Not started'
+  if (q.prompt.trim() === '') return 'Needs a question'
+  if ((q.type === 'blank' || q.type === 'text') && !q.prompt.includes(BLANK)) {
+    return `Add ${BLANK} for the blank`
+  }
+  const filled = q.choices.filter((c) => c.trim() !== '').length
+  switch (q.type) {
+    case 'text':
+      return filled === 0 ? 'Needs an answer' : null
+    case 'number':
+      return parseNumber(q.choices[0] ?? '') ? null : 'Needs a number answer'
+    case 'multi':
+      if (filled < LIMITS.minChoices) return 'Needs 2 choices'
+      return q.answerIndexes.some((i) => q.choices[i]?.trim()) ? null : 'Check the right answers'
+    default:
+      if (filled < LIMITS.minChoices) return 'Needs 2 choices'
+      if (q.answerIndex === null || q.choices[q.answerIndex]?.trim() === '') {
+        return 'Pick the right answer'
+      }
+      return null
+  }
+}
+
+/** The indexes of questions with a save problem, from issue keys like "q3.prompt". */
+export function questionsWithIssues(keys: Iterable<string>): Set<number> {
+  const found = new Set<number>()
+  for (const key of keys) {
+    const match = /^q(\d+)\./.exec(key)
+    if (match) found.add(Number(match[1]))
+  }
+  return found
+}
+
+/**
+ * The draft without questions nothing was typed into (Enter on the last choice leaves one),
+ * so they don't block saving. Returns the same draft when there is nothing to drop, and keeps
+ * a fully blank draft as it is so saving can say what to fill in.
+ */
+export function dropBlankQuestions(draft: QuestionSetDraft): QuestionSetDraft {
+  const kept = draft.questions.filter((q) => !isBlank(q))
+  return kept.length === draft.questions.length || kept.length === 0
+    ? draft
+    : { ...draft, questions: kept }
 }

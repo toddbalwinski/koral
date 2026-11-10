@@ -43,6 +43,24 @@ const COVERS: Record<GameTemplateId, ReactElement> = {
       <path d="M120 58 L148 58 L143 64 L125 64 Z" fill="#062c55" />
     </>
   ),
+  quiz: (
+    <>
+      <rect width="160" height="100" fill="#e6f8fb" />
+      <rect x="34" y="14" width="92" height="72" rx="8" fill="#fff" />
+      <rect x="46" y="28" width="56" height="7" rx="3.5" fill="#062c55" />
+      <rect x="46" y="44" width="40" height="7" rx="3.5" fill="#1fb5c9" />
+      <rect x="46" y="60" width="48" height="7" rx="3.5" fill="#1fb5c9" />
+      <circle cx="116" cy="74" r="16" fill="#ff7f6e" />
+      <path
+        d="M108 74 L114 80 L125 68"
+        fill="none"
+        stroke="#fff"
+        strokeWidth="5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </>
+  ),
   'reef-runner': (
     <>
       <rect width="160" height="100" fill="#062c55" />

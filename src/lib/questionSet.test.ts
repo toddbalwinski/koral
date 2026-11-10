@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { parseQuestionSet, questionSetIssues, toPlayable } from '@/lib/questionSet'
+import {
+  parseQuestionSet,
+  playsInArcade,
+  questionSetIssues,
+  templateFits,
+  toPlayable,
+} from '@/lib/questionSet'
 
 const valid = {
   version: 1,
@@ -11,7 +17,7 @@ const valid = {
 describe('questionSet', () => {
   it('accepts a valid set', () => {
     expect(questionSetIssues(valid)).toEqual([])
-    expect(parseQuestionSet(valid).questions[0].answerIndex).toBe(1)
+    expect(parseQuestionSet(valid).questions[0]).toMatchObject({ answerIndex: 1 })
   })
 
   it('rejects an answerIndex outside the choices', () => {
@@ -28,5 +34,61 @@ describe('questionSet', () => {
   it('toPlayable drops the answer key', () => {
     const playable = toPlayable(parseQuestionSet(valid))
     expect('answerIndex' in playable.questions[0]).toBe(false)
+  })
+})
+
+describe('question types', () => {
+  const set = (question: Record<string, unknown>) => ({
+    ...valid,
+    questions: [{ id: 'q', ...question }],
+  })
+  const blank = { type: 'blank', prompt: 'The cat ___.', choices: ['sat', 'sit'], answerIndex: 0 }
+  const text = { type: 'text', prompt: '___ is red.', answers: ['Mars'] }
+  const number = { type: 'number', prompt: 'Half of 9?', answer: '9/2' }
+  const multi = { type: 'multi', prompt: 'Even?', choices: ['2', '3', '4'], answerIndexes: [2, 0] }
+
+  it('accepts each type and keeps only its own keys', () => {
+    for (const q of [blank, text, number, multi]) {
+      expect(questionSetIssues(set({ ...q, secret: 'x' }))).toEqual([])
+      expect(parseQuestionSet(set({ ...q, secret: 'x' })).questions[0]).not.toHaveProperty('secret')
+    }
+    expect(parseQuestionSet(set(multi)).questions[0]).toMatchObject({ answerIndexes: [0, 2] })
+  })
+
+  it('rejects what each type needs', () => {
+    expect(questionSetIssues(set({ ...blank, prompt: 'No gap' }))).not.toEqual([])
+    expect(questionSetIssues(set({ ...text, answers: [] }))).not.toEqual([])
+    expect(questionSetIssues(set({ ...text, answers: ['Mars', ' mars '] }))).not.toEqual([])
+    expect(questionSetIssues(set({ ...number, answer: 'nine' }))).not.toEqual([])
+    expect(questionSetIssues(set({ ...multi, answerIndexes: [] }))).not.toEqual([])
+    expect(questionSetIssues(set({ ...multi, answerIndexes: [0, 0] }))).not.toEqual([])
+    expect(questionSetIssues(set({ ...text, type: 'essay' }))).not.toEqual([])
+  })
+
+  it('gives students no answers, and typed questions no choices', () => {
+    const playable = toPlayable(
+      parseQuestionSet({
+        ...valid,
+        questions: [blank, text, number, multi].map((q, i) => ({ id: `q${i}`, ...q })),
+      }),
+    )
+    const json = JSON.stringify(playable)
+    for (const key of ['answerIndex', 'answers', 'answer"', 'answerIndexes', 'Mars', '9/2']) {
+      expect(json).not.toContain(key)
+    }
+    expect(playable.questions[1]).toEqual({
+      id: 'q1',
+      type: 'text',
+      prompt: '___ is red.',
+      choices: [],
+    })
+  })
+
+  it('knows which games can play a set', () => {
+    expect(playsInArcade({})).toBe(true)
+    expect(playsInArcade({ type: 'blank' })).toBe(true)
+    expect(playsInArcade({ type: 'text' })).toBe(false)
+    expect(templateFits('target-shoot', [{}, { type: 'multi' }])).toBe(false)
+    expect(templateFits('quiz', [{ type: 'multi' }])).toBe(true)
   })
 })
