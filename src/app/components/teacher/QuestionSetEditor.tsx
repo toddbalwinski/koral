@@ -390,7 +390,7 @@ export function QuestionSetEditor({
           onClick={() => setBankOpen(true)}
           aria-expanded={bankOpen}
         >
-          📚 Add from question bank
+          Add from question bank
         </button>
         <span className="muted">
           {draft.questions.length} {draft.questions.length === 1 ? 'question' : 'questions'}

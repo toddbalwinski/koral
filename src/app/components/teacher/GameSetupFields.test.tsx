@@ -116,12 +116,12 @@ describe('GameSetupFields', () => {
 })
 
 describe('TemplatePicker', () => {
-  it('shows each game with its icon, description, and question types, and picks one', () => {
+  it('shows each game with its cover, description, and question types, and picks one', () => {
     let picked: GameTemplateId = 'target-shoot'
     render(<TemplatePicker value={picked} onChange={(id) => (picked = id)} />)
     const reef = screen.getByRole('radio', { name: /Reef Runner/ })
     const card = reef.closest('label')!
-    expect(card.textContent).toMatch(/🐢/)
+    expect(card.querySelector('svg.template-card-cover')).not.toBeNull()
     expect(card.textContent).toMatch(/Swim the turtle/)
     expect(card.textContent).toMatch(/Multiple choice and true\/false/)
     fireEvent.click(reef)

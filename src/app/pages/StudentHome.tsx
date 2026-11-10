@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { AppHeader } from '@/app/components/AppHeader'
 import { LeaderboardDialog } from '@/app/components/LeaderboardDialog'
+import { GameCover } from '@/app/components/GameCover'
 import { LazyGamePlayer } from '@/app/components/LazyGamePlayer'
 import { useAsync } from '@/app/hooks/useAsync'
 import { GAME_TEMPLATES } from '@/games/templates'
@@ -13,7 +14,13 @@ import type { GameInstance, PlayableGame } from '@/lib/games'
 import { studentRound } from '@/lib/play'
 import type { Profile } from '@/lib/profiles'
 
-function JoinClassForm({ onJoined }: { onJoined: (className: string) => void }) {
+function JoinClassForm({
+  first,
+  onJoined,
+}: {
+  first: boolean
+  onJoined: (className: string) => void
+}) {
   const [code, setCode] = useState('')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -34,29 +41,29 @@ function JoinClassForm({ onJoined }: { onJoined: (className: string) => void }) 
   }
 
   return (
-    <form className="card join-form" onSubmit={handleSubmit}>
+    <form className="panel-tonal join-form" onSubmit={handleSubmit}>
+      <h2 className="section-title" id="join-title">
+        {first ? 'Join your class' : 'Join another class'}
+      </h2>
       <label className="field">
-        <span>Join a class</span>
-        <small>Type the code your teacher gave you.</small>
-        <div className="join-form-row">
-          <input
-            value={code}
-            onChange={(e) => setCode(e.target.value.toUpperCase())}
-            placeholder="ABC123"
-            maxLength={6}
-            autoComplete="off"
-            spellCheck={false}
-            className="join-form-input"
-          />
-          <button
-            type="submit"
-            className="button button--primary"
-            disabled={pending || code.trim().length < 6}
-          >
-            {pending ? 'Joining…' : 'Join'}
-          </button>
-        </div>
+        <span>Class code from your teacher</span>
+        <input
+          value={code}
+          onChange={(e) => setCode(e.target.value.toUpperCase())}
+          placeholder="ABC123"
+          maxLength={6}
+          autoComplete="off"
+          spellCheck={false}
+          className="join-form-input"
+        />
       </label>
+      <button
+        type="submit"
+        className="button button--primary"
+        disabled={pending || code.trim().length < 6}
+      >
+        {pending ? 'Joining…' : 'Join class'}
+      </button>
       {error && (
         <p className="form-error" role="alert">
           {error}
@@ -120,16 +127,32 @@ export function StudentHome({ profile }: { profile: Profile }) {
 
   const error = classes.error ?? games.error
 
+  const classList = classes.data ?? []
+  const allGames = [...(games.data ?? [])].sort(byDueDate)
+  const nextGame = allGames.find((g) => !bestScore(g.id))
+  const firstName = profile.display_name.split(' ')[0] || 'there'
+  const lede = classes.loading
+    ? 'Loading your games…'
+    : classList.length === 0
+      ? 'Type the code your teacher gave you to join your class.'
+      : allGames.length === 0
+        ? 'No games yet. Your teacher will add some soon.'
+        : !nextGame
+          ? 'You’ve played every game. Play one again to beat your best.'
+          : nextGame.due_at && isPast(nextGame.due_at)
+            ? `${nextGame.title} was due ${formatShortDate(nextGame.due_at)}. You can still play it.`
+            : nextGame.due_at
+              ? `${nextGame.title} is next. It’s due ${formatShortDate(nextGame.due_at)}.`
+              : `${nextGame.title} is waiting for you.`
+
   return (
     <div className="app-shell">
       <AppHeader profile={profile} />
-      <main className="student-home">
-        <JoinClassForm
-          onJoined={(name) => {
-            setJoinedMessage(`You joined ${name}! 🎉`)
-            classes.reload()
-          }}
-        />
+      <main className="column student-home">
+        <header className="title-row">
+          <h1 className="greeting">Hi, {firstName}</h1>
+          <p className="lede">{lede}</p>
+        </header>
         {joinedMessage && (
           <p className="success" role="status">
             {joinedMessage}
@@ -146,79 +169,96 @@ export function StudentHome({ profile }: { profile: Profile }) {
           </p>
         )}
 
-        {classes.loading ? (
-          <p className="muted">Loading…</p>
-        ) : (classes.data ?? []).length === 0 ? (
-          <div className="empty-state">
-            <p className="empty-state-icon" aria-hidden="true">
-              🐙
-            </p>
-            <p>Ask your teacher for your class code!</p>
-          </div>
-        ) : (
-          (classes.data ?? []).map((c) => {
-            const classGames = (games.data ?? []).filter((g) => g.class_id === c.id).sort(byDueDate)
-            return (
-              <section key={c.id} className="student-class">
-                <h2>{c.name}</h2>
-                {classGames.length === 0 ? (
-                  <p className="muted">No games yet. Check back soon!</p>
-                ) : (
-                  <ul className="game-grid">
-                    {classGames.map((game) => {
-                      const best = bestScore(game.id)
-                      // Gentle nudge only: past due and not played yet. Never red.
-                      const overdue = !best && game.due_at !== null && isPast(game.due_at)
-                      return (
-                        <li key={game.id}>
-                          <button
-                            type="button"
-                            className={
-                              overdue ? 'card play-card play-card--overdue' : 'card play-card'
-                            }
-                            onClick={() => void play(game)}
-                            disabled={opening !== null}
-                          >
-                            <span className="play-card-icon" aria-hidden="true">
-                              {GAME_TEMPLATES[game.template].icon}
-                            </span>
-                            <span className="play-card-title">{game.title}</span>
-                            {game.due_at && (
-                              <span className="play-card-due">
-                                {overdue
-                                  ? `Was due ${formatShortDate(game.due_at)}. You can still play!`
-                                  : `Due ${formatShortDate(game.due_at)}`}
-                              </span>
-                            )}
-                            <span className="play-card-best">
-                              {!best
-                                ? 'New!'
-                                : GAME_TEMPLATES[game.template].scoring === 'points'
-                                  ? `Best: ${bestPoints(game.id)} points 🏆`
-                                  : `Best: ${best.score} of ${best.total} ⭐`}
-                            </span>
-                            <span className="button button--primary">
-                              {opening === game.id ? 'Opening…' : 'Play!'}
-                            </span>
-                          </button>
-                          {c.leaderboard_enabled && (
+        <div className="student-grid">
+          <div className="student-classes">
+            {classList.map((c) => {
+              const classGames = allGames.filter((g) => g.class_id === c.id)
+              return (
+                <section key={c.id} className="student-class">
+                  <h2 className="section-title">{c.name}</h2>
+                  {classGames.length === 0 ? (
+                    <p className="empty-state">No games yet. Check back soon!</p>
+                  ) : (
+                    <ul className="play-grid">
+                      {classGames.map((game) => {
+                        const best = bestScore(game.id)
+                        // Gentle nudge only: past due and not played yet. Never red.
+                        const overdue = !best && game.due_at !== null && isPast(game.due_at)
+                        return (
+                          <li key={game.id} className="play-item">
                             <button
                               type="button"
-                              className="button button--ghost button--small"
-                              onClick={() => setBoard(game)}
+                              className="play-card"
+                              onClick={() => void play(game)}
+                              disabled={opening !== null}
                             >
-                              🏆 Top scores
+                              <GameCover template={game.template} className="play-card-cover" />
+                              <span className="play-card-body">
+                                <span className="play-card-title">{game.title}</span>
+                                <span className="play-card-meta">
+                                  {GAME_TEMPLATES[game.template].name}
+                                  {game.due_at &&
+                                    !overdue &&
+                                    ` · Due ${formatShortDate(game.due_at)}`}
+                                </span>
+                                {overdue && (
+                                  <span className="play-card-due">
+                                    Was due {formatShortDate(game.due_at!)}. You can still play!
+                                  </span>
+                                )}
+                                <span className="play-card-foot">
+                                  <span className="play-card-best">
+                                    {!best
+                                      ? 'Not played yet'
+                                      : GAME_TEMPLATES[game.template].scoring === 'points'
+                                        ? `Best: ${bestPoints(game.id)} points`
+                                        : `Best: ${best.score} of ${best.total}`}
+                                  </span>
+                                  <span className="button button--primary button--small">
+                                    {opening === game.id
+                                      ? 'Opening…'
+                                      : best
+                                        ? 'Play again'
+                                        : 'Play'}
+                                  </span>
+                                </span>
+                              </span>
                             </button>
-                          )}
-                        </li>
-                      )
-                    })}
-                  </ul>
-                )}
-              </section>
-            )
-          })
-        )}
+                            {c.leaderboard_enabled && (
+                              <button
+                                type="button"
+                                className="button button--ghost button--small"
+                                onClick={() => setBoard(game)}
+                              >
+                                Top scores
+                              </button>
+                            )}
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  )}
+                </section>
+              )
+            })}
+          </div>
+          <aside
+            className={
+              !classes.loading && classList.length === 0
+                ? 'student-side student-side--first'
+                : 'student-side'
+            }
+            aria-labelledby="join-title"
+          >
+            <JoinClassForm
+              first={!classes.loading && classList.length === 0}
+              onJoined={(name) => {
+                setJoinedMessage(`You joined ${name}!`)
+                classes.reload()
+              }}
+            />
+          </aside>
+        </div>
       </main>
 
       {board && (

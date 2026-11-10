@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import type { MouseEvent } from 'react'
+import { Avatar, GameCover } from '@/app/components/GameCover'
 import { LazyGamePlayer } from '@/app/components/LazyGamePlayer'
 import { DuplicateGameForm } from '@/app/components/teacher/DuplicateGameForm'
 import { EditGameForm } from '@/app/components/teacher/EditGameForm'
@@ -50,6 +52,23 @@ export function GamesPanel({
   } | null>(null)
   const [error, setError] = useState<string | null>(null)
 
+  // The row menus are native <details>: close an open one on an outside click or Escape.
+  useEffect(() => {
+    function close(event: Event) {
+      const inside = event.target instanceof Node ? event.target : null
+      if (event instanceof KeyboardEvent && event.key !== 'Escape') return
+      document.querySelectorAll('details.menu[open]').forEach((menu) => {
+        if (event instanceof KeyboardEvent || !menu.contains(inside)) menu.removeAttribute('open')
+      })
+    }
+    document.addEventListener('click', close)
+    document.addEventListener('keydown', close)
+    return () => {
+      document.removeEventListener('click', close)
+      document.removeEventListener('keydown', close)
+    }
+  }, [])
+
   async function handleDelete(game: ClassGame) {
     if (!window.confirm(`Delete "${game.title}"? Its scores will be deleted too.`)) return
     try {
@@ -68,7 +87,7 @@ export function GamesPanel({
   return (
     <div className="panel">
       <div className="panel-head">
-        <p className="muted">Games your students can play in this class.</p>
+        <h2 className="section-title">Games in this class</h2>
         {!editing && (
           <button
             type="button"
@@ -132,43 +151,68 @@ export function GamesPanel({
 
       {games.length === 0 && !editing ? (
         <div className="empty-state">
-          <p className="empty-state-icon" aria-hidden="true">
-            🐠
-          </p>
-          <p>No games yet. Create one to get your class playing!</p>
+          <p>No games yet. Make one and it appears on every student's home in this class.</p>
         </div>
       ) : (
-        <ul className="game-grid">
+        <ul className="game-list">
           {games.map((game) => {
             const template = GAME_TEMPLATES[game.template]
             const questionSet = tryParseQuestionSet(game.questionSet)
             const plays = sessions.filter((s) => s.game_instance_id === game.id)
             const average = averagePercent(plays)
+            const played = new Set(plays.map((p) => p.student_id))
+            const closeMenu = (e: MouseEvent<HTMLElement>) =>
+              e.currentTarget.closest('details')?.removeAttribute('open')
             return (
-              <li key={game.id} className="card game-card">
-                <span className="game-card-icon" aria-hidden="true">
-                  {template.icon}
-                </span>
-                <div className="game-card-body">
+              <li key={game.id} className="game-row">
+                <GameCover template={game.template} className="game-row-cover" />
+                <div className="game-row-main">
                   <h3>{game.title}</h3>
                   <p className="muted">
                     {template.name} ·{' '}
                     {questionSet
                       ? `${questionSet.questions.length} questions`
                       : 'Invalid questions'}
-                    {game.time_limit_seconds && ` · ⏱ ${game.time_limit_seconds}s`}
-                    {game.speed_bonus && ' · ⚡ Speed bonus'}
-                    {game.due_at && ` · Due ${formatShortDate(game.due_at)}`}
-                  </p>
-                  <p className="game-card-stats">
-                    {plays.length} {plays.length === 1 ? 'play' : 'plays'}
-                    {average !== null && ` · ${average}% average`}
+                    {game.time_limit_seconds && ` · ${game.time_limit_seconds} s timer`}
+                    {game.speed_bonus && ' · Speed bonus'}
                   </p>
                 </div>
-                <div className="button-row">
+                <p
+                  className="game-row-due"
+                  data-played={` · ${played.size} of ${students.length} played`}
+                >
+                  {game.due_at ? (
+                    `Due ${formatShortDate(game.due_at)}`
+                  ) : (
+                    <span className="muted">No due date</span>
+                  )}
+                </p>
+                <div className="game-row-roster">
+                  {students.length > 0 && (
+                    <span className="roster" aria-hidden="true">
+                      {students.map((s) => (
+                        <span
+                          key={s.studentId}
+                          className={played.has(s.studentId) ? 'roster-on' : 'roster-off'}
+                          title={s.displayName}
+                        >
+                          <Avatar id={s.studentId} name={s.displayName} />
+                        </span>
+                      ))}
+                    </span>
+                  )}
+                  <span className="num">
+                    {played.size} of {students.length} played
+                  </span>
+                </div>
+                <p className="game-row-average num">
+                  {average === null ? <span className="dash">—</span> : `${average}%`}
+                  <small>average</small>
+                </p>
+                <div className="game-row-actions">
                   <button
                     type="button"
-                    className="button button--secondary"
+                    className="button button--secondary button--small"
                     disabled={!questionSet}
                     onClick={() =>
                       questionSet &&
@@ -179,7 +223,7 @@ export function GamesPanel({
                   </button>
                   <button
                     type="button"
-                    className="button button--secondary"
+                    className="button button--secondary button--small"
                     disabled={!questionSet}
                     onClick={() =>
                       questionSet && setEditing({ kind: 'results', game, questionSet })
@@ -187,37 +231,51 @@ export function GamesPanel({
                   >
                     Results
                   </button>
-                  <button
-                    type="button"
-                    className="button button--ghost"
-                    onClick={() => setEditing({ kind: 'details', game })}
-                  >
-                    Edit game
-                  </button>
-                  <button
-                    type="button"
-                    className="button button--ghost"
-                    onClick={() => setEditing({ kind: 'copy', game })}
-                  >
-                    Duplicate
-                  </button>
-                  <button
-                    type="button"
-                    className="button button--ghost"
-                    disabled={!questionSet}
-                    onClick={() =>
-                      questionSet && setEditing({ kind: 'questions', game, questionSet })
-                    }
-                  >
-                    Edit questions
-                  </button>
-                  <button
-                    type="button"
-                    className="button button--danger"
-                    onClick={() => void handleDelete(game)}
-                  >
-                    Delete
-                  </button>
+                  <details className="menu">
+                    <summary className="button button--ghost button--small">
+                      More<span className="visually-hidden"> for {game.title}</span>
+                    </summary>
+                    <div className="menu-list">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          closeMenu(e)
+                          setEditing({ kind: 'details', game })
+                        }}
+                      >
+                        Edit game
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!questionSet}
+                        onClick={(e) => {
+                          closeMenu(e)
+                          if (questionSet) setEditing({ kind: 'questions', game, questionSet })
+                        }}
+                      >
+                        Edit questions
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          closeMenu(e)
+                          setEditing({ kind: 'copy', game })
+                        }}
+                      >
+                        Duplicate
+                      </button>
+                      <button
+                        type="button"
+                        className="menu-danger"
+                        onClick={(e) => {
+                          closeMenu(e)
+                          void handleDelete(game)
+                        }}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </details>
                 </div>
               </li>
             )

@@ -14,6 +14,12 @@ const BEN = '33333333-3333-3333-3333-333333333333'
 const CLASS = 'c0000000-0000-0000-0000-000000000001'
 const CONTENT = 'c1000000-0000-0000-0000-000000000001'
 const GAME = '9a000000-0000-0000-0000-000000000001'
+// A second, past-due game the other students have played, so screens show real density.
+const CALEB = '44444444-4444-4444-4444-444444444444'
+const MAYA = '55555555-5555-5555-5555-555555555555'
+const CONTENT2 = 'c1000000-0000-0000-0000-000000000002'
+const GAME2 = '9a000000-0000-0000-0000-000000000002'
+const DUE_PAST = '2026-11-03T23:59:00.000Z'
 const NOW = '2026-11-05T12:00:00.000Z'
 
 // Every right answer is choice 1 (index 0) except question 3.
@@ -30,6 +36,8 @@ const db: Record<string, Row[]> = {
     { id: TEACHER, role: 'teacher', display_name: 'Tina Teacher', created_at: NOW },
     { id: ANA, role: 'student', display_name: 'Ana Perez', created_at: NOW },
     { id: BEN, role: 'student', display_name: 'Ben', created_at: NOW },
+    { id: CALEB, role: 'student', display_name: 'Caleb Okafor', created_at: NOW },
+    { id: MAYA, role: 'student', display_name: 'Maya Chen', created_at: NOW },
   ],
   classes: [
     {
@@ -45,6 +53,8 @@ const db: Record<string, Row[]> = {
   class_members: [
     { class_id: CLASS, student_id: ANA, joined_at: NOW },
     { class_id: CLASS, student_id: BEN, joined_at: NOW },
+    { class_id: CLASS, student_id: CALEB, joined_at: NOW },
+    { class_id: CLASS, student_id: MAYA, joined_at: NOW },
   ],
   game_content: [
     {
@@ -52,6 +62,24 @@ const db: Record<string, Row[]> = {
       teacher_id: TEACHER,
       title: 'Times tables',
       question_set: { version: 1, title: 'Times tables', gradeLevel: 4, questions: QUESTIONS },
+      archived_at: null,
+      created_at: NOW,
+    },
+    {
+      id: CONTENT2,
+      teacher_id: TEACHER,
+      title: 'Fractions of a set',
+      question_set: {
+        version: 1,
+        title: 'Fractions of a set',
+        gradeLevel: 4,
+        questions: Array.from({ length: 6 }, (_, i) => ({
+          id: `f${i + 1}`,
+          prompt: `What is 1/2 of ${(i + 2) * 2}?`,
+          choices: [`${i + 2}`, `${i + 3}`],
+          answerIndex: 0,
+        })),
+      },
       archived_at: null,
       created_at: NOW,
     },
@@ -76,8 +104,43 @@ const db: Record<string, Row[]> = {
       endless_star_rounds: 2,
       created_at: NOW,
     },
+    {
+      id: GAME2,
+      class_id: CLASS,
+      content_id: CONTENT2,
+      template: 'fish-catch',
+      title: 'Fractions of a set',
+      reveal_answers: true,
+      shuffle_questions: true,
+      shuffle_choices: true,
+      speed_bonus: true,
+      time_limit_seconds: null,
+      lives: null,
+      endless: false,
+      due_at: DUE_PAST,
+      goal_percent: null,
+      goal_finish_percent: 50,
+      endless_star_rounds: 2,
+      created_at: NOW,
+    },
   ],
-  play_sessions: [],
+  play_sessions: [
+    [BEN, 5, 5200, 2],
+    [CALEB, 3, 3100, 1],
+    [MAYA, 6, 6400, 3],
+  ].map(([student_id, score, points, stars], i) => ({
+    id: `f0000000-0000-0000-0000-00000000000${i + 1}`,
+    game_instance_id: GAME2,
+    student_id,
+    content_id: CONTENT2,
+    total: 6,
+    score,
+    points,
+    stars,
+    practice_ids: null,
+    started_at: DUE_PAST,
+    completed_at: DUE_PAST,
+  })),
   play_answers: [],
   question_bank: [],
 }
@@ -164,6 +227,10 @@ class Query implements PromiseLike<Result> {
       table.push(...rows)
     } else {
       rows = table.filter((r) => this.filters.every((f) => f(r)))
+      // RLS: a student reads only their own plays.
+      if (this.table === 'play_sessions' && role === 'student') {
+        rows = rows.filter((r) => r.student_id === me)
+      }
       if (this.mode === 'update') rows.forEach((r) => Object.assign(r, this.payload))
       if (this.mode === 'delete') db[this.table] = table.filter((r) => !rows.includes(r))
     }

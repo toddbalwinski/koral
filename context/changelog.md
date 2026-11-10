@@ -2,6 +2,24 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## UI/UX pass - `UIUXSrikar`
+
+- New look for the signed-in app (taste-skill "editorial greeting" app style, Koral's own colours): Instrument Sans
+  with an Instrument Serif greeting, a sea-tinted ground, tonal panels instead of shadows, brand navy as the one
+  filled button (the coral buttons were 2.5:1 contrast), teal only on data. No emoji in the UI.
+- Teacher: an open-plane sidebar (logo, classes, New class, the signed-in teacher and Sign out) that folds into a top
+  bar with a Classes sheet on phones. The class page leads with the class name and one finding computed from its
+  data (`src/lib/classSummary.ts`, e.g. "1 of 4 students hasn't played Fractions, which was due Nov 3"), then four
+  tiles: class code with Copy, students, plays, class average. Games are rows with cover art, due date, who has
+  played (initials on stable pale tints), the average, Preview, Results, and a More menu for edit, duplicate,
+  questions and delete.
+- Student: "Hi, Ana" plus what to play next, game cards with large cover art, best score and Play, and a Join
+  class panel beside them (above them on a phone until the student is in a class).
+- `GameCover` draws flat cover art for each game type; it replaces the emoji icons in the template picker, the
+  teacher's list, and the student's cards. The game player is flat navy with words instead of emoji.
+- `e2e/supabase-mock.ts`: two more students and a past-due Fish Catch game with three plays, and students read
+  only their own plays (as RLS does), so screens are judged at realistic density.
+
 ## QA evidence pass - `q1-qa-evidence`
 
 - [qa-evidence.md](qa-evidence.md): each proposal user story (Must, Should, Nice) mapped to its evidence (DB and

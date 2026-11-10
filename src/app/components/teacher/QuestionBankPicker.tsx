@@ -43,7 +43,7 @@ export function QuestionBankPicker({ initialGrade, onAdd, onClose }: QuestionBan
   return (
     <section className="card bank-picker" aria-label="Question bank">
       <div className="panel-head">
-        <h3>📚 Question bank</h3>
+        <h3>Question bank</h3>
         <button type="button" className="button button--ghost button--small" onClick={onClose}>
           Close
         </button>

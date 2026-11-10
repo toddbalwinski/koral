@@ -7,9 +7,9 @@ import { setMyRole } from '@/lib/profiles'
 import type { Profile } from '@/lib/profiles'
 import type { UserRole } from '@/lib/types'
 
-const ROLES: { role: UserRole; icon: string; label: string; hint: string }[] = [
-  { role: 'teacher', icon: '🍎', label: "I'm a teacher", hint: 'Make classes and games' },
-  { role: 'student', icon: '🎒', label: "I'm a student", hint: 'Join a class and play' },
+const ROLES: { role: UserRole; label: string; hint: string }[] = [
+  { role: 'teacher', label: "I'm a teacher", hint: 'Make classes and games' },
+  { role: 'student', label: "I'm a student", hint: 'Join a class and play' },
 ]
 
 export function RoleChoicePage({ onChosen }: { onChosen: (profile: Profile) => void }) {
@@ -37,7 +37,7 @@ export function RoleChoicePage({ onChosen }: { onChosen: (profile: Profile) => v
         <p className="sign-in-tagline">Welcome! Who are you?</p>
         <p className="sign-in-subtitle">Pick one. You can't change this later.</p>
         <div className="role-options">
-          {ROLES.map(({ role, icon, label, hint }) => (
+          {ROLES.map(({ role, label, hint }) => (
             <button
               key={role}
               type="button"
@@ -45,9 +45,6 @@ export function RoleChoicePage({ onChosen }: { onChosen: (profile: Profile) => v
               onClick={() => void choose(role)}
               disabled={pending !== null}
             >
-              <span className="role-option-icon" aria-hidden="true">
-                {icon}
-              </span>
               <span className="role-option-label">{pending === role ? 'Saving…' : label}</span>
               <span className="role-option-hint">{hint}</span>
             </button>

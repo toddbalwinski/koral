@@ -55,7 +55,7 @@ export function EndScreen({
               ))}
             </p>
           )}
-          {model.newBest && <p className="end-screen-best">New best! 🎉</p>}
+          {model.newBest && <p className="end-screen-best">New best!</p>}
           {model.practice && (
             <div className="end-screen-practice">
               <p>Questions to practice:</p>
