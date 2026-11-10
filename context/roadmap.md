@@ -14,8 +14,8 @@ For the longer-term direction (grades 3-10, schools, content v2) and its phases,
 3. **Hosting** (#41): there is no deploy yet, so the UI pass, builder, and Quiz reach nobody until someone hosts a build.
 4. **Platform plan Phase 0**: P1 paging, P3 URLs, P4 migration baseline, and P5 error reports done (`phase-0`).
    Left: **P2, who may be a teacher** (deferred by the team).
-5. **Teacher insights**: students who need help, common wrong answers, a student profile page, and class progress
-   over time, from the answers already stored.
+5. ~~**Teacher insights**~~ done (`teacher-insights`). Follow-ups: practice rounds on the profile, per-topic
+   strengths once sets have topics (#6), CSV export of insights (#29).
 6. **CSV export, CSV/paste import** (#29, #1): lowers teacher effort, no new infrastructure.
 7. **Read-aloud (text-to-speech) and question explanations** (#26, #7): accessibility and learning value, no database change.
 8. **Retry-missed from the home screen** (#25): data already stored in `play_answers`.

@@ -474,7 +474,7 @@ p {
   background: var(--raised);
 }
 
-.class-list-item[aria-current='true'] {
+.class-list-item[aria-current] {
   background: var(--active);
   font-weight: 600;
 }
@@ -893,6 +893,242 @@ p {
 
 .menu-list .menu-danger {
   color: var(--negative);
+}
+
+/* ---------- Teacher insights and student profile ---------- */
+
+.insights,
+.profile {
+  gap: 32px;
+}
+
+.insight-block {
+  display: grid;
+  gap: 12px;
+}
+
+.insight-finding {
+  font-size: 16px;
+}
+
+.insight-note {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.help-list,
+.work-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.help-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.help-row .avatar {
+  width: 32px;
+  height: 32px;
+  font-size: 12px;
+}
+
+.help-main {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.help-name {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.help-reasons {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.help-reasons li {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--pill-warning-bg);
+  color: var(--pill-warning-ink);
+  font-size: 13px;
+}
+
+.help-average {
+  display: grid;
+  justify-items: end;
+  font-size: 20px;
+  line-height: 1.1;
+}
+
+.help-average small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.insight-block > .table-card {
+  max-width: 760px;
+}
+
+.column-chart {
+  display: block;
+  width: 100%;
+  max-width: 760px;
+  height: auto;
+}
+
+.column-chart-grid {
+  stroke: var(--rule);
+}
+
+.column-chart-base {
+  stroke: var(--control);
+}
+
+.column-chart-tick {
+  fill: var(--muted);
+  font-size: 12px;
+}
+
+.column-chart-value {
+  fill: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.column-chart-bar {
+  fill: var(--accent);
+}
+
+.column-chart-none {
+  stroke: var(--control);
+  stroke-width: 2;
+}
+
+.back-link {
+  justify-self: start;
+  color: var(--muted);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.back-link:hover {
+  color: var(--text);
+}
+
+.profile-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.profile-head .avatar {
+  width: 48px;
+  height: 48px;
+  font-size: 16px;
+}
+
+.profile-name {
+  font-size: 24px;
+}
+
+.tiles.tiles--three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.tile-of {
+  color: var(--muted);
+  font-size: 18px;
+}
+
+.work-row {
+  padding: 12px 16px;
+  border-radius: var(--radius-inner);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.work-prompt {
+  font-weight: 500;
+}
+
+.strength-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.strength-list li {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--pill-positive-bg);
+  color: var(--pill-positive-ink);
+  font-size: 13px;
+}
+
+.results-wrong {
+  white-space: normal !important;
+  min-width: 10rem;
+}
+
+.wrong-chip {
+  display: inline-block;
+  margin: 2px 6px 2px 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--pill-negative-bg);
+  color: var(--pill-negative-ink);
+  font-size: 13px;
+}
+
+a.person {
+  color: var(--text);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+a.person:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 560px) {
+  /* The chart scales down with the screen; larger text in chart units stays readable. */
+  .column-chart-tick,
+  .column-chart-value {
+    font-size: 21px;
+  }
+
+  .tiles.tiles--three {
+    grid-template-columns: 1fr;
+  }
+
+  .help-row {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .help-average {
+    grid-column: 2;
+    justify-items: start;
+  }
 }
 
 /* ---------- Tables ---------- */

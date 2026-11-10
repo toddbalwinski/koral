@@ -12,6 +12,7 @@ import {
   rankByFor,
 } from '@/lib/results'
 import { goalDescription, goalFromGame } from '@/lib/gamePresets'
+import { wrongAnswers } from '@/lib/insights'
 import type { QuestionSet } from '@/lib/types'
 
 type ResultsViewProps = {
@@ -65,6 +66,9 @@ export function ResultsView({ game, questionSet, students, plays, onClose }: Res
 
   const questions = questionSet.questions
   const accuracy = questionAccuracy(questionSet, best.values(), answers.data ?? [])
+  // Wrong answers from the same plays the accuracy uses: each student's best.
+  const bestIds = new Set([...best.values()].map((p) => p.id))
+  const bestAnswers = (answers.data ?? []).filter((a) => bestIds.has(a.session_id))
 
   return (
     <section className="card results" aria-labelledby={`results-${game.id}`}>
@@ -100,6 +104,7 @@ export function ResultsView({ game, questionSet, students, plays, onClose }: Res
                   <th scope="col">Question</th>
                   <th scope="col">Correct answer</th>
                   <th scope="col">Percent correct</th>
+                  <th scope="col">Common wrong answers</th>
                 </tr>
               </thead>
               <tbody>
@@ -124,6 +129,20 @@ export function ResultsView({ game, questionSet, students, plays, onClose }: Res
                           </span>
                         </span>
                       )}
+                    </td>
+                    <td className="results-wrong">
+                      {(() => {
+                        const wrong = wrongAnswers(row.question, bestAnswers).slice(0, 3)
+                        return wrong.length === 0 ? (
+                          <span className="dash">—</span>
+                        ) : (
+                          wrong.map((w) => (
+                            <span key={w.answer} className="wrong-chip">
+                              {w.answer} <span className="muted num">×{w.count}</span>
+                            </span>
+                          ))
+                        )
+                      })()}
                     </td>
                   </tr>
                 ))}

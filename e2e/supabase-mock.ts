@@ -194,7 +194,29 @@ const db: Record<string, Row[]> = {
     started_at: DUE_PAST,
     completed_at: DUE_PAST,
   })),
-  play_answers: [],
+  // Answers for the seeded Fractions plays (sessions 1-3 are Ben, Caleb, Maya): Ben missed
+  // f3, Caleb f1, f2 and f4, each picking the wrong choice (1); Maya none.
+  play_answers: (
+    [
+      [1, ['f3']],
+      [2, ['f1', 'f2', 'f4']],
+      [3, []],
+    ] as [number, string[]][]
+  ).flatMap(([session, missed]) =>
+    Array.from({ length: 6 }, (_, i) => {
+      const wrong = missed.includes(`f${i + 1}`)
+      return {
+        session_id: `f0000000-0000-0000-0000-00000000000${session}`,
+        question_id: `f${i + 1}`,
+        round: 0,
+        chosen_index: wrong ? 1 : 0,
+        answer_text: null,
+        chosen_indexes: null,
+        is_correct: !wrong,
+        points: wrong ? 0 : 1000,
+      }
+    }),
+  ),
   question_bank: [],
   student_cosmetics: [],
   student_equipped: [],

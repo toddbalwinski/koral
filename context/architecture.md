@@ -16,7 +16,8 @@ src/app/                 React UI
   components/teacher/    ClassDetail, GamesPanel, NewGameForm, EditGameForm (both use TemplatePicker and
                          GameSetupFields: presets, goal, More options, summary), DuplicateGameForm,
                          EditQuestionsForm, QuestionBuilder (full-screen editor, every question type),
-                         QuestionBankPicker, ResultsView, StudentsPanel, GameSettingsFields
+                         QuestionBankPicker, ResultsView, StudentsPanel, GameSettingsFields,
+                         InsightsPanel, StudentProfile, ColumnChart
   components/            GamePlayer (overlay; EndScreen card after a game; PhaserGame or QuizStage), QuizStage
                          (the Quiz game, React only), ShopDialog, PhaserGame (mounts Phaser), LazyGamePlayer,
                          GameCover (cover art per template + Avatar), LeaderboardDialog, AppHeader, StatusScreen
@@ -36,6 +37,7 @@ src/lib/                 Supabase access, types, and pure logic (each with tests
   questionSet.ts questionSetDraft.ts   validation (per question type), playsInArcade/templateFits, editor state
   grading.ts             grading per question type (gradeAnswer, numbers, typed words); mirrored by submit_answer
   classSummary.ts        the one-line finding on a teacher's class page
+  insights.ts            students needing help, weekly progress, wrong answers, a student's questions
   shuffle.ts scoring.ts gameSettings.ts dates.ts   pure helpers
   gamePresets.ts         difficulty presets, goals, and the form's summary sentence (game-design §8-§10)
   stars.ts               stars per play (game-design §5); mirrored in SQL by finish_play (node R2)
