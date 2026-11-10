@@ -17,7 +17,7 @@ src/app/                 React UI
                          GameSetupFields: presets, goal, More options, summary), DuplicateGameForm,
                          EditQuestionsForm, QuestionSetEditor, QuestionBankPicker, ResultsView,
                          StudentsPanel, GameSettingsFields
-  components/            GamePlayer (overlay; EndScreen card after a game), PhaserGame (mounts Phaser), LazyGamePlayer,
+  components/            GamePlayer (overlay; EndScreen card after a game), ShopDialog, PhaserGame (mounts Phaser), LazyGamePlayer,
                          LeaderboardDialog, AppHeader, StatusScreen
   hooks/                 useSession, useAsync, useQuestionSetDraft
 src/games/               Phaser code (must not import from src/app)
@@ -43,21 +43,23 @@ scripts/                 build-question-bank.mjs, test-db.sh, perf/ (frame-rate 
 
 ## Data model (public schema)
 
-| Table            | Purpose                                                                                                                                                                   |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `profiles`       | One row per user; `role` (teacher/student) is set once                                                                                                                    |
-| `classes`        | Owned by a teacher; `join_code`, `grade_level`, `leaderboard_enabled`                                                                                                     |
-| `class_members`  | Which students are in which class                                                                                                                                         |
-| `worksheets`     | Source material (unused so far; reserved for import/AI)                                                                                                                   |
-| `game_content`   | A teacher's question set as JSON; versioned (`archived_at`) so past plays keep their questions                                                                            |
-| `game_instances` | A game assigned to a class: template, title, `reveal_answers`, shuffle flags, `speed_bonus`, `time_limit_seconds`, `due_at`                                               |
-| `play_sessions`  | One row per play: score, points, `stars` (0-3, null for practice), `practice_ids` (non-null = practice play), `content_id`                                                |
-| `play_answers`   | One row per answered question per round: choice (-1 = timed out), correctness, points; key (session, question, round)                                                     |
-| `question_bank`  | Built-in labelled questions (grade, subject, topic); readable by teachers only                                                                                            |
-| `coin_ledger`    | One row per coin award (game-design §6): `first_correct` (10, per question) or `star_milestone` (5, per level); read-only to students (own) and teachers (their students) |
+| Table                                    | Purpose                                                                                                                                                                                                                                    |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `profiles`                               | One row per user; `role` (teacher/student) is set once                                                                                                                                                                                     |
+| `classes`                                | Owned by a teacher; `join_code`, `grade_level`, `leaderboard_enabled`                                                                                                                                                                      |
+| `class_members`                          | Which students are in which class                                                                                                                                                                                                          |
+| `worksheets`                             | Source material (unused so far; reserved for import/AI)                                                                                                                                                                                    |
+| `game_content`                           | A teacher's question set as JSON; versioned (`archived_at`) so past plays keep their questions                                                                                                                                             |
+| `game_instances`                         | A game assigned to a class: template, title, `reveal_answers`, shuffle flags, `speed_bonus`, `time_limit_seconds`, `due_at`                                                                                                                |
+| `play_sessions`                          | One row per play: score, points, `stars` (0-3, null for practice), `practice_ids` (non-null = practice play), `content_id`                                                                                                                 |
+| `play_answers`                           | One row per answered question per round: choice (-1 = timed out), correctness, points; key (session, question, round)                                                                                                                      |
+| `question_bank`                          | Built-in labelled questions (grade, subject, topic); readable by teachers only                                                                                                                                                             |
+| `coin_ledger`                            | One row per coin award or purchase (game-design §6, §12): `first_correct` (+10 per question), `star_milestone` (+5 per level), `purchase` (minus the price, with `cosmetic_id`); read-only to students (own) and teachers (their students) |
+| `cosmetic_items`                         | The shop catalogue: id, slot, name, fixed price (seeded by migration; mirrored by `src/lib/cosmetics.ts`)                                                                                                                                  |
+| `student_cosmetics` / `student_equipped` | What a student owns, and the item worn per slot (no row = classic look); read-only to the student                                                                                                                                          |
 
 Enums: `user_role`, `game_template` (`target-shoot`, `fish-catch`, `boat-race`, `reef-runner`), `coin_reason`
-(`first_correct`, `star_milestone`).
+(`first_correct`, `star_milestone`, `purchase`). `classes.rewards_enabled` (default on) shows or hides coins and the shop.
 `game_instances` also has `lives` (1-5, null = off) and `endless`; only Reef Runner uses them. Goals (game-design §9):
 `goal_percent` (null = finish the game, else 1-100), `goal_finish_percent` (1-100, default 50: how far a play that ran out
 of lives must get), and `endless_star_rounds` (1-5, default 2: the endless 3-star target, game-design §5.2). A question set is the
@@ -79,6 +81,8 @@ Students never read answer keys. All of these are `security definer`; each check
 | `finish_play(session)`                                                 | student | Totals score and points; non-practice plays also get `stars` and pay coins into `coin_ledger` (once each)       |
 | `play_rewards(session)`                                                | student | A finished play's stars, coins earned, and the best stars before it (own plays only)                            |
 | `my_coin_balance()`                                                    | student | The caller's total coins                                                                                        |
+| `buy_cosmetic(item)`                                                   | student | Buys an item if the balance covers it (locked per student); returns the coins left                              |
+| `equip_cosmetic(slot, item)`                                           | student | Wears an owned item in its slot; null for the classic look                                                      |
 | `game_goal_status(game)`                                               | both    | Per student, whether any finished non-practice play meets the goal; teachers see the class, students themselves |
 | `class_leaderboard(game)`                                              | both    | Top 10, "First L." names; only when the class turned it on; by points for speed-bonus and Reef Runner games     |
 
@@ -86,22 +90,24 @@ Helper predicates for RLS: `is_teacher()`, `teaches_class()`, `in_class()`, `is_
 
 ## Migrations (apply in order)
 
-| File                                                | Adds                                                       |
-| --------------------------------------------------- | ---------------------------------------------------------- |
-| `20261013000000_init_schema`                        | Tables, RLS, profile trigger, role and join RPCs           |
-| `20261021000000_secure_grading`                     | Server-side grading RPCs, `play_answers`, `reveal_answers` |
-| `20261022000000_question_set_versions`              | `save_question_set`, `archived_at`                         |
-| `20261023000000_game_due_dates`                     | `due_at`                                                   |
-| `20261024000000_fish_catch_template`                | `fish-catch` enum value                                    |
-| `20261025000000_game_settings_practice_leaderboard` | Shuffle flags, practice plays, class leaderboard           |
-| `20261026000000_speed_bonus_and_timer`              | `speed_bonus`, `time_limit_seconds`, points, timeouts      |
-| `20261027000000_question_bank`                      | `question_bank` table + RLS                                |
-| `20261027000001_seed_question_bank`                 | 588 questions (generated)                                  |
-| `20261028000000_boat_race_template`                 | `boat-race` enum value                                     |
-| `20261029000000_reef_runner_template`               | `reef-runner` enum value                                   |
-| `20261029000001_reef_runner_lives_endless_streak`   | `lives`, `endless`, `play_answers.round`, streak bonus     |
-| `20261105000000_game_goals`                         | Goal columns, `endless_star_rounds`, `game_goal_status()`  |
-| `20261105000001_coins_ledger`                       | `play_sessions.stars`, `coin_ledger`, rewards RPCs         |
+| File                                                | Adds                                                                        |
+| --------------------------------------------------- | --------------------------------------------------------------------------- |
+| `20261013000000_init_schema`                        | Tables, RLS, profile trigger, role and join RPCs                            |
+| `20261021000000_secure_grading`                     | Server-side grading RPCs, `play_answers`, `reveal_answers`                  |
+| `20261022000000_question_set_versions`              | `save_question_set`, `archived_at`                                          |
+| `20261023000000_game_due_dates`                     | `due_at`                                                                    |
+| `20261024000000_fish_catch_template`                | `fish-catch` enum value                                                     |
+| `20261025000000_game_settings_practice_leaderboard` | Shuffle flags, practice plays, class leaderboard                            |
+| `20261026000000_speed_bonus_and_timer`              | `speed_bonus`, `time_limit_seconds`, points, timeouts                       |
+| `20261027000000_question_bank`                      | `question_bank` table + RLS                                                 |
+| `20261027000001_seed_question_bank`                 | 588 questions (generated)                                                   |
+| `20261028000000_boat_race_template`                 | `boat-race` enum value                                                      |
+| `20261029000000_reef_runner_template`               | `reef-runner` enum value                                                    |
+| `20261029000001_reef_runner_lives_endless_streak`   | `lives`, `endless`, `play_answers.round`, streak bonus                      |
+| `20261105000000_game_goals`                         | Goal columns, `endless_star_rounds`, `game_goal_status()`                   |
+| `20261105000001_coins_ledger`                       | `play_sessions.stars`, `coin_ledger`, rewards RPCs                          |
+| `20261105000002_coin_reason_purchase`               | `purchase` enum value                                                       |
+| `20261105000003_cosmetics_shop`                     | Shop catalogue, owned and equipped items, buy/equip RPCs, `rewards_enabled` |
 
 Never edit an applied migration; add a new one and update `database.types.ts`.
 
@@ -135,7 +141,8 @@ In the app: `QuestionBankPicker` (filters, select, add) -> `addBankQuestions` co
 - Database behavior tests: `supabase/tests/stub_auth.sql` stubs Supabase's `auth` schema and roles, then
   `scripts/test-db.sh` applies every migration to an empty Postgres and runs `supabase/tests/behaviors.sql`
   (assertions for grading, points, timeouts, practice plays, the leaderboard, and privacy/RLS). Run it locally with
-  `DATABASE_URL=... npm run test:db`; CI runs it as the `database` job. A deliberately broken points formula and a
+  `DATABASE_URL=... npm run test:db`; CI runs it as the `database` job. `supabase/tests/concurrency.sh` then runs two purchases
+  at once in separate sessions and checks the balance can't go negative. A deliberately broken points formula and a
   leaked answer key were both caught when checked.
 - Browser smoke test: `npm run e2e` builds the real app against an in-memory Supabase (`e2e/supabase-mock.ts`)
   and plays a game to the end screen with the keyboard in headless Chrome (`e2e/smoke.mjs`); CI job "Browser smoke

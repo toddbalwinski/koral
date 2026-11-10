@@ -2,6 +2,33 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Integration of open PRs - `integrate-open-prs`
+
+- Merged the open PRs into one branch: React and React DOM 19.3.1 (#6, #7), supabase-js 2.118.0 (#5), the
+  dev-tools group (#23: jsdom 30, playwright-core 1.64, vitest 5.1, eslint 10.14 and others), the platform plan
+  notes (#12), the cosmetics shop (#26), and the two still-new backlog items from `srikar-docs-ci-update`.
+- The shop's coins and Shop button sit in a "Your coins" panel beside the student's games; the rewards switch sits
+  with the leaderboard switch on the class page; shop emoji replaced with words; status.md describes the three CI
+  jobs and what the ruleset requires.
+
+## Cosmetics shop - `r3-cosmetics`
+
+- Migrations `20261105000002_coin_reason_purchase.sql` (the `purchase` coin reason, alone) and
+  `20261105000003_cosmetics_shop.sql` (game-design §12): `cosmetic_items` (10 items, fixed prices),
+  `student_cosmetics`, `student_equipped`, `coin_ledger.cosmetic_id`, `classes.rewards_enabled` (default on),
+  `buy_cosmetic(item)` (balance checked and the purchase written in one transaction, locked per student) and
+  `equip_cosmetic(slot, item)`. Nobody writes these tables directly; students read only their own rows.
+- `src/lib/cosmetics.ts` mirrors the catalogue (a test compares it with the migration) and gives each item a
+  color `look`; scenes read worn items from `GameOptions.cosmetics` and only change colors (turtle shell, sail
+  and hull, the catch burst, target rings, crosshair). `src/lib/shop.ts` loads, buys, and equips.
+- Student home: a coin count and a **Shop** (`ShopDialog`): every item with its price, Buy, Wear, and the classic
+  look per slot. No rarity, random items, limited stock, or nudges. Shown when any of the student's classes has
+  rewards on; the end screen hides coins for a class with rewards off. Teachers switch it in the class header.
+- Tests: catalogue and shop-state unit tests, shop dialog component tests, DB behavior tests (buy, can't afford,
+  can't buy twice, spend down never below zero, equip rules, privacy, the rewards switch), a two-session
+  concurrency check (`supabase/tests/concurrency.sh`), and the smoke test now buys and wears an item.
+- Perf harness: `cosmetics=id,id` wears items ([screenshots](evidence/r3-cosmetics.jpg)).
+
 ## UI/UX pass - `UIUXSrikar`
 
 - New look for the signed-in app (taste-skill "editorial greeting" app style, Koral's own colours): Instrument Sans

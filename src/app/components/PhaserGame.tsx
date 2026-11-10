@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { emitGameEvent, onGameEvent } from '@/games/EventBus'
 import { startGame } from '@/games/startGame'
+import type { EquippedCosmetics } from '@/lib/cosmetics'
 import type {
   AnswerResult,
   AnswerSubmission,
@@ -25,6 +26,8 @@ type PhaserGameProps = {
   endless?: boolean
   /** The player's best points so far, or null to not show one (previews). */
   bestPoints?: number | null
+  /** What the student wears; keep the same object between renders or the game restarts. */
+  cosmetics?: EquippedCosmetics
   /** Grades an answer. The game stays locked until this settles, then shows feedback or asks for a retry. */
   onAnswer: (answer: AnswerSubmission) => Promise<AnswerResult>
   onScoreChange?: (update: ScoreUpdate) => void
@@ -50,6 +53,7 @@ export function PhaserGame({
   lives = null,
   endless = false,
   bestPoints = null,
+  cosmetics,
   onAnswer,
   onScoreChange,
   onComplete,
@@ -65,6 +69,7 @@ export function PhaserGame({
       lives,
       endless,
       bestPoints,
+      cosmetics,
     })
     // Phaser removes a destroyed game's canvas on its next frame. A replacement game
     // (StrictMode remount, "Play again") can measure the page while that canvas is still
@@ -75,7 +80,7 @@ export function PhaserGame({
       remeasure.forEach(window.clearTimeout)
       game.destroy(true)
     }
-  }, [template, questionSet, timeLimitSeconds, speedBonus, lives, endless, bestPoints])
+  }, [template, questionSet, timeLimitSeconds, speedBonus, lives, endless, bestPoints, cosmetics])
 
   useEffect(
     () =>

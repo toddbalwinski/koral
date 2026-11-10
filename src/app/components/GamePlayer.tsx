@@ -4,6 +4,7 @@ import { PhaserGame } from '@/app/components/PhaserGame'
 import { isMuted, setMuted } from '@/games/sound'
 import { GAME_TEMPLATES } from '@/games/templates'
 import { errorMessage } from '@/lib/errors'
+import type { EquippedCosmetics } from '@/lib/cosmetics'
 import { endScreenModel } from '@/lib/endScreen'
 import type { FinishedRound, PlayRound } from '@/lib/play'
 import { shuffleRound } from '@/lib/shuffle'
@@ -38,6 +39,10 @@ export type GamePlayerProps = {
    * screen. Null for a first play and for previews.
    */
   previousBest?: { score: number; points: number } | null
+  /** What the student wears in the game (game-design §12). */
+  cosmetics?: EquippedCosmetics
+  /** False when the class has rewards off: coins still accrue but aren't shown. */
+  showCoins?: boolean
   /**
    * Makes the round that grades answers and records the finish. Called again for
    * "Play again", and with the missed question ids for "Practice missed questions".
@@ -61,6 +66,8 @@ export function GamePlayer({
   endless = false,
   bestPoints = null,
   previousBest = null,
+  cosmetics,
+  showCoins = true,
   newRound,
   onSaved,
   onClose,
@@ -187,7 +194,7 @@ export function GamePlayer({
       play.saves && best
         ? { stars: final.previousBestStars ?? 0, score: best.score, points: best.points }
         : null,
-      final.coinsAwarded,
+      showCoins ? final.coinsAwarded : null,
     )
 
   return (
@@ -232,6 +239,7 @@ export function GamePlayer({
           lives={lives}
           endless={endless}
           bestPoints={play.practice ? null : roundBest}
+          cosmetics={cosmetics}
           onAnswer={onAnswer}
           onScoreChange={setProgress}
           onComplete={handleComplete}

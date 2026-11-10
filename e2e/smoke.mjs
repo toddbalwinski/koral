@@ -103,6 +103,26 @@ try {
       (await page.getByText(/Best: 4 of 5/).count()) > 0,
       'Done returns home and the card shows the best score',
     )
+
+    // Shop: spend the 50 coins on a 40-coin item and wear it.
+    const coins = page.getByRole('region', { name: 'Your coins' })
+    await coins.getByText('50', { exact: true }).waitFor()
+    check(true, 'home shows the coins earned')
+    await coins.getByRole('button', { name: /shop/ }).click()
+    const shop = page.getByRole('dialog', { name: 'Shop' })
+    await shop.getByText('You have 50 coins').waitFor()
+    const item = shop.locator('li', { hasText: 'Coral crosshair' })
+    await item.getByRole('button', { name: 'Buy for 40 coins' }).click()
+    await shop.getByText('You have 10 coins').waitFor()
+    check(true, 'buying lowers the coins by the price')
+    const pricey = shop
+      .locator('li', { hasText: 'Galaxy shell' })
+      .getByRole('button', { name: '100 coins' })
+    check(await pricey.isDisabled(), 'items that cost too much are disabled')
+    await item.getByRole('button', { name: 'Wear' }).click()
+    await item.getByRole('button', { name: 'Wearing ✓' }).waitFor()
+    check(true, 'a bought item can be worn')
+    await shop.getByRole('button', { name: 'Close' }).click()
     check(errors.length === 0, `no page errors (${errors.join('; ')})`)
     await context.close()
   }

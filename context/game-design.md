@@ -348,10 +348,12 @@ textures or tints, read through `GameOptions`.
 | Target Shoot target | Lifebuoy target | 70    |
 | Target Shoot cursor | Coral crosshair | 40    |
 
-Prices are set so one new game's coins (up to 115) buys about one item. `buy_cosmetic(item)` checks the
-balance and writes a negative `purchase` ledger row in one transaction (the balance can't go negative under
-concurrent buys). The fishing-line colours in the original brief are replaced by bubble colours: Fish Catch
-has no line to recolour.
+Prices are set so one new game's coins (up to 115) buy about one item. The database holds the prices
+(`cosmetic_items`) and charges them in `buy_cosmetic(item)`, which checks the balance and writes a negative
+`purchase` ledger row in one transaction, locked per student so concurrent buys can't overspend;
+`src/lib/cosmetics.ts` mirrors the catalogue (a test keeps them equal). The fishing-line colours in the
+original brief became Fish Catch's **catch bubbles**: the burst when a fish is caught (Fish Catch has no line
+and no ambient bubbles).
 
 ## 13. Do not build
 
