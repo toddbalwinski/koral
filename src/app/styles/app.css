@@ -2279,6 +2279,28 @@ body:has(dialog.builder[open]) {
   color: var(--negative);
 }
 
+.quiz-why,
+.end-screen-why {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.quiz-why {
+  flex-basis: 100%;
+  order: 1;
+}
+
+.end-screen-why {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+}
+
+.question-why small {
+  color: var(--muted);
+  font-weight: 400;
+}
+
 .quiz-hint {
   color: var(--muted);
 }

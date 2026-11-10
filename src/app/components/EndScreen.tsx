@@ -6,6 +6,8 @@ type EndScreenProps = {
   saveError: string | null
   onRetrySave: () => void
   missedCount: number
+  /** Missed question prompt -> why the right answer is right, when the teacher shows answers. */
+  explanations?: Record<string, string>
   onPractice: () => void
   onPlayAgain: () => void
   onDone: () => void
@@ -20,6 +22,7 @@ export function EndScreen({
   saveError,
   onRetrySave,
   missedCount,
+  explanations = {},
   onPractice,
   onPlayAgain,
   onDone,
@@ -61,7 +64,12 @@ export function EndScreen({
               <p>Questions to practice:</p>
               <ul>
                 {model.practice.prompts.map((prompt) => (
-                  <li key={prompt}>{prompt}</li>
+                  <li key={prompt}>
+                    {prompt}
+                    {explanations[prompt] && (
+                      <span className="end-screen-why">{explanations[prompt]}</span>
+                    )}
+                  </li>
                 ))}
                 {model.practice.more > 0 && <li>and {model.practice.more} more</li>}
               </ul>

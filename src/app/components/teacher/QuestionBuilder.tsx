@@ -744,6 +744,20 @@ export function QuestionBuilder({
                             {KINDS.find((k) => k.value === kind)?.note}
                           </span>
                         </div>
+                        <label className="field question-why">
+                          <span>
+                            Why is it right?{' '}
+                            <small>Optional. Students see it after a wrong answer.</small>
+                          </span>
+                          <input
+                            value={question.explanation}
+                            onChange={(e) => updateQuestion(index, { explanation: e.target.value })}
+                            placeholder="e.g. 7 × 8 is seven eights: 8, 16, 24, 32, 40, 48, 56."
+                            maxLength={LIMITS.explanation}
+                            {...errorProps(issueKey.question(index, 'explanation'))}
+                          />
+                          {fieldError(issueKey.question(index, 'explanation'))}
+                        </label>
                       </div>
                     )}
                   </li>

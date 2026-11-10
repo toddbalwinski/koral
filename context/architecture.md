@@ -38,6 +38,9 @@ src/lib/                 Supabase access, types, and pure logic (each with tests
   grading.ts             grading per question type (gradeAnswer, numbers, typed words); mirrored by submit_answer
   classSummary.ts        the one-line finding on a teacher's class page
   insights.ts            students needing help, weekly progress, wrong answers, a student's questions
+  csv.ts questionImport.ts   CSV in/out; spreadsheet rows to draft questions
+  speech.ts              read-aloud (browser speech synthesis)
+  errorReporting.ts paging.ts   error reports to client_errors; allPages() for queries past 1000 rows
   shuffle.ts scoring.ts gameSettings.ts dates.ts   pure helpers
   gamePresets.ts         difficulty presets, goals, and the form's summary sentence (game-design §8-§10)
   stars.ts               stars per play (game-design §5); mirrored in SQL by finish_play (node R2)
@@ -122,6 +125,7 @@ Helper predicates for RLS: `is_teacher()`, `teaches_class()`, `in_class()`, `is_
 | `20261110000000_quiz_template`                      | `quiz` enum value                                                           |
 | `20261110000001_question_types`                     | Typed and pick-all answers, grading by type, allow-list for students        |
 | `20261110000002_client_errors`                      | `client_errors` table for error reports                                     |
+| `20261110000003_question_explanations`              | `submit_answer` returns a question's explanation after a wrong answer       |
 
 Never edit an applied migration; add a new one and update `database.types.ts`.
 

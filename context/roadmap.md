@@ -16,9 +16,9 @@ For the longer-term direction (grades 3-10, schools, content v2) and its phases,
    Left: **P2, who may be a teacher** (deferred by the team).
 5. ~~**Teacher insights**~~ done (`teacher-insights`). Follow-ups: practice rounds on the profile, per-topic
    strengths once sets have topics (#6), CSV export of insights (#29).
-6. **CSV export, CSV/paste import** (#29, #1): lowers teacher effort, no new infrastructure.
-7. **Read-aloud (text-to-speech) and question explanations** (#26, #7): accessibility and learning value, no database change.
-8. **Retry-missed from the home screen** (#25): data already stored in `play_answers`.
+6. ~~**CSV export, CSV/paste import**~~ done (`quick-wins`): gradebook CSV and spreadsheet import.
+7. ~~**Read-aloud and question explanations**~~ done (`quick-wins`).
+8. ~~**Retry-missed from the home screen**~~ done (`quick-wins`).
 
 ## Next (a week or less each)
 

@@ -58,7 +58,13 @@ describe('question types in the editor', () => {
     questions: [
       { id: 'a', prompt: '1+1?', choices: ['1', '2'], answerIndex: 1 },
       { id: 'b', type: 'blank', prompt: 'The cat ___.', choices: ['sat', 'sit'], answerIndex: 0 },
-      { id: 'c', type: 'text', prompt: '___ is red.', answers: ['Mars'] },
+      {
+        id: 'c',
+        type: 'text',
+        prompt: '___ is red.',
+        answers: ['Mars'],
+        explanation: 'Rusty dust.',
+      },
       { id: 'd', type: 'number', prompt: 'Half of 9?', answer: '9/2' },
       { id: 'e', type: 'multi', prompt: 'Even?', choices: ['2', '3', '4'], answerIndexes: [0, 2] },
     ],

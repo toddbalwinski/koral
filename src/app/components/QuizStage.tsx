@@ -291,6 +291,7 @@ export function QuizStage({
                     ? ` The answer is ${shownAnswer}.`
                     : ''}
               </p>
+              {!right && result.explanation && <p className="quiz-why">{result.explanation}</p>}
               <button type="button" className="button button--primary" onClick={next} autoFocus>
                 {index + 1 >= total ? 'Finish' : 'Next question'}
               </button>

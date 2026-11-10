@@ -27,6 +27,8 @@ export type MultipleChoiceQuestion = {
   choices: string[]
   /** Index into `choices` of the correct answer. */
   answerIndex: number
+  /** Why the right answer is right; students see it after a wrong answer. */
+  explanation?: string
 }
 
 /** Fill in the blank by typing: the prompt has a ___ gap; any accepted answer is right. */
@@ -36,6 +38,8 @@ export type TextQuestion = {
   prompt: string
   /** 1–5 accepted answers, compared without case or extra spaces. */
   answers: string[]
+  /** Why the right answer is right; students see it after a wrong answer. */
+  explanation?: string
 }
 
 /** A typed number: "12", "0.5" or "3/4", compared by value (2/4 is 0.5). */
@@ -44,6 +48,8 @@ export type NumberQuestion = {
   type: 'number'
   prompt: string
   answer: string
+  /** Why the right answer is right; students see it after a wrong answer. */
+  explanation?: string
 }
 
 /** Pick all that apply: right only when exactly the right choices are picked. */
@@ -54,6 +60,8 @@ export type MultiQuestion = {
   choices: string[]
   /** Sorted, at least one. */
   answerIndexes: number[]
+  /** Why the right answer is right; students see it after a wrong answer. */
+  explanation?: string
 }
 
 export type Question = MultipleChoiceQuestion | TextQuestion | NumberQuestion | MultiQuestion
@@ -106,6 +114,8 @@ export type AnswerResult = {
   correctIndexes?: number[] | null
   /** Typed questions: an accepted answer, when answers are shown. */
   correctText?: string | null
+  /** Why the right answer is right: after a wrong answer, when answers are shown. */
+  explanation?: string | null
   /** Points earned for this answer (0 when wrong). */
   points: number
 }

@@ -23,6 +23,8 @@ export type DraftQuestion = {
   answerIndex: number | null
   /** The right choices (multi). */
   answerIndexes: number[]
+  /** Why the right answer is right (optional; shown after a wrong answer). */
+  explanation: string
   /** The saved question this was loaded from. Its id is kept only while nothing changes. */
   original: Question | null
 }
@@ -52,6 +54,7 @@ export function emptyQuestion(): DraftQuestion {
     choices: Array.from({ length: LIMITS.minChoices }, () => ''),
     answerIndex: null,
     answerIndexes: [],
+    explanation: '',
     original: null,
   }
 }
@@ -134,6 +137,7 @@ function draftQuestion(q: Question, copy: boolean): DraftQuestion {
   const base = {
     key: newKey(),
     prompt: q.prompt,
+    explanation: q.explanation ?? '',
     answerIndex: null,
     answerIndexes: [],
     original: copy ? null : q,
@@ -187,11 +191,13 @@ export function hasContent(draft: QuestionSetDraft): boolean {
 function candidateQuestion(q: DraftQuestion, id: string): { id: string } & Record<string, unknown> {
   const prompt = q.prompt.trim()
   const rows = q.choices.map((c) => c.trim())
+  // Last, the same order parseQuestionSet() writes, so an unchanged question compares equal.
+  const why = q.explanation.trim() ? { explanation: q.explanation.trim() } : {}
   switch (q.type) {
     case 'text':
-      return { id, type: 'text', prompt, answers: rows.filter((r) => r !== '') }
+      return { id, type: 'text', prompt, answers: rows.filter((r) => r !== ''), ...why }
     case 'number':
-      return { id, type: 'number', prompt, answer: rows[0] ?? '' }
+      return { id, type: 'number', prompt, answer: rows[0] ?? '', ...why }
     case 'multi':
       return {
         id,
@@ -199,11 +205,12 @@ function candidateQuestion(q: DraftQuestion, id: string): { id: string } & Recor
         prompt,
         choices: rows,
         answerIndexes: [...q.answerIndexes].sort((a, b) => a - b),
+        ...why,
       }
     case 'blank':
-      return { id, type: 'blank', prompt, choices: rows, answerIndex: q.answerIndex }
+      return { id, type: 'blank', prompt, choices: rows, answerIndex: q.answerIndex, ...why }
     default:
-      return { id, prompt, choices: rows, answerIndex: q.answerIndex }
+      return { id, prompt, choices: rows, answerIndex: q.answerIndex, ...why }
   }
 }
 
@@ -254,6 +261,7 @@ export function addBankQuestions(
       choices: [...b.choices],
       answerIndex: b.answerIndex,
       answerIndexes: [],
+      explanation: '',
       original: null,
     })
   }

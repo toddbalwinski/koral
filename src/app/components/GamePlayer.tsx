@@ -112,6 +112,8 @@ export function GamePlayer({
   const [setup, setSetup] = useState(() => makeSetup(practiceIds))
   const { play, shuffle } = setup
   const [missed, setMissed] = useState<string[]>([])
+  // question id -> why the right answer is right, for the end screen's practice list.
+  const [explanations, setExplanations] = useState<Record<string, string>>({})
   const [streak, setStreak] = useState(0)
   const [points, setPoints] = useState(0)
   const [muted, setMutedState] = useState(isMuted)
@@ -186,6 +188,8 @@ export function GamePlayer({
       setPoints((p) => p + result.points)
       if (!result.isCorrect)
         setMissed((m) => (m.includes(result.questionId) ? m : [...m, result.questionId]))
+      const why = result.explanation
+      if (why) setExplanations((e) => ({ ...e, [result.questionId]: why }))
       return result
     }
   }, [shuffle, play])
@@ -206,6 +210,7 @@ export function GamePlayer({
     setShowEnd(false)
     setSetup(makeSetup(onlyIds))
     setMissed([])
+    setExplanations({})
     setStreak(0)
     setPoints(0)
     setProgress(null)
@@ -318,6 +323,12 @@ export function GamePlayer({
             saveError={save.status === 'error' ? save.message : null}
             onRetrySave={finish}
             missedCount={missed.length}
+            explanations={Object.fromEntries(
+              missed.flatMap((id) => {
+                const prompt = shuffle.questionSet.questions.find((q) => q.id === id)?.prompt
+                return prompt && explanations[id] ? [[prompt, explanations[id]]] : []
+              }),
+            )}
             onPractice={() => startRound(missed)}
             onPlayAgain={() => startRound()}
             onDone={onClose}

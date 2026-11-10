@@ -34,7 +34,13 @@ const MIXED: Question[] = [
     choices: ['sat', 'sit'],
     answerIndex: 0,
   },
-  { id: 't', type: 'text', prompt: '___ is the red planet.', answers: ['Mars'] },
+  {
+    id: 't',
+    type: 'text',
+    prompt: '___ is the red planet.',
+    answers: ['Mars'],
+    explanation: 'Mars looks red because of rusty iron in its dust.',
+  },
   { id: 'n', type: 'number', prompt: 'What is half of 9?', answer: '9/2' },
   {
     id: 'm',
@@ -478,6 +484,7 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
       correct_index: reveal.correctIndex,
       correct_indexes: reveal.correctIndexes,
       correct_text: reveal.correctText,
+      explanation: row.is_correct ? null : (question.explanation ?? null),
       recorded_index: row.chosen_index,
       points: row.points,
     })
