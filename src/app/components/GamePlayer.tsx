@@ -5,6 +5,7 @@ import { QuizStage } from '@/app/components/QuizStage'
 import { isMuted, setMuted } from '@/games/sound'
 import { GAME_TEMPLATES } from '@/games/templates'
 import { errorMessage } from '@/lib/errors'
+import { reportError } from '@/lib/errorReporting'
 import type { EquippedCosmetics } from '@/lib/cosmetics'
 import { endScreenModel } from '@/lib/endScreen'
 import type { FinishedRound, PlayRound } from '@/lib/play'
@@ -134,7 +135,10 @@ export function GamePlayer({
         setSave({ status: 'saved' })
         onSaved?.()
       },
-      (error: unknown) => setSave({ status: 'error', message: errorMessage(error) }),
+      (error: unknown) => {
+        reportError(error, 'Save failed')
+        setSave({ status: 'error', message: errorMessage(error) })
+      },
     )
   }, [play, onSaved])
 
@@ -152,7 +156,10 @@ export function GamePlayer({
   const onAnswer = useMemo(() => {
     const grade = shuffle.wrapGrade(play.grade)
     return async (answer: AnswerSubmission) => {
-      const result = await withTimeout(grade(answer), 15_000)
+      const result = await withTimeout(grade(answer), 15_000).catch((error: unknown) => {
+        reportError(error, 'Answer failed')
+        throw error
+      })
       setStreak((s) => (result.isCorrect ? s + 1 : 0))
       setPoints((p) => p + result.points)
       if (!result.isCorrect)
