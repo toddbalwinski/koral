@@ -2341,6 +2341,25 @@ body:has(dialog.builder[open]) {
   padding: 16px;
 }
 
+.question-import textarea {
+  min-height: 120px;
+  font-family: inherit;
+  resize: vertical;
+}
+
+.import-summary {
+  padding: 10px 14px;
+  border-radius: var(--radius-inner);
+  background: var(--raised);
+}
+
+.import-summary ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
 .bank-filters {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
