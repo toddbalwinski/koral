@@ -106,6 +106,18 @@ try {
       'Done returns home and the card shows the best score',
     )
 
+    // Practice what you missed, straight from home.
+    const practice = page.getByRole('button', { name: 'Practice 1 missed' })
+    await practice.waitFor()
+    check(true, 'home offers practice for the question missed in the latest play')
+    await practice.click()
+    await page.locator('canvas').waitFor()
+    check(
+      (await page.locator('.game-player-score').innerText()).includes('/ 1'),
+      'the practice round has just the missed question',
+    )
+    await page.getByRole('button', { name: 'Exit' }).click()
+
     // Shop: spend the 50 coins on a 40-coin item and wear it.
     const coins = page.getByRole('region', { name: 'Your coins' })
     await coins.getByText('50', { exact: true }).waitFor()

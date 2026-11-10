@@ -15,6 +15,7 @@ import { getGameForPlay, listGamesForClasses, listPlaySessions } from '@/lib/gam
 import type { GameInstance, PlayableGame } from '@/lib/games'
 import type { EquippedCosmetics } from '@/lib/cosmetics'
 import { studentRound } from '@/lib/play'
+import { listPlayAnswers } from '@/lib/results'
 import type { Profile } from '@/lib/profiles'
 import { buyCosmetic, equipCosmetic, loadMyCosmetics } from '@/lib/shop'
 
@@ -110,6 +111,8 @@ export function StudentHome({ profile }: { profile: Profile }) {
     game: PlayableGame
     bestPoints: number
     previousBest: { score: number; points: number } | null
+    /** A practice round of just these questions, or undefined for the whole game. */
+    practiceIds?: string[]
     // Fixed when the game opens, so a coin reload after the play can't restart the game.
     cosmetics: EquippedCosmetics | undefined
     showCoins: boolean
@@ -118,7 +121,7 @@ export function StudentHome({ profile }: { profile: Profile }) {
   const [opening, setOpening] = useState<string | null>(null)
   const [playError, setPlayError] = useState<string | null>(null)
 
-  async function play(game: GameInstance) {
+  async function play(game: GameInstance, practiceIds?: string[]) {
     setPlayError(null)
     setOpening(game.id)
     try {
@@ -126,6 +129,7 @@ export function StudentHome({ profile }: { profile: Profile }) {
       const best = bestScore(game.id)
       setPlaying({
         gameId: game.id,
+        practiceIds,
         game: playable,
         bestPoints: bestPoints(game.id),
         previousBest: best ? { score: best.score, points: bestPoints(game.id) } : null,
@@ -160,6 +164,20 @@ export function StudentHome({ profile }: { profile: Profile }) {
     const plays = playsOf(gameId)
     if (plays.length === 0) return null
     return plays.reduce((best, s) => (s.score > best.score ? s : best))
+  }
+
+  // The questions missed in each game's latest play, for "Practice N missed" on its card.
+  const latestIds = (games.data ?? []).flatMap((g) => {
+    const latest = playsOf(g.id)[0] // newest first
+    return latest ? [latest.id] : []
+  })
+  const latestAnswers = useAsync(() => listPlayAnswers(latestIds), [latestIds.join(',')])
+  function missedIn(gameId: string): string[] {
+    const latest = playsOf(gameId)[0]
+    if (!latest) return []
+    return (latestAnswers.data ?? [])
+      .filter((a) => a.session_id === latest.id && !a.is_correct)
+      .map((a) => a.question_id)
   }
 
   /** Highest points so far; 0 before a first play (plays from before points count as 0). */
@@ -277,6 +295,16 @@ export function StudentHome({ profile }: { profile: Profile }) {
                                 </span>
                               </span>
                             </button>
+                            {missedIn(game.id).length > 0 && (
+                              <button
+                                type="button"
+                                className="button button--secondary button--small"
+                                onClick={() => void play(game, missedIn(game.id))}
+                                disabled={opening !== null}
+                              >
+                                Practice {missedIn(game.id).length} missed
+                              </button>
+                            )}
                             {c.leaderboard_enabled && (
                               <button
                                 type="button"
@@ -369,6 +397,7 @@ export function StudentHome({ profile }: { profile: Profile }) {
           cosmetics={playing.cosmetics}
           showCoins={playing.showCoins}
           newRound={(onlyIds) => studentRound(playing.gameId, onlyIds)}
+          practiceIds={playing.practiceIds}
           onSaved={() => {
             sessions.reload()
             mine.reload()

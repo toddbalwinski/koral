@@ -58,6 +58,8 @@ export type GamePlayerProps = {
    * "Play again", and with the missed question ids for "Practice missed questions".
    */
   newRound: (onlyIds?: string[]) => PlayRound
+  /** Start with a practice round of just these questions (from the student's home). */
+  practiceIds?: string[]
   /** Called after a round's score is saved. */
   onSaved?: () => void
   onClose: () => void
@@ -79,6 +81,7 @@ export function GamePlayer({
   cosmetics,
   showCoins = true,
   newRound,
+  practiceIds,
   onSaved,
   onClose,
 }: GamePlayerProps) {
@@ -98,7 +101,7 @@ export function GamePlayer({
     },
     [questionSet, newRound, shuffleQuestions, shuffleChoices],
   )
-  const [setup, setSetup] = useState(() => makeSetup())
+  const [setup, setSetup] = useState(() => makeSetup(practiceIds))
   const { play, shuffle } = setup
   const [missed, setMissed] = useState<string[]>([])
   const [streak, setStreak] = useState(0)
