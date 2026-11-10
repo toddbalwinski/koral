@@ -42,12 +42,17 @@
 
 ## Open bugs and risks (see platform-plan.md, Phase 0)
 
-- **Teacher stats can silently lose plays.** `listPlaySessions()` (`src/lib/games.ts`) has no paging, so
-  Supabase's default 1000-row limit cuts off the oldest finished plays in `ClassDetail` with no error (P1).
 - **Any account can choose the teacher role** and then read the question bank's answer keys (P2).
 - **Grades are fixed at 3-5** in types, validation, two DB checks, and three dropdowns (platform-plan 2a).
 
 ## Code health
+
+- Routing needs the host to serve `index.html` for every path that isn't a file (SPA fallback): `/* /index.html 200`
+  on Netlify, a rewrite on Vercel. Without it a refresh on `/classes/...` is a 404.
+- Classroom errors are in `client_errors`; check it after a class uses the app:
+  `select created_at, user_id, message, url from public.client_errors order by created_at desc limit 50;`
+- `play_answers` and `play_sessions` queries pass id lists in the URL (`.in(...)`); very large classes may hit URL
+  length limits. Move per-class summaries into RPCs if that happens (planned with teacher insights).
 
 - The Quiz game still downloads Phaser, because `GamePlayer` imports `PhaserGame` directly. Lazy-load
   `PhaserGame` inside `GamePlayer` if Quiz load time matters.

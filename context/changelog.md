@@ -2,6 +2,20 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Phase 0 hardening - `phase-0`
+
+- P1: `listPlaySessions()` is paged, so teacher stats no longer drop plays past Supabase's silent 1000-row limit.
+  A shared `allPages()` (`src/lib/paging.ts`, tested) replaces the two hand-written paging loops.
+- P3: every screen has a URL (`src/app/router.ts`, a small history-API router, plus `Link`): `/classes/<id>`,
+  `/classes/<id>/students`, `/classes/<id>/games/<game>/results`, and `/play/<game>` for students. Refresh, Back,
+  and shared links work, and a signed-out visitor returns to their link after Google sign-in. The host must serve
+  `index.html` for unknown paths (the smoke test's server now does).
+- P4: `scripts/baseline-migrations.mjs <version>` prints SQL that records the hosted project's hand-applied
+  migrations in `supabase_migrations.schema_migrations`, so `supabase db push` applies only new ones.
+- P5: migration `20261110000002_client_errors.sql`: crashes, unhandled errors, failed loads, saves and answers are
+  written to `client_errors` (insert-only for signed-in users; read it in the SQL editor), never a third party. A
+  top-level error screen replaces a blank page. P2 (who may be a teacher) is deferred.
+
 ## Question types and the Quiz game - `question-types`
 
 - Questions may carry a `type`: word-bank fill in the blank (`blank`, plays in every game), typed fill in the blank

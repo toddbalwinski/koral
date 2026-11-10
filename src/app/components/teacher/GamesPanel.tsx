@@ -7,6 +7,7 @@ import { EditGameForm } from '@/app/components/teacher/EditGameForm'
 import { EditQuestionsForm } from '@/app/components/teacher/EditQuestionsForm'
 import { NewGameForm } from '@/app/components/teacher/NewGameForm'
 import { ResultsView } from '@/app/components/teacher/ResultsView'
+import { navigate } from '@/app/router'
 import type { ClassStudent } from '@/lib/classes'
 import { GAME_TEMPLATES } from '@/games/templates'
 import { formatShortDate } from '@/lib/dates'
@@ -25,6 +26,8 @@ type GamesPanelProps = {
   students: ClassStudent[]
   sessions: FinishedPlay[]
   onChanged: () => void
+  /** From the URL: the game whose results are open. */
+  resultsGameId: string | null
 }
 
 /** What's open above the game list: the new-game form, or one game's settings, questions, or results. */
@@ -33,7 +36,6 @@ type Editing =
   | { kind: 'details'; game: ClassGame }
   | { kind: 'copy'; game: ClassGame }
   | { kind: 'questions'; game: ClassGame; questionSet: QuestionSet }
-  | { kind: 'results'; game: ClassGame; questionSet: QuestionSet }
 
 export function GamesPanel({
   classId,
@@ -42,7 +44,10 @@ export function GamesPanel({
   students,
   sessions,
   onChanged,
+  resultsGameId,
 }: GamesPanelProps) {
+  const resultsGame = games.find((g) => g.id === resultsGameId)
+  const resultsQuestions = resultsGame ? tryParseQuestionSet(resultsGame.questionSet) : null
   const [editing, setEditing] = useState<Editing | null>(null)
   const [preview, setPreview] = useState<{
     game: ClassGame
@@ -123,14 +128,14 @@ export function GamesPanel({
           onCopied={closeAndRefresh}
         />
       )}
-      {editing?.kind === 'results' && (
+      {resultsGame && resultsQuestions && (
         <ResultsView
-          key={editing.game.id}
-          game={editing.game}
-          questionSet={editing.questionSet}
+          key={resultsGame.id}
+          game={resultsGame}
+          questionSet={resultsQuestions}
           students={students}
-          plays={sessions.filter((s) => s.game_instance_id === editing.game.id)}
-          onClose={() => setEditing(null)}
+          plays={sessions.filter((s) => s.game_instance_id === resultsGame.id)}
+          onClose={() => navigate(`/classes/${classId}`)}
         />
       )}
       {editing?.kind === 'questions' && (
@@ -225,9 +230,7 @@ export function GamesPanel({
                     type="button"
                     className="button button--secondary button--small"
                     disabled={!questionSet}
-                    onClick={() =>
-                      questionSet && setEditing({ kind: 'results', game, questionSet })
-                    }
+                    onClick={() => navigate(`/classes/${classId}/games/${game.id}/results`)}
                   >
                     Results
                   </button>

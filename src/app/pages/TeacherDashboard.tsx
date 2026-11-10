@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import logoUrl from '@/app/assets/koral-logo.svg'
 import { GameShelf } from '@/app/components/GameCover'
+import { Link } from '@/app/components/Link'
 import { ClassDetail } from '@/app/components/teacher/ClassDetail'
 import { NewClassForm } from '@/app/components/teacher/NewClassForm'
 import { useAsync } from '@/app/hooks/useAsync'
+import { navigate, usePath } from '@/app/router'
 import { signOut } from '@/lib/auth'
 import { listClasses } from '@/lib/classes'
 import type { ClassRow } from '@/lib/classes'
@@ -12,18 +14,19 @@ import type { Profile } from '@/lib/profiles'
 
 export function TeacherDashboard({ profile }: { profile: Profile }) {
   const classes = useAsync(listClasses, [])
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  // /classes/<class>[/students | /games/<game>/results]: the class, tab, and open results.
+  const [, section, routeClassId, ...view] = usePath().split('/')
   const [creating, setCreating] = useState(false)
   // Phone only: the sidebar folds into a top bar whose menu opens it as a sheet.
   const [navOpen, setNavOpen] = useState(false)
 
   const list = classes.data ?? []
-  const selected = list.find((c) => c.id === selectedId) ?? list[0]
+  const selected = (section === 'classes' && list.find((c) => c.id === routeClassId)) || list[0]
 
   function handleCreated(created: ClassRow) {
     setCreating(false)
     setNavOpen(false)
-    setSelectedId(created.id)
+    navigate(`/classes/${created.id}`)
     classes.reload()
   }
 
@@ -73,7 +76,14 @@ export function TeacherDashboard({ profile }: { profile: Profile }) {
       </div>
     )
   } else {
-    main = <ClassDetail key={selected.id} classRow={selected} />
+    main = (
+      <ClassDetail
+        key={selected.id}
+        classRow={selected}
+        tab={view[0] === 'students' ? 'students' : 'games'}
+        resultsGameId={view[0] === 'games' && view[2] === 'results' ? view[1] : null}
+      />
+    )
   }
 
   return (
@@ -96,18 +106,15 @@ export function TeacherDashboard({ profile }: { profile: Profile }) {
           <ul className="class-list">
             {list.map((c) => (
               <li key={c.id}>
-                <button
-                  type="button"
+                <Link
+                  to={`/classes/${c.id}`}
                   className="class-list-item"
-                  aria-current={c.id === selected?.id ? 'true' : undefined}
-                  onClick={() => {
-                    setSelectedId(c.id)
-                    setNavOpen(false)
-                  }}
+                  aria-current={c.id === selected?.id ? 'page' : undefined}
+                  onClick={() => setNavOpen(false)}
                 >
                   <span className="class-list-name">{c.name}</span>
                   <span className="class-list-grade">Grade {c.grade_level}</span>
-                </button>
+                </Link>
               </li>
             ))}
           </ul>

@@ -14,7 +14,7 @@ for a whole year, or that a grade 8 class would take seriously. The gaps fall in
 
 ## 1. Fix first (small, real problems found in the pass)
 
-- **P1. Unpaged play-session query silently drops data** (S, no DB). `listPlaySessions()` in
+- ~~**P1. Unpaged play-session query silently drops data**~~ DONE (`phase-0`, paged with `allPages()`). `listPlaySessions()` in
   `src/lib/games.ts` has no `.range()`, so it stops at Supabase's default 1000-row limit. `ClassDetail`
   loads every finished play of every game in a class: 25 students x 10 games x 4 replays passes 1000 in one
   semester, and the oldest plays (newest-first order) vanish from teacher stats without an error. Page it
@@ -24,13 +24,13 @@ for a whole year, or that a grade 8 class would take seriously. The gaps fall in
   bank, which contains answer keys. Fine for a pilot; not for real schools. Options: allowlist teacher
   email domains, teacher invite codes, or (later) roles assigned by a school admin (P20). Also add a way
   to fix a wrong role choice (today it is permanent).
-- **P3. No URLs** (M, no DB). The app switches screens with React state only: the back button leaves the
+- ~~**P3. No URLs**~~ DONE (`phase-0`, small history-API router). The app switches screens with React state only: the back button leaves the
   app, refresh loses your place, and a teacher cannot share a link to a game or results page. Add a
   router before the screen count grows (React Router or TanStack Router; both are small).
-- **P4. Hosted database has no migration history** (S, ops). Already in known-issues; fix it before
+- **P4. Hosted database has no migration history** (S, ops). Script done (`scripts/baseline-migrations.mjs`); run it on the hosted project. Already in known-issues; fix it before
   more migrations land: baseline `supabase_migrations.schema_migrations` so `supabase db push` works, then
   add a staging project and a deploy step (#41 follow-up).
-- **P5. Error monitoring** (#42, S). Today a failure in a classroom is invisible unless a teacher reports it.
+- ~~**P5. Error monitoring**~~ DONE (`phase-0`, a `client_errors` table, not a third party). Today a failure in a classroom is invisible unless a teacher reports it.
 
 ## 2. Scaling the grade range (3-5 -> 3-10)
 

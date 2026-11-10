@@ -20,7 +20,8 @@ src/app/                 React UI
   components/            GamePlayer (overlay; EndScreen card after a game; PhaserGame or QuizStage), QuizStage
                          (the Quiz game, React only), ShopDialog, PhaserGame (mounts Phaser), LazyGamePlayer,
                          GameCover (cover art per template + Avatar), LeaderboardDialog, AppHeader, StatusScreen
-  hooks/                 useSession, useAsync, useQuestionSetDraft
+  hooks/                 useSession, useAsync (reports failed loads), useQuestionSetDraft
+  router.ts              tiny history-API router: usePath, navigate, match; components/Link.tsx
 src/games/               Phaser code (must not import from src/app)
   EventBus.ts            typed events between scenes and React
   startGame.ts           boots a scene for a template
@@ -58,6 +59,7 @@ scripts/                 build-question-bank.mjs, test-db.sh, perf/ (frame-rate 
 | `play_answers`                           | One row per answered question per round: exactly one of `chosen_index` (-1 = timed out), `answer_text` (typed), `chosen_indexes` (pick-all); correctness, points; key (session, question, round)                                           |
 | `question_bank`                          | Built-in labelled questions (grade, subject, topic); readable by teachers only                                                                                                                                                             |
 | `coin_ledger`                            | One row per coin award or purchase (game-design §6, §12): `first_correct` (+10 per question), `star_milestone` (+5 per level), `purchase` (minus the price, with `cosmetic_id`); read-only to students (own) and teachers (their students) |
+| `client_errors`                          | Errors reported by the app (crashes, failed loads/saves): message, stack, url, user agent, user; insert-only for signed-in users, read in the SQL editor                                                                                   |
 | `cosmetic_items`                         | The shop catalogue: id, slot, name, fixed price (seeded by migration; mirrored by `src/lib/cosmetics.ts`)                                                                                                                                  |
 | `student_cosmetics` / `student_equipped` | What a student owns, and the item worn per slot (no row = classic look); read-only to the student                                                                                                                                          |
 
@@ -117,6 +119,7 @@ Helper predicates for RLS: `is_teacher()`, `teaches_class()`, `in_class()`, `is_
 | `20261105000003_cosmetics_shop`                     | Shop catalogue, owned and equipped items, buy/equip RPCs, `rewards_enabled` |
 | `20261110000000_quiz_template`                      | `quiz` enum value                                                           |
 | `20261110000001_question_types`                     | Typed and pick-all answers, grading by type, allow-list for students        |
+| `20261110000002_client_errors`                      | `client_errors` table for error reports                                     |
 
 Never edit an applied migration; add a new one and update `database.types.ts`.
 

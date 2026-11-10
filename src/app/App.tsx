@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { StatusScreen } from '@/app/components/StatusScreen'
 import { useAsync } from '@/app/hooks/useAsync'
 import { useSession } from '@/app/hooks/useSession'
+import { navigate, takePathAfterSignIn } from '@/app/router'
 import { RoleChoicePage } from '@/app/pages/RoleChoicePage'
 import { SignInPage } from '@/app/pages/SignInPage'
 import { StudentHome } from '@/app/pages/StudentHome'
@@ -13,6 +14,12 @@ import { getProfile } from '@/lib/profiles'
 import type { Profile } from '@/lib/profiles'
 
 function SignedInApp({ userId }: { userId: string }) {
+  // Back to the link a signed-out visitor opened, once they've signed in.
+  useEffect(() => {
+    const path = takePathAfterSignIn()
+    if (path) navigate(path, { replace: true })
+  }, [])
+
   const loaded = useAsync(() => getProfile(userId), [userId])
   const [chosen, setChosen] = useState<Profile | null>(null)
   const profile = chosen ?? loaded.data

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import logoUrl from '@/app/assets/koral-logo.svg'
 import { OceanBackground } from '@/app/components/OceanBackground'
+import { rememberPathForSignIn } from '@/app/router'
 import '@/app/pages/SignInPage.css'
 import { signInWithGoogle } from '@/lib/auth'
 
@@ -34,6 +35,7 @@ export function SignInPage() {
   async function handleClick() {
     setPending(true)
     setError(null)
+    rememberPathForSignIn()
     try {
       await signInWithGoogle()
     } catch (err) {

@@ -33,7 +33,8 @@ async function open(as) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 860 } })
   await context.route(`${ORIGIN}/**`, async (route) => {
     const path = new URL(route.request().url()).pathname
-    const file = join(DIST, path === '/' ? 'index.html' : path)
+    // Like a real host: files by path, and the app for every other path (deep links).
+    const file = join(DIST, extname(path) ? path : 'index.html')
     try {
       await route.fulfill({ body: await readFile(file), contentType: TYPES[extname(file)] })
     } catch {
@@ -67,6 +68,7 @@ try {
       .first()
       .click()
     await page.locator('canvas').waitFor()
+    check(/^\/play\/[^/]+$/.test(new URL(page.url()).pathname), 'a game has its own URL')
     await page.waitForTimeout(800)
     await page.keyboard.press('Space') // skip "Ready?"
     // Always answer 1: right except question 3, so 4 of 5. Keys while locked are ignored.
@@ -182,6 +184,26 @@ try {
     )
     await page.getByRole('button', { name: 'Back' }).click()
     check((await page.locator('dialog.builder').count()) === 0, 'Back closes the builder')
+
+    // URLs: the tab and an open results view survive a reload; Back goes back.
+    await page.getByRole('tab', { name: /Students/ }).click()
+    check(
+      /\/classes\/[^/]+\/students$/.test(new URL(page.url()).pathname),
+      'the Students tab has its own URL',
+    )
+    await page.reload()
+    await page.getByRole('tab', { name: /Students/, selected: true }).waitFor()
+    check(true, 'a reload stays on the Students tab')
+    await page.goBack()
+    await page.getByRole('tab', { name: /Games/, selected: true }).waitFor()
+    check(true, 'Back returns to the Games tab')
+    await timesTables.getByRole('button', { name: 'Results' }).click()
+    await page.reload()
+    await page.getByRole('heading', { name: /Results: Times tables/ }).waitFor()
+    check(
+      /\/games\/[^/]+\/results$/.test(new URL(page.url()).pathname),
+      'results have a URL that survives a reload',
+    )
     check(errors.length === 0, `no page errors (${errors.join('; ')})`)
     await context.close()
   }
