@@ -165,7 +165,9 @@ export function ResultsView({ game, questionSet, students, plays, onClose }: Res
                     <tr key={student.studentId}>
                       <th scope="row">{student.displayName}</th>
                       <td>{play ? `${play.score} / ${play.total}` : 'Not played'}</td>
-                      {rankBy === 'points' && <td>{play ? (play.points ?? 0) : '—'}</td>}
+                      {rankBy === 'points' && (
+                        <td>{play ? (play.points ?? 0).toLocaleString() : '—'}</td>
+                      )}
                       <td>
                         <GoalMark
                           met={goals.data?.get(student.studentId)}

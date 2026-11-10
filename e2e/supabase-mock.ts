@@ -2,7 +2,8 @@
 // e2e/vite.config.mjs. Enough of the query builder and RPCs for a teacher to load the
 // dashboard and a student to play a game to the end. Grading, stars, and coins follow the
 // server's rules (via the client mirrors), so the screens show realistic results.
-// Signed in as ?as=student (default) or ?as=teacher.
+// Signed in as ?as=student (default) or ?as=teacher; for first-run screens also ?as=new-teacher,
+// ?as=new-student (no classes yet), ?as=no-role (role not picked), or ?as=signed-out.
 import { playCoins } from '@/lib/coins'
 import { playStars } from '@/lib/stars'
 
@@ -14,6 +15,12 @@ const BEN = '33333333-3333-3333-3333-333333333333'
 const CLASS = 'c0000000-0000-0000-0000-000000000001'
 const CONTENT = 'c1000000-0000-0000-0000-000000000001'
 const GAME = '9a000000-0000-0000-0000-000000000001'
+// A second, past-due game the other students have played, so screens show real density.
+const CALEB = '44444444-4444-4444-4444-444444444444'
+const MAYA = '55555555-5555-5555-5555-555555555555'
+const CONTENT2 = 'c1000000-0000-0000-0000-000000000002'
+const GAME2 = '9a000000-0000-0000-0000-000000000002'
+const DUE_PAST = '2026-11-03T23:59:00.000Z'
 const NOW = '2026-11-05T12:00:00.000Z'
 
 // Every right answer is choice 1 (index 0) except question 3.
@@ -30,6 +37,8 @@ const db: Record<string, Row[]> = {
     { id: TEACHER, role: 'teacher', display_name: 'Tina Teacher', created_at: NOW },
     { id: ANA, role: 'student', display_name: 'Ana Perez', created_at: NOW },
     { id: BEN, role: 'student', display_name: 'Ben', created_at: NOW },
+    { id: CALEB, role: 'student', display_name: 'Caleb Okafor', created_at: NOW },
+    { id: MAYA, role: 'student', display_name: 'Maya Chen', created_at: NOW },
   ],
   classes: [
     {
@@ -45,6 +54,8 @@ const db: Record<string, Row[]> = {
   class_members: [
     { class_id: CLASS, student_id: ANA, joined_at: NOW },
     { class_id: CLASS, student_id: BEN, joined_at: NOW },
+    { class_id: CLASS, student_id: CALEB, joined_at: NOW },
+    { class_id: CLASS, student_id: MAYA, joined_at: NOW },
   ],
   game_content: [
     {
@@ -52,6 +63,24 @@ const db: Record<string, Row[]> = {
       teacher_id: TEACHER,
       title: 'Times tables',
       question_set: { version: 1, title: 'Times tables', gradeLevel: 4, questions: QUESTIONS },
+      archived_at: null,
+      created_at: NOW,
+    },
+    {
+      id: CONTENT2,
+      teacher_id: TEACHER,
+      title: 'Fractions of a set',
+      question_set: {
+        version: 1,
+        title: 'Fractions of a set',
+        gradeLevel: 4,
+        questions: Array.from({ length: 6 }, (_, i) => ({
+          id: `f${i + 1}`,
+          prompt: `What is 1/2 of ${(i + 2) * 2}?`,
+          choices: [`${i + 2}`, `${i + 3}`],
+          answerIndex: 0,
+        })),
+      },
       archived_at: null,
       created_at: NOW,
     },
@@ -76,14 +105,59 @@ const db: Record<string, Row[]> = {
       endless_star_rounds: 2,
       created_at: NOW,
     },
+    {
+      id: GAME2,
+      class_id: CLASS,
+      content_id: CONTENT2,
+      template: 'fish-catch',
+      title: 'Fractions of a set',
+      reveal_answers: true,
+      shuffle_questions: true,
+      shuffle_choices: true,
+      speed_bonus: true,
+      time_limit_seconds: null,
+      lives: null,
+      endless: false,
+      due_at: DUE_PAST,
+      goal_percent: null,
+      goal_finish_percent: 50,
+      endless_star_rounds: 2,
+      created_at: NOW,
+    },
   ],
-  play_sessions: [],
+  play_sessions: [
+    [BEN, 5, 5200, 2],
+    [CALEB, 3, 3100, 1],
+    [MAYA, 6, 6400, 3],
+  ].map(([student_id, score, points, stars], i) => ({
+    id: `f0000000-0000-0000-0000-00000000000${i + 1}`,
+    game_instance_id: GAME2,
+    student_id,
+    content_id: CONTENT2,
+    total: 6,
+    score,
+    points,
+    stars,
+    practice_ids: null,
+    started_at: DUE_PAST,
+    completed_at: DUE_PAST,
+  })),
   play_answers: [],
   question_bank: [],
 }
 
-const role = new URLSearchParams(location.search).get('as') === 'teacher' ? 'teacher' : 'student'
-const me = role === 'teacher' ? TEACHER : ANA
+const as = new URLSearchParams(location.search).get('as') ?? 'student'
+const role = as.endsWith('teacher') ? 'teacher' : 'student'
+const NEWCOMER = '66666666-6666-6666-6666-666666666666'
+const me = as === 'teacher' ? TEACHER : as === 'student' ? ANA : NEWCOMER
+if (me === NEWCOMER) {
+  db.profiles.push({
+    id: NEWCOMER,
+    role: as === 'no-role' ? null : role,
+    display_name: 'Sam Rivera',
+    created_at: NOW,
+  })
+}
 let nextId = 1
 const newId = () => `00000000-0000-0000-0000-${String(nextId++).padStart(12, '0')}`
 
@@ -160,10 +234,30 @@ class Query implements PromiseLike<Result> {
     let rows: Row[]
     if (this.mode === 'insert') {
       const list = Array.isArray(this.payload) ? this.payload : [this.payload!]
-      rows = list.map((r) => ({ id: newId(), created_at: NOW, ...r }))
+      // Column defaults the database fills in.
+      const defaults: Row =
+        this.table === 'classes'
+          ? {
+              teacher_id: me,
+              join_code: 'KRL' + String(nextId).padStart(3, '7'),
+              leaderboard_enabled: false,
+            }
+          : {}
+      rows = list.map((r) => ({ id: newId(), created_at: NOW, ...defaults, ...r }))
       table.push(...rows)
     } else {
       rows = table.filter((r) => this.filters.every((f) => f(r)))
+      // RLS: a student reads only their own plays; classes are the teacher's own or joined.
+      if (this.table === 'play_sessions' && role === 'student') {
+        rows = rows.filter((r) => r.student_id === me)
+      }
+      if (this.table === 'classes') {
+        rows = rows.filter(
+          (r) =>
+            r.teacher_id === me ||
+            db.class_members.some((m) => m.class_id === r.id && m.student_id === me),
+        )
+      }
       if (this.mode === 'update') rows.forEach((r) => Object.assign(r, this.payload))
       if (this.mode === 'delete') db[this.table] = table.filter((r) => !rows.includes(r))
     }
@@ -316,6 +410,19 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
       { stars: play.stars, coins_awarded: coins, previous_best_stars: previousBestStars },
     ])
   },
+  set_my_role: ({ new_role }) => {
+    const profile = db.profiles.find((p) => p.id === me)!
+    profile.role = new_role
+    return reply(profile)
+  },
+  join_class: ({ code }) => {
+    const found = db.classes.find((c) => c.join_code === String(code).trim().toUpperCase())
+    if (!found) return fail('No class has that code. Check it with your teacher.')
+    if (!db.class_members.some((m) => m.class_id === found.id && m.student_id === me)) {
+      db.class_members.push({ class_id: found.id, student_id: me, joined_at: NOW })
+    }
+    return reply(found)
+  },
   my_coin_balance: () => reply(0),
   game_goal_status: () => reply([]),
   class_leaderboard: () => reply([]),
@@ -334,11 +441,11 @@ export const supabase = {
   rpc: (name: string, args: Row = {}) => (rpcs[name] ?? (() => fail(`No RPC ${name}`)))(args),
   auth: {
     onAuthStateChange(callback: (event: string, next: typeof session) => void) {
-      setTimeout(() => callback('INITIAL_SESSION', session), 0)
+      setTimeout(() => callback('INITIAL_SESSION', as === 'signed-out' ? null! : session), 0)
       return { data: { subscription: { unsubscribe() {} } } }
     },
     async getSession() {
-      return { data: { session }, error: null }
+      return { data: { session: as === 'signed-out' ? null : session }, error: null }
     },
     async signInWithOAuth() {
       return { data: null, error: null }

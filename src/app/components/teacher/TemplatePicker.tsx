@@ -1,3 +1,4 @@
+import { GameCover } from '@/app/components/GameCover'
 import { GAME_TEMPLATE_LIST } from '@/games/templates'
 import type { GameTemplateId } from '@/lib/types'
 
@@ -6,7 +7,7 @@ type TemplatePickerProps = {
   onChange: (template: GameTemplateId) => void
 }
 
-/** The game types as cards: icon, name, one line on how it plays, and the question types it supports. */
+/** The game types as cards: cover, name, one line on how it plays, and the question types it supports. */
 export function TemplatePicker({ value, onChange }: TemplatePickerProps) {
   return (
     <fieldset className="field template-picker">
@@ -24,9 +25,7 @@ export function TemplatePicker({ value, onChange }: TemplatePickerProps) {
               checked={t.id === value}
               onChange={() => onChange(t.id)}
             />
-            <span className="template-card-icon" aria-hidden="true">
-              {t.icon}
-            </span>
+            <GameCover template={t.id} className="template-card-cover" />
             <span className="template-card-name">{t.name}</span>
             <span className="template-card-text">{t.description}</span>
             <small>{t.worksWith}</small>

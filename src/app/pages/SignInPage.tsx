@@ -50,6 +50,7 @@ export function SignInPage() {
           <img src={logoUrl} alt="Koral" width={1156} height={410} />
         </h1>
         <p className="sign-in-tagline">Turn worksheets into games your class will love.</p>
+        <p className="sign-in-subtitle">Students sign in too, then type their class code.</p>
         <button type="button" className="google-button" onClick={handleClick} disabled={pending}>
           <GoogleIcon />
           <span>{pending ? 'Opening Google…' : 'Sign in with Google'}</span>

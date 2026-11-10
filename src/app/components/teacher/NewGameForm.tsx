@@ -116,7 +116,7 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
               ))}
             </optgroup>
           )}
-          <option value={NEW}>✏️ Write new questions</option>
+          <option value={NEW}>Write new questions</option>
           <optgroup label="Start from a sample (copied so you can edit it)">
             {SAMPLE_QUESTION_SETS.map((set, i) => (
               <option key={set.title} value={`sample:${i}`}>

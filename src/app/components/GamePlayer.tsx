@@ -194,25 +194,28 @@ export function GamePlayer({
     <div className="game-player" role="dialog" aria-modal="true" aria-label={title}>
       <header className="game-player-bar">
         <span className="game-player-title">
-          {info.icon} {title}
+          {title}
           {!play.saves && <span className="pill pill--light">Preview</span>}
         </span>
         <span className="game-player-score">
-          ⭐ {progress?.score ?? 0} / {progress?.total ?? total}
-          {showPoints && <span className="game-player-points"> 🏅 {points} pts</span>}
-          {streak >= 2 && <span className="game-player-streak"> 🔥 {streak} in a row!</span>}
+          <span className="num">
+            {progress?.score ?? 0} / {progress?.total ?? total}
+          </span>{' '}
+          right
+          {showPoints && (
+            <span className="game-player-points num">{points.toLocaleString()} pts</span>
+          )}
+          {streak >= 2 && <span className="game-player-streak">{streak} in a row!</span>}
         </span>
         <button
           type="button"
           className="button button--ghost-light"
-          aria-pressed={muted}
-          aria-label={muted ? 'Turn sound on' : 'Turn sound off'}
           onClick={() => {
             setMuted(!muted)
             setMutedState(!muted)
           }}
         >
-          {muted ? '🔇' : '🔊'}
+          {muted ? 'Unmute' : 'Mute'}
         </button>
         <button type="button" className="button button--ghost-light" onClick={onClose}>
           Exit

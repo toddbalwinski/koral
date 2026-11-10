@@ -2,16 +2,18 @@ import logoUrl from '@/app/assets/koral-logo.svg'
 import { signOut } from '@/lib/auth'
 import type { Profile } from '@/lib/profiles'
 
+/** The student's plain top bar: wordmark, who is signed in, and sign out. */
 export function AppHeader({ profile }: { profile: Profile }) {
-  const firstName = profile.display_name.split(' ')[0] || 'there'
-
   return (
     <header className="app-header">
-      <img src={logoUrl} alt="Koral" className="app-header-logo" width={113} height={40} />
+      <img src={logoUrl} alt="Koral" className="app-header-logo" width={96} height={34} />
       <div className="app-header-user">
-        <span>Hi, {firstName}!</span>
-        <span className="pill">{profile.role === 'teacher' ? 'Teacher' : 'Student'}</span>
-        <button type="button" className="button button--ghost" onClick={() => void signOut()}>
+        <span className="app-header-name">{profile.display_name}</span>
+        <button
+          type="button"
+          className="button button--ghost button--small"
+          onClick={() => void signOut()}
+        >
           Sign out
         </button>
       </div>

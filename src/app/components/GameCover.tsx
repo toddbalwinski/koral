@@ -1,0 +1,122 @@
+import type { ReactElement } from 'react'
+import { GAME_TEMPLATE_LIST } from '@/games/templates'
+import type { GameTemplateId } from '@/lib/types'
+
+/**
+ * Flat cover art for each game type, drawn in the brand's sea colours. Decorative: the game's
+ * name is always written next to it. Fills its box (slice), so one drawing works as a
+ * thumbnail in a teacher's list and as the big picture on a student's card.
+ */
+const COVERS: Record<GameTemplateId, ReactElement> = {
+  'target-shoot': (
+    <>
+      <rect width="160" height="100" fill="#0b4f8a" />
+      <circle cx="104" cy="50" r="36" fill="#fff" />
+      <circle cx="104" cy="50" r="27" fill="#ff7f6e" />
+      <circle cx="104" cy="50" r="18" fill="#fff" />
+      <circle cx="104" cy="50" r="9" fill="#ff7f6e" />
+      <circle cx="30" cy="74" r="5" fill="#1fb5c9" />
+      <circle cx="44" cy="58" r="3" fill="#1fb5c9" />
+      <circle cx="36" cy="30" r="7" fill="#1fb5c9" />
+    </>
+  ),
+  'fish-catch': (
+    <>
+      <rect width="160" height="100" fill="#1fb5c9" />
+      <path d="M58 50 L36 34 L36 66 Z" fill="#ff7f6e" />
+      <ellipse cx="86" cy="50" rx="34" ry="19" fill="#ff7f6e" />
+      <circle cx="104" cy="45" r="5" fill="#fff" />
+      <circle cx="105" cy="45" r="2.5" fill="#062c55" />
+      <path d="M140 80 L130 73 L130 87 Z" fill="#062c55" />
+      <ellipse cx="146" cy="80" rx="10" ry="6" fill="#062c55" />
+      <circle cx="132" cy="22" r="4" fill="#e6f8fb" />
+      <circle cx="142" cy="34" r="2.5" fill="#e6f8fb" />
+    </>
+  ),
+  'boat-race': (
+    <>
+      <rect width="160" height="100" fill="#e6f8fb" />
+      <path d="M0 62 Q20 56 40 62 T80 62 T120 62 T160 62 V100 H0 Z" fill="#0b4f8a" />
+      <path d="M70 14 L70 54 L100 54 Z" fill="#ff7f6e" />
+      <path d="M50 58 L110 58 L100 70 L60 70 Z" fill="#062c55" />
+      <path d="M128 36 L128 56 L142 56 Z" fill="#1fb5c9" />
+      <path d="M120 58 L148 58 L143 64 L125 64 Z" fill="#062c55" />
+    </>
+  ),
+  'reef-runner': (
+    <>
+      <rect width="160" height="100" fill="#062c55" />
+      <rect x="10" y="70" width="12" height="30" rx="6" fill="#ff7f6e" />
+      <rect x="26" y="58" width="12" height="42" rx="6" fill="#ff7f6e" />
+      <rect x="128" y="64" width="12" height="36" rx="6" fill="#ff7f6e" />
+      <rect x="144" y="76" width="12" height="24" rx="6" fill="#ff7f6e" />
+      <ellipse cx="62" cy="58" rx="9" ry="5" fill="#7fd6e2" transform="rotate(-30 62 58)" />
+      <ellipse cx="98" cy="58" rx="9" ry="5" fill="#7fd6e2" transform="rotate(30 98 58)" />
+      <ellipse cx="62" cy="34" rx="9" ry="5" fill="#7fd6e2" transform="rotate(30 62 34)" />
+      <ellipse cx="98" cy="34" rx="9" ry="5" fill="#7fd6e2" transform="rotate(-30 98 34)" />
+      <circle cx="80" cy="18" r="8" fill="#7fd6e2" />
+      <ellipse cx="80" cy="46" rx="20" ry="24" fill="#1fb5c9" />
+      <path d="M80 30 L90 40 L86 54 L74 54 L70 40 Z" fill="#0e7fa6" />
+    </>
+  ),
+}
+
+export function GameCover({
+  template,
+  className = 'game-cover',
+}: {
+  template: GameTemplateId
+  className?: string
+}) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 160 100"
+      preserveAspectRatio="xMidYMid slice"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {COVERS[template]}
+    </svg>
+  )
+}
+
+// Pale identity tints, at least 60 degrees apart for neighbours; never violet.
+const HUES = [190, 30, 130, 350, 60, 220, 100, 10]
+
+/** A student's initials on a stable pale tint of their own (identity, not data). */
+export function Avatar({ id, name }: { id: string; name: string }) {
+  let hash = 0
+  for (const ch of id) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0
+  const hue = HUES[hash % HUES.length]
+  const initials =
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0]!.toUpperCase())
+      .join('') || '?'
+  return (
+    <span
+      className="avatar"
+      style={{ background: `hsl(${hue} 70% 90%)`, color: `hsl(${hue} 55% 24%)` }}
+      aria-hidden="true"
+    >
+      {initials}
+    </span>
+  )
+}
+
+/** All four games, cover and name: what Koral plays, for first-run screens. */
+export function GameShelf() {
+  return (
+    <ul className="game-shelf">
+      {GAME_TEMPLATE_LIST.map((t) => (
+        <li key={t.id}>
+          <GameCover template={t.id} className="game-shelf-cover" />
+          <span>{t.name}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}

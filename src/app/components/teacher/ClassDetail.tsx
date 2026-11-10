@@ -4,8 +4,10 @@ import { StudentsPanel } from '@/app/components/teacher/StudentsPanel'
 import { useAsync } from '@/app/hooks/useAsync'
 import { listClassStudents, setLeaderboard } from '@/lib/classes'
 import type { ClassRow } from '@/lib/classes'
+import { classFinding } from '@/lib/classSummary'
 import { errorMessage } from '@/lib/errors'
 import { listPlaySessions, listTeacherGames } from '@/lib/games'
+import { averagePercent } from '@/lib/results'
 import type { GradeLevel } from '@/lib/types'
 
 type Tab = 'games' | 'students'
@@ -44,34 +46,74 @@ export function ClassDetail({ classRow }: { classRow: ClassRow }) {
   }
 
   const error = games.error ?? students.error ?? sessions.error
+  const plays = sessions.data ?? []
+  const average = averagePercent(plays)
 
   return (
-    <div className="class-detail">
-      <div className="class-detail-head">
-        <div>
-          <h2>{classRow.name}</h2>
-          <p className="muted">Grade {classRow.grade_level}</p>
-        </div>
-        <div className="join-code">
-          <span className="join-code-label">Class code</span>
-          <span className="join-code-value">{classRow.join_code}</span>
-          <button
-            type="button"
-            className="button button--ghost button--small"
-            onClick={() => void copyCode()}
-          >
-            {copied ? 'Copied!' : 'Copy'}
-          </button>
-        </div>
-      </div>
+    <div className="column class-detail">
+      <header className="title-row">
+        <h1 className="greeting">{classRow.name}</h1>
+        <p className="lede">
+          Grade {classRow.grade_level}
+          {games.data && students.data && sessions.data && (
+            <>
+              {' · '}
+              {classFinding(
+                classRow.join_code,
+                students.data.map((s) => s.studentId),
+                games.data,
+                plays,
+              )}
+            </>
+          )}
+        </p>
+      </header>
 
-      <label className="checkbox-field">
+      <dl className="tiles">
+        <div className="tile tile--code">
+          <dt>Class code</dt>
+          <dd className="tile-value join-code-value">{classRow.join_code}</dd>
+          <dd>
+            <button
+              type="button"
+              className="button button--secondary button--small"
+              onClick={() => void copyCode()}
+            >
+              {copied ? 'Copied' : 'Copy code'}
+            </button>
+          </dd>
+        </div>
+        <div className="tile">
+          <dt>Students</dt>
+          <dd className="tile-value num">{students.data ? students.data.length : '—'}</dd>
+          <dd className="tile-note">Joined with the code</dd>
+        </div>
+        <div className="tile">
+          <dt>Plays</dt>
+          <dd className="tile-value num">{sessions.data ? plays.length : '—'}</dd>
+          <dd className="tile-note">Finished, practice not counted</dd>
+        </div>
+        <div className="tile">
+          <dt>Class average</dt>
+          <dd className="tile-value num">
+            {average === null ? <span className="dash">—</span> : `${average}%`}
+          </dd>
+          <dd className="tile-note">
+            {average === null ? 'No plays yet' : `Right answers across ${plays.length} plays`}
+          </dd>
+        </div>
+      </dl>
+
+      <label className="setting-row checkbox-field">
         <input
           type="checkbox"
           checked={leaderboard}
           onChange={(e) => void toggleLeaderboard(e.target.checked)}
         />
-        <span>Show a top-scores leaderboard to students (first name and last initial)</span>
+        <span>
+          Top-scores leaderboard
+          <small> Students see first names and last initials only.</small>
+        </span>
       </label>
       {boardError && (
         <p className="form-error" role="alert">
@@ -87,7 +129,7 @@ export function ClassDetail({ classRow }: { classRow: ClassRow }) {
           className="tab"
           onClick={() => setTab('games')}
         >
-          Games {games.data && <span className="tab-count">{games.data.length}</span>}
+          Games {games.data && <span className="tab-count num">{games.data.length}</span>}
         </button>
         <button
           type="button"
@@ -96,7 +138,7 @@ export function ClassDetail({ classRow }: { classRow: ClassRow }) {
           className="tab"
           onClick={() => setTab('students')}
         >
-          Students {students.data && <span className="tab-count">{students.data.length}</span>}
+          Students {students.data && <span className="tab-count num">{students.data.length}</span>}
         </button>
       </div>
 
@@ -111,7 +153,7 @@ export function ClassDetail({ classRow }: { classRow: ClassRow }) {
             gradeLevel={classRow.grade_level as GradeLevel}
             games={games.data}
             students={students.data ?? []}
-            sessions={sessions.data ?? []}
+            sessions={plays}
             onChanged={refreshGames}
           />
         ) : (
@@ -123,7 +165,7 @@ export function ClassDetail({ classRow }: { classRow: ClassRow }) {
           joinCode={classRow.join_code}
           students={students.data}
           games={games.data ?? []}
-          sessions={sessions.data ?? []}
+          sessions={plays}
           onChanged={students.reload}
         />
       ) : (

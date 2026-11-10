@@ -1,13 +1,13 @@
 :root {
   font-family:
+    'Instrument Sans',
     system-ui,
     -apple-system,
     'Segoe UI',
-    Roboto,
     sans-serif;
   line-height: 1.5;
-  color: #1f2933;
-  background-color: #f8fafc;
+  color: #0b2440;
+  background-color: #f3f7f9;
 }
 
 body {

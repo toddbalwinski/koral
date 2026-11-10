@@ -1,8 +1,10 @@
 import { useState } from 'react'
-import { AppHeader } from '@/app/components/AppHeader'
+import logoUrl from '@/app/assets/koral-logo.svg'
+import { GameShelf } from '@/app/components/GameCover'
 import { ClassDetail } from '@/app/components/teacher/ClassDetail'
 import { NewClassForm } from '@/app/components/teacher/NewClassForm'
 import { useAsync } from '@/app/hooks/useAsync'
+import { signOut } from '@/lib/auth'
 import { listClasses } from '@/lib/classes'
 import type { ClassRow } from '@/lib/classes'
 import { errorMessage } from '@/lib/errors'
@@ -12,12 +14,15 @@ export function TeacherDashboard({ profile }: { profile: Profile }) {
   const classes = useAsync(listClasses, [])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
+  // Phone only: the sidebar folds into a top bar whose menu opens it as a sheet.
+  const [navOpen, setNavOpen] = useState(false)
 
   const list = classes.data ?? []
   const selected = list.find((c) => c.id === selectedId) ?? list[0]
 
   function handleCreated(created: ClassRow) {
     setCreating(false)
+    setNavOpen(false)
     setSelectedId(created.id)
     classes.reload()
   }
@@ -25,20 +30,46 @@ export function TeacherDashboard({ profile }: { profile: Profile }) {
   let main
   if (classes.error) {
     main = (
-      <p className="form-error" role="alert">
-        {errorMessage(classes.error)}
-      </p>
+      <div className="column">
+        <h1 className="page-title">Your classes</h1>
+        <p className="form-error" role="alert">
+          {errorMessage(classes.error)}
+        </p>
+        <button type="button" className="button button--secondary" onClick={classes.reload}>
+          Try again
+        </button>
+      </div>
     )
   } else if (classes.loading) {
-    main = <p className="muted">Loading your classes…</p>
+    main = (
+      <div className="column">
+        <h1 className="page-title">Your classes</h1>
+        <p className="muted">Loading your classes…</p>
+      </div>
+    )
   } else if (!selected) {
     main = (
-      <div className="welcome">
-        <h2>Welcome to Koral!</h2>
-        <p className="muted">
-          Start by making your first class. You'll get a code your students use to join.
-        </p>
-        <NewClassForm onCreated={handleCreated} />
+      <div className="column">
+        <header className="title-row">
+          <h1 className="greeting">Make your first class</h1>
+          <p className="lede">
+            You'll get a six-letter code. Students type it in to join, then play the games you make.
+          </p>
+        </header>
+        <div className="first-run">
+          <NewClassForm onCreated={handleCreated} />
+          <section className="panel-tonal first-run-steps" aria-labelledby="steps-title">
+            <h2 className="section-title" id="steps-title">
+              How it works
+            </h2>
+            <ol>
+              <li>Make a class. Koral gives it a six-letter code.</li>
+              <li>Make a game: pick questions, then one of four games to play them in.</li>
+              <li>Students sign in, type the code, and the game is on their home.</li>
+            </ol>
+            <GameShelf />
+          </section>
+        </div>
       </div>
     )
   } else {
@@ -46,25 +77,22 @@ export function TeacherDashboard({ profile }: { profile: Profile }) {
   }
 
   return (
-    <div className="app-shell">
-      <AppHeader profile={profile} />
-      <div className="dashboard">
-        <aside className="class-sidebar" aria-label="Your classes">
-          <div className="class-sidebar-head">
-            <h2>Classes</h2>
-            {list.length > 0 && !creating && (
-              <button
-                type="button"
-                className="button button--secondary button--small"
-                onClick={() => setCreating(true)}
-              >
-                + New
-              </button>
-            )}
-          </div>
-          {creating && (
-            <NewClassForm onCreated={handleCreated} onCancel={() => setCreating(false)} />
-          )}
+    <div className="shell">
+      <aside className={navOpen ? 'sidebar sidebar--open' : 'sidebar'} aria-label="Your classes">
+        <div className="sidebar-top">
+          <img src={logoUrl} alt="Koral" className="sidebar-logo" width={96} height={34} />
+          <button
+            type="button"
+            className="button button--ghost button--small sidebar-menu"
+            aria-expanded={navOpen}
+            onClick={() => setNavOpen(!navOpen)}
+          >
+            {navOpen ? 'Close' : 'Classes'}
+          </button>
+        </div>
+
+        <div className="sidebar-body">
+          <p className="sidebar-label">Classes</p>
           <ul className="class-list">
             {list.map((c) => (
               <li key={c.id}>
@@ -72,18 +100,44 @@ export function TeacherDashboard({ profile }: { profile: Profile }) {
                   type="button"
                   className="class-list-item"
                   aria-current={c.id === selected?.id ? 'true' : undefined}
-                  onClick={() => setSelectedId(c.id)}
+                  onClick={() => {
+                    setSelectedId(c.id)
+                    setNavOpen(false)
+                  }}
                 >
                   <span className="class-list-name">{c.name}</span>
-                  <span className="muted">Grade {c.grade_level}</span>
+                  <span className="class-list-grade">Grade {c.grade_level}</span>
                 </button>
               </li>
             ))}
           </ul>
-          {!classes.loading && list.length === 0 && <p className="muted">No classes yet.</p>}
-        </aside>
-        <main className="dashboard-main">{main}</main>
-      </div>
+          {list.length > 0 &&
+            (creating ? (
+              <NewClassForm onCreated={handleCreated} onCancel={() => setCreating(false)} />
+            ) : (
+              <button
+                type="button"
+                className="button button--ghost button--small sidebar-add"
+                onClick={() => setCreating(true)}
+              >
+                + New class
+              </button>
+            ))}
+
+          <div className="sidebar-user">
+            <span className="sidebar-user-name">{profile.display_name}</span>
+            <span className="muted">Teacher</span>
+            <button
+              type="button"
+              className="button button--ghost button--small"
+              onClick={() => void signOut()}
+            >
+              Sign out
+            </button>
+          </div>
+        </div>
+      </aside>
+      <main className="canvas">{main}</main>
     </div>
   )
 }

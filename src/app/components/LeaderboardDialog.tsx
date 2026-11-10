@@ -27,7 +27,7 @@ export function LeaderboardDialog({ gameId, title, speedBonus, onClose }: Leader
       onClose={onClose}
       aria-label={`${title} top scores`}
     >
-      <h3>🏆 {title}</h3>
+      <h2>Top scores: {title}</h2>
       {rows.loading && <p className="muted">Loading…</p>}
       {rows.error ? (
         <p className="form-error" role="alert">
@@ -42,7 +42,9 @@ export function LeaderboardDialog({ gameId, title, speedBonus, onClose }: Leader
             className={row.isMe ? 'leaderboard-row leaderboard-row--me' : 'leaderboard-row'}
           >
             <span>{row.name || 'Student'}</span>
-            <span>{speedBonus ? `${row.points} pts` : `${row.score} / ${row.total}`}</span>
+            <span>
+              {speedBonus ? `${row.points.toLocaleString()} pts` : `${row.score} / ${row.total}`}
+            </span>
           </li>
         ))}
       </ol>

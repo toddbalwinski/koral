@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Avatar } from '@/app/components/GameCover'
 import { ASSIGNMENT_STATUS_LABEL, assignmentStatus } from '@/lib/assignments'
 import { removeStudent } from '@/lib/classes'
 import type { ClassStudent } from '@/lib/classes'
@@ -41,13 +42,9 @@ export function StudentsPanel({
   if (students.length === 0) {
     return (
       <div className="empty-state">
-        <p className="empty-state-icon" aria-hidden="true">
-          🐚
-        </p>
-        <p>No students yet.</p>
-        <p className="muted">
-          Ask students to sign in to Koral as a student and enter the class code{' '}
-          <strong>{joinCode}</strong>.
+        <p>
+          No students yet. Ask them to sign in to Koral as a student and type the class code{' '}
+          <strong className="join-code-value">{joinCode}</strong>.
         </p>
       </div>
     )
@@ -66,8 +63,12 @@ export function StudentsPanel({
             <tr>
               <th scope="col">Student</th>
               <th scope="col">Joined</th>
-              <th scope="col">Games played</th>
-              <th scope="col">Average score</th>
+              <th scope="col" className="num">
+                Games played
+              </th>
+              <th scope="col" className="num">
+                Average score
+              </th>
               <th scope="col">
                 <span className="visually-hidden">Actions</span>
               </th>
@@ -79,10 +80,17 @@ export function StudentsPanel({
               const average = averagePercent(plays)
               return (
                 <tr key={student.studentId}>
-                  <td>{student.displayName}</td>
-                  <td>{dateFormat.format(new Date(student.joinedAt))}</td>
-                  <td>{plays.length}</td>
-                  <td>{average === null ? '—' : `${average}%`}</td>
+                  <td>
+                    <span className="person">
+                      <Avatar id={student.studentId} name={student.displayName} />
+                      {student.displayName}
+                    </span>
+                  </td>
+                  <td className="muted">{dateFormat.format(new Date(student.joinedAt))}</td>
+                  <td className="num">{plays.length}</td>
+                  <td className="num">
+                    {average === null ? <span className="dash">—</span> : `${average}%`}
+                  </td>
                   <td className="table-actions">
                     <button
                       type="button"
@@ -127,7 +135,12 @@ export function StudentsPanel({
             <tbody>
               {students.map((student) => (
                 <tr key={student.studentId}>
-                  <th scope="row">{student.displayName}</th>
+                  <th scope="row">
+                    <span className="person">
+                      <Avatar id={student.studentId} name={student.displayName} />
+                      {student.displayName}
+                    </span>
+                  </th>
                   {games.map((game) => {
                     const status = assignmentStatus(
                       game.due_at,

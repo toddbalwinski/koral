@@ -47,7 +47,7 @@ export function DuplicateGameForm({ game, onCopied, onCancel }: DuplicateGameFor
 
   return (
     <form className="card form" onSubmit={handleSubmit}>
-      <h3>Duplicate game</h3>
+      <h3>Duplicate {game.title}</h3>
       <label className="field">
         <span>Copy into class</span>
         <select value={classId} onChange={(e) => setClassId(e.target.value)}>
