@@ -40,7 +40,12 @@ What the product does today (main plus `reef-runner`, 2026-10-26). For how it wa
 
 - Answers are graded on the server; students never receive answer keys.
 - Question bank is data in the database, seeded from `content/question-bank`, readable by teachers only.
-- CI runs typecheck, lint, format check, tests, and build (all green on `main`).
+- CI (GitHub Actions) runs three jobs on every push and pull request: `Typecheck, lint, test, build`
+  (also `npm audit`), `Database migrations and behavior tests` (all migrations on a fresh Postgres 16, then
+  `supabase/tests/behaviors.sql`), and `Browser smoke test`.
+- `main` is protected by the "Protect Main" ruleset: pull request required, the database job must pass, the
+  branch must be up to date with `main`, no force pushes or deletions. Dependabot opens weekly npm and monthly
+  Actions update PRs.
 
 ## Not built yet
 
