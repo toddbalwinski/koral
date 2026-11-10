@@ -8,6 +8,7 @@ Living notes for Koral. Read these before starting work; update them when you fi
 | [status.md](status.md)                     | See what the product does today, by role                                                                      |
 | [changelog.md](changelog.md)               | See what has been built, in order, with branches and commits                                                  |
 | [architecture.md](architecture.md)         | Understand how it fits together: data model, functions, game protocol, file map                               |
+| [platform-plan.md](platform-plan.md)       | See the strategy for growing into a full grade 3-10 teaching platform: blockers, phases, decisions            |
 | [roadmap.md](roadmap.md)                   | Decide what to build next (prioritized: now, next, later)                                                     |
 | [backlog.md](backlog.md)                   | Browse every feature idea, sized, with what it needs                                                          |
 | [known-issues.md](known-issues.md)         | Know the limits, risks, unverified areas, and open decisions                                                  |
