@@ -5,6 +5,7 @@ import { settingsForTemplate } from '@/lib/gameSettings'
 import type { GameSettings } from '@/lib/gameSettings'
 import { parsePlayableQuestionSet } from '@/lib/questionSet'
 import { DEFAULT_ENDLESS_STAR_ROUNDS } from '@/lib/stars'
+import { allPages } from '@/lib/paging'
 import { supabase } from '@/lib/supabase'
 import type {
   AnswerResult,
@@ -167,15 +168,19 @@ function isFinished(play: PlaySession): play is FinishedPlay {
 /** Finished plays of these games, newest first. Unfinished plays are left out. */
 export async function listPlaySessions(gameIds: string[]): Promise<FinishedPlay[]> {
   if (gameIds.length === 0) return []
-  const { data, error } = await supabase
-    .from('play_sessions')
-    .select('*')
-    .in('game_instance_id', gameIds)
-    .not('completed_at', 'is', null)
-    .is('practice_ids', null)
-    .order('completed_at', { ascending: false })
-  if (error) throw error
-  return data.filter(isFinished)
+  // Paged: a class passes 1000 plays within a semester, and the cut-off is silent.
+  const rows = await allPages((from, to) =>
+    supabase
+      .from('play_sessions')
+      .select('*')
+      .in('game_instance_id', gameIds)
+      .not('completed_at', 'is', null)
+      .is('practice_ids', null)
+      .order('completed_at', { ascending: false })
+      .order('id')
+      .range(from, to),
+  )
+  return rows.filter(isFinished)
 }
 
 // Playing ------------------------------------------------------------------
