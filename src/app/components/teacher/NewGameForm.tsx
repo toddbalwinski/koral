@@ -11,6 +11,7 @@ import { dueAtFromDateInput } from '@/lib/dates'
 import { errorMessage } from '@/lib/errors'
 import { createClassGame } from '@/lib/games'
 import { draftFrom, emptyDraft, hasContent, questionNeeds } from '@/lib/questionSetDraft'
+import { playsInArcade } from '@/lib/questionSet'
 import { createQuestionSet, listQuestionSets } from '@/lib/questionSets'
 import { SAMPLE_QUESTION_SETS } from '@/lib/sampleQuestionSets'
 import type { GameTemplateId, GradeLevel } from '@/lib/types'
@@ -46,6 +47,12 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
   const [error, setError] = useState<string | null>(null)
   const [builderOpen, setBuilderOpen] = useState(false)
 
+  // Typed and pick-all questions only play in the Quiz game.
+  const onlyQuiz = saved
+    ? !saved.questionSet!.questions.every(playsInArcade)
+    : source === NEW &&
+      editor.draft.questions.some((q) => q.type !== 'choice' && q.type !== 'blank')
+  const game = onlyQuiz ? 'quiz' : template
   const questionCount = editor.draft.questions.length
   const notReady = editor.draft.questions.filter((q) => questionNeeds(q) !== null).length
 
@@ -95,7 +102,7 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
         classId,
         contentId: contentId!,
         title: title.trim() || setTitle.trim(),
-        template,
+        template: game,
         revealAnswers: setup.revealAnswers,
         settings: setup.settings,
         goal: setup.goal,
@@ -178,7 +185,7 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
         />
       )}
 
-      <TemplatePicker value={template} onChange={pickTemplate} />
+      <TemplatePicker value={game} onChange={pickTemplate} onlyQuiz={onlyQuiz} />
       <label className="field">
         <span>Due date (optional)</span>
         <input
@@ -190,7 +197,7 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
         <small>Students see "Due" on the game. They can still play after it.</small>
       </label>
       <GameSetupFields
-        template={template}
+        template={game}
         value={setup}
         onChange={setSetup}
         dueAt={dueAtFromDateInput(dueDate)}

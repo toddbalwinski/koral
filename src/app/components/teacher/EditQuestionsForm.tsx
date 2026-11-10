@@ -52,7 +52,7 @@ export function EditQuestionsForm({
   return (
     <QuestionBuilder
       heading="Edit questions"
-      note="Changes apply to every game that uses these questions. Results from earlier plays stay as they were."
+      note="Changes apply to every game that uses these questions. Results from earlier plays stay as they were. Games that can't play typed or pick-all questions play them as a Quiz."
       draft={editor.draft}
       onChange={(draft) => {
         setDirty(true)

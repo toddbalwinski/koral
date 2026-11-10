@@ -1370,7 +1370,25 @@ body:has(dialog.builder[open]) {
   gap: 8px;
 }
 
-.choice-row input[type='radio'] {
+.choice-row--plain {
+  grid-template-columns: 1fr auto;
+}
+
+.question-type {
+  justify-self: start;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.question-type select {
+  width: auto;
+  min-height: 34px;
+  padding: 4px 10px;
+  font-size: 14px;
+}
+
+.choice-row input[type='radio'],
+.choice-row input[type='checkbox'] {
   width: 18px;
   height: 18px;
   margin: 0;
@@ -2188,6 +2206,15 @@ fieldset.field legend {
   border-color: var(--primary);
   box-shadow: inset 0 0 0 1px var(--primary); /* taste-skill-ignore: selected ring */
   background: var(--aqua);
+}
+
+.template-card--off {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.template-card--off:hover {
+  border-color: var(--control);
 }
 
 .template-card:focus-within {

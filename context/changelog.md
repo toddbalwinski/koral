@@ -2,6 +2,24 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Question types and the Quiz game - `question-types`
+
+- Questions may carry a `type`: word-bank fill in the blank (`blank`, plays in every game), typed fill in the blank
+  (`text`, 1-5 accepted answers, case and extra spaces ignored), number answer (`number`, "3/4" = "0.75"), and pick
+  all that apply (`multi`, exact match). Existing sets are unchanged (no type = multiple choice).
+- Migrations `20261110000000_quiz_template.sql` (the `quiz` enum value, alone) and
+  `20261110000001_question_types.sql`: `play_answers.answer_text` / `chosen_indexes`; `submit_answer()` grades by type
+  (seven arguments; returns `correct_indexes` / `correct_text`), rejects an answer of the wrong kind, and keeps the
+  timeout (-1) for every type; `get_game_for_play()` rebuilds each question from an allow-list (id, type, prompt,
+  choices) so no answer key can leak. `src/lib/grading.ts` mirrors the grading for previews.
+- New Quiz game (`QuizStage`, React only): one question card at a time, tap or keys 1-4 for choices, Check for
+  typed and pick-all, the blank filled in on the answer, an optional countdown. The game picker greys out the
+  arcade games when a set has typed or pick-all questions and uses Quiz; `GamePlayer` falls back to Quiz too.
+- Question builder: a "Question type" picker on each question with rows that fit the type (radio, checkboxes,
+  accepted answers, one number); Results show each type's right answer.
+- Tests: grading, validation, shuffle and draft unit tests; database checks for every type, wrong-kind answers,
+  hidden answers, timeouts and the allow-list; the smoke test plays a Quiz with all four types.
+
 ## Question builder - `question-builder`
 
 - Writing and editing questions opens a full-screen builder (`QuestionBuilder`, replaces `QuestionSetEditor`):

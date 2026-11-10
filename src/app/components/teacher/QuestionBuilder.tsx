@@ -9,17 +9,81 @@ import {
   questionNeeds,
   questionsWithIssues,
   toTrueFalse,
+  withType,
 } from '@/lib/questionSetDraft'
-import type { DraftQuestion, QuestionSetDraft } from '@/lib/questionSetDraft'
+import type { DraftQuestion, DraftType, QuestionSetDraft } from '@/lib/questionSetDraft'
 import type { GradeLevel } from '@/lib/types'
 
 function withoutChoice(question: DraftQuestion, choice: number): DraftQuestion {
   const answer = question.answerIndex
+  const shift = (i: number) => (i > choice ? i - 1 : i)
   return {
     ...question,
     choices: question.choices.filter((_, c) => c !== choice),
-    answerIndex:
-      answer === null || answer === choice ? null : answer > choice ? answer - 1 : answer,
+    answerIndex: answer === null || answer === choice ? null : shift(answer),
+    answerIndexes: question.answerIndexes.filter((i) => i !== choice).map(shift),
+  }
+}
+
+/** What the type picker shows: true/false is a multiple-choice question with True, False. */
+type Kind = DraftType | 'tf'
+
+const KINDS: { value: Kind; label: string; note: string }[] = [
+  {
+    value: 'choice',
+    label: 'Multiple choice',
+    note: 'Pick the circle next to the correct answer.',
+  },
+  { value: 'tf', label: 'True or false', note: 'Pick the circle next to the correct answer.' },
+  {
+    value: 'blank',
+    label: 'Fill in the blank (word bank)',
+    note: 'Students tap the word that fills the blank. Plays in every game.',
+  },
+  {
+    value: 'text',
+    label: 'Fill in the blank (typed)',
+    note: "Students type the missing word. Any answer listed counts; case and extra spaces don't matter. Plays in the Quiz game.",
+  },
+  {
+    value: 'number',
+    label: 'Number answer',
+    note: 'Students type a number. 1/2 and 0.5 count as the same. Plays in the Quiz game.',
+  },
+  {
+    value: 'multi',
+    label: 'Pick all that apply',
+    note: 'Check every right answer. Students must pick exactly those. Plays in the Quiz game.',
+  },
+]
+
+function kindOf(q: DraftQuestion): Kind {
+  return q.type === 'choice' && isTrueFalse(q.choices) ? 'tf' : q.type
+}
+
+/** How many answer rows a question can have. */
+function rowLimits(q: DraftQuestion): { min: number; max: number } {
+  if (q.type === 'text') return { min: 1, max: LIMITS.maxAnswers }
+  if (q.type === 'number') return { min: 1, max: 1 }
+  if (kindOf(q) === 'tf') return { min: 2, max: 2 }
+  return { min: LIMITS.minChoices, max: LIMITS.maxChoices }
+}
+
+/** The right answer as typed so far, for the folded card. */
+function draftAnswer(q: DraftQuestion): string {
+  const rows = q.choices.map((c) => c.trim())
+  switch (q.type) {
+    case 'text':
+      return rows.filter(Boolean).join(' or ')
+    case 'number':
+      return rows[0] ?? ''
+    case 'multi':
+      return q.answerIndexes
+        .map((i) => rows[i])
+        .filter(Boolean)
+        .join(', ')
+    default:
+      return q.answerIndex === null ? '' : (rows[q.answerIndex] ?? '')
   }
 }
 
@@ -201,7 +265,8 @@ export function QuestionBuilder({
   ) {
     const value = question.choices[choice]
     const isLast = choice === question.choices.length - 1
-    const canRemove = question.choices.length > LIMITS.minChoices
+    const limits = rowLimits(question)
+    const canRemove = question.choices.length > limits.min
 
     if (event.key === 'Backspace' && value === '' && canRemove) {
       event.preventDefault()
@@ -213,7 +278,7 @@ export function QuestionBuilder({
 
     if (!isLast) {
       document.getElementById(ids.choice(question, choice + 1))?.focus()
-    } else if (value.trim() === '' || question.choices.length >= LIMITS.maxChoices) {
+    } else if (value.trim() === '' || question.choices.length >= limits.max) {
       // An empty last choice means "I'm done with this question": drop it and move on.
       const questions = [...draft.questions]
       if (value.trim() === '' && canRemove) questions[index] = withoutChoice(question, choice)
@@ -423,11 +488,11 @@ export function QuestionBuilder({
                 const number = index + 1
                 const isOpen = open.has(question.key)
                 const answerName = `${uid}-${question.key}-answer`
+                const kind = kindOf(question)
+                const typed = question.type === 'text' || question.type === 'number'
+                const limits = rowLimits(question)
                 const needs = questionNeeds(question)
-                const answer =
-                  question.answerIndex !== null
-                    ? question.choices[question.answerIndex]?.trim()
-                    : ''
+                const answer = draftAnswer(question)
                 return (
                   <li
                     key={question.key}
@@ -506,6 +571,25 @@ export function QuestionBuilder({
                         role="group"
                         aria-labelledby={ids.label(question)}
                       >
+                        <label className="field question-type">
+                          <span>Question type</span>
+                          <select
+                            value={kind}
+                            onChange={(e) => {
+                              const next = e.target.value as Kind
+                              updateQuestion(
+                                index,
+                                next === 'tf' ? toTrueFalse(question) : withType(question, next),
+                              )
+                            }}
+                          >
+                            {KINDS.map((k) => (
+                              <option key={k.value} value={k.value}>
+                                {k.label}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
                         <label className="field" htmlFor={ids.prompt(question)}>
                           <span className="visually-hidden">Question {number}</span>
                           <input
@@ -514,7 +598,11 @@ export function QuestionBuilder({
                             value={question.prompt}
                             onChange={(e) => updateQuestion(index, { prompt: e.target.value })}
                             onKeyDown={(e) => handlePromptKey(e, question)}
-                            placeholder="Type the question, e.g. 7 × 8 = ?"
+                            placeholder={
+                              question.type === 'blank' || question.type === 'text'
+                                ? 'Write the sentence with ___ for the blank, e.g. The cat ___ on the mat.'
+                                : 'Type the question, e.g. 7 × 8 = ?'
+                            }
                             maxLength={LIMITS.prompt}
                             {...errorProps(issueKey.question(index, 'prompt'))}
                           />
@@ -525,20 +613,47 @@ export function QuestionBuilder({
                         <div
                           className="choice-list"
                           role="group"
-                          aria-label={`Choices for question ${number}`}
+                          aria-label={`${typed ? 'Answers' : 'Choices'} for question ${number}`}
                         >
                           {question.choices.map((choice, c) => {
                             const choiceKey = issueKey.choice(index, c)
+                            const rowLabel =
+                              question.type === 'number'
+                                ? 'answer'
+                                : question.type === 'text'
+                                  ? `accepted answer ${c + 1}`
+                                  : `choice ${c + 1}`
                             return (
-                              <div key={c} className="choice-row">
-                                <input
-                                  type="radio"
-                                  name={answerName}
-                                  checked={question.answerIndex === c}
-                                  onChange={() => updateQuestion(index, { answerIndex: c })}
-                                  aria-label={`Choice ${c + 1} is the correct answer`}
-                                  {...errorProps(issueKey.question(index, 'answer'))}
-                                />
+                              <div
+                                key={c}
+                                className={typed ? 'choice-row choice-row--plain' : 'choice-row'}
+                              >
+                                {question.type === 'multi' ? (
+                                  <input
+                                    type="checkbox"
+                                    checked={question.answerIndexes.includes(c)}
+                                    onChange={(e) =>
+                                      updateQuestion(index, {
+                                        answerIndexes: e.target.checked
+                                          ? [...question.answerIndexes, c]
+                                          : question.answerIndexes.filter((i) => i !== c),
+                                      })
+                                    }
+                                    aria-label={`Choice ${c + 1} is a right answer`}
+                                    {...errorProps(issueKey.question(index, 'answer'))}
+                                  />
+                                ) : (
+                                  !typed && (
+                                    <input
+                                      type="radio"
+                                      name={answerName}
+                                      checked={question.answerIndex === c}
+                                      onChange={() => updateQuestion(index, { answerIndex: c })}
+                                      aria-label={`Choice ${c + 1} is the correct answer`}
+                                      {...errorProps(issueKey.question(index, 'answer'))}
+                                    />
+                                  )
+                                )}
                                 <input
                                   id={ids.choice(question, c)}
                                   className="choice-input"
@@ -551,12 +666,21 @@ export function QuestionBuilder({
                                     })
                                   }
                                   onKeyDown={(e) => handleChoiceKey(e, index, question, c)}
-                                  placeholder={`Choice ${c + 1}`}
-                                  aria-label={`Question ${number}, choice ${c + 1}`}
-                                  maxLength={LIMITS.choice}
+                                  placeholder={
+                                    question.type === 'number'
+                                      ? 'The answer, e.g. 12, 0.5 or 3/4'
+                                      : question.type === 'text'
+                                        ? `Accepted answer ${c + 1}`
+                                        : `Choice ${c + 1}`
+                                  }
+                                  inputMode={question.type === 'number' ? 'decimal' : undefined}
+                                  aria-label={`Question ${number}, ${rowLabel}`}
+                                  maxLength={
+                                    question.type === 'number' ? LIMITS.number : LIMITS.choice
+                                  }
                                   {...errorProps(choiceKey)}
                                 />
-                                {question.choices.length > LIMITS.minChoices && (
+                                {question.choices.length > limits.min && (
                                   <button
                                     type="button"
                                     className="button button--ghost button--small"
@@ -570,7 +694,7 @@ export function QuestionBuilder({
                                         ),
                                       )
                                     }
-                                    aria-label={`Remove choice ${c + 1}`}
+                                    aria-label={`Remove ${rowLabel}`}
                                   >
                                     ✕
                                   </button>
@@ -583,7 +707,7 @@ export function QuestionBuilder({
                           {fieldError(issueKey.question(index, 'answer'))}
                         </div>
                         <div className="button-row">
-                          {question.choices.length < LIMITS.maxChoices && (
+                          {question.choices.length < limits.max && (
                             <button
                               type="button"
                               className="button button--ghost button--small"
@@ -592,20 +716,11 @@ export function QuestionBuilder({
                                 focusLater(ids.choice(question, question.choices.length))
                               }}
                             >
-                              + Add choice
-                            </button>
-                          )}
-                          {!isTrueFalse(question.choices) && (
-                            <button
-                              type="button"
-                              className="button button--ghost button--small"
-                              onClick={() => updateQuestion(index, toTrueFalse(question))}
-                            >
-                              Make true/false
+                              {question.type === 'text' ? '+ Add another answer' : '+ Add choice'}
                             </button>
                           )}
                           <span className="muted question-card-note">
-                            Pick the circle next to the correct answer.
+                            {KINDS.find((k) => k.value === kind)?.note}
                           </span>
                         </div>
                       </div>
