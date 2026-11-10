@@ -24,7 +24,10 @@
   Canvas renderer, but on software WebGL (SwiftShader) Reef Runner averages about 47 fps (the others about 59).
   See [perf-baseline.md](perf-baseline.md). After A2, Target Shoot is closest to its 5% limit on WebGL.
 - The hosted Supabase project has no migration history table (`supabase_migrations.schema_migrations`):
-  migrations were pasted into the SQL editor, so `supabase db push` would try to re-run all of them.
+  migrations were pasted into the SQL editor, so `supabase db push` would try to re-run all of them. Fix (P4):
+  `node scripts/baseline-migrations.mjs <newest applied version>` prints SQL that records every migration up to
+  that version as applied; run it once in the SQL editor (safe to re-run). After that, apply new migrations with
+  `supabase db push` (after `supabase link`), or paste them and re-run the baseline with the new version.
 
 ## CI coverage
 
