@@ -590,6 +590,10 @@ export type Database = {
           total: number
         }[]
       }
+      study_cards: {
+        Args: { game_id: string }
+        Returns: { answer: string; prompt: string; question_id: string }[]
+      }
       game_goal_status: {
         Args: { game_id: string }
         Returns: {

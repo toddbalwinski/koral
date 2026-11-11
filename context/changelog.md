@@ -2,6 +2,18 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Student progress and study mode - `student-progress`
+
+- **My progress** (`/progress`, linked from the student header): average, plays, stars (best per game) out of the
+  maximum, games played, scores over time, and each game's plays, best and stars, with an improvement line when
+  recent plays beat earlier ones.
+- **Study mode** (`/study/<game>`): flashcards of the questions the student has answered in that game, with their
+  right answers; tap or Space flips, arrows move. No score.
+- Migration `20261111000002_study_cards.sql`: `study_cards(game)` returns cards only for questions the student
+  already answered and only when the teacher shows answers, so a card never reveals an answer the student
+  couldn't already have seen. Behavior tests cover all six answer formats, hidden answers, unanswered questions,
+  and strangers. Smoke test opens My progress, studies, and flips a card.
+
 ## Put in order and matching - `order-match`
 
 - Two more question types, played in the Quiz game: **put in order** (`items`, 2-6, stored in the right order;

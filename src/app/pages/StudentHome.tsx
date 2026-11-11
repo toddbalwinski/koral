@@ -7,6 +7,8 @@ import { GameCover, GameShelf } from '@/app/components/GameCover'
 import { LazyGamePlayer } from '@/app/components/LazyGamePlayer'
 import { ShopDialog } from '@/app/components/ShopDialog'
 import { useAsync } from '@/app/hooks/useAsync'
+import { ProgressPage } from '@/app/pages/ProgressPage'
+import { StudyPage } from '@/app/pages/StudyPage'
 import { match, navigate, usePath } from '@/app/router'
 import { GAME_TEMPLATES } from '@/games/templates'
 import { joinClass, listClasses } from '@/lib/classes'
@@ -205,6 +207,21 @@ export function StudentHome({ profile }: { profile: Profile }) {
             : nextGame.due_at
               ? `${nextGame.title} is next. It’s due ${formatShortDate(nextGame.due_at)}.`
               : `${nextGame.title} is waiting for you.`
+
+  // My progress and study pages share the header and the data loaded here.
+  const studyGameId = match('/study/:gameId', path)?.gameId
+  if (path === '/progress' || studyGameId) {
+    return (
+      <div className="app-shell">
+        <AppHeader profile={profile} />
+        {studyGameId ? (
+          <StudyPage game={allGames.find((g) => g.id === studyGameId)} />
+        ) : (
+          <ProgressPage games={allGames} plays={sessions.data ?? []} />
+        )}
+      </div>
+    )
+  }
 
   return (
     <div className="app-shell">

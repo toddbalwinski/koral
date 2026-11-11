@@ -12,7 +12,7 @@ format check, tests, build).
 
 ```
 src/app/                 React UI
-  pages/                 SignInPage, RoleChoicePage, TeacherDashboard, StudentHome
+  pages/                 SignInPage, RoleChoicePage, TeacherDashboard, StudentHome, ProgressPage, StudyPage
   components/teacher/    ClassDetail, GamesPanel, NewGameForm, EditGameForm (both use TemplatePicker and
                          GameSetupFields: presets, goal, More options, summary), DuplicateGameForm,
                          EditQuestionsForm, QuestionBuilder (full-screen editor, every question type),
@@ -128,6 +128,7 @@ Helper predicates for RLS: `is_teacher()`, `teaches_class()`, `in_class()`, `is_
 | `20261110000001_question_types`                     | Typed and pick-all answers, grading by type, allow-list for students           |
 | `20261110000002_client_errors`                      | `client_errors` table for error reports                                        |
 | `20261110000003_question_explanations`              | `submit_answer` returns a question's explanation after a wrong answer          |
+| `20261111000002_study_cards`                        | `study_cards(game)`: flashcards of answered questions when answers are shown   |
 | `20261111000001_order_match`                        | Put-in-order and matching: `answer_list`, server shuffles, grading             |
 | `20261111000000_class_reef`                         | `reef_enabled`, `reef_unlocked`, reef functions, `finish_play` raises the reef |
 
