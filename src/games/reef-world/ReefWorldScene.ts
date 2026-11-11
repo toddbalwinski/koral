@@ -1,7 +1,9 @@
 import { Scene } from 'phaser'
 import type { Avatar, ClassAvatar } from '@/lib/avatars'
 import type { ReefPlacement } from '@/lib/reef'
-import { DISTRICTS, WORLD_HEIGHT, WORLD_WIDTH, districtById } from '@/lib/reefWorld'
+import { createLayers } from '@/games/reef-world/layers'
+import type { Layers } from '@/games/reef-world/layers'
+import { WORLD_HEIGHT, WORLD_WIDTH } from '@/lib/reefWorld'
 
 /** Everything the world needs to draw itself; the React page owns the data. */
 export type ReefWorldData = {
@@ -16,25 +18,23 @@ export type ReefWorldData = {
 /** How much of the world a screen shows across at zoom 1 (the camera zooms to fit this). */
 const VIEW_WIDTH = 1800
 
-/** The reef world: a big sea you look at through a camera. Task 4: just the sea, centred on Home. */
+/** The reef world: a big sea you look at through a camera. The sea, sand, ridges and light, centred on Home. */
 export class ReefWorldScene extends Scene {
   static readonly KEY = 'reef-world'
+
+  private world!: ReefWorldData
+  private layers!: Layers
 
   constructor() {
     super(ReefWorldScene.KEY)
   }
 
+  init(data: ReefWorldData) {
+    this.world = data
+  }
+
   create() {
-    // A sea that darkens with depth, behind everything.
-    const sea = this.add.graphics()
-    const home = districtById('home').palette
-    sea.fillGradientStyle(home.top, home.top, home.bottom, home.bottom, 1)
-    sea.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT)
-    // Each district's ground, so the map already has places.
-    for (const d of DISTRICTS) {
-      sea.fillStyle(d.palette.ground, 1)
-      sea.fillRect(d.x, d.y + d.h - 90, d.w, 90)
-    }
+    this.layers = createLayers(this, this.world.water, this.world.lowDetail)
     const cam = this.cameras.main
     cam.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT)
     const fit = () => {
@@ -44,5 +44,10 @@ export class ReefWorldScene extends Scene {
     fit()
     this.scale.on('resize', fit)
     this.events.once('shutdown', () => this.scale.off('resize', fit))
+  }
+
+  update(time: number) {
+    const cam = this.cameras.main
+    this.layers.update(cam.scrollX, cam.scrollY, time)
   }
 }
