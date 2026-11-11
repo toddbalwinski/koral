@@ -90,3 +90,24 @@ REDUCED=1 npm run perf                     # with prefers-reduced-motion
 
 Each line of output is one game as JSON. Close other heavy apps first; numbers move a few percent between
 runs (compare a scene against its own baseline, not against another game).
+
+## Reef world (PR 2, 2026-11-11)
+
+The explorable reef (`src/games/reef-world/`), measured with `npm run perf -- reef-world` (60 s, 4x CPU
+throttle, 1366x768). There are no questions: the harness holds the mouse down and circles it every 250 ms, so
+the fish swims a loop and the camera follows (the whole scene scrolls). Scene at this point: sea, sand, three
+ridge layers per district row, light shafts, and the full ambient budget (18 fish, 40 bubbles, 60 plankton).
+
+| Run                                      | Avg fps | Worst frame | p95     | Frames > 20 ms |
+| ---------------------------------------- | ------- | ----------- | ------- | -------------- |
+| WebGL (SwiftShader), 4x throttle         | 56.4    | 33.5 ms     | 33.3 ms | 215 of 3386    |
+| Default Chrome flags (`RENDERER=canvas`) | 60.0    | 16.8 ms     | 16.8 ms | 0 of 3617      |
+
+(`RENDERER=canvas` passes no WebGL flags, but Chrome still gave Phaser a WebGL context here, so it is not the
+2D fallback the table above calls Canvas. Treat it as "whatever headless Chrome picks".)
+
+Target: at least 30 fps throttled, so there is plenty of margin; later scene changes stay within 5% of 56.4
+(>= 53.6) on SwiftShader. The WebGL run alternates between 60 and 30 fps (p95 33 ms), like Reef Runner:
+software WebGL fill rate, since the world is mostly full-screen layers. The scene also watches itself: if 60
+frames average over 40 ms it drops to low detail (two ridge layers and the light shafts hidden, about a third
+of the ambient life). Not yet measured on real Chromebook hardware.

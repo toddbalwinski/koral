@@ -2,6 +2,9 @@ import { Scene } from 'phaser'
 import type { GameObjects } from 'phaser'
 import type { Avatar, ClassAvatar } from '@/lib/avatars'
 import type { ReefPlacement } from '@/lib/reef'
+import { ambientBudget, createAmbient } from '@/games/reef-world/ambient'
+import type { AmbientField } from '@/games/reef-world/ambient'
+import { createFrameGuard } from '@/games/reef-world/frameGuard'
 import { createInput } from '@/games/reef-world/input'
 import type { WorldInput } from '@/games/reef-world/input'
 import { cameraTarget, startFish, stepFish } from '@/games/reef-world/swim'
@@ -37,6 +40,8 @@ export class ReefWorldScene extends Scene {
   private input_!: WorldInput
   private fitZoom = 1
   private bubbles: GameObjects.Image[] = []
+  private ambient!: AmbientField
+  private guard!: { tick(dtMs: number): void }
   private nextBubbleAt = 0
 
   constructor() {
@@ -65,7 +70,6 @@ export class ReefWorldScene extends Scene {
     g.fillStyle(0xffffff, 1).fillCircle(56, 15, 5)
     g.fillStyle(0x10243d, 1).fillCircle(58, 15, 2.5)
     g.generateTexture('fish-basic', 80, 40)
-    g.clear().fillStyle(0xffffff, 0.7).fillCircle(8, 8, 7).generateTexture('bubble', 16, 16)
     g.destroy()
     this.fish = startFish(WORLD_WIDTH / 2, WORLD_HEIGHT / 2 - 100)
     this.fishSprite = this.add.image(this.fish.x, this.fish.y, 'fish-basic').setDepth(10)
@@ -73,6 +77,17 @@ export class ReefWorldScene extends Scene {
       this.add.image(0, 0, 'bubble').setVisible(false).setDepth(9),
     )
     this.input_ = createInput(this)
+    const calm = reducedMotion()
+    this.ambient = createAmbient(
+      this,
+      ambientBudget(this.world.lowDetail, calm),
+      ambientBudget(false, false),
+    )
+    // If the device can't keep up, drop to low detail without restarting.
+    this.guard = createFrameGuard(() => {
+      this.layers.simplify()
+      this.ambient.setBudget(ambientBudget(true, calm))
+    })
     const t = cameraTarget(this.fish)
     cam.centerOn(t.x, t.y)
     this.events.once('shutdown', () => {
@@ -120,5 +135,11 @@ export class ReefWorldScene extends Scene {
       cam.midPoint.y + (t.y - cam.midPoint.y) * ease,
     )
     this.layers.update(cam.scrollX, cam.scrollY, time)
+    this.ambient.update(
+      { x: cam.worldView.x, y: cam.worldView.y, w: cam.worldView.width, h: cam.worldView.height },
+      time,
+      delta,
+    )
+    this.guard.tick(delta)
   }
 }

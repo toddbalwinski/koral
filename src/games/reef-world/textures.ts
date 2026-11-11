@@ -90,5 +90,11 @@ export function buildWorldTextures(scene: Scene): void {
     }
     g.generateTexture('rays', RAYS_W, RAYS_H)
   }
+  if (!tex.exists('bubble')) {
+    g.clear().fillStyle(0xffffff, 0.7).fillCircle(8, 8, 7).generateTexture('bubble', 16, 16)
+  }
+  if (!tex.exists('plankton')) {
+    g.clear().fillStyle(0xffffff, 1).fillCircle(4, 4, 3).generateTexture('plankton', 8, 8)
+  }
   g.destroy()
 }

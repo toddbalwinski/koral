@@ -71,6 +71,8 @@ export const GROUND_BAND = 90
 export type Layers = {
   /** Call every frame with the camera's scroll and the time in ms. */
   update(camX: number, camY: number, t: number): void
+  /** Drops the costly extras (two ridge layers, light shafts) while the scene is running. */
+  simplify(): void
 }
 
 /** Draws the sea, sand, three parallax ridge layers and light shafts. */
@@ -89,21 +91,24 @@ export function createLayers(scene: Scene, water: string, lowDetail: boolean): L
 
   // Ridges: far to near, each tinted toward the water (fog) and moving less than the camera.
   const deepest = themed(0x0b2a4a, water)
+  const heavy: { setVisible(v: boolean): unknown }[] = []
   const layerSet = [
     { key: 'ridge-far', factor: 0.55, fog: 0.75, alpha: 0.7 },
     { key: 'ridge-mid', factor: 0.75, fog: 0.5, alpha: 0.85 },
     { key: 'ridge-near', factor: 0.9, fog: 0.25, alpha: 1 },
-  ].slice(0, lowDetail ? 1 : 3)
+  ]
   for (let r = 0; r < ROWS; r++) {
     const floorY = (r + 1) * CELL_H - GROUND_BAND
     for (const [i, l] of layerSet.entries()) {
-      scene.add
+      if (lowDetail && i > 0) continue
+      const ridge = scene.add
         .tileSprite(0, floorY - RIDGE_H * (0.9 - i * 0.12), WORLD_WIDTH, RIDGE_H, l.key)
         .setOrigin(0, 0)
         .setScrollFactor(l.factor, 1)
         .setTint(mixColor(themed(0x2a6f8f, water), deepest, l.fog))
         .setAlpha(l.alpha)
         .setDepth(-90 + i)
+      if (i > 0) heavy.push(ridge)
     }
   }
 
@@ -132,7 +137,10 @@ export function createLayers(scene: Scene, water: string, lowDetail: boolean): L
           .setDepth(-40)
       : null
 
+  if (rays) heavy.push(rays)
+
   return {
+    simplify: () => heavy.forEach((o) => o.setVisible(false)),
     update(camX, _camY, t) {
       // The shafts drift slowly and trail the camera (they sit far behind the action).
       if (rays) rays.tilePositionX = t * 0.012 - parallaxOffset(camX, SHAFT_FACTOR)

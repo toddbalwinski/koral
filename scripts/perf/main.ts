@@ -1,6 +1,7 @@
 // Perf harness (see run.mjs): boots one scene with startGame, answers through the EventBus like a
 // student would (1.5 s to read, 7 of 10 right), restarts when a game ends, and records frame times.
 import { emitGameEvent, onGameEvent } from '@/games/EventBus'
+import { startReefWorld } from '@/games/reef-world/startReefWorld'
 import { startGame } from '@/games/startGame'
 import { COSMETICS } from '@/lib/cosmetics'
 import type { EquippedCosmetics } from '@/lib/cosmetics'
@@ -8,6 +9,8 @@ import type { GameTemplateId, PlayableQuestionSet } from '@/lib/types'
 
 const params = new URLSearchParams(location.search)
 const template = (params.get('game') ?? 'target-shoot') as GameTemplateId
+// game=reef-world: the explorable reef (no questions; run.mjs steers the fish with the mouse).
+const world = params.get('game') === 'reef-world'
 const timeLimitSeconds = params.get('timer') ? Number(params.get('timer')) : null
 const speedBonus = params.get('speed') === '1'
 const lives = template === 'reef-runner' ? Number(params.get('lives') ?? 2) : null
@@ -79,6 +82,17 @@ w.__boots = boots
 function boot() {
   boots.push(performance.now())
   w.__games = (w.__games as number) + 1
+  if (world) {
+    game = startReefWorld(document.getElementById('game')!, {
+      items: [],
+      water: params.get('water') ?? 'deep',
+      avatar: null,
+      classmates: [],
+      lowDetail: params.get('low') === '1',
+    })
+    w.__game = game
+    return
+  }
   game = startGame(template, document.getElementById('game')!, questionSet, {
     timeLimitSeconds,
     speedBonus,
