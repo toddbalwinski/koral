@@ -251,6 +251,14 @@ try {
     await page.getByRole('button', { name: 'Explore the reef world' }).click()
     await page.locator('.reef-world canvas').waitFor()
     check(true, 'the reef world opens on a canvas')
+    // Swim: focus the canvas, hold D; the picture changes as the camera follows the fish.
+    const canvas = page.locator('.reef-world canvas')
+    const seaBefore = await canvas.screenshot()
+    await canvas.focus()
+    await page.keyboard.down('d')
+    await page.waitForTimeout(1200)
+    await page.keyboard.up('d')
+    check(!seaBefore.equals(await canvas.screenshot()), 'the fish swims when a key is held')
     await page.getByRole('button', { name: 'Back to the reef picture' }).click()
     check(
       (await page.locator('.reef-world').count()) === 0 && (await stage.count()) === 1,

@@ -1,6 +1,12 @@
 import { Scene } from 'phaser'
+import type { GameObjects } from 'phaser'
 import type { Avatar, ClassAvatar } from '@/lib/avatars'
 import type { ReefPlacement } from '@/lib/reef'
+import { createInput } from '@/games/reef-world/input'
+import type { WorldInput } from '@/games/reef-world/input'
+import { cameraTarget, startFish, stepFish } from '@/games/reef-world/swim'
+import type { FishState } from '@/games/reef-world/swim'
+import { reducedMotion } from '@/games/shared/motion'
 import { createLayers } from '@/games/reef-world/layers'
 import type { Layers } from '@/games/reef-world/layers'
 import { WORLD_HEIGHT, WORLD_WIDTH } from '@/lib/reefWorld'
@@ -17,6 +23,8 @@ export type ReefWorldData = {
 
 /** How much of the world a screen shows across at zoom 1 (the camera zooms to fit this). */
 const VIEW_WIDTH = 1800
+/** Following the fish is this much closer than the whole-map fit. */
+const FOLLOW_ZOOM = 1.6
 
 /** The reef world: a big sea you look at through a camera. The sea, sand, ridges and light, centred on Home. */
 export class ReefWorldScene extends Scene {
@@ -24,6 +32,12 @@ export class ReefWorldScene extends Scene {
 
   private world!: ReefWorldData
   private layers!: Layers
+  private fish!: FishState
+  private fishSprite!: GameObjects.Image
+  private input_!: WorldInput
+  private fitZoom = 1
+  private bubbles: GameObjects.Image[] = []
+  private nextBubbleAt = 0
 
   constructor() {
     super(ReefWorldScene.KEY)
@@ -38,16 +52,73 @@ export class ReefWorldScene extends Scene {
     const cam = this.cameras.main
     cam.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT)
     const fit = () => {
-      cam.setZoom(Math.max(this.scale.width / VIEW_WIDTH, this.scale.height / WORLD_HEIGHT))
-      cam.centerOn(WORLD_WIDTH / 2, WORLD_HEIGHT / 2)
+      this.fitZoom = Math.max(this.scale.width / VIEW_WIDTH, this.scale.height / WORLD_HEIGHT)
+      cam.setZoom(this.fitZoom * FOLLOW_ZOOM)
     }
     fit()
     this.scale.on('resize', fit)
-    this.events.once('shutdown', () => this.scale.off('resize', fit))
+
+    // A plain placeholder fish until PR 3 draws the student's own.
+    const g = this.make.graphics({}, false)
+    g.fillStyle(0xff9f43, 1).fillEllipse(40, 20, 64, 34)
+    g.fillTriangle(8, 20, -10, 4, -10, 36)
+    g.fillStyle(0xffffff, 1).fillCircle(56, 15, 5)
+    g.fillStyle(0x10243d, 1).fillCircle(58, 15, 2.5)
+    g.generateTexture('fish-basic', 80, 40)
+    g.clear().fillStyle(0xffffff, 0.7).fillCircle(8, 8, 7).generateTexture('bubble', 16, 16)
+    g.destroy()
+    this.fish = startFish(WORLD_WIDTH / 2, WORLD_HEIGHT / 2 - 100)
+    this.fishSprite = this.add.image(this.fish.x, this.fish.y, 'fish-basic').setDepth(10)
+    this.bubbles = Array.from({ length: 14 }, () =>
+      this.add.image(0, 0, 'bubble').setVisible(false).setDepth(9),
+    )
+    this.input_ = createInput(this)
+    const t = cameraTarget(this.fish)
+    cam.centerOn(t.x, t.y)
+    this.events.once('shutdown', () => {
+      this.scale.off('resize', fit)
+      this.input_.destroy()
+    })
   }
 
-  update(time: number) {
+  /** A bubble from the tail, rising and fading; reused from a fixed pool (no particle emitters). */
+  private trail() {
+    const bubble = this.bubbles.find((b) => !b.visible)
+    if (!bubble) return
+    bubble
+      .setPosition(
+        this.fish.x - this.fish.facing * 34,
+        this.fish.y + Math.round(Math.random() * 16 - 8),
+      )
+      .setScale(0.5 + Math.random() * 0.5)
+      .setAlpha(0.8)
+      .setVisible(true)
+    this.tweens.add({
+      targets: bubble,
+      y: bubble.y - 90,
+      alpha: 0,
+      duration: 700,
+      onComplete: () => bubble.setVisible(false),
+    })
+  }
+
+  update(time: number, delta: number) {
+    // Cap the step so a hiccup (or a hidden tab) doesn't fling the fish across the sea.
+    this.fish = stepFish(this.fish, this.input_.read(this.fish), Math.min(delta, 50))
+    this.fishSprite.setPosition(this.fish.x, this.fish.y).setFlipX(this.fish.facing === -1)
+    if (this.fish.dashMs > 0 && time > this.nextBubbleAt && !reducedMotion()) {
+      this.trail()
+      this.nextBubbleAt = time + 45
+    }
+    // The camera eases toward where the fish is heading. No shake.
     const cam = this.cameras.main
+    const t = cameraTarget(this.fish)
+    const ease = 1 - Math.exp(-delta / 180)
+    cam.setZoom(cam.zoom + (this.fitZoom * FOLLOW_ZOOM * t.zoom - cam.zoom) * ease)
+    cam.centerOn(
+      cam.midPoint.x + (t.x - cam.midPoint.x) * ease,
+      cam.midPoint.y + (t.y - cam.midPoint.y) * ease,
+    )
     this.layers.update(cam.scrollX, cam.scrollY, time)
   }
 }
