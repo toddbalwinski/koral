@@ -186,6 +186,10 @@ try {
     await quiz.getByText('Right!').waitFor()
     check(true, 'a typed word is graded without case or extra spaces')
     await quiz.getByRole('button', { name: 'Next question' }).click()
+    check(
+      (await quiz.getByRole('img', { name: 'Nine apples in a row' }).count()) === 1,
+      'a question picture shows in the Quiz with its description',
+    )
     await quiz.getByLabel('Your number').fill('4.5')
     await quiz.getByRole('button', { name: 'Check' }).click()
     await quiz.getByText('Right!').waitFor()
@@ -313,6 +317,12 @@ try {
       .getByLabel(/Paste rows/)
       .fill('7 x 8?\t56\t54\t58\nThe sun is a star.\tTrue\tFalse\n___ is red.\tMars')
     await page.getByRole('button', { name: 'Add 3 questions' }).click()
+    // Add a picture to the first imported question.
+    await page
+      .getByLabel('Add a picture to question 1')
+      .setInputFiles({ name: 'tri.png', mimeType: 'image/png', buffer: Buffer.from('png') })
+    await page.getByRole('button', { name: 'Remove picture' }).waitFor()
+    check(true, 'a teacher can add a picture to a question')
     check(
       (await page.getByRole('navigation', { name: 'Questions' }).getByRole('listitem').count()) ===
         3,

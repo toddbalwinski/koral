@@ -45,6 +45,12 @@
 
 ## Code health
 
+- Question pictures live in the public-read `question-images` bucket: anyone with a picture's URL can see it, but
+  file names are random UUIDs and can't be listed. The Storage policies (teachers upload only to their own folder)
+  can't be tested on plain Postgres; verify them on the hosted project. If the SQL editor refuses to create
+  policies on `storage.objects`, create the bucket (public, 2 MB, PNG/JPEG/GIF/WebP) and the two policies in
+  Dashboard -> Storage instead.
+
 - Routing needs the host to serve `index.html` for every path that isn't a file (SPA fallback). `vercel.json` and
   `public/_redirects` do this; another host needs its own rule, or a refresh on `/classes/...` is a 404.
 - Classroom errors are in `client_errors`; check it after a class uses the app:

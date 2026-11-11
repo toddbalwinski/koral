@@ -47,11 +47,13 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
   const [error, setError] = useState<string | null>(null)
   const [builderOpen, setBuilderOpen] = useState(false)
 
-  // Typed and pick-all questions only play in the Quiz game.
+  // Typed, pick-all, order, match and picture questions only play in the Quiz game.
   const onlyQuiz = saved
     ? !saved.questionSet!.questions.every(playsInArcade)
     : source === NEW &&
-      editor.draft.questions.some((q) => q.type !== 'choice' && q.type !== 'blank')
+      editor.draft.questions.some(
+        (q) => (q.type !== 'choice' && q.type !== 'blank') || q.image !== '',
+      )
   const game = onlyQuiz ? 'quiz' : template
   const questionCount = editor.draft.questions.length
   const notReady = editor.draft.questions.filter((q) => questionNeeds(q) !== null).length

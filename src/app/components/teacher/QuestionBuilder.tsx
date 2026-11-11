@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import { QuestionBankPicker } from '@/app/components/teacher/QuestionBankPicker'
+import { QuestionPicture } from '@/app/components/teacher/QuestionPicture'
 import { QuestionImport } from '@/app/components/teacher/QuestionImport'
 import { isTrueFalse, issueKey, LIMITS } from '@/lib/questionSet'
 import {
@@ -651,6 +652,13 @@ export function QuestionBuilder({
                           {fieldError(issueKey.question(index, 'prompt'))}
                           {fieldError(issueKey.question(index, 'id'))}
                         </label>
+                        <QuestionPicture
+                          image={question.image}
+                          imageAlt={question.imageAlt}
+                          label={`question ${number}`}
+                          onChange={(picture) => updateQuestion(index, picture)}
+                        />
+                        {fieldError(issueKey.question(index, 'image'))}
 
                         <div
                           className="choice-list"

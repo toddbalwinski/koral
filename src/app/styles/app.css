@@ -2271,6 +2271,51 @@ body:has(dialog.builder[open]) {
   line-height: 1.35;
 }
 
+.quiz-image {
+  display: block;
+  max-width: 100%;
+  max-height: 260px;
+  margin: 0 auto;
+  border-radius: var(--radius-inner);
+  object-fit: contain;
+}
+
+.question-picture--set {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.question-picture-img {
+  width: 160px;
+  max-height: 120px;
+  object-fit: contain;
+  border-radius: var(--radius-inner);
+  background: var(--raised);
+}
+
+.question-picture-side {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.question-picture-add {
+  cursor: pointer;
+}
+
+.question-picture:focus-within .question-picture-add {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+  .question-picture--set {
+    grid-template-columns: 1fr;
+  }
+}
+
 .quiz-blank {
   display: inline-block;
   min-width: 4em;

@@ -27,6 +27,10 @@ export type DraftQuestion = {
   matches: string[]
   /** Why the right answer is right (optional; shown after a wrong answer). */
   explanation: string
+  /** A picture's path in the question-images bucket, or '' for none. */
+  image: string
+  /** What the picture shows, for screen readers. */
+  imageAlt: string
   /** The saved question this was loaded from. Its id is kept only while nothing changes. */
   original: Question | null
 }
@@ -58,6 +62,8 @@ export function emptyQuestion(): DraftQuestion {
     answerIndexes: [],
     matches: [],
     explanation: '',
+    image: '',
+    imageAlt: '',
     original: null,
   }
 }
@@ -161,6 +167,8 @@ function draftQuestion(q: Question, copy: boolean): DraftQuestion {
     matches: [] as string[],
     prompt: q.prompt,
     explanation: q.explanation ?? '',
+    image: q.image ?? '',
+    imageAlt: q.imageAlt ?? '',
     answerIndex: null,
     answerIndexes: [],
     original: copy ? null : q,
@@ -224,7 +232,12 @@ function candidateQuestion(q: DraftQuestion, id: string): { id: string } & Recor
   const prompt = q.prompt.trim()
   const rows = q.choices.map((c) => c.trim())
   // Last, the same order parseQuestionSet() writes, so an unchanged question compares equal.
-  const why = q.explanation.trim() ? { explanation: q.explanation.trim() } : {}
+  const why = {
+    ...(q.explanation.trim() ? { explanation: q.explanation.trim() } : {}),
+    ...(q.image
+      ? { image: q.image, ...(q.imageAlt.trim() ? { imageAlt: q.imageAlt.trim() } : {}) }
+      : {}),
+  }
   switch (q.type) {
     case 'order':
       return { id, type: 'order', prompt, items: rows, ...why }
@@ -306,6 +319,8 @@ export function addBankQuestions(
       answerIndexes: [],
       matches: [],
       explanation: '',
+      image: '',
+      imageAlt: '',
       original: null,
     })
   }

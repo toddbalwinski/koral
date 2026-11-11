@@ -42,7 +42,14 @@ const MIXED: Question[] = [
     answers: ['Mars'],
     explanation: 'Mars looks red because of rusty iron in its dust.',
   },
-  { id: 'n', type: 'number', prompt: 'What is half of 9?', answer: '9/2' },
+  {
+    id: 'n',
+    type: 'number',
+    prompt: 'What is half of 9?',
+    answer: '9/2',
+    image: `${TEACHER}/9b000000-0000-0000-0000-000000000001.png`,
+    imageAlt: 'Nine apples in a row',
+  },
   {
     id: 'm',
     type: 'multi',
@@ -438,6 +445,7 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
             id: q.id,
             ...(q.type && { type: q.type }),
             prompt: q.prompt,
+            ...(q.image && { image: q.image, imageAlt: q.imageAlt }),
             ...(q.type === 'match' && { lefts: q.pairs.map((p) => p.left) }),
             choices:
               q.type === 'order'
@@ -645,6 +653,10 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
   class_leaderboard: () => reply([]),
 }
 
+// A 1x1 teal PNG, so pictures render without a network.
+const TINY_PNG =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+
 const session = {
   access_token: 'e2e',
   token_type: 'bearer',
@@ -656,7 +668,17 @@ const session = {
 export const supabase = {
   from: (table: string) => new Query(table),
   rpc: (name: string, args: Row = {}) => (rpcs[name] ?? (() => fail(`No RPC ${name}`)))(args),
+  // Storage: uploads succeed; every picture URL is a tiny inline PNG.
+  storage: {
+    from: () => ({
+      upload: async (path: string) => ({ data: { path }, error: null }),
+      getPublicUrl: () => ({ data: { publicUrl: TINY_PNG } }),
+    }),
+  },
   auth: {
+    async getUser() {
+      return { data: { user: { id: me } }, error: null }
+    },
     onAuthStateChange(callback: (event: string, next: typeof session) => void) {
       setTimeout(() => callback('INITIAL_SESSION', as === 'signed-out' ? null! : session), 0)
       return { data: { subscription: { unsubscribe() {} } } }
