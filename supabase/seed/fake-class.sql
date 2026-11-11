@@ -40,6 +40,7 @@ declare
   item text;
   ritem uuid;
   price int;
+  world boolean := to_regclass('public.reef_plots') is not null;
   tries int;
 begin
   select id into k from public.classes where name ilike 'ting%' order by created_at limit 1;
@@ -106,7 +107,11 @@ begin
         continue when price is null;
         continue when (select coalesce(sum(amount), 0) from public.coin_ledger where student_id = sid) < price;
         insert into public.reef_items (class_id, item_id, x, y, owner_id)
-        values (k, item, 2700 + floor(random() * 600)::int, 1350 + floor(random() * 300)::int, sid)
+        values (k, item,
+          -- Old picture (400 x 200) before the reef world migration, Home Reef after it.
+          case when world then 2700 + floor(random() * 600)::int else 30 + floor(random() * 340)::int end,
+          case when world then 1350 + floor(random() * 300)::int else 40 + floor(random() * 130)::int end,
+          sid)
         returning id into ritem;
         insert into public.coin_ledger (student_id, amount, reason, reef_catalog_id, reef_item_id)
         values (sid, -price, 'reef_purchase', item, ritem);
