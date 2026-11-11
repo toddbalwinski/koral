@@ -487,7 +487,8 @@ export type Database = {
       }
       question_bank: {
         Row: {
-          answer_index: number
+          answer: string | null
+          answer_index: number | null
           choices: Json
           created_at: string
           grade_level: number
@@ -498,7 +499,8 @@ export type Database = {
           topic: string
         }
         Insert: {
-          answer_index: number
+          answer?: string | null
+          answer_index?: number | null
           choices: Json
           created_at?: string
           grade_level: number
@@ -509,7 +511,8 @@ export type Database = {
           topic: string
         }
         Update: {
-          answer_index?: number
+          answer?: string | null
+          answer_index?: number | null
           choices?: Json
           created_at?: string
           grade_level?: number

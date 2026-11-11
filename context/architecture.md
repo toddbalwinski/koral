@@ -128,6 +128,8 @@ Helper predicates for RLS: `is_teacher()`, `teaches_class()`, `in_class()`, `is_
 | `20261110000001_question_types`                     | Typed and pick-all answers, grading by type, allow-list for students           |
 | `20261110000002_client_errors`                      | `client_errors` table for error reports                                        |
 | `20261110000003_question_explanations`              | `submit_answer` returns a question's explanation after a wrong answer          |
+| `20261111000003_question_bank_numbers`              | Bank rows can be typed numbers (`answer`, `question_bank_shape`)               |
+| `20261111000004_question_bank_update`               | Generated bank upsert (651 questions, 63 typed numbers)                        |
 | `20261111000002_study_cards`                        | `study_cards(game)`: flashcards of answered questions when answers are shown   |
 | `20261111000001_order_match`                        | Put-in-order and matching: `answer_list`, server shuffles, grading             |
 | `20261111000000_class_reef`                         | `reef_enabled`, `reef_unlocked`, reef functions, `finish_play` raises the reef |
@@ -155,7 +157,8 @@ The formula exists in `src/lib/scoring.ts` and in `submit_answer`; change both t
 ## Question bank
 
 Source: `content/question-bank/grade{3,4,5}.mjs` (hand-written `question | right | wrong | wrong | wrong`
-lines per topic, plus `generators.mjs` for arithmetic so answers are computed). `index.mjs` turns it into rows
+lines per topic, plus `generators.mjs` for arithmetic so answers are computed; `kind: 'number'` topics become
+typed-number rows with an `answer` and no choices). `index.mjs` turns it into rows
 (stable slug, answer position from a hash, True/False kept in order). `bank.test.mjs` checks limits,
 duplicates, answer spread, and arithmetic. `scripts/build-question-bank.mjs` writes the upsert migration.
 In the app: `QuestionBankPicker` (filters, select, add) -> `addBankQuestions` copies into the draft.

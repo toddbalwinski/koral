@@ -142,7 +142,9 @@ export function QuestionBankPicker({ initialGrade, onAdd, onClose }: QuestionBan
                   <span className="bank-item-body">
                     <span className="bank-item-prompt">{q.prompt}</span>
                     <span className="muted bank-item-meta">
-                      Grade {q.gradeLevel} · {q.topic} · Answer: {q.choices[q.answerIndex]}
+                      Grade {q.gradeLevel} · {q.topic} · Answer:{' '}
+                      {q.answer ?? (q.answerIndex === null ? '' : q.choices[q.answerIndex])}
+                      {q.answer !== null && ' (typed)'}
                     </span>
                   </span>
                 </label>

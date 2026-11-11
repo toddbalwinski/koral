@@ -21,7 +21,7 @@ describe('question bank content', () => {
   })
 
   it('fits the database and question set limits', () => {
-    for (const r of rows) {
+    for (const r of rows.filter((row) => row.answer === null)) {
       expect(r.topic.length, r.slug).toBeLessThanOrEqual(80)
       expect(r.prompt.length, r.slug).toBeLessThanOrEqual(200)
       expect(r.choices.length, r.slug).toBeGreaterThanOrEqual(2)
@@ -39,6 +39,24 @@ describe('question bank content', () => {
     const tf = rows.filter((r) => r.choices.includes('True'))
     expect(tf.length).toBeGreaterThan(0)
     for (const r of tf) expect(r.choices, r.slug).toEqual(['True', 'False'])
+  })
+
+  it('typed number questions have a computed answer and no choices', () => {
+    const typed = rows.filter((r) => r.answer !== null)
+    expect(typed.length).toBeGreaterThanOrEqual(50)
+    for (const r of typed) {
+      expect(r.choices, r.slug).toEqual([])
+      expect(r.answer_index, r.slug).toBeNull()
+      expect(r.prompt.length, r.slug).toBeLessThanOrEqual(200)
+      expect(r.answer, r.slug).toMatch(/^-?\d+(\.\d+)?$/)
+      // Plain arithmetic is checked like the multiple-choice sums above.
+      const sum = /^Type the answer: (\d+(?:\.\d+)?) ([+−×÷]) (\d+(?:\.\d+)?) = \?$/.exec(r.prompt)
+      if (sum) {
+        const [x, op, y] = [Number(sum[1]), sum[2], Number(sum[3])]
+        const want = { '+': x + y, '−': x - y, '×': x * y, '÷': x / y }[op]
+        expect(Number(r.answer), r.prompt).toBeCloseTo(want, 6)
+      }
+    }
   })
 
   it('spreads the right answer across positions', () => {

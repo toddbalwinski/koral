@@ -15,8 +15,8 @@ project and recorded in its migration history. For how it was built see
 - Build question sets in a full-screen **question builder**: a sidebar lists every question with what it still needs
   and jumps to it; each question folds to one line. Question types: multiple choice, true/false, fill in the blank
   with a word bank, fill in the blank by typing (1-5 accepted answers), a number answer ("3/4" = "0.75"), and pick
-  all that apply, put in order, and matching. Start from a sample, or add from the **question bank** (588 labelled multiple-choice questions,
-  grades 3-5; filter by grade, subject, topic, or search). Added questions are editable copies.
+  all that apply, put in order, and matching. Start from a sample, or add from the **question bank** (651 labelled questions, including
+  typed-number arithmetic, grades 3-5; filter by grade, subject, topic, or search). Added questions are editable copies.
 - Create games from a set in a short form: question set, game (cards with cover art, description, and question
   types; the four arcade games are greyed out for sets with typed or pick-all questions, which play in **Quiz**), due date, difficulty preset (Relaxed / Standard / Challenge; Standard by default, a 30 s timer), and a
   goal (finish the game, or at least 50-100% correct), with a sentence summarizing what students will get.

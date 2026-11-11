@@ -236,4 +236,17 @@ A business makes a profit when it | earns more than it spends | spends more than
 Scarcity means | there is not enough to meet everyone's wants | there is plenty of everything | goods are free | trade has stopped
 `,
   },
+  // Typed number answers (kind 'number'): students type the result, so there are no choices.
+  {
+    subject: 'math',
+    topic: 'Decimal operations (type the answer)',
+    kind: 'number',
+    generate: () => decimalOperations(12, 59),
+  },
+  {
+    subject: 'math',
+    topic: 'Order of operations (type the answer)',
+    kind: 'number',
+    generate: () => orderOfOperations(12, 60),
+  },
 ]

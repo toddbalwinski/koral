@@ -2,6 +2,17 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Typed-number questions in the bank - `bank-numbers`
+
+- The question bank can hold typed-number questions: `kind: 'number'` topics in `content/question-bank` reuse the
+  arithmetic generators (answers computed, never typed by hand) with their own seeds. 63 new questions in five
+  "(type the answer)" topics: grade 3 multiplication facts and addition/subtraction, grade 4 multi-digit
+  multiplication, grade 5 decimal operations and order of operations (651 in all).
+- Migrations `20261111000003_question_bank_numbers.sql` (`answer` column; a row is multiple choice or a number,
+  `question_bank_shape`) and `20261111000004_question_bank_update.sql` (generated upsert of every row).
+- The picker shows "(typed)" answers; adding one makes a number question. `npm run bank:build` now requires a
+  timestamp, so the applied initial seed is never regenerated. Bank tests re-check every computed sum.
+
 ## Student progress and study mode - `student-progress`
 
 - **My progress** (`/progress`, linked from the student header): average, plays, stars (best per game) out of the
