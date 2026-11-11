@@ -6,42 +6,43 @@ Update this when you finish or reprioritize; move finished work into [changelog.
 For the longer-term direction (grades 3-10, schools, content v2) and its phases, see
 [platform-plan.md](platform-plan.md). Its Phase 0 items (P1-P5) belong in "Now".
 
-## Now (small, high value, independent)
+## Now (makes it usable by a real class)
 
-1. ~~**Merge the open work**~~: PR #29 merged 2026-11-10.
-2. **Real-project verification pass** (see known-issues, Unverified): click through teacher and student flows on the
-   live Supabase project, including the new look, the question builder, every question type, and a Quiz game.
-3. **Hosting** (#41): there is no deploy yet, so the UI pass, builder, and Quiz reach nobody until someone hosts a build.
-4. **Platform plan Phase 0**: P1 paging, P3 URLs, P4 migration baseline, and P5 error reports done (`phase-0`).
-   Left: **P2, who may be a teacher** (deferred by the team).
-5. ~~**Teacher insights**~~ done (`teacher-insights`). Follow-ups: practice rounds on the profile, per-topic
-   strengths once sets have topics (#6), CSV export of insights (#29).
-6. ~~**CSV export, CSV/paste import**~~ done (`quick-wins`): gradebook CSV and spreadsheet import.
-7. ~~**Read-aloud and question explanations**~~ done (`quick-wins`).
-8. ~~**Retry-missed from the home screen**~~ done (`quick-wins`).
+1. **Real-project verification pass** (see known-issues, Unverified): click through every teacher and student flow on
+   the live project (new look, builder, question types, Quiz, insights, CSV, read-aloud, explanations,
+   practice-from-home, URLs and refresh), check `client_errors`, and record the results in
+   [qa-evidence.md](qa-evidence.md).
+2. **Hosting** (#41): a static host (Vercel or Netlify) deploying `main`, with the SPA fallback to `index.html`,
+   `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` set, and the site URL in Supabase Auth's redirect allowlist.
+3. **P2, who may be a teacher** (platform-plan): deferred by the team; needs a decision (invite code, email domain,
+   or admin approval). Until then any account can become a teacher and read the bank's answer keys.
 
 ## Next (a week or less each)
 
-9. **The class reef** (game-design §11): the last game-design item; juice, presets, goals, stars, coins, the end
+4. **The class reef** (game-design §11): the last game-design item; juice, presets, goals, stars, coins, the end
    screen, and cosmetics are done. No cross-day streaks that reset (§13).
-10. **More question types, round 2** (#4): ordering and matching (Quiz first), question-bank rows of the new types,
-    and typed answers inside the arcade games (needs the HTML question panel, platform-plan §2c).
-11. **Student progress page and study modes** (#22, #23): history, improvement, flashcards.
-12. **More bank content** (#5 follow-ups): reading passages, deeper science/social studies, standards tags,
-    difficulty, "save my question to my bank". Have a teacher review first.
-13. **Images in questions** (#2): needs Storage + RLS; critical for the age group.
-14. **A sixth game** (#12): copy Boat Race's pattern (generated textures, pooled effects, pacing in a tested helper).
+5. **More question types, round 2** (#4): ordering and matching (Quiz first), question-bank rows of the new types,
+   and typed answers inside the arcade games (needs the HTML question panel, platform-plan §2c).
+6. **Student progress page and study modes** (#22, #23): history, improvement, flashcards.
+7. **More bank content** (#5 follow-ups): reading passages, deeper science/social studies, standards tags,
+   difficulty, "save my question to my bank". Have a teacher review first.
+8. **Images in questions** (#2): needs Storage + RLS; critical for the age group.
+9. **A sixth game** (#12): copy Boat Race's pattern (generated textures, pooled effects, pacing in a tested helper).
+10. **Insights follow-ups**: practice rounds on the student profile, per-topic strengths (needs topics on sets, #6),
+    and insights in the CSV.
 
 ## Later (large, or blocked on a decision)
 
-15. **Guest / nickname join** (#28): decide first (see known-issues); unblocks live mode.
-16. **Live hosted mode** (#39): Realtime sessions, host and player screens, projector leaderboard.
-17. **Worksheet upload -> AI draft** (#3): needs an API key in an edge function secret.
-18. **Google Classroom sync, co-teachers, standards reports** (#35-37).
-19. **Server-side timer enforcement** (#9 follow-up) and a privacy/COPPA review (#48) before real classroom use.
+11. **Guest / nickname join** (#28): decide first (see known-issues); unblocks live mode.
+12. **Live hosted mode** (#39): Realtime sessions, host and player screens, projector leaderboard.
+13. **Worksheet upload -> AI draft** (#3): needs an API key in an edge function secret.
+14. **Google Classroom sync, co-teachers, standards reports** (#35-37).
+15. **Server-side timer enforcement** (#9 follow-up) and a privacy/COPPA review (#48) before real classroom use.
 
 Done since the last update (see changelog): README (#40), Teacher Results with points, the shared scene base,
-Reef Runner, the game-feel and rewards work, the UI/UX pass, the question builder, and the new question types.
+Reef Runner, the game-feel and rewards work, the UI/UX pass, the question builder, the new question types (#29),
+Phase 0 P1/P3/P4/P5 (#30), teacher insights (#31), and the quick wins: CSV import/export, read-aloud, explanations,
+and practice from home (#32).
 
 ## How to pick
 

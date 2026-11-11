@@ -39,7 +39,8 @@ Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
   and shared links work, and a signed-out visitor returns to their link after Google sign-in. The host must serve
   `index.html` for unknown paths (the smoke test's server now does).
 - P4: `scripts/baseline-migrations.mjs <version>` prints SQL that records the hosted project's hand-applied
-  migrations in `supabase_migrations.schema_migrations`, so `supabase db push` applies only new ones.
+  migrations in `supabase_migrations.schema_migrations`, so `supabase db push` applies only new ones. Applied to the
+  hosted project 2026-11-10 (20 migrations recorded, through `20261110000003`).
 - P5: migration `20261110000002_client_errors.sql`: crashes, unhandled errors, failed loads, saves and answers are
   written to `client_errors` (insert-only for signed-in users; read it in the SQL editor), never a third party. A
   top-level error screen replaces a blank page. P2 (who may be a teacher) is deferred.

@@ -27,9 +27,9 @@ for a whole year, or that a grade 8 class would take seriously. The gaps fall in
 - ~~**P3. No URLs**~~ DONE (`phase-0`, small history-API router). The app switches screens with React state only: the back button leaves the
   app, refresh loses your place, and a teacher cannot share a link to a game or results page. Add a
   router before the screen count grows (React Router or TanStack Router; both are small).
-- **P4. Hosted database has no migration history** (S, ops). Script done (`scripts/baseline-migrations.mjs`); run it on the hosted project. Already in known-issues; fix it before
-  more migrations land: baseline `supabase_migrations.schema_migrations` so `supabase db push` works, then
-  add a staging project and a deploy step (#41 follow-up).
+- ~~**P4. Hosted database has no migration history**~~ DONE: history recorded on the hosted project 2026-11-10
+  (`scripts/baseline-migrations.mjs`), so `supabase db push` works. Still open: a staging project and a deploy
+  step (#41 follow-up).
 - ~~**P5. Error monitoring**~~ DONE (`phase-0`, a `client_errors` table, not a third party). Today a failure in a classroom is invisible unless a teacher reports it.
 
 ## 2. Scaling the grade range (3-5 -> 3-10)

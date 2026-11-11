@@ -14,20 +14,18 @@
 
 - The teacher and student screens against the real Supabase project got only a partial manual pass;
   the full flows were verified against a mock API and the SQL in a local Postgres. Not yet tried on the hosted
-  project at all: the UI pass, the question builder, the new question types, and the Quiz game.
-- Hosted migrations are applied by hand through `20261110000001_question_types` (2026-11-10). To confirm the
-  schema matches, run the read-only check query from the question-types work (enum, columns, the 7-argument
-  `submit_answer`, grants, the allow-list, `answer_key`/`answer_number`).
+  project at all: the UI pass, the question builder, the new question types, the Quiz game, teacher insights and
+  student profiles, CSV import/export, read-aloud, explanations, and practice from home.
+- Hosted migrations are applied through `20261110000003_question_explanations` (2026-11-10), and the history is
+  recorded in `supabase_migrations.schema_migrations`. Apply new ones with `supabase db push` (after
+  `supabase link`), or paste them in the SQL editor and re-run `node scripts/baseline-migrations.mjs <version>`.
 - Fish Catch with 4 choices on small phone screens.
 - Behavior on slow or offline networks beyond the retry path ("Oops, tap again").
 - Every game on a real school Chromebook. With 4x CPU throttling in headless Chrome all four hold 60 fps on the
   Canvas renderer, but on software WebGL (SwiftShader) Reef Runner averages about 47 fps (the others about 59).
   See [perf-baseline.md](perf-baseline.md). After A2, Target Shoot is closest to its 5% limit on WebGL.
-- The hosted Supabase project has no migration history table (`supabase_migrations.schema_migrations`):
-  migrations were pasted into the SQL editor, so `supabase db push` would try to re-run all of them. Fix (P4):
-  `node scripts/baseline-migrations.mjs <newest applied version>` prints SQL that records every migration up to
-  that version as applied; run it once in the SQL editor (safe to re-run). After that, apply new migrations with
-  `supabase db push` (after `supabase link`), or paste them and re-run the baseline with the new version.
+- ~~The hosted Supabase project had no migration history table~~ fixed 2026-11-10 (P4): the baseline from
+  `scripts/baseline-migrations.mjs` recorded all 20 migrations.
 
 ## CI coverage
 

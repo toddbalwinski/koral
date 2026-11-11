@@ -1,7 +1,7 @@
 # Status
 
-What the product does today (2026-11-10): `main` plus the `question-builder` and `question-types` branches, which
-are not merged yet. Their migrations are already applied to the hosted project. For how it was built see
+What the product does today: `main` as of 2026-11-10 (PRs #29-#32). Every migration is applied to the hosted
+project and recorded in its migration history. For how it was built see
 [changelog.md](changelog.md); for what is missing see [roadmap.md](roadmap.md) and [known-issues.md](known-issues.md).
 
 ## Teachers can
