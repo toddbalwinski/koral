@@ -151,11 +151,14 @@ export class ReefWorldScene extends Scene {
       cam.midPoint.y + (t.y - cam.midPoint.y) * ease,
     )
     this.layers.update(cam.scrollX, cam.scrollY, time)
-    this.ambient.update(
-      { x: cam.worldView.x, y: cam.worldView.y, w: cam.worldView.width, h: cam.worldView.height },
-      time,
-      delta,
-    )
+    const view = {
+      x: cam.worldView.x,
+      y: cam.worldView.y,
+      w: cam.worldView.width,
+      h: cam.worldView.height,
+    }
+    this.ambient.update(view, time, delta)
+    this.placed.update(view, time)
     this.guard.tick(delta)
   }
 }

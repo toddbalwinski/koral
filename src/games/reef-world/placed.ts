@@ -1,6 +1,9 @@
 import type { GameObjects, Scene } from 'phaser'
 import { emitGameEvent } from '@/games/EventBus'
+import { growRect, insideRect } from '@/games/reef-world/ambient'
+import type { Rect } from '@/games/reef-world/ambient'
 import { buildArt } from '@/games/reef-world/art'
+import { BUILDINGS } from '@/games/reef-world/buildings'
 import type { WorldLive } from '@/games/reef-world/types'
 import { reducedMotion } from '@/games/shared/motion'
 import { PLOTS, PLOT_FOOTPRINT, WORLD_HEIGHT } from '@/lib/reefWorld'
@@ -10,6 +13,8 @@ const LEVEL_GROWTH = 0.12
 
 export type PlacedLayer = {
   apply(live: WorldLive): void
+  /** Runs idle animations, only for things within the camera's view plus a margin. */
+  update(view: Rect, t: number): void
 }
 
 /**
@@ -29,11 +34,18 @@ export function createPlaced(scene: Scene): PlacedLayer {
     pads.set(plot.id, pad)
   }
 
-  const things = new Map<string, { art: GameObjects.Container; stamp: string }>()
+  const things = new Map<string, { art: GameObjects.Container; stamp: string; itemId: string }>()
   const ring = scene.add.graphics().setDepth(9)
   let pulse: { stop(): unknown } | null = null
 
   return {
+    update(view, t) {
+      const area = growRect(view, 0.2)
+      for (const { art, itemId } of things.values()) {
+        const idle = BUILDINGS[itemId]?.idle
+        if (idle && insideRect(area, art.x, art.y)) idle(art, t, calm)
+      }
+    },
     apply(live) {
       // Plots: lit ones glow (a slow pulse unless motion is reduced) and can be tapped.
       pulse?.stop()
@@ -76,7 +88,7 @@ export function createPlaced(scene: Scene): PlacedLayer {
           .setDepth((p.y / WORLD_HEIGHT) * 8)
           .setInteractive({ useHandCursor: true })
           .on('pointerdown', () => emitGameEvent('item-selected', p.id))
-        things.set(p.id, { art, stamp })
+        things.set(p.id, { art, stamp, itemId: p.itemId })
       }
       for (const [id, t] of things) {
         if (present.has(id)) continue

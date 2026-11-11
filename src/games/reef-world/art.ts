@@ -1,4 +1,6 @@
 import type { GameObjects, Scene } from 'phaser'
+import { BUILDINGS } from '@/games/reef-world/buildings'
+import type { Level } from '@/games/reef-world/buildings'
 import { GAME_FONT } from '@/games/shared/constants'
 import { reefCatalogItem } from '@/lib/reef'
 import type { ReefPlacement } from '@/lib/reef'
@@ -6,6 +8,12 @@ import { PLOTS, PLOT_FOOTPRINT, districtById } from '@/lib/reefWorld'
 
 /** Draws one placed thing. Real building art registers here by item id (Tasks 10-12). */
 export function buildArt(scene: Scene, p: ReefPlacement): GameObjects.Container {
+  const art = BUILDINGS[p.itemId]
+  if (art) {
+    return art
+      .build(scene, Math.min(3, Math.max(1, p.level)) as Level)
+      .setPosition(p.x ?? 0, p.y ?? 0)
+  }
   const item = reefCatalogItem(p.itemId)
   const plot = PLOTS.find((q) => q.id === p.plotId)
   const box = plot ? PLOT_FOOTPRINT[plot.size] * 0.8 : 70 + p.level * 12
