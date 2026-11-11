@@ -2,6 +2,19 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Pictures in questions - `question-images`
+
+- Any question can have a picture (`image`, a path in the public-read `question-images` Storage bucket) and a
+  description for screen readers (`imageAlt`). Builder: "+ Add picture" (PNG/JPG/GIF/WebP, under 2 MB), preview,
+  description, Remove. The Quiz shows the picture above the question; questions with a picture play in the Quiz
+  game (`playsInArcade()`), since the canvas games draw text.
+- Migration `20261111000005_question_images.sql`: the bucket (2 MB, images only) and Storage policies (teachers
+  upload only into a folder named for their user id; delete their own), created only where Supabase Storage
+  exists; `get_game_for_play` adds `image` and `imageAlt` to the allow-list. `src/lib/images.ts` uploads to
+  `<user id>/<uuid>.<ext>`; `IMAGE_PATH` validates the path.
+- Tests: path and file checks (unit), the allow-list (behaviors), a teacher adding a picture and a student seeing
+  it in the Quiz (smoke, with a Storage stand-in in the mock).
+
 ## Typed-number questions in the bank - `bank-numbers`
 
 - The question bank can hold typed-number questions: `kind: 'number'` topics in `content/question-bank` reuse the

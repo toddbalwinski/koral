@@ -29,6 +29,10 @@ export type MultipleChoiceQuestion = {
   answerIndex: number
   /** Why the right answer is right; students see it after a wrong answer. */
   explanation?: string
+  /** A picture for the question: a path in the question-images bucket. */
+  image?: string
+  /** What the picture shows, for screen readers. */
+  imageAlt?: string
 }
 
 /** Fill in the blank by typing: the prompt has a ___ gap; any accepted answer is right. */
@@ -40,6 +44,10 @@ export type TextQuestion = {
   answers: string[]
   /** Why the right answer is right; students see it after a wrong answer. */
   explanation?: string
+  /** A picture for the question: a path in the question-images bucket. */
+  image?: string
+  /** What the picture shows, for screen readers. */
+  imageAlt?: string
 }
 
 /** A typed number: "12", "0.5" or "3/4", compared by value (2/4 is 0.5). */
@@ -50,6 +58,10 @@ export type NumberQuestion = {
   answer: string
   /** Why the right answer is right; students see it after a wrong answer. */
   explanation?: string
+  /** A picture for the question: a path in the question-images bucket. */
+  image?: string
+  /** What the picture shows, for screen readers. */
+  imageAlt?: string
 }
 
 /** Pick all that apply: right only when exactly the right choices are picked. */
@@ -62,6 +74,10 @@ export type MultiQuestion = {
   answerIndexes: number[]
   /** Why the right answer is right; students see it after a wrong answer. */
   explanation?: string
+  /** A picture for the question: a path in the question-images bucket. */
+  image?: string
+  /** What the picture shows, for screen readers. */
+  imageAlt?: string
 }
 
 /** Put in order: the items in the right order (2-6); students get them shuffled. */
@@ -72,6 +88,10 @@ export type OrderQuestion = {
   items: string[]
   /** Why the right answer is right; students see it after a wrong answer. */
   explanation?: string
+  /** A picture for the question: a path in the question-images bucket. */
+  image?: string
+  /** What the picture shows, for screen readers. */
+  imageAlt?: string
 }
 
 /** Matching: each left item has one right item (2-5 pairs); students get the rights shuffled. */
@@ -82,6 +102,10 @@ export type MatchQuestion = {
   pairs: { left: string; right: string }[]
   /** Why the right answer is right; students see it after a wrong answer. */
   explanation?: string
+  /** A picture for the question: a path in the question-images bucket. */
+  image?: string
+  /** What the picture shows, for screen readers. */
+  imageAlt?: string
 }
 
 export type Question =
@@ -109,6 +133,8 @@ export type PlayableQuestion = {
   choices: string[]
   /** 'match' only: the left-hand items, in order. */
   lefts?: string[]
+  image?: string
+  imageAlt?: string
 }
 
 /** What a game template plays: a QuestionSet without the answer key. */

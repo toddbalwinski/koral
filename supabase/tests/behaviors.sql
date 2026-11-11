@@ -777,7 +777,7 @@ insert into public.game_content (id, teacher_id, title, question_set)
   '{"version":1,"title":"Types","gradeLevel":3,"secret":"top","questions":[
     {"id":"w","type":"blank","prompt":"The cat ___.","choices":["sat","sit"],"answerIndex":0,"explanation":"Past tense of sit."},
     {"id":"t","type":"text","prompt":"___ is red.","answers":["Mars","the red planet"],"secret":"x"},
-    {"id":"n","type":"number","prompt":"Half of 9?","answer":"9/2"},
+    {"id":"n","type":"number","prompt":"Half of 9?","answer":"9/2","image":"11111111-1111-1111-1111-111111111111/22222222-2222-2222-2222-222222222222.png","imageAlt":"Nine apples"},
     {"id":"m","type":"multi","prompt":"Even?","choices":["2","3","4"],"answerIndexes":[0,2]},
     {"id":"o","type":"order","prompt":"Smallest first","items":["1","5","9"]},
     {"id":"p","type":"match","prompt":"Babies","pairs":[{"left":"cat","right":"kitten"},{"left":"dog","right":"puppy"}]}]}');
@@ -801,11 +801,13 @@ begin
   -- Students get each question rebuilt from id, type, prompt, and choices only.
   select * into g from public.get_game_for_play('9a000000-0000-0000-0000-000000000009');
   for q in select * from jsonb_array_elements(g.question_set -> 'questions') loop
-    assert (select array_agg(k order by k) from jsonb_object_keys(q) k) <@ array['choices','id','lefts','prompt','type'],
+    assert (select array_agg(k order by k) from jsonb_object_keys(q) k) <@ array['choices','id','image','imageAlt','lefts','prompt','type'],
       'a student question has extra keys: ' || q::text;
   end loop;
   assert not (g.question_set::text ~ '(answer|Mars|9/2|"x"|Past tense|items|pairs)'), 'an answer leaked: ' || g.question_set::text;
   assert g.question_set -> 'questions' -> 5 -> 'lefts' = '["cat","dog"]'::jsonb, 'matching sends the lefts in order';
+  assert g.question_set -> 'questions' -> 2 ->> 'imageAlt' = 'Nine apples'
+    and g.question_set -> 'questions' -> 2 ->> 'image' like '%.png', 'a question''s picture and description reach students';
   assert (select array_agg(c order by c) from jsonb_array_elements_text(g.question_set -> 'questions' -> 4 -> 'choices') c)
     = array['1','5','9'], 'put-in-order sends its items (shuffled)';
   assert g.question_set -> 'questions' -> 1 -> 'choices' = '[]'::jsonb, 'a typed question has no choices';

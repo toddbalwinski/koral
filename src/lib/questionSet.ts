@@ -33,11 +33,16 @@ export const LIMITS = {
   /** Characters in a typed number answer. */
   number: 20,
   explanation: 300,
+  imageAlt: 150,
   /** Items in a put-in-order question. */
   maxItems: 6,
   /** Pairs in a matching question. */
   maxPairs: 5,
 } as const
+
+/** A question picture's path in the question-images bucket: "<teacher id>/<uuid>.<ext>". */
+export const IMAGE_PATH =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(png|jpe?g|gif|webp)$/
 
 /** Where a typed blank's prompt shows the gap. */
 export const BLANK = '___'
@@ -51,7 +56,7 @@ export const issueKey = {
   title: 'title',
   gradeLevel: 'gradeLevel',
   questions: 'questions',
-  question: (q: number, field: 'prompt' | 'choices' | 'answer' | 'id' | 'explanation') =>
+  question: (q: number, field: 'prompt' | 'choices' | 'answer' | 'id' | 'explanation' | 'image') =>
     `q${q}.${field}`,
   choice: (q: number, c: number) => `q${q}.choice${c}`,
 } as const
@@ -88,6 +93,14 @@ function questionIssues(
     add(issueKey.question(q, 'id'), 'This question has the same id as another question.')
   } else {
     seenIds.add(id)
+  }
+
+  const { image, imageAlt } = value
+  if (
+    (image !== undefined && (typeof image !== 'string' || !IMAGE_PATH.test(image))) ||
+    (imageAlt !== undefined && (typeof imageAlt !== 'string' || imageAlt.length > LIMITS.imageAlt))
+  ) {
+    add(issueKey.question(q, 'image'), 'This picture is not valid. Remove it and add it again.')
   }
 
   const { explanation } = value
@@ -339,7 +352,12 @@ function assertValid(value: unknown, requireAnswers: boolean): void {
 function cleanQuestion(q: Question): Question {
   const { id, prompt } = q
   // Kept last, the same order the editor writes, so unchanged questions compare equal.
-  const why = q.explanation?.trim() ? { explanation: q.explanation.trim() } : {}
+  const why = {
+    ...(q.explanation?.trim() ? { explanation: q.explanation.trim() } : {}),
+    ...(q.image
+      ? { image: q.image, ...(q.imageAlt?.trim() ? { imageAlt: q.imageAlt.trim() } : {}) }
+      : {}),
+  }
   switch (q.type) {
     case 'text':
       return { id, type: 'text', prompt, answers: [...q.answers], ...why }
@@ -392,7 +410,12 @@ function shuffled<T>(items: readonly T[]): T[] {
  * does on the server).
  */
 function playableQuestion(q: Question | PlayableQuestion): PlayableQuestion {
-  const base = { id: q.id, ...(q.type ? { type: q.type } : {}), prompt: q.prompt }
+  const base = {
+    id: q.id,
+    ...(q.type ? { type: q.type } : {}),
+    prompt: q.prompt,
+    ...(q.image ? { image: q.image, ...(q.imageAlt ? { imageAlt: q.imageAlt } : {}) } : {}),
+  }
   if ('items' in q) return { ...base, choices: shuffled(q.items) }
   if ('pairs' in q) {
     return {
@@ -446,15 +469,19 @@ export function toPlayable(questionSet: QuestionSet): PlayableQuestionSet {
   return { ...questionSet, questions: questionSet.questions.map(playableQuestion) }
 }
 
-/** Arcade games are built around tapping one choice: multiple choice, true/false, word-bank blanks. */
-export function playsInArcade(question: { type?: QuestionType }): boolean {
-  return question.type === undefined || question.type === 'blank'
+/**
+ * Arcade games are built around tapping one choice: multiple choice, true/false, word-bank blanks.
+ * Questions with a picture play in the Quiz game too.
+ */
+export function playsInArcade(question: { type?: QuestionType; image?: string }): boolean {
+  // The canvas games draw text, not pictures.
+  return (question.type === undefined || question.type === 'blank') && !question.image
 }
 
 /** Whether a game template can play every question in a set (Quiz plays every type). */
 export function templateFits(
   template: GameTemplateId,
-  questions: readonly { type?: QuestionType }[],
+  questions: readonly { type?: QuestionType; image?: string }[],
 ): boolean {
   return template === 'quiz' || questions.every(playsInArcade)
 }

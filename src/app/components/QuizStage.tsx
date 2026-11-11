@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { playSound } from '@/games/sound'
 import { parseNumber } from '@/lib/grading'
+import { imageUrl } from '@/lib/images'
 import { BLANK } from '@/lib/questionSet'
 import type {
   AnswerResult,
@@ -252,6 +253,13 @@ export function QuizStage({
         )}
       </div>
 
+      {question.image && (
+        <img
+          className="quiz-image"
+          src={imageUrl(question.image)}
+          alt={question.imageAlt ?? 'A picture for this question'}
+        />
+      )}
       <Prompt text={question.prompt} fill={fill} />
 
       <form className="quiz-answer" onSubmit={check}>

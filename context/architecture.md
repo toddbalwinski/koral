@@ -40,6 +40,7 @@ src/lib/                 Supabase access, types, and pure logic (each with tests
   insights.ts            students needing help, weekly progress, wrong answers, a student's questions
   csv.ts questionImport.ts   CSV in/out; spreadsheet rows to draft questions
   speech.ts              read-aloud (browser speech synthesis)
+  images.ts              question pictures: upload to the question-images bucket, public URL
   reef.ts                class reef items and thresholds (mirrors class_reef_average / reef_items_for)
   errorReporting.ts paging.ts   error reports to client_errors; allPages() for queries past 1000 rows
   shuffle.ts scoring.ts gameSettings.ts dates.ts   pure helpers
@@ -130,6 +131,7 @@ Helper predicates for RLS: `is_teacher()`, `teaches_class()`, `in_class()`, `is_
 | `20261110000003_question_explanations`              | `submit_answer` returns a question's explanation after a wrong answer          |
 | `20261111000003_question_bank_numbers`              | Bank rows can be typed numbers (`answer`, `question_bank_shape`)               |
 | `20261111000004_question_bank_update`               | Generated bank upsert (651 questions, 63 typed numbers)                        |
+| `20261111000005_question_images`                    | `question-images` bucket + Storage policies; `image`/`imageAlt` allow-listed   |
 | `20261111000002_study_cards`                        | `study_cards(game)`: flashcards of answered questions when answers are shown   |
 | `20261111000001_order_match`                        | Put-in-order and matching: `answer_list`, server shuffles, grading             |
 | `20261111000000_class_reef`                         | `reef_enabled`, `reef_unlocked`, reef functions, `finish_play` raises the reef |
