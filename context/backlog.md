@@ -13,7 +13,7 @@ Sizes: S = under a day, M = 1-3 days, L = a week or more. "Needs DB" = new migra
 3. **Worksheet upload -> AI draft** (L, needs API key). Supabase edge function (key as secret, never `VITE_*`); `worksheets` table + `game_content.worksheet_id` already exist. Teacher always reviews in the editor. Works with any provider; Claude API is a fine choice.
 4. **More question types** (M each): ~~true/false~~, ~~fill in the blank (word bank and typed)~~, ~~number answer~~, ~~pick all that apply~~, ~~ordering~~, ~~matching~~ DONE (they play in the Quiz game). Left: typed answers inside the arcade games, question-bank rows of the new types.
 5. ~~Question bank~~ DONE for built-in content (588 questions, `question_bank` table, editor picker). Follow-ups: more topics (especially reading passages, science/social studies depth, Virginia SOL / standards tags), difficulty levels, a "save my question to my own bank" button, teacher-to-teacher sharing and a public library, flagging wrong questions, whole-topic one-click game creation.
-6. **Tags and subjects on teachers' own question sets** (S, needs DB): the bank already has grade/subject/topic labels; teachers' sets do not yet.
+6. **Tags and subjects on teachers' own question sets** (S, needs DB): the bank already has grade/subject/topic labels; teachers' sets do not yet. Unblocks per-topic strengths on the student profile.
 7. **Question explanations** (S, needs DB-free JSON field): optional "why" text shown after a wrong answer.
 8. **Per-question points / difficulty** (S): weight questions; feeds scoring and results.
 

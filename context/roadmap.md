@@ -27,12 +27,11 @@ For the longer-term direction (grades 3-10, schools, content v2) and its phases,
    Left: badges (#22), a Quizlet-style "learn" mode, spaced repetition (#24).
 7. **More bank content** (#5 follow-ups): reading passages, deeper science/social studies, standards tags,
    difficulty, "save my question to my bank". Have a teacher review first.
-   Done so far: 63 typed-number arithmetic questions (`bank-numbers`); the rest needs a teacher's review.
    Done: typed-number arithmetic topics (`bank-numbers`). Still needs a teacher: passages, standards tags.
 8. ~~**Images in questions**~~ done (`question-images`): pictures with descriptions, in the Quiz game.
 9. ~~**A sixth game**~~ done (`sixth-game`): Bubble Pop.
-10. **Insights follow-ups**: practice rounds on the student profile, per-topic strengths (needs topics on sets, #6),
-    and insights in the CSV.
+10. ~~**Insights follow-ups**~~ done (`insights-followups`): practice rounds on the profile, insights in the CSV.
+    Per-topic strengths still wait on topics on sets (#6).
 
 ## Later (large, or blocked on a decision)
 

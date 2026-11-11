@@ -285,6 +285,10 @@ try {
       ),
       "a student's profile shows the questions they missed and what they answered",
     )
+    check(
+      (await page.getByText('1 practice round, 2 of 3 questions right').count()) === 1,
+      "a student's profile shows their practice rounds apart from scores",
+    )
     await page.getByRole('tab', { name: /Games/ }).click()
     await page
       .locator('.game-row', { hasText: 'Fractions' })
@@ -302,7 +306,8 @@ try {
     const csv = await readFile(await download.path(), 'utf8')
     check(
       download.suggestedFilename() === 'Room 5 gradebook.csv' &&
-        csv.includes('Caleb Okafor,1,50') &&
+        csv.includes('Caleb Okafor,1,50,') &&
+        csv.includes('Scored 50% on their only play') &&
         csv.includes('Fractions of a set: best'),
       'the gradebook downloads as CSV with each student and game',
     )

@@ -24,10 +24,10 @@ project and recorded in its migration history. For how it was built see
   bonus, and Reef Runner's lives, endless mode, and endless 3-star target; changing one shows "Custom". Edit settings or questions later (changes are versioned
   so past results stay valid), duplicate a game into another class, preview it, or delete it.
 - Import questions by pasting spreadsheet rows or loading a CSV, add an optional "why" explanation to any question,
-  and download the class gradebook as CSV. Add a **picture** (with a description) to any question; those play in Quiz.
+  and download the class gradebook as CSV (with last played and why a student may need help). Add a **picture** (with a description) to any question; those play in Quiz.
 - See **insights** for a class: students who may need help and why (low averages, falling scores, due games not
   played), and class progress week by week. Open any student's **profile**: scores over time, every game, the
-  questions they get wrong and what they answer, and their strengths.
+  questions they get wrong and what they answer, their strengths, and their practice rounds from home.
 - See results per game: per-question accuracy with the most common wrong answers, a student-by-question grid, and who met the game's goal (finish the game
   set in the game form).
 
