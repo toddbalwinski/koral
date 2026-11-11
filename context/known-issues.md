@@ -45,8 +45,8 @@
 
 ## Code health
 
-- Routing needs the host to serve `index.html` for every path that isn't a file (SPA fallback): `/* /index.html 200`
-  on Netlify, a rewrite on Vercel. Without it a refresh on `/classes/...` is a 404.
+- Routing needs the host to serve `index.html` for every path that isn't a file (SPA fallback). `vercel.json` and
+  `public/_redirects` do this; another host needs its own rule, or a refresh on `/classes/...` is a 404.
 - Classroom errors are in `client_errors`; check it after a class uses the app:
   `select created_at, user_id, message, url from public.client_errors order by created_at desc limit 50;`
 - `play_answers` and `play_sessions` queries pass id lists in the URL (`.in(...)`); very large classes may hit URL

@@ -1,0 +1,38 @@
+# Deploying Koral
+
+Koral is a static site (Vite build in `dist/`) that talks to Supabase from the browser. Any static host works;
+the repo is set up for **Vercel** (`vercel.json`) and **Netlify** (`public/_redirects`, `public/_headers`).
+Both send every path that isn't a file to `index.html`, so links like `/classes/<id>/insights` survive a refresh,
+and both set basic security headers.
+
+## First deploy (Vercel, about 10 minutes)
+
+1. vercel.com -> Add New -> Project -> import `uva-cs4971-f26/orange-09`. Vercel reads `vercel.json`
+   (framework Vite, build `npm run build`, output `dist`).
+2. Settings -> Environment Variables (Production and Preview):
+   - `VITE_SUPABASE_URL` = `https://<project-ref>.supabase.co`
+   - `VITE_SUPABASE_ANON_KEY` = the project's anon key (public by design; RLS protects the data)
+     Never put a service-role key or any other secret in a `VITE_*` variable: it ships to every browser.
+3. Deploy. Note the URL (e.g. `https://koral.vercel.app`).
+4. Supabase dashboard -> Authentication -> URL Configuration:
+   - Site URL: the production URL.
+   - Redirect URLs: add the production URL, and `https://*-<team>.vercel.app` for preview deploys.
+     Sign-in sends people back to `window.location.origin` (`src/lib/auth.ts`), so the origin must be listed.
+5. Google Cloud console (the OAuth client Supabase uses): nothing changes; Google redirects to Supabase, which
+   redirects to the site.
+6. Smoke check on the live URL: sign in as a teacher and a student, open a class, refresh on
+   `/classes/<id>/students` (it must not 404), play a game, then check
+   `select * from public.client_errors order by created_at desc limit 20;` in the SQL editor.
+
+Every push to `main` then deploys production; every PR gets a preview URL.
+
+## Netlify instead
+
+New site from Git -> build command `npm run build`, publish directory `dist`; the same two environment
+variables; the same Supabase URL configuration. `public/_redirects` and `public/_headers` are copied into `dist`.
+
+## Database changes
+
+Deploys don't touch the database. Apply new migrations before (or with) the deploy that needs them:
+`supabase link --project-ref <ref>` once, then `supabase db push` (the hosted history is recorded, so only new
+migrations run). Code that calls a new RPC or column must not reach production before its migration.

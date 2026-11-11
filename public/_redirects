@@ -1,0 +1,2 @@
+# Netlify: serve the app for every path that isn't a file, so links like /classes/... work on refresh.
+/*    /index.html   200
