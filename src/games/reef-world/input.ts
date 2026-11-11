@@ -22,7 +22,11 @@ export type WorldInput = {
  * Space still scroll and press buttons everywhere else on the page. A finger drag is a joystick; a
  * tap or a held mouse button swims toward that spot.
  */
-export function createInput(scene: Scene): WorldInput {
+export function createInput(
+  scene: Scene,
+  /** Called with the world point of a tap; return true to use the tap (the fish won't swim there). */
+  onTap: (spot: { x: number; y: number }) => boolean = () => false,
+): WorldInput {
   const keyboard = scene.input.keyboard
   const keys = keyboard?.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SPACE') as
     Record<string, Input.Keyboard.Key> | undefined
@@ -78,7 +82,10 @@ export function createInput(scene: Scene): WorldInput {
     if (!start) return
     const quick = scene.time.now - start.t < TAP_MS
     const still = Math.hypot(p.x - start.x, p.y - start.y) < TAP_MOVE
-    if (quick && still) target = { x: p.worldX, y: p.worldY }
+    // A tap on something clickable (a building, a plot) belongs to that thing, not to the fish.
+    if (!quick || !still || scene.input.hitTestPointer(p).length > 0) return
+    const spot = { x: p.worldX, y: p.worldY }
+    if (!onTap(spot)) target = spot
   }
   scene.input.on('pointerdown', down)
   scene.input.on('pointermove', move)
@@ -121,12 +128,16 @@ export function createInput(scene: Scene): WorldInput {
     destroy() {
       canvas.removeEventListener('focus', onFocus)
       canvas.removeEventListener('blur', onBlur)
-      onBlur()
-      scene.input.off('pointerdown', down)
-      scene.input.off('pointermove', move)
-      scene.input.off('pointerup', up)
-      scene.input.off('pointerupoutside', up)
-      if (keyboard) for (const k of Object.values(keys ?? {})) keyboard.removeKey(k)
+      try {
+        onBlur()
+        scene.input.off('pointerdown', down)
+        scene.input.off('pointermove', move)
+        scene.input.off('pointerup', up)
+        scene.input.off('pointerupoutside', up)
+        if (keyboard) for (const k of Object.values(keys ?? {})) keyboard.removeKey(k)
+      } catch {
+        // game.destroy() has already torn the input plugins down; nothing left to detach.
+      }
     },
   }
 }

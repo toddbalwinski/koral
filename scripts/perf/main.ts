@@ -84,7 +84,7 @@ function boot() {
   w.__games = (w.__games as number) + 1
   if (world) {
     game = startReefWorld(document.getElementById('game')!, {
-      items: [],
+      live: { items: [], highlightPlots: [], pickSpot: false, selectedId: null },
       water: params.get('water') ?? 'deep',
       avatar: null,
       classmates: [],

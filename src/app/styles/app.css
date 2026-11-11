@@ -1401,6 +1401,31 @@ a.person:hover {
   }
 }
 
+.reef-icon--building {
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-inner);
+  background: var(--raised);
+  color: var(--primary);
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+.reef-plot-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.reef-build-list ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .reef-controls {
   display: grid;
   gap: 8px;

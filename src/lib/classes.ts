@@ -1,5 +1,4 @@
 import type { Tables } from '@/lib/database.types'
-import { pictureToWorld, worldToPicture } from '@/lib/reef'
 import type { ReefPlacement } from '@/lib/reef'
 import { supabase } from '@/lib/supabase'
 import type { GradeLevel } from '@/lib/types'
@@ -74,7 +73,8 @@ export async function listReefItems(classId: string): Promise<ReefPlacement[]> {
   return data.map((r) => ({
     id: r.id,
     itemId: r.item_id,
-    ...(r.x === null || r.y === null ? { x: null, y: null } : worldToPicture(r.x, r.y)),
+    x: r.x,
+    y: r.y,
     level: r.level,
     addedBy: r.added_by,
     mine: r.mine,
@@ -84,19 +84,18 @@ export async function listReefItems(classId: string): Promise<ReefPlacement[]> {
   }))
 }
 
-/** Spends the student's coins on a reef item at (x, y) (ignored for water). Returns the new balance. */
+/** Spends the student's coins on a reef item at a world (x, y), or on a plot (ignored for water). Returns the new balance. */
 export async function buyReefItem(
   classId: string,
   itemId: string,
   at?: { x: number; y: number },
   plotId?: string,
 ): Promise<number> {
-  const world = at && pictureToWorld(at.x, at.y)
   const { data, error } = await supabase.rpc('buy_reef_item', {
     target_class: classId,
     item_id: itemId,
-    at_x: world?.x,
-    at_y: world?.y,
+    at_x: at?.x,
+    at_y: at?.y,
     on_plot: plotId,
   })
   if (error) throw error
@@ -114,11 +113,10 @@ export async function moveReefItem(
   at: { x: number; y: number },
   plotId?: string,
 ): Promise<void> {
-  const world = pictureToWorld(at.x, at.y)
   const { error } = await supabase.rpc('move_reef_item', {
     reef_item: id,
-    at_x: world.x,
-    at_y: world.y,
+    at_x: at.x,
+    at_y: at.y,
     on_plot: plotId,
   })
   if (error) throw error

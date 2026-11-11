@@ -1,6 +1,6 @@
 import { AUTO, Game, Scale } from 'phaser'
 import { ReefWorldScene } from '@/games/reef-world/ReefWorldScene'
-import type { ReefWorldData } from '@/games/reef-world/ReefWorldScene'
+import type { ReefWorldData } from '@/games/reef-world/types'
 
 export type { ReefWorldData }
 

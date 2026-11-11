@@ -1,7 +1,9 @@
 import { Scene } from 'phaser'
 import type { GameObjects } from 'phaser'
-import type { Avatar, ClassAvatar } from '@/lib/avatars'
-import type { ReefPlacement } from '@/lib/reef'
+import { emitGameEvent, onGameEvent } from '@/games/EventBus'
+import { createPlaced } from '@/games/reef-world/placed'
+import type { PlacedLayer } from '@/games/reef-world/placed'
+import type { ReefWorldData, WorldLive } from '@/games/reef-world/types'
 import { ambientBudget, createAmbient } from '@/games/reef-world/ambient'
 import type { AmbientField } from '@/games/reef-world/ambient'
 import { drawFishTexture } from '@/games/reef-world/fish'
@@ -16,15 +18,7 @@ import { createLayers } from '@/games/reef-world/layers'
 import type { Layers } from '@/games/reef-world/layers'
 import { WORLD_HEIGHT, WORLD_WIDTH } from '@/lib/reefWorld'
 
-/** Everything the world needs to draw itself; the React page owns the data. */
-export type ReefWorldData = {
-  items: ReefPlacement[]
-  water: string
-  avatar: Avatar | null
-  classmates: ClassAvatar[]
-  /** Fewer layers and effects, for slow devices. */
-  lowDetail: boolean
-}
+export type { ReefWorldData }
 
 /** How much of the world a screen shows across at zoom 1 (the camera zooms to fit this). */
 const VIEW_WIDTH = 1800
@@ -43,6 +37,8 @@ export class ReefWorldScene extends Scene {
   private fitZoom = 1
   private bubbles: GameObjects.Image[] = []
   private ambient!: AmbientField
+  private placed!: PlacedLayer
+  private live!: WorldLive
   private guard!: { tick(dtMs: number): void }
   private nextBubbleAt = 0
 
@@ -76,7 +72,19 @@ export class ReefWorldScene extends Scene {
     this.bubbles = Array.from({ length: 14 }, () =>
       this.add.image(0, 0, 'bubble').setVisible(false).setDepth(9),
     )
-    this.input_ = createInput(this)
+    this.placed = createPlaced(this)
+    this.live = this.world.live
+    this.placed.apply(this.live)
+    const stopLive = onGameEvent('world-live', (live) => {
+      this.live = live
+      this.placed.apply(live)
+    })
+    // While picking a spot, a tap on the open sea chooses it instead of steering the fish.
+    this.input_ = createInput(this, (spot) => {
+      if (!this.live.pickSpot) return false
+      emitGameEvent('spot-selected', spot)
+      return true
+    })
     const calm = reducedMotion()
     this.ambient = createAmbient(
       this,
@@ -91,10 +99,17 @@ export class ReefWorldScene extends Scene {
     })
     const t = cameraTarget(this.fish)
     cam.centerOn(t.x, t.y)
-    this.events.once('shutdown', () => {
+    // game.destroy() ends a scene with 'destroy', not 'shutdown'; clean up on whichever comes first.
+    let cleaned = false
+    const cleanup = () => {
+      if (cleaned) return
+      cleaned = true
       this.scale.off('resize', fit)
       this.input_.destroy()
-    })
+      stopLive()
+    }
+    this.events.once('shutdown', cleanup)
+    this.events.once('destroy', cleanup)
   }
 
   /** A bubble from the tail, rising and fading; reused from a fixed pool (no particle emitters). */

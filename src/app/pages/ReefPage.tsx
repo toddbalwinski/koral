@@ -1,6 +1,8 @@
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { AvatarEditor } from '@/app/components/AvatarEditor'
 import { Link } from '@/app/components/Link'
+import { ReefBuildList } from '@/app/components/ReefBuildList'
+import { ReefWorldStage } from '@/app/components/ReefWorldStage'
 import { ReefItemIcon, ReefScene } from '@/app/components/ReefScene'
 import { useAsync } from '@/app/hooks/useAsync'
 import { useClassReef } from '@/app/hooks/useClassReef'
@@ -15,13 +17,14 @@ import {
   REEF_HEIGHT,
   REEF_WIDTH,
   nextUnlockText,
+  pictureToWorld,
   REEF_PER_STUDENT,
   REEF_THRESHOLDS,
   reefCatalogItem,
   reefWater,
   upgradeCost,
 } from '@/lib/reef'
-import type { Avatar, ClassAvatar } from '@/lib/avatars'
+import { canPlaceDecor, freePlotsFor, ownerLabel, plotLabel } from '@/games/reef-world/plots'
 import type { ReefCatalogItem, ReefKind, ReefPlacement } from '@/lib/reef'
 
 type Mode =
@@ -35,43 +38,15 @@ const GROUPS: { kind: ReefKind; title: string }[] = [
   { kind: 'water', title: 'Water' },
 ]
 
-// The world (and Phaser) loads only when someone asks to explore.
-const ReefWorld = lazy(() =>
-  import('@/app/components/ReefWorld').then((m) => ({ default: m.ReefWorld })),
-)
-
-function WorldView({
-  items,
-  water,
-  avatar,
-  classmates,
-  label,
-}: {
-  items: ReefPlacement[]
-  water: string
-  avatar: Avatar | null
-  classmates: ClassAvatar[]
-  label: string
-}) {
-  const data = useMemo(
-    () => ({ items, water, avatar, classmates, lowDetail: false }),
-    [items, water, avatar, classmates],
-  )
-  return (
-    <Suspense fallback={<p className="muted">Loading the reef world…</p>}>
-      <ReefWorld data={data} label={label} />
-    </Suspense>
-  )
-}
-
-/** Buildings need plots, which only the world scene can pick. */
+/** The picture can't show plots, so buildings are only in the shop while exploring the world. */
 const SHELF = REEF_CATALOG.filter((i) => !i.size)
 
 /** A spot for "Pick a spot for me": anywhere above the sand's edge, away from the sides. */
-const anySpot = () => ({
-  x: 30 + Math.round(Math.random() * (REEF_WIDTH - 60)),
-  y: 40 + Math.round(Math.random() * (REEF_HEIGHT - 70)),
-})
+const anySpot = () =>
+  pictureToWorld(
+    30 + Math.round(Math.random() * (REEF_WIDTH - 60)),
+    40 + Math.round(Math.random() * (REEF_HEIGHT - 70)),
+  )
 
 /** The reef shop: a student spends their coins on their class's shared reef. */
 export function ReefPage({ classId, className }: { classId: string; className: string }) {
@@ -93,6 +68,7 @@ export function ReefPage({ classId, className }: { classId: string; className: s
     () => (mates.data ?? []).filter((m) => m.studentId !== myId),
     [mates.data, myId],
   )
+  const [chosenPlot, setChosenPlot] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<string | null>(null)
@@ -149,6 +125,29 @@ export function ReefPage({ classId, className }: { classId: string; className: s
     }
   }
 
+  /** Buys or moves a building onto a plot. */
+  function putOnPlot(plotId: string) {
+    const plot = freePlotsFor(placeItem!, items).find((p) => p.id === plotId)
+    if (busy || !plot) return
+    if (mode.kind === 'place') {
+      const item = mode.item
+      void act(
+        () => buyReefItem(classId, item.id, undefined, plot.id),
+        `You built a ${item.name.toLowerCase()}!`,
+      )
+    } else if (mode.kind === 'move') {
+      const item = mode.item
+      void act(() => moveReefItem(item.id, { x: plot.x, y: plot.y }, plot.id), 'Moved!')
+    }
+  }
+
+  /** A tap on the open sea in the world, while placing decor. */
+  function tapSea(spot: { x: number; y: number }) {
+    if (!placeItem) return
+    if (canPlaceDecor(spot, placeItem, items)) putAt(spot)
+    else setError("There's a building in the way. Pick a spot beside it.")
+  }
+
   function buy(item: ReefCatalogItem) {
     setDone(null)
     setError(null)
@@ -161,12 +160,27 @@ export function ReefPage({ classId, className }: { classId: string; className: s
   }
 
   const placing = mode.kind !== 'look'
-  const instruction =
+  const placeItem =
     mode.kind === 'place'
-      ? `Tap the reef where the ${mode.item.name.toLowerCase()} goes.`
+      ? mode.item
       : mode.kind === 'move'
-        ? `Tap the reef where the ${reefCatalogItem(mode.item.itemId)?.name.toLowerCase()} should go.`
+        ? (reefCatalogItem(mode.item.itemId) ?? null)
         : null
+  const needsPlot = placeItem?.size != null
+  const freePlots = placeItem && needsPlot ? freePlotsFor(placeItem, items) : []
+  const plotChoice = freePlots.some((p) => p.id === chosenPlot)
+    ? chosenPlot
+    : (freePlots[0]?.id ?? '')
+  const thing = placeItem?.name.toLowerCase()
+  const instruction = !placeItem
+    ? null
+    : needsPlot
+      ? freePlots.length === 0
+        ? `Every ${placeItem.size} plot is taken, so the ${thing} has nowhere to go yet.`
+        : `Tap a glowing plot for the ${thing}, or choose one below.`
+      : exploring
+        ? `Tap the sea where the ${thing} ${mode.kind === 'move' ? 'should go' : 'goes'}.`
+        : `Tap the reef where the ${thing} ${mode.kind === 'move' ? 'should go' : 'goes'}.`
   const selectedItem = selected && reefCatalogItem(selected.itemId)
   const nextCost = selected && selectedItem ? upgradeCost(selectedItem, selected.level) : null
 
@@ -229,12 +243,17 @@ export function ReefPage({ classId, className }: { classId: string; className: s
       {exploring ? (
         <div className="reef-stage reef-stage--world">
           {avatar.data !== undefined && (
-            <WorldView
+            <ReefWorldStage
               items={items}
               water={water}
               avatar={avatar.data}
               classmates={classmates}
+              placeItem={placeItem}
+              selectedId={placing ? null : selectedId}
               label={`${className}'s reef world`}
+              onItem={(id) => !placing && setSelectedId(id)}
+              onPlot={putOnPlot}
+              onSpot={tapSea}
             />
           )}
         </div>
@@ -255,14 +274,53 @@ export function ReefPage({ classId, className }: { classId: string; className: s
         {instruction && (
           <div className="reef-placing">
             <p className="reef-instruction">{instruction}</p>
-            <button
-              type="button"
-              className="button button--secondary button--small"
-              disabled={busy}
-              onClick={() => putAt(anySpot())}
-            >
-              Pick a spot for me
-            </button>
+            {needsPlot ? (
+              freePlots.length > 0 && (
+                <>
+                  <label className="reef-plot-choice">
+                    <span className="muted">Plot</span>
+                    <select
+                      value={plotChoice}
+                      onChange={(e) => setChosenPlot(e.target.value)}
+                      disabled={busy}
+                    >
+                      {freePlots.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {plotLabel(p)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <button
+                    type="button"
+                    className="button button--primary button--small"
+                    disabled={busy}
+                    onClick={() => putOnPlot(plotChoice)}
+                  >
+                    Place it here
+                  </button>
+                  <button
+                    type="button"
+                    className="button button--secondary button--small"
+                    disabled={busy}
+                    onClick={() =>
+                      putOnPlot(freePlots[Math.floor(Math.random() * freePlots.length)].id)
+                    }
+                  >
+                    Pick a plot for me
+                  </button>
+                </>
+              )
+            ) : (
+              <button
+                type="button"
+                className="button button--secondary button--small"
+                disabled={busy}
+                onClick={() => putAt(anySpot())}
+              >
+                Pick a spot for me
+              </button>
+            )}
             <button
               type="button"
               className="button button--ghost button--small"
@@ -277,7 +335,7 @@ export function ReefPage({ classId, className }: { classId: string; className: s
           <div className="reef-selected">
             <p>
               <strong>{selectedItem.name}</strong>, level {selected.level}, added by{' '}
-              {selected.mine ? 'you' : (selected.addedBy ?? 'a classmate')}.
+              {ownerLabel(selected)}.
             </p>
             {nextCost !== null && (
               <button
@@ -324,6 +382,10 @@ export function ReefPage({ classId, className }: { classId: string; className: s
         )}
       </div>
 
+      {exploring && (
+        <ReefBuildList items={items} selectedId={selectedId} onSelect={setSelectedId} />
+      )}
+
       <section className="reef-shop" aria-labelledby="reef-shop-title">
         <div className="panel-head">
           <h2 className="section-title" id="reef-shop-title">
@@ -337,46 +399,50 @@ export function ReefPage({ classId, className }: { classId: string; className: s
           <div key={group.kind} className="reef-shop-group">
             <h3 className="reef-shop-group-title">{group.title}</h3>
             <ul className="reef-shop-grid">
-              {SHELF.filter((i) => i.kind === group.kind).map((item) => {
-                const locked = item.unlock > unlocked
-                const inUse = item.kind === 'water' && water === item.id
-                const short = item.price - coinsLeft
-                const limited = item.kind !== 'water' && full
-                const label = locked
-                  ? `Class needs ${REEF_THRESHOLDS[item.unlock - 1]}★`
-                  : inUse
-                    ? 'In use'
-                    : limited
-                      ? 'Reef limit reached'
-                      : short > 0
-                        ? `Need ${short} more`
-                        : 'Buy'
-                return (
-                  <li
-                    key={item.id}
-                    className={locked ? 'reef-shop-item reef-shop-item--locked' : 'reef-shop-item'}
-                  >
-                    <ReefItemIcon itemId={item.id} />
-                    <span className="reef-shop-name">{item.name}</span>
-                    <span className="reef-shop-price num">{item.price} coins</span>
-                    <button
-                      type="button"
+              {(exploring ? REEF_CATALOG : SHELF)
+                .filter((i) => i.kind === group.kind)
+                .map((item) => {
+                  const locked = item.unlock > unlocked
+                  const inUse = item.kind === 'water' && water === item.id
+                  const short = item.price - coinsLeft
+                  const limited = item.kind !== 'water' && full
+                  const label = locked
+                    ? `Class needs ${REEF_THRESHOLDS[item.unlock - 1]}★`
+                    : inUse
+                      ? 'In use'
+                      : limited
+                        ? 'Reef limit reached'
+                        : short > 0
+                          ? `Need ${short} more`
+                          : 'Buy'
+                  return (
+                    <li
+                      key={item.id}
                       className={
-                        label === 'Buy'
-                          ? 'button button--primary button--small'
-                          : 'button button--secondary button--small'
+                        locked ? 'reef-shop-item reef-shop-item--locked' : 'reef-shop-item'
                       }
-                      disabled={busy || label !== 'Buy'}
-                      aria-label={
-                        label === 'Buy' ? `Buy ${item.name} for ${item.price} coins` : undefined
-                      }
-                      onClick={() => buy(item)}
                     >
-                      {label}
-                    </button>
-                  </li>
-                )
-              })}
+                      <ReefItemIcon itemId={item.id} />
+                      <span className="reef-shop-name">{item.name}</span>
+                      <span className="reef-shop-price num">{item.price} coins</span>
+                      <button
+                        type="button"
+                        className={
+                          label === 'Buy'
+                            ? 'button button--primary button--small'
+                            : 'button button--secondary button--small'
+                        }
+                        disabled={busy || label !== 'Buy'}
+                        aria-label={
+                          label === 'Buy' ? `Buy ${item.name} for ${item.price} coins` : undefined
+                        }
+                        onClick={() => buy(item)}
+                      >
+                        {label}
+                      </button>
+                    </li>
+                  )
+                })}
             </ul>
           </div>
         ))}

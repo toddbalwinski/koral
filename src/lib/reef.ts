@@ -455,7 +455,7 @@ export const REEF_WIDTH = 400
 export const REEF_HEIGHT = 200
 
 // The old picture is Home Reef's middle: world = (2600 + 2x, 1300 + 2y) (the migration moved
-// existing items the same way). ponytail: PR 2's world scene replaces the picture and these two.
+// existing items the same way). ponytail: delete with the SVG picture once the world scene is the default.
 export const pictureToWorld = (x: number, y: number) => ({ x: 2600 + 2 * x, y: 1300 + 2 * y })
 export const worldToPicture = (x: number, y: number) => ({ x: (x - 2600) / 2, y: (y - 1300) / 2 })
 

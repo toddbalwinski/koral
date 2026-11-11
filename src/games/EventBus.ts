@@ -1,5 +1,6 @@
 import { Events } from 'phaser'
 import type { Scene } from 'phaser'
+import type { WorldLive } from '@/games/reef-world/types'
 import type { AnswerResult, AnswerSubmission, GameResult, ScoreUpdate } from '@/lib/types'
 
 // Used to emit events between React components and Phaser scenes
@@ -18,6 +19,14 @@ export type GameEventMap = {
   'answer-failed': { questionId: string }
   'score-changed': ScoreUpdate
   'game-complete': GameResult
+  /** React → reef world: what changed while it is open (items, lit-up plots, selection). */
+  'world-live': WorldLive
+  /** Reef world → React: a lit-up plot was tapped. */
+  'plot-selected': string
+  /** Reef world → React: a placed thing was tapped (its placement id). */
+  'item-selected': string
+  /** Reef world → React: the sea was tapped while picking a spot (world units). */
+  'spot-selected': { x: number; y: number }
 }
 
 export function emitGameEvent<K extends keyof GameEventMap>(

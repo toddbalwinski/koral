@@ -271,6 +271,19 @@ try {
     await page.waitForTimeout(1200)
     await page.keyboard.up('d')
     check(!seaBefore.equals(await canvas.screenshot()), 'the fish swims when a key is held')
+    // Buildings: buy a bench onto a plot from the list (no swimming needed).
+    const coinsBeforeBench = await reefCoins()
+    await page.getByRole('button', { name: 'Buy Bench for 25 coins' }).click()
+    await page.getByText(/Tap a glowing plot for the bench/).waitFor()
+    await page.getByRole('combobox', { name: 'Plot' }).selectOption({ index: 0 })
+    await page.getByRole('button', { name: 'Place it here' }).click()
+    await page.getByText('You built a bench!').waitFor()
+    check(
+      (await reefCoins()) === coinsBeforeBench - 25 &&
+        (await page.getByRole('button', { name: /^Bench, level 1, added by you, in / }).count()) ===
+          1,
+      'a student buys a building onto a plot, is charged, and finds it in the list',
+    )
     await page.getByRole('button', { name: 'Back to the reef picture' }).click()
     check(
       (await page.locator('.reef-world').count()) === 0 && (await stage.count()) === 1,
@@ -278,7 +291,7 @@ try {
     )
     await page.getByRole('link', { name: '← Home' }).click()
     await page.getByRole('heading', { name: 'Room 5' }).waitFor()
-    check((await reef.innerText()).includes('2 things'), 'home shows the new reef item')
+    check((await reef.innerText()).includes('3 things'), 'home shows the new reef items')
     check(errors.length === 0, `no page errors (${errors.join('; ')})`)
     await context.close()
   }
