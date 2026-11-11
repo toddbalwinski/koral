@@ -248,6 +248,14 @@ try {
       (await page.getByRole('button', { name: /Make it bigger · 25 coins/ }).count()) === 1,
       "a classmate's item can be made bigger for coins",
     )
+    await page.getByRole('button', { name: 'Explore the reef world' }).click()
+    await page.locator('.reef-world canvas').waitFor()
+    check(true, 'the reef world opens on a canvas')
+    await page.getByRole('button', { name: 'Back to the reef picture' }).click()
+    check(
+      (await page.locator('.reef-world').count()) === 0 && (await stage.count()) === 1,
+      'the reef picture comes back and the world is gone',
+    )
     await page.getByRole('link', { name: '← Home' }).click()
     await page.getByRole('heading', { name: 'Room 5' }).waitFor()
     check((await reef.innerText()).includes('2 things'), 'home shows the new reef item')

@@ -1298,6 +1298,14 @@ a.person:hover {
   margin: 0 auto;
 }
 
+.reef-world {
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  background: #0b4f8a;
+}
+
 .reef-stage .reef-scene {
   border-radius: var(--radius-card);
 }

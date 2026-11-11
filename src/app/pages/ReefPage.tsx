@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { Link } from '@/app/components/Link'
 import { ReefItemIcon, ReefScene } from '@/app/components/ReefScene'
 import { useAsync } from '@/app/hooks/useAsync'
 import { useClassReef } from '@/app/hooks/useClassReef'
 import { buyReefItem, moveReefItem, upgradeReefItem } from '@/lib/classes'
+import { webglAvailable } from '@/lib/capabilities'
 import { errorMessage } from '@/lib/errors'
 import { myCoinBalance } from '@/lib/games'
 import {
@@ -30,6 +31,31 @@ const GROUPS: { kind: ReefKind; title: string }[] = [
   { kind: 'water', title: 'Water' },
 ]
 
+// The world (and Phaser) loads only when someone asks to explore.
+const ReefWorld = lazy(() =>
+  import('@/app/components/ReefWorld').then((m) => ({ default: m.ReefWorld })),
+)
+
+function WorldView({
+  items,
+  water,
+  label,
+}: {
+  items: ReefPlacement[]
+  water: string
+  label: string
+}) {
+  const data = useMemo(
+    () => ({ items, water, avatar: null, classmates: [], lowDetail: false }),
+    [items, water],
+  )
+  return (
+    <Suspense fallback={<p className="muted">Loading the reef world…</p>}>
+      <ReefWorld data={data} label={label} />
+    </Suspense>
+  )
+}
+
 /** Buildings need plots, which only the world scene can pick. */
 const SHELF = REEF_CATALOG.filter((i) => !i.size)
 
@@ -46,6 +72,7 @@ export function ReefPage({ classId, className }: { classId: string; className: s
   const [balance, setBalance] = useState<number | null>(null)
   const [mode, setMode] = useState<Mode>({ kind: 'look' })
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [exploring, setExploring] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<string | null>(null)
@@ -139,16 +166,32 @@ export function ReefPage({ classId, className }: { classId: string; className: s
         Everyone in your class builds this reef together. {nextUnlockText(unlocked, average)}
       </p>
 
-      <div className="reef-stage">
-        <ReefScene
-          items={items}
-          water={water}
-          label={`${className}'s reef with ${placed.length} things on it`}
-          selectedId={placing ? null : selectedId}
-          onItemClick={placing ? undefined : (item) => setSelectedId(item.id)}
-          onSpotClick={placing ? putAt : undefined}
-        />
-      </div>
+      {webglAvailable() && (
+        <button
+          type="button"
+          className="button button--secondary button--small"
+          onClick={() => setExploring((e) => !e)}
+        >
+          {exploring ? 'Back to the reef picture' : 'Explore the reef world'}
+        </button>
+      )}
+
+      {exploring ? (
+        <div className="reef-stage reef-stage--world">
+          <WorldView items={items} water={water} label={`${className}'s reef world`} />
+        </div>
+      ) : (
+        <div className="reef-stage">
+          <ReefScene
+            items={items}
+            water={water}
+            label={`${className}'s reef with ${placed.length} things on it`}
+            selectedId={placing ? null : selectedId}
+            onItemClick={placing ? undefined : (item) => setSelectedId(item.id)}
+            onSpotClick={placing ? putAt : undefined}
+          />
+        </div>
+      )}
 
       <div className="reef-controls" aria-live="polite">
         {instruction && (
