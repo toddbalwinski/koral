@@ -298,3 +298,15 @@ export async function getLeaderboard(gameId: string): Promise<LeaderboardRow[]> 
     isMe: r.is_me,
   }))
 }
+
+/**
+ * Flashcards for a game the student has played: each question they've answered with its right
+ * answer. Empty when the teacher hides answers (study_cards() decides).
+ */
+export async function getStudyCards(
+  gameId: string,
+): Promise<{ questionId: string; prompt: string; answer: string }[]> {
+  const { data, error } = await supabase.rpc('study_cards', { game_id: gameId })
+  if (error) throw error
+  return data.map((c) => ({ questionId: c.question_id, prompt: c.prompt, answer: c.answer }))
+}

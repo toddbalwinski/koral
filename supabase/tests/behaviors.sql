@@ -965,4 +965,35 @@ begin
 end $$;
 reset role;
 
+-- Study cards: only answered questions, only when answers are shown ------------------------
+select pg_temp.act_as('33333333-3333-3333-3333-333333333333') \g /dev/null
+set role authenticated;
+do $$
+declare cards text;
+begin
+  select string_agg(question_id || '=' || answer, ' | ') into cards
+  from public.study_cards('9a000000-0000-0000-0000-000000000009');
+  assert cards = 'w=sat | t=Mars | n=9/2 | m=2, 4 | o=1 → 5 → 9 | p=cat → kitten; dog → puppy',
+    'study cards give each answered question''s right answer, got ' || coalesce(cards, 'none');
+  assert (select count(*) from public.study_cards('9a000000-0000-0000-0000-00000000000a')) = 0,
+    'no study cards when the teacher hides answers';
+end $$;
+reset role;
+
+select pg_temp.act_as('22222222-2222-2222-2222-222222222222') \g /dev/null
+set role authenticated;
+do $$ begin
+  assert (select count(*) from public.study_cards('9a000000-0000-0000-0000-000000000009')) = 0,
+    'no study cards for questions the student has not answered';
+end $$;
+reset role;
+
+select pg_temp.act_as('44444444-4444-4444-4444-444444444444') \g /dev/null
+set role authenticated;
+do $$ begin
+  assert (select count(*) from public.study_cards('9a000000-0000-0000-0000-000000000009')) = 0,
+    'a stranger gets no study cards';
+end $$;
+reset role;
+
 \echo All database checks passed.

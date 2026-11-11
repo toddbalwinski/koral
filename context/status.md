@@ -51,6 +51,8 @@ project and recorded in its migration history. For how it was built see
   replays). Practicing what they missed is the main button when anything was missed; Done goes back.
 - Spend coins in the **shop** (10 items across the four games at fixed prices: shells, sails, a hull, catch bubbles,
   targets, a crosshair) and wear them in the games. Hidden when the teacher turns rewards off for the class.
+- See **My progress**: average, stars, scores over time, and every game; and **study** any game they've played
+  with flashcards of the questions and right answers (when the teacher shows answers).
 - Watch their class's **reef** grow on their home page: 12 sea creatures unlock as the class's average stars
   rise (the next one shows as a silhouette); it never shrinks.
 - Replay, or **practice just the questions they missed** (unscored and hidden from teachers), from the end screen or
@@ -75,5 +77,5 @@ project and recorded in its migration history. For how it was built see
 ## Not built yet
 
 Images, typed answers in the arcade games, import from AI, live hosted
-mode, progress pages, guest join,
+mode, guest join,
 hosting/deployment. See [backlog.md](backlog.md).

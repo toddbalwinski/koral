@@ -6,7 +6,7 @@
 // ?as=new-student (no classes yet), ?as=no-role (role not picked), or ?as=signed-out.
 import { playCoins } from '@/lib/coins'
 import { COSMETICS } from '@/lib/cosmetics'
-import { gradeAnswer, revealFor } from '@/lib/grading'
+import { correctAnswerText, gradeAnswer, revealFor } from '@/lib/grading'
 import { reefItemsFor } from '@/lib/reef'
 import { playStars } from '@/lib/stars'
 import type { Question } from '@/lib/types'
@@ -599,6 +599,25 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
     return reply(found)
   },
   game_goal_status: () => reply([]),
+  // Like study_cards(): the questions this student has answered in the game, with their right
+  // answers, when the game shows answers.
+  study_cards: ({ game_id }) => {
+    const game = db.game_instances.find((g) => g.id === game_id)
+    if (!game || !game.reveal_answers) return reply([])
+    const mine = new Set(
+      db.play_sessions
+        .filter((s) => s.student_id === me && s.game_instance_id === game_id)
+        .map((s) => s.id),
+    )
+    const answered = new Set(
+      db.play_answers.filter((a) => mine.has(a.session_id)).map((a) => a.question_id),
+    )
+    return reply(
+      questionsOf(String(game.content_id))
+        .filter((q) => answered.has(q.id))
+        .map((q) => ({ question_id: q.id, prompt: q.prompt, answer: correctAnswerText(q) })),
+    )
+  },
   // Like class_reef(): each member's best stars per class game, over the member count; the
   // stored count only ever goes up.
   class_reef: ({ target_class }) => {

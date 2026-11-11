@@ -38,8 +38,8 @@ Sizes: S = under a day, M = 1-3 days, L = a week or more. "Needs DB" = new migra
 
 ## D. Student experience
 
-22. **Student progress page** (M): history per game, improvement over time, badges.
-23. **Study modes without score**: flashcards, "learn" (Quizlet-style) (M).
+22. ~~**Student progress page**~~ DONE (`student-progress`). Follow-up: badges.
+23. **Study modes without score**: ~~flashcards~~ DONE (`student-progress`); "learn" (Quizlet-style) still open (M).
 24. **Spaced repetition across games**: resurface missed questions days later (M, needs DB).
 25. **"Retry only what I missed" for past plays** (S): a button on the home card using stored `play_answers` (today it is only available right after a round).
 26. **Read-aloud (text-to-speech)** via the browser SpeechSynthesis API (S, no DB).

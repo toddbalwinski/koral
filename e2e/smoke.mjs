@@ -113,6 +113,28 @@ try {
     await reef.getByText('4 of 12').waitFor()
     check(true, "the reef grows from the student's new stars")
 
+    // My progress, and flashcards of the questions already answered.
+    await page.getByRole('link', { name: 'My progress' }).click()
+    await page.getByRole('heading', { name: 'My progress' }).waitFor()
+    check(
+      (await page.getByLabel('2 of 3 stars').count()) === 1,
+      'my progress shows the stars earned in each game',
+    )
+    await page
+      .locator('tr', { hasText: 'Times tables' })
+      .getByRole('link', { name: 'Study' })
+      .click()
+    const studyCard = page.locator('.study-card')
+    await studyCard.waitFor()
+    check(
+      (await studyCard.innerText()).includes('What is 3 x 4?'),
+      'study mode starts on a question',
+    )
+    await studyCard.click()
+    check((await studyCard.innerText()).includes('12'), 'flipping a card shows the right answer')
+    await page.getByRole('link', { name: 'Home' }).click()
+    await page.getByRole('heading', { name: 'Room 5' }).waitFor()
+
     // Practice what you missed, straight from home.
     const practice = page.getByRole('button', { name: 'Practice 1 missed' })
     await practice.waitFor()
