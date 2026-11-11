@@ -80,7 +80,8 @@ export function TeacherDashboard({ profile }: { profile: Profile }) {
       <ClassDetail
         key={selected.id}
         classRow={selected}
-        tab={view[0] === 'students' ? 'students' : 'games'}
+        tab={view[0] === 'students' || view[0] === 'insights' ? view[0] : 'games'}
+        studentId={view[0] === 'students' ? (view[1] ?? null) : null}
         resultsGameId={view[0] === 'games' && view[2] === 'results' ? view[1] : null}
       />
     )

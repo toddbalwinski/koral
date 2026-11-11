@@ -4,7 +4,10 @@ import { allPages } from '@/lib/paging'
 import { supabase } from '@/lib/supabase'
 import type { Question, QuestionSet } from '@/lib/types'
 
-export type PlayAnswer = Pick<Tables<'play_answers'>, 'session_id' | 'question_id' | 'is_correct'>
+export type PlayAnswer = Pick<
+  Tables<'play_answers'>,
+  'session_id' | 'question_id' | 'is_correct' | 'chosen_index' | 'answer_text' | 'chosen_indexes'
+>
 
 // Supabase returns at most 1000 rows per request by default.
 
@@ -17,7 +20,7 @@ export async function listPlayAnswers(sessionIds: string[]): Promise<PlayAnswer[
   return allPages((from, to) =>
     supabase
       .from('play_answers')
-      .select('session_id, question_id, is_correct')
+      .select('session_id, question_id, is_correct, chosen_index, answer_text, chosen_indexes')
       .in('session_id', sessionIds)
       .eq('round', 0)
       .order('session_id')

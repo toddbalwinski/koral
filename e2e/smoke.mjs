@@ -204,6 +204,30 @@ try {
       /\/games\/[^/]+\/results$/.test(new URL(page.url()).pathname),
       'results have a URL that survives a reload',
     )
+
+    // Insights: who needs help, common wrong answers, and a student's profile.
+    await page.getByRole('tab', { name: 'Insights' }).click()
+    await page.getByRole('heading', { name: /Students who may need help/ }).waitFor()
+    const caleb = page.locator('.help-row', { hasText: 'Caleb Okafor' })
+    check(
+      (await caleb.innerText()).includes('Scored 50% on their only play'),
+      'insights flag a struggling student with the reason',
+    )
+    await caleb.getByRole('link').click()
+    await page.getByRole('heading', { name: 'Questions to work on' }).waitFor()
+    check(
+      (await page.locator('.work-row', { hasText: 'What is 1/2 of 4?' }).innerText()).includes(
+        'Answered 3',
+      ),
+      "a student's profile shows the questions they missed and what they answered",
+    )
+    await page.getByRole('tab', { name: /Games/ }).click()
+    await page
+      .locator('.game-row', { hasText: 'Fractions' })
+      .getByRole('button', { name: 'Results' })
+      .click()
+    await page.locator('.wrong-chip').first().waitFor()
+    check(true, 'results list the common wrong answers')
     check(errors.length === 0, `no page errors (${errors.join('; ')})`)
     await context.close()
   }

@@ -23,7 +23,10 @@ are not merged yet. Their migrations are already applied to the hosted project. 
   "More options" (collapsed) holds the game name, reveal-answers, shuffles, the timer (10-60 s), the speed
   bonus, and Reef Runner's lives, endless mode, and endless 3-star target; changing one shows "Custom". Edit settings or questions later (changes are versioned
   so past results stay valid), duplicate a game into another class, preview it, or delete it.
-- See results per game: per-question accuracy, a student-by-question grid, and who met the game's goal (finish the game
+- See **insights** for a class: students who may need help and why (low averages, falling scores, due games not
+  played), and class progress week by week. Open any student's **profile**: scores over time, every game, the
+  questions they get wrong and what they answer, and their strengths.
+- See results per game: per-question accuracy with the most common wrong answers, a student-by-question grid, and who met the game's goal (finish the game
   set in the game form).
 
 ## Students can

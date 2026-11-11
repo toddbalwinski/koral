@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { GamesPanel } from '@/app/components/teacher/GamesPanel'
+import { InsightsPanel } from '@/app/components/teacher/InsightsPanel'
+import { StudentProfile } from '@/app/components/teacher/StudentProfile'
 import { StudentsPanel } from '@/app/components/teacher/StudentsPanel'
 import { useAsync } from '@/app/hooks/useAsync'
 import { navigate } from '@/app/router'
@@ -11,18 +13,21 @@ import { listPlaySessions, listTeacherGames } from '@/lib/games'
 import { averagePercent } from '@/lib/results'
 import type { GradeLevel } from '@/lib/types'
 
-export type Tab = 'games' | 'students'
+export type Tab = 'games' | 'students' | 'insights'
 
 export function ClassDetail({
   classRow,
   tab,
   resultsGameId,
+  studentId,
 }: {
   classRow: ClassRow
   /** From the URL: /classes/<class> or /classes/<class>/students. */
   tab: Tab
   /** From the URL: /classes/<class>/games/<game>/results. */
   resultsGameId: string | null
+  /** From the URL: /classes/<class>/students/<student>. */
+  studentId: string | null
 }) {
   const classPath = `/classes/${classRow.id}`
   const [copied, setCopied] = useState(false)
@@ -180,6 +185,15 @@ export function ClassDetail({
         >
           Students {students.data && <span className="tab-count num">{students.data.length}</span>}
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'insights'}
+          className="tab"
+          onClick={() => navigate(`${classPath}/insights`)}
+        >
+          Insights
+        </button>
       </div>
 
       {error ? (
@@ -199,6 +213,36 @@ export function ClassDetail({
           />
         ) : (
           <p className="muted">Loading games…</p>
+        )
+      ) : tab === 'insights' ? (
+        games.data && students.data && sessions.data ? (
+          <InsightsPanel
+            classId={classRow.id}
+            students={students.data}
+            games={games.data}
+            plays={plays}
+          />
+        ) : (
+          <p className="muted">Loading insights…</p>
+        )
+      ) : studentId ? (
+        games.data && students.data && sessions.data ? (
+          (() => {
+            const student = students.data.find((s) => s.studentId === studentId)
+            return student ? (
+              <StudentProfile
+                key={student.studentId}
+                classId={classRow.id}
+                student={student}
+                games={games.data}
+                plays={plays}
+              />
+            ) : (
+              <p className="empty-state">That student isn't in this class.</p>
+            )
+          })()
+        ) : (
+          <p className="muted">Loading student…</p>
         )
       ) : students.data ? (
         <StudentsPanel

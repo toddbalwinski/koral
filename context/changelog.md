@@ -2,6 +2,20 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Teacher insights - `teacher-insights`
+
+- New **Insights** tab (`/classes/<id>/insights`): students who may need help, each with plain reasons (averaging
+  under 60%, one play under 60%, scores dropping 15+ points between earlier and recent plays, a due game not played,
+  no plays yet), and class progress over the last 8 weeks (average by week as a column chart, plus plays and
+  students who played each week).
+- **Student profile** (`/classes/<id>/students/<student>`, linked from the roster and the help list): average, plays,
+  games played, scores over time, every game with plays, best, last played and status, **questions to work on**
+  with what they answered, and strengths (always right, answered twice or more).
+- **Common wrong answers** in each game's Results: the most-picked wrong choice, typed answer (grouped without case
+  or spaces), or "Ran out of time", with counts.
+- Logic in `src/lib/insights.ts` (tested); `listPlayAnswers` now also loads the chosen choice, typed text and picks.
+  No database change. The smoke test checks a flagged student, a profile's missed questions, and wrong answers.
+
 ## Phase 0 hardening - `phase-0`
 
 - P1: `listPlaySessions()` is paged, so teacher stats no longer drop plays past Supabase's silent 1000-row limit.

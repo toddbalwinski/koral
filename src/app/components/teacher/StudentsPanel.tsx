@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Avatar } from '@/app/components/GameCover'
+import { Link } from '@/app/components/Link'
 import { ASSIGNMENT_STATUS_LABEL, assignmentStatus } from '@/lib/assignments'
 import { removeStudent } from '@/lib/classes'
 import type { ClassStudent } from '@/lib/classes'
@@ -81,10 +82,13 @@ export function StudentsPanel({
               return (
                 <tr key={student.studentId}>
                   <td>
-                    <span className="person">
+                    <Link
+                      to={`/classes/${classId}/students/${student.studentId}`}
+                      className="person"
+                    >
                       <Avatar id={student.studentId} name={student.displayName} />
                       {student.displayName}
-                    </span>
+                    </Link>
                   </td>
                   <td className="muted">{dateFormat.format(new Date(student.joinedAt))}</td>
                   <td className="num">{plays.length}</td>
