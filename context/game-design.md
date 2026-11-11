@@ -328,6 +328,7 @@ SVG/CSS (no Phaser).
   anything away.
 - Items, in order: seagrass, brain coral, clownfish, starfish, staghorn coral, blue tang, kelp, sea fan,
   seahorse, school of minnows, octopus, sea turtle.
+- Teachers can show it full screen (for a projector).
 - Students see the reef and the next item's silhouette, never a per-student breakdown. Students in other
   classes see nothing.
 

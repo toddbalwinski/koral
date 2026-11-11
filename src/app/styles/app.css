@@ -1267,6 +1267,43 @@ a.person:hover {
   }
 }
 
+.reef-fullscreen {
+  justify-self: start;
+  margin-top: 4px;
+}
+
+/* Projected for the class: the reef fills the screen, the words sit large underneath. */
+.reef:fullscreen {
+  grid-template-columns: 1fr;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+  padding: 4vh 4vw;
+  border-radius: 0;
+  background: #062c55;
+  color: #fff;
+}
+
+.reef:fullscreen .reef-scene {
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.reef:fullscreen .reef-text {
+  text-align: center;
+  justify-items: center;
+  font-size: clamp(1.1rem, 2.4vw, 1.8rem);
+}
+
+.reef:fullscreen .muted {
+  color: #cfe8f0;
+}
+
+.reef:fullscreen .reef-fullscreen {
+  justify-self: center;
+}
+
 /* ---------- Tables ---------- */
 
 .table-card {
