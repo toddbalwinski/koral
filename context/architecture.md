@@ -30,7 +30,7 @@ src/games/               Phaser code (must not import from src/app)
   shared/                QuestionScene (base class for games), constants, questionClock (timer + elapsed time),
                          juice.ts + juiceRunner.ts (effect plans and their Phaser runner), motion.ts (reduced motion)
   sound.ts               synthesized sound effects + mute state
-  target-shoot/, fish-catch/, boat-race/, reef-runner/   the four scenes (boat-race also has race.ts, its pacing rules)
+  target-shoot/, fish-catch/, boat-race/, reef-runner/, bubble-pop/   the five scenes (boat-race also has race.ts, its pacing rules)
 src/lib/                 Supabase access, types, and pure logic (each with tests where it matters)
   games.ts classes.ts profiles.ts questionSets.ts questionBank.ts results.ts   data access
   play.ts                PlayRound: studentRound (server) and previewRound (local)
@@ -131,6 +131,7 @@ Helper predicates for RLS: `is_teacher()`, `teaches_class()`, `in_class()`, `is_
 | `20261110000003_question_explanations`              | `submit_answer` returns a question's explanation after a wrong answer          |
 | `20261111000003_question_bank_numbers`              | Bank rows can be typed numbers (`answer`, `question_bank_shape`)               |
 | `20261111000004_question_bank_update`               | Generated bank upsert (651 questions, 63 typed numbers)                        |
+| `20261111000006_bubble_pop_template`                | `bubble-pop` added to the `game_template` enum                                 |
 | `20261111000005_question_images`                    | `question-images` bucket + Storage policies; `image`/`imageAlt` allow-listed   |
 | `20261111000002_study_cards`                        | `study_cards(game)`: flashcards of answered questions when answers are shown   |
 | `20261111000001_order_match`                        | Put-in-order and matching: `answer_list`, server shuffles, grading             |

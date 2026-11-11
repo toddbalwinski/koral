@@ -686,7 +686,7 @@ export type Database = {
     }
     Enums: {
       coin_reason: 'first_correct' | 'star_milestone' | 'purchase'
-      game_template: 'target-shoot' | 'fish-catch' | 'boat-race' | 'reef-runner' | 'quiz'
+      game_template: 'target-shoot' | 'fish-catch' | 'boat-race' | 'reef-runner' | 'quiz' | 'bubble-pop'
       user_role: 'teacher' | 'student'
     }
     CompositeTypes: {
@@ -706,7 +706,7 @@ export const Constants = {
   public: {
     Enums: {
       coin_reason: ['first_correct', 'star_milestone', 'purchase'],
-      game_template: ['target-shoot', 'fish-catch', 'boat-race', 'reef-runner', 'quiz'],
+      game_template: ['target-shoot', 'fish-catch', 'boat-race', 'reef-runner', 'quiz', 'bubble-pop'],
       user_role: ['teacher', 'student'],
     },
   },

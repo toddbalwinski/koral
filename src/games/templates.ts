@@ -52,6 +52,14 @@ export const GAME_TEMPLATES: Record<GameTemplateId, GameTemplateInfo> = {
     scoring: 'correct',
     worksWith: 'Multiple choice, true/false, fill in the blank (word bank)',
   },
+  'bubble-pop': {
+    id: 'bubble-pop',
+    name: 'Bubble Pop',
+    description: 'Pop the bubble with the right answer.',
+    howToPlay: 'Tap the bubble with the right answer to pop it.',
+    scoring: 'correct',
+    worksWith: 'Multiple choice, true/false, fill in the blank (word bank)',
+  },
   quiz: {
     id: 'quiz',
     name: 'Quiz',

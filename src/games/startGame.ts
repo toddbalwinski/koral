@@ -1,5 +1,6 @@
 import { AUTO, Game, Scale } from 'phaser'
 import type { Scene } from 'phaser'
+import { BubblePopScene } from '@/games/bubble-pop/BubblePopScene'
 import { BoatRaceScene } from '@/games/boat-race/BoatRaceScene'
 import { FishCatchScene } from '@/games/fish-catch/FishCatchScene'
 import { ReefRunnerScene } from '@/games/reef-runner/ReefRunnerScene'
@@ -14,6 +15,7 @@ const SCENES: Record<ArcadeTemplateId, SceneClass> = {
   'fish-catch': FishCatchScene,
   'boat-race': BoatRaceScene,
   'reef-runner': ReefRunnerScene,
+  'bubble-pop': BubblePopScene,
 }
 
 /** Boots a Phaser game for `template` inside `parent`. Call `game.destroy(true)` to tear down. */

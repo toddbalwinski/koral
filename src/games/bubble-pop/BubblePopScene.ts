@@ -1,0 +1,190 @@
+import type { GameObjects } from 'phaser'
+import {
+  GAME_FONT as FONT,
+  GAME_HEIGHT as HEIGHT,
+  GAME_WIDTH as WIDTH,
+} from '@/games/shared/constants'
+import type { EffectPlan } from '@/games/shared/juice'
+import { QuestionScene } from '@/games/shared/QuestionScene'
+import type { Choice } from '@/games/shared/QuestionScene'
+import type { AnswerResult, PlayableQuestion } from '@/lib/types'
+
+const RADIUS = 78
+const RIMS = [0xff7f6e, 0xffc94d, 0x8f7bff, 0x4fd1a5]
+// Bubbles float between these heights, below the prompt and above the score line.
+const TOP = 250
+const BOTTOM = 480
+
+type Bubble = Choice & { ring: GameObjects.Arc }
+
+/** Multiple-choice "bubble pop": each answer floats up in a bubble; tap the right one to pop it. */
+export class BubblePopScene extends QuestionScene<Bubble> {
+  static readonly KEY = 'BubblePopScene'
+
+  protected readonly retryMessage = 'Pop it again.'
+  private promptText!: GameObjects.Text
+  private hudText!: GameObjects.Text
+
+  constructor() {
+    super(BubblePopScene.KEY)
+  }
+
+  create() {
+    const bg = this.add.graphics()
+    bg.fillGradientStyle(0x1fb5c9, 0x1fb5c9, 0x062c55, 0x062c55, 1)
+    bg.fillRect(0, 0, WIDTH, HEIGHT)
+    // Sand and a few still background bubbles; drawn once.
+    bg.fillStyle(0xf3e3b5, 1).fillEllipse(WIDTH / 2, HEIGHT + 40, WIDTH * 1.4, 190)
+    bg.fillStyle(0xffffff, 0.12)
+    for (const [x, y, r] of [
+      [60, 300, 10],
+      [90, 420, 6],
+      [740, 260, 8],
+      [710, 470, 12],
+    ])
+      bg.fillCircle(x, y, r)
+
+    this.add
+      .rectangle(WIDTH / 2, 80, 720, 110, 0xffffff)
+      .setRounded(28)
+      .setDepth(6)
+    this.promptText = this.add
+      .text(WIDTH / 2, 80, '', {
+        fontFamily: FONT,
+        fontSize: '42px',
+        fontStyle: 'bold',
+        color: '#062c55',
+        align: 'center',
+        wordWrap: { width: 660 },
+      })
+      .setOrigin(0.5)
+      .setDepth(6)
+    this.hudText = this.add
+      .text(WIDTH / 2, HEIGHT - 28, '', {
+        fontFamily: FONT,
+        fontSize: '26px',
+        fontStyle: 'bold',
+        color: '#062c55',
+      })
+      .setOrigin(0.5)
+      .setDepth(6)
+    this.createNotice(170)
+
+    this.start()
+  }
+
+  protected juiceLayout() {
+    return { depth: 4, comboAt: { x: WIDTH - 90, y: HEIGHT - 28 } }
+  }
+
+  protected renderQuestion(question: PlayableQuestion): Bubble[] {
+    this.promptText.setText(question.prompt)
+    this.updateHud()
+    const n = question.choices.length
+    return question.choices.map((choice, index) =>
+      this.createBubble(choice, index, (WIDTH * (index + 1)) / (n + 1)),
+    )
+  }
+
+  private createBubble(label: string, index: number, x: number): Bubble {
+    const ring = this.add
+      .circle(0, 0, RADIUS, 0xffffff, 0.92)
+      .setStrokeStyle(8, RIMS[index % RIMS.length])
+    const shine = this.add.ellipse(-30, -38, 30, 16, 0xffffff, 0.9).setAngle(-35)
+    const text = this.add
+      .text(0, 2, label, {
+        fontFamily: FONT,
+        fontSize: '32px',
+        fontStyle: 'bold',
+        color: '#062c55',
+        align: 'center',
+      })
+      .setOrigin(0.5)
+    if (text.width > 124) text.setScale(124 / text.width)
+    // Alternate start heights so neighbours never line up; start on screen so every answer is tappable.
+    const low = index % 2 === 0
+    const container = this.add.container(x, low ? BOTTOM : TOP + 60, [
+      ring,
+      shine,
+      text,
+      ...this.numberBadge(-58, -56, index),
+    ])
+    const bubble: Bubble = { index, container, ring }
+    ring.setInteractive({ useHandCursor: true })
+    ring.on('pointerdown', () => this.submit(bubble))
+    if (!this.calm) {
+      // Drift up and down slowly, with a little sway, so a slow reader never loses an answer.
+      this.tweens.add({
+        targets: container,
+        y: low ? TOP + 30 : BOTTOM - 20,
+        duration: 3800 + index * 600,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      })
+      this.tweens.add({
+        targets: container,
+        x: x + 14,
+        duration: 1700 + index * 300,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      })
+    }
+    return bubble
+  }
+
+  protected dim(chosen: Bubble | null) {
+    for (const b of this.choices) b.container.setAlpha(chosen && b !== chosen ? 0.5 : 1)
+  }
+
+  private play(bubble: Bubble, plan: EffectPlan, popup?: string) {
+    const { container } = bubble
+    this.tweens.killTweensOf(container)
+    this.juice.play(plan, {
+      x: container.x,
+      y: container.y,
+      target: container,
+      badgeIn: container,
+      badgeAt: { x: 58, y: -56 },
+      popup,
+      popupAt: popup ? { x: container.x, y: container.y - RADIUS - 10 } : undefined,
+    })
+  }
+
+  protected onCorrect(bubble: Bubble, result: AnswerResult, plan: EffectPlan) {
+    bubble.ring.setStrokeStyle(12, 0x2ecc71)
+    this.play(bubble, plan, this.scoreLabel(result))
+    // Popped: after the squash the bubble bursts (not with reduced motion).
+    if (this.calm) return
+    this.tweens.add({
+      targets: bubble.container,
+      scale: 1.35,
+      alpha: 0,
+      duration: 220,
+      delay: plan.totalMs - 260,
+      ease: 'Quad.easeOut',
+    })
+  }
+
+  protected onWrong(bubble: Bubble, plan: EffectPlan) {
+    bubble.ring.setFillStyle(0xffd6d7, 0.95).setStrokeStyle(8, 0xe5484d)
+    this.play(bubble, plan)
+  }
+
+  protected revealCorrect(bubble: Bubble, plan: EffectPlan) {
+    bubble.ring.setStrokeStyle(12, 0x2ecc71)
+    this.play(bubble, plan)
+  }
+
+  protected updateHud() {
+    this.hudText.setText(
+      `Question ${Math.min(this.current + 1, this.questions.length)} of ${this.questions.length}  ·  Score: ${this.score}`,
+    )
+  }
+
+  protected showFinish(total: number) {
+    this.promptText.setText(this.score / total >= 0.8 ? 'Great job!' : 'Nice try!')
+    this.hudText.setText('All done!')
+  }
+}

@@ -2,6 +2,16 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Bubble Pop, the sixth game - `sixth-game`
+
+- New arcade game **Bubble Pop** (`bubble-pop`): each answer floats in a bubble that drifts up and down; tap the
+  right one to pop it. Plays multiple choice, true/false and word-bank blanks, with the timer, speed bonus, presets,
+  goals and keys 1-4 like the other arcade games. Reduced motion keeps the bubbles still and skips the burst.
+- Migration `20261111000006_bubble_pop_template.sql` (enum value only). Registered in `database.types.ts`,
+  `templates.ts`, `startGame.ts`, `GameCover.tsx`, the perf harness, and the preset, juice-kit and DB enum tests.
+- Perf (`PERF_SECONDS=20 npm run perf -- fish-catch bubble-pop`, SwiftShader, 4x): both 60 fps, p95 16.8 ms,
+  worst 33.4 ms, so within 5% of Fish Catch.
+
 ## Pictures in questions - `question-images`
 
 - Any question can have a picture (`image`, a path in the public-read `question-images` Storage bucket) and a
