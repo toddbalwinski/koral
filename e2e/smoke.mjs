@@ -106,6 +106,18 @@ try {
       'Done returns home and the card shows the best score',
     )
 
+    // Practice what you missed, straight from home.
+    const practice = page.getByRole('button', { name: 'Practice 1 missed' })
+    await practice.waitFor()
+    check(true, 'home offers practice for the question missed in the latest play')
+    await practice.click()
+    await page.locator('canvas').waitFor()
+    check(
+      (await page.locator('.game-player-score').innerText()).includes('/ 1'),
+      'the practice round has just the missed question',
+    )
+    await page.getByRole('button', { name: 'Exit' }).click()
+
     // Shop: spend the 50 coins on a 40-coin item and wear it.
     const coins = page.getByRole('region', { name: 'Your coins' })
     await coins.getByText('50', { exact: true }).waitFor()
@@ -228,6 +240,37 @@ try {
       .click()
     await page.locator('.wrong-chip').first().waitFor()
     check(true, 'results list the common wrong answers')
+
+    // Gradebook export.
+    await page.getByRole('tab', { name: /Students/ }).click()
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'Download gradebook (CSV)' }).click(),
+    ])
+    const csv = await readFile(await download.path(), 'utf8')
+    check(
+      download.suggestedFilename() === 'Room 5 gradebook.csv' &&
+        csv.includes('Caleb Okafor,1,50') &&
+        csv.includes('Fractions of a set: best'),
+      'the gradebook downloads as CSV with each student and game',
+    )
+
+    // Import questions from a spreadsheet paste into a new game's questions.
+    await page.getByRole('tab', { name: /Games/ }).click()
+    await page.getByRole('button', { name: /New game/ }).click()
+    const source = page.getByRole('combobox').first()
+    await source.selectOption('new')
+    await page.getByRole('button', { name: 'Import from a spreadsheet' }).click()
+    await page
+      .getByLabel(/Paste rows/)
+      .fill('7 x 8?\t56\t54\t58\nThe sun is a star.\tTrue\tFalse\n___ is red.\tMars')
+    await page.getByRole('button', { name: 'Add 3 questions' }).click()
+    check(
+      (await page.getByRole('navigation', { name: 'Questions' }).getByRole('listitem').count()) ===
+        3,
+      'pasted spreadsheet rows become questions in the builder',
+    )
+    await page.getByRole('button', { name: 'Done' }).click()
     check(errors.length === 0, `no page errors (${errors.join('; ')})`)
     await context.close()
   }

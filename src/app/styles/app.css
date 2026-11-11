@@ -211,6 +211,12 @@ p {
   background: rgb(255 255 255 / 0.12);
 }
 
+.button--ghost-light[aria-pressed='true'],
+.button--ghost-light[aria-pressed='true']:hover {
+  background: #fff;
+  color: var(--primary);
+}
+
 .button--small {
   min-height: 32px;
   padding: 0 12px;
@@ -2273,6 +2279,28 @@ body:has(dialog.builder[open]) {
   color: var(--negative);
 }
 
+.quiz-why,
+.end-screen-why {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.quiz-why {
+  flex-basis: 100%;
+  order: 1;
+}
+
+.end-screen-why {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+}
+
+.question-why small {
+  color: var(--muted);
+  font-weight: 400;
+}
+
 .quiz-hint {
   color: var(--muted);
 }
@@ -2333,6 +2361,25 @@ body:has(dialog.builder[open]) {
   gap: 12px;
   margin-top: 12px;
   padding: 16px;
+}
+
+.question-import textarea {
+  min-height: 120px;
+  font-family: inherit;
+  resize: vertical;
+}
+
+.import-summary {
+  padding: 10px 14px;
+  border-radius: var(--radius-inner);
+  background: var(--raised);
+}
+
+.import-summary ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 14px;
 }
 
 .bank-filters {
@@ -2765,8 +2812,13 @@ fieldset.field legend {
 
 @media (max-width: 560px) {
   .game-player-bar {
+    flex-wrap: wrap;
     gap: 8px;
     padding: 10px 12px;
+  }
+
+  .game-player-title {
+    flex-basis: 100%;
   }
 
   .game-player-title {

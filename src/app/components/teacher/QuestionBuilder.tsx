@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import { QuestionBankPicker } from '@/app/components/teacher/QuestionBankPicker'
+import { QuestionImport } from '@/app/components/teacher/QuestionImport'
 import { isTrueFalse, issueKey, LIMITS } from '@/lib/questionSet'
 import {
   addBankQuestions,
@@ -134,6 +135,7 @@ export function QuestionBuilder({
   // Element to focus (and card to scroll to) after the next render; it may not exist yet.
   const pendingFocus = useRef<{ id: string; card?: string } | null>(null)
   const [bankOpen, setBankOpen] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
   const [open, setOpen] = useState<Set<string>>(
     () => new Set(draft.questions[0] ? [draft.questions[0].key] : []),
   )
@@ -428,6 +430,14 @@ export function QuestionBuilder({
             >
               From the question bank
             </button>
+            <button
+              type="button"
+              className="button button--ghost button--small"
+              onClick={() => setImportOpen(true)}
+              aria-expanded={importOpen}
+            >
+              Import from a spreadsheet
+            </button>
           </div>
         </nav>
 
@@ -475,6 +485,17 @@ export function QuestionBuilder({
               opens the next question.
             </p>
 
+            {importOpen && (
+              <QuestionImport
+                onClose={() => setImportOpen(false)}
+                onAdd={(imported) => {
+                  // Replace an untouched starter question rather than keeping it.
+                  const kept = draft.questions.filter((q) => questionNeeds(q) !== 'Not started')
+                  onChange({ ...draft, questions: [...kept, ...imported] })
+                  if (imported[0]) select(imported[0])
+                }}
+              />
+            )}
             {bankOpen && (
               <QuestionBankPicker
                 initialGrade={draft.gradeLevel}
@@ -723,6 +744,20 @@ export function QuestionBuilder({
                             {KINDS.find((k) => k.value === kind)?.note}
                           </span>
                         </div>
+                        <label className="field question-why">
+                          <span>
+                            Why is it right?{' '}
+                            <small>Optional. Students see it after a wrong answer.</small>
+                          </span>
+                          <input
+                            value={question.explanation}
+                            onChange={(e) => updateQuestion(index, { explanation: e.target.value })}
+                            placeholder="e.g. 7 × 8 is seven eights: 8, 16, 24, 32, 40, 48, 56."
+                            maxLength={LIMITS.explanation}
+                            {...errorProps(issueKey.question(index, 'explanation'))}
+                          />
+                          {fieldError(issueKey.question(index, 'explanation'))}
+                        </label>
                       </div>
                     )}
                   </li>

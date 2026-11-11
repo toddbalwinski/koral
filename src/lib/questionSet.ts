@@ -25,6 +25,7 @@ export const LIMITS = {
   maxAnswers: 5,
   /** Characters in a typed number answer. */
   number: 20,
+  explanation: 300,
 } as const
 
 /** Where a typed blank's prompt shows the gap. */
@@ -39,7 +40,8 @@ export const issueKey = {
   title: 'title',
   gradeLevel: 'gradeLevel',
   questions: 'questions',
-  question: (q: number, field: 'prompt' | 'choices' | 'answer' | 'id') => `q${q}.${field}`,
+  question: (q: number, field: 'prompt' | 'choices' | 'answer' | 'id' | 'explanation') =>
+    `q${q}.${field}`,
   choice: (q: number, c: number) => `q${q}.choice${c}`,
 } as const
 
@@ -75,6 +77,17 @@ function questionIssues(
     add(issueKey.question(q, 'id'), 'This question has the same id as another question.')
   } else {
     seenIds.add(id)
+  }
+
+  const { explanation } = value
+  if (
+    explanation !== undefined &&
+    (typeof explanation !== 'string' || explanation.length > LIMITS.explanation)
+  ) {
+    add(
+      issueKey.question(q, 'explanation'),
+      `Keep the explanation under ${LIMITS.explanation} characters.`,
+    )
   }
 
   if (type !== undefined && !QUESTION_TYPES.includes(type as QuestionType)) {
@@ -232,11 +245,13 @@ function assertValid(value: unknown, requireAnswers: boolean): void {
 /** A validated question with only its own type's keys, so nothing else is ever stored or sent. */
 function cleanQuestion(q: Question): Question {
   const { id, prompt } = q
+  // Kept last, the same order the editor writes, so unchanged questions compare equal.
+  const why = q.explanation?.trim() ? { explanation: q.explanation.trim() } : {}
   switch (q.type) {
     case 'text':
-      return { id, type: 'text', prompt, answers: [...q.answers] }
+      return { id, type: 'text', prompt, answers: [...q.answers], ...why }
     case 'number':
-      return { id, type: 'number', prompt, answer: q.answer }
+      return { id, type: 'number', prompt, answer: q.answer, ...why }
     case 'multi':
       return {
         id,
@@ -244,6 +259,7 @@ function cleanQuestion(q: Question): Question {
         prompt,
         choices: [...q.choices],
         answerIndexes: [...q.answerIndexes].sort((a, b) => a - b),
+        ...why,
       }
     default:
       return {
@@ -252,6 +268,7 @@ function cleanQuestion(q: Question): Question {
         prompt,
         choices: [...q.choices],
         answerIndex: q.answerIndex,
+        ...why,
       }
   }
 }

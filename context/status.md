@@ -23,6 +23,8 @@ are not merged yet. Their migrations are already applied to the hosted project. 
   "More options" (collapsed) holds the game name, reveal-answers, shuffles, the timer (10-60 s), the speed
   bonus, and Reef Runner's lives, endless mode, and endless 3-star target; changing one shows "Custom". Edit settings or questions later (changes are versioned
   so past results stay valid), duplicate a game into another class, preview it, or delete it.
+- Import questions by pasting spreadsheet rows or loading a CSV, add an optional "why" explanation to any question,
+  and download the class gradebook as CSV.
 - See **insights** for a class: students who may need help and why (low averages, falling scores, due games not
   played), and class progress week by week. Open any student's **profile**: scores over time, every game, the
   questions they get wrong and what they answer, and their strengths.
@@ -49,7 +51,10 @@ are not merged yet. Their migrations are already applied to the hosted project. 
   replays). Practicing what they missed is the main button when anything was missed; Done goes back.
 - Spend coins in the **shop** (10 items across the four games at fixed prices: shells, sails, a hull, catch bubbles,
   targets, a crosshair) and wear them in the games. Hidden when the teacher turns rewards off for the class.
-- Replay, or **practice just the questions they missed** (unscored and hidden from teachers).
+- Replay, or **practice just the questions they missed** (unscored and hidden from teachers), from the end screen or
+  straight from their home screen.
+- Turn on **Read aloud** to hear each question and its choices; after a wrong answer, see the teacher's
+  **explanation** of why the right answer is right (when the teacher shows answers).
 - Open a top-10 leaderboard ("First L." names) when the teacher enabled it; ranked by points for speed-bonus and Reef Runner games.
 
 ## Platform
@@ -67,6 +72,6 @@ are not merged yet. Their migrations are already applied to the hosted project. 
 
 ## Not built yet
 
-Images, ordering and matching questions, typed answers in the arcade games, import (CSV/paste/AI), live hosted
-mode, the class reef, progress pages, CSV export, URLs per screen, accessibility extras (read-aloud), guest join,
+Images, ordering and matching questions, typed answers in the arcade games, import from AI, live hosted
+mode, the class reef, progress pages, guest join,
 hosting/deployment. See [backlog.md](backlog.md).

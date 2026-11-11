@@ -246,7 +246,9 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
   }
 
   private showQuestion() {
-    this.choices = this.renderQuestion(this.currentQuestion())
+    const question = this.currentQuestion()
+    emitGameEvent('question-shown', { prompt: question.prompt, choices: question.choices })
+    this.choices = this.renderQuestion(question)
     this.beginQuestion()
   }
 

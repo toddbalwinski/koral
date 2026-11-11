@@ -247,6 +247,7 @@ export function ClassDetail({
       ) : students.data ? (
         <StudentsPanel
           classId={classRow.id}
+          className={classRow.name}
           joinCode={classRow.join_code}
           students={students.data}
           games={games.data ?? []}

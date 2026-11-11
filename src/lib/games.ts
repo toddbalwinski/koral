@@ -241,6 +241,7 @@ export async function submitAnswer(
     correctIndex: data.correct_index,
     correctIndexes: data.correct_indexes,
     correctText: data.correct_text,
+    explanation: data.explanation,
     points: data.points,
   }
 }

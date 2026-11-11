@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { EndScreen } from '@/app/components/EndScreen'
 import { PhaserGame } from '@/app/components/PhaserGame'
 import { QuizStage } from '@/app/components/QuizStage'
@@ -11,6 +11,14 @@ import { endScreenModel } from '@/lib/endScreen'
 import type { FinishedRound, PlayRound } from '@/lib/play'
 import { templateFits } from '@/lib/questionSet'
 import { shuffleRound } from '@/lib/shuffle'
+import {
+  canReadAloud,
+  questionSpeech,
+  readAloudOn,
+  setReadAloud,
+  speak,
+  stopSpeaking,
+} from '@/lib/speech'
 import type {
   AnswerSubmission,
   GameResult,
@@ -58,6 +66,8 @@ export type GamePlayerProps = {
    * "Play again", and with the missed question ids for "Practice missed questions".
    */
   newRound: (onlyIds?: string[]) => PlayRound
+  /** Start with a practice round of just these questions (from the student's home). */
+  practiceIds?: string[]
   /** Called after a round's score is saved. */
   onSaved?: () => void
   onClose: () => void
@@ -79,6 +89,7 @@ export function GamePlayer({
   cosmetics,
   showCoins = true,
   newRound,
+  practiceIds,
   onSaved,
   onClose,
 }: GamePlayerProps) {
@@ -98,12 +109,25 @@ export function GamePlayer({
     },
     [questionSet, newRound, shuffleQuestions, shuffleChoices],
   )
-  const [setup, setSetup] = useState(() => makeSetup())
+  const [setup, setSetup] = useState(() => makeSetup(practiceIds))
   const { play, shuffle } = setup
   const [missed, setMissed] = useState<string[]>([])
+  // question id -> why the right answer is right, for the end screen's practice list.
+  const [explanations, setExplanations] = useState<Record<string, string>>({})
   const [streak, setStreak] = useState(0)
   const [points, setPoints] = useState(0)
   const [muted, setMutedState] = useState(isMuted)
+  // Read-aloud: the question on screen, and whether to read each one as it appears.
+  const [readAloud, setReadAloudState] = useState(readAloudOn)
+  const shownQuestion = useRef<{ prompt: string; choices: string[] } | null>(null)
+  const onQuestionShown = useCallback(
+    (question: { prompt: string; choices: string[] }) => {
+      shownQuestion.current = question
+      if (readAloud) speak(questionSpeech(question.prompt, question.choices))
+    },
+    [readAloud],
+  )
+  useEffect(() => stopSpeaking, [])
   const [progress, setProgress] = useState<ScoreUpdate | null>(null)
   const [result, setResult] = useState<GameResult | null>(null)
   const [save, setSave] = useState<SaveState>({ status: 'idle' })
@@ -164,6 +188,8 @@ export function GamePlayer({
       setPoints((p) => p + result.points)
       if (!result.isCorrect)
         setMissed((m) => (m.includes(result.questionId) ? m : [...m, result.questionId]))
+      const why = result.explanation
+      if (why) setExplanations((e) => ({ ...e, [result.questionId]: why }))
       return result
     }
   }, [shuffle, play])
@@ -184,6 +210,7 @@ export function GamePlayer({
     setShowEnd(false)
     setSetup(makeSetup(onlyIds))
     setMissed([])
+    setExplanations({})
     setStreak(0)
     setPoints(0)
     setProgress(null)
@@ -242,6 +269,22 @@ export function GamePlayer({
         >
           {muted ? 'Unmute' : 'Mute'}
         </button>
+        {canReadAloud() && (
+          <button
+            type="button"
+            className="button button--ghost-light"
+            aria-pressed={readAloud}
+            onClick={() => {
+              const on = !readAloud
+              setReadAloud(on)
+              setReadAloudState(on)
+              const question = shownQuestion.current
+              if (on && question) speak(questionSpeech(question.prompt, question.choices))
+            }}
+          >
+            Read aloud
+          </button>
+        )}
         <button type="button" className="button button--ghost-light" onClick={onClose}>
           Exit
         </button>
@@ -256,6 +299,7 @@ export function GamePlayer({
             onAnswer={onAnswer}
             onScoreChange={setProgress}
             onComplete={handleComplete}
+            onQuestionShown={onQuestionShown}
           />
         ) : (
           <PhaserGame
@@ -279,6 +323,12 @@ export function GamePlayer({
             saveError={save.status === 'error' ? save.message : null}
             onRetrySave={finish}
             missedCount={missed.length}
+            explanations={Object.fromEntries(
+              missed.flatMap((id) => {
+                const prompt = shuffle.questionSet.questions.find((q) => q.id === id)?.prompt
+                return prompt && explanations[id] ? [[prompt, explanations[id]]] : []
+              }),
+            )}
             onPractice={() => startRound(missed)}
             onPlayAgain={() => startRound()}
             onDone={onClose}

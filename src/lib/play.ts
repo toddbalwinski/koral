@@ -105,11 +105,21 @@ export function previewRound(
       const reveal = game.reveal_answers
         ? revealFor(question)
         : { correctIndex: null, correctIndexes: null, correctText: null }
+      // Like submit_answer(): the explanation only after a wrong answer, when answers are shown.
+      const why = (isCorrect: boolean) =>
+        game.reveal_answers && !isCorrect ? (question.explanation ?? null) : null
       const key = `${round}:${questionId}`
       const previous = graded.find((a) => a.key === key)
       if (previous) {
         const { chosenIndex, isCorrect, points } = previous
-        return { questionId, chosenIndex, isCorrect, ...reveal, points }
+        return {
+          questionId,
+          chosenIndex,
+          isCorrect,
+          ...reveal,
+          explanation: why(isCorrect),
+          points,
+        }
       }
       if (
         reefRunner &&
@@ -129,7 +139,7 @@ export function previewRound(
         streak: reefRunner ? streak : undefined,
       })
       graded.push({ key, chosenIndex, isCorrect, points })
-      return { questionId, chosenIndex, isCorrect, ...reveal, points }
+      return { questionId, chosenIndex, isCorrect, ...reveal, explanation: why(isCorrect), points }
     },
     finish: async () => {
       const score = graded.filter((a) => a.isCorrect).length

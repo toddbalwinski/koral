@@ -653,6 +653,7 @@ export type Database = {
           correct_index: number | null
           correct_indexes: number[] | null
           correct_text: string | null
+          explanation: string | null
           is_correct: boolean
           points: number
           recorded_index: number | null

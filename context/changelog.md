@@ -2,6 +2,20 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Quick wins - `quick-wins`
+
+- **Practice what you missed** from the student's home: a card offers "Practice N missed" for the questions missed in
+  the latest play and opens a practice round of just those (`GamePlayer` takes `practiceIds`).
+- **Read aloud**: a toggle in the game bar reads each question and its numbered choices with the browser's speech
+  synthesis (`src/lib/speech.ts`; nothing leaves the device), remembered per device. Scenes emit `question-shown`
+  on the event bus; `QuizStage` reports its own.
+- **CSV**: Students tab "Download gradebook (CSV)"; the question builder's "Import from a spreadsheet" turns pasted
+  Sheets/Excel rows or a CSV file into questions (`src/lib/csv.ts`, `src/lib/questionImport.ts`, tested).
+- **Question explanations**: an optional "Why is it right?" (up to 300 characters) on any question. Migration
+  `20261110000003_question_explanations.sql` recreates `submit_answer` with an `explanation` result, filled only
+  after a wrong answer and only when the teacher shows answers; the student allow-list keeps it out of loaded
+  questions. Shown in Quiz feedback and beside each missed question on the end screen.
+
 ## Teacher insights - `teacher-insights`
 
 - New **Insights** tab (`/classes/<id>/insights`): students who may need help, each with plain reasons (averaging

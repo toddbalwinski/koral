@@ -4,6 +4,7 @@ import { Link } from '@/app/components/Link'
 import { ASSIGNMENT_STATUS_LABEL, assignmentStatus } from '@/lib/assignments'
 import { removeStudent } from '@/lib/classes'
 import type { ClassStudent } from '@/lib/classes'
+import { downloadCsv } from '@/lib/csv'
 import { errorMessage } from '@/lib/errors'
 import { formatShortDate } from '@/lib/dates'
 import type { FinishedPlay, GameInstance } from '@/lib/games'
@@ -11,6 +12,8 @@ import { averagePercent } from '@/lib/results'
 
 type StudentsPanelProps = {
   classId: string
+  /** For the gradebook's file name. */
+  className: string
   joinCode: string
   students: ClassStudent[]
   games: GameInstance[]
@@ -20,8 +23,48 @@ type StudentsPanelProps = {
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' })
 
+/**
+ * The gradebook as CSV rows: one row per student with plays and average, then each game's best
+ * score and status (Completed, Late, Not started).
+ */
+function gradebookRows(
+  students: readonly ClassStudent[],
+  games: readonly GameInstance[],
+  sessions: readonly FinishedPlay[],
+) {
+  const header = [
+    'Student',
+    'Plays',
+    'Average %',
+    ...games.flatMap((g) => [`${g.title}: best`, `${g.title}: status`]),
+  ]
+  return [
+    header,
+    ...students.map((student) => {
+      const own = sessions.filter((s) => s.student_id === student.studentId)
+      return [
+        student.displayName,
+        own.length,
+        averagePercent(own),
+        ...games.flatMap((game) => {
+          const plays = own.filter((s) => s.game_instance_id === game.id)
+          const best = plays.reduce<FinishedPlay | null>(
+            (top, p) => (!top || p.score / p.total > top.score / top.total ? p : top),
+            null,
+          )
+          return [
+            best ? `${best.score}/${best.total}` : '',
+            ASSIGNMENT_STATUS_LABEL[assignmentStatus(game.due_at, plays)],
+          ]
+        }),
+      ]
+    }),
+  ]
+}
+
 export function StudentsPanel({
   classId,
+  className,
   joinCode,
   students,
   games,
@@ -58,6 +101,18 @@ export function StudentsPanel({
           {error}
         </p>
       )}
+      <div className="panel-head">
+        <h2 className="section-title">Roster</h2>
+        <button
+          type="button"
+          className="button button--secondary button--small"
+          onClick={() =>
+            downloadCsv(`${className} gradebook.csv`, gradebookRows(students, games, sessions))
+          }
+        >
+          Download gradebook (CSV)
+        </button>
+      </div>
       <div className="card table-card">
         <table className="table">
           <thead>

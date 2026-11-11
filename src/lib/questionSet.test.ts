@@ -92,3 +92,18 @@ describe('question types', () => {
     expect(templateFits('quiz', [{ type: 'multi' }])).toBe(true)
   })
 })
+
+describe('explanations', () => {
+  const q = { id: 'q', prompt: '1+1?', choices: ['1', '2'], answerIndex: 1 }
+  const set = (extra: Record<string, unknown>) => ({ ...valid, questions: [{ ...q, ...extra }] })
+
+  it('are optional, kept when saved, and never sent to students', () => {
+    const parsed = parseQuestionSet(set({ explanation: ' One and one make two. ' }))
+    expect(parsed.questions[0]).toMatchObject({ explanation: 'One and one make two.' })
+    expect(JSON.stringify(toPlayable(parsed))).not.toContain('explanation')
+  })
+
+  it('are limited to 300 characters', () => {
+    expect(questionSetIssues(set({ explanation: 'x'.repeat(301) }))).not.toEqual([])
+  })
+})

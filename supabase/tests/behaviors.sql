@@ -771,7 +771,7 @@ reset role;
 insert into public.game_content (id, teacher_id, title, question_set)
   values ('c1000000-0000-0000-0000-000000000009', '11111111-1111-1111-1111-111111111111', 'Types',
   '{"version":1,"title":"Types","gradeLevel":3,"secret":"top","questions":[
-    {"id":"w","type":"blank","prompt":"The cat ___.","choices":["sat","sit"],"answerIndex":0},
+    {"id":"w","type":"blank","prompt":"The cat ___.","choices":["sat","sit"],"answerIndex":0,"explanation":"Past tense of sit."},
     {"id":"t","type":"text","prompt":"___ is red.","answers":["Mars","the red planet"],"secret":"x"},
     {"id":"n","type":"number","prompt":"Half of 9?","answer":"9/2"},
     {"id":"m","type":"multi","prompt":"Even?","choices":["2","3","4"],"answerIndexes":[0,2]}]}');
@@ -798,12 +798,13 @@ begin
     assert (select array_agg(k order by k) from jsonb_object_keys(q) k) <@ array['choices','id','prompt','type'],
       'a student question has extra keys: ' || q::text;
   end loop;
-  assert not (g.question_set::text ~ '(answer|Mars|9/2|"x")'), 'an answer leaked: ' || g.question_set::text;
+  assert not (g.question_set::text ~ '(answer|Mars|9/2|"x"|Past tense)'), 'an answer leaked: ' || g.question_set::text;
   assert g.question_set -> 'questions' -> 1 -> 'choices' = '[]'::jsonb, 'a typed question has no choices';
 
   s := public.start_play('9a000000-0000-0000-0000-000000000009');
   select * into r from public.submit_answer(s, 'w', 0);
   assert r.is_correct and r.correct_index = 0, 'word bank grades by choice';
+  assert r.explanation is null, 'no explanation after a right answer';
   select * into r from public.submit_answer(s, 't', answer_text => '  THE red   Planet ');
   assert r.is_correct and r.correct_text = 'Mars' and r.recorded_index is null,
     'typed words ignore case and spaces and show an accepted answer';
@@ -835,11 +836,15 @@ begin
   perform pg_temp.expect_error(format($q$ select public.submit_answer(%L, 'w', 0, answer_text => 'sat') $q$, s), 'not in this question');
   perform pg_temp.expect_error(format($q$ select public.submit_answer(%L, 'w', 5) $q$, s), 'not in this question');
   perform pg_temp.expect_error(format($q$ select public.submit_answer(%L, 'w', -1) $q$, s), 'not in this question');
+  select * into r from public.submit_answer(s, 'w', 1);
+  assert not r.is_correct and r.explanation = 'Past tense of sit.',
+    'a wrong answer gets the explanation when answers are shown';
 
   -- Hidden answers stay hidden; a timeout works for every type in a timed game.
   s := public.start_play('9a000000-0000-0000-0000-00000000000a');
   select * into r from public.submit_answer(s, 'w', 1);
   assert not r.is_correct and r.correct_index is null, 'hidden answers are not revealed';
+  assert r.explanation is null, 'no explanation when answers are hidden';
   select * into r from public.submit_answer(s, 't', -1, 20000);
   assert not r.is_correct and r.correct_text is null, 'a typed question can time out';
   select * into r from public.submit_answer(s, 'm', -1, 20000);
