@@ -298,10 +298,11 @@ export function addBankQuestions(
     have.add(key)
     added.push({
       key: newKey(),
-      type: 'choice',
+      // A typed-number bank question keeps its answer as the one row.
+      type: b.answer !== null ? 'number' : 'choice',
       prompt: b.prompt,
-      choices: [...b.choices],
-      answerIndex: b.answerIndex,
+      choices: b.answer !== null ? [b.answer] : [...b.choices],
+      answerIndex: b.answer !== null ? null : b.answerIndex,
       answerIndexes: [],
       matches: [],
       explanation: '',

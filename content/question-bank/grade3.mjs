@@ -212,4 +212,17 @@ Money earned from working is called | income | tax | a loan | a bill
 Saving money means | keeping it for later | spending it right away | giving it all away | losing it
 `,
   },
+  // Typed number answers (kind 'number'): students type the result, so there are no choices.
+  {
+    subject: 'math',
+    topic: 'Multiplication facts (type the answer)',
+    kind: 'number',
+    generate: () => multiplicationFacts(15, 31),
+  },
+  {
+    subject: 'math',
+    topic: 'Addition and subtraction (type the answer)',
+    kind: 'number',
+    generate: () => addSubtract(12, 33),
+  },
 ]

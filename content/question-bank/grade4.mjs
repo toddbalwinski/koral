@@ -269,4 +269,11 @@ The first ten amendments to the Constitution are called the | Bill of Rights | M
 What is the highest court in the United States? | the Supreme Court | Congress | the White House | City Hall
 `,
   },
+  // Typed number answers (kind 'number'): students type the result, so there are no choices.
+  {
+    subject: 'math',
+    topic: 'Multi-digit multiplication (type the answer)',
+    kind: 'number',
+    generate: () => multiDigitMultiplication(12, 45),
+  },
 ]

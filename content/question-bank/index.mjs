@@ -44,7 +44,10 @@ function arrange({ a, w }, slug) {
   return { choices, answerIndex: index }
 }
 
-/** Every bank question as a database row (see supabase/migrations/*question_bank*). */
+/**
+ * Every bank question as a database row (see supabase/migrations/*question_bank*): multiple
+ * choice (choices + answer_index), or a typed number (`kind: 'number'` topics: answer, no choices).
+ */
 export function buildBank() {
   const rows = []
   for (const [grade, topics] of GRADES) {
@@ -53,16 +56,20 @@ export function buildBank() {
       const items = t.generate ? t.generate() : parseLines(t.lines, where)
       items.forEach((item, i) => {
         const slug = `g${grade}-${t.subject}-${slugify(t.topic)}-${String(i + 1).padStart(2, '0')}`
+        const base = { slug, grade_level: grade, subject: t.subject, topic: t.topic }
+        if (t.kind === 'number') {
+          // Typed answer: no choices; the computed answer is what students must type.
+          rows.push({
+            ...base,
+            prompt: `Type the answer: ${item.q}`,
+            choices: [],
+            answer_index: null,
+            answer: item.a,
+          })
+          return
+        }
         const { choices, answerIndex } = arrange(item, slug)
-        rows.push({
-          slug,
-          grade_level: grade,
-          subject: t.subject,
-          topic: t.topic,
-          prompt: item.q,
-          choices,
-          answer_index: answerIndex,
-        })
+        rows.push({ ...base, prompt: item.q, choices, answer_index: answerIndex, answer: null })
       })
     }
   }

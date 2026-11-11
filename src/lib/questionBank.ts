@@ -18,8 +18,11 @@ export type BankQuestion = {
   subject: BankSubject
   topic: string
   prompt: string
+  /** Multiple choice: 2-4 choices and the right one. Typed number: no choices. */
   choices: string[]
-  answerIndex: number
+  answerIndex: number | null
+  /** Typed number questions: the answer to type; null for multiple choice. */
+  answer: string | null
 }
 
 // Supabase returns at most 1000 rows per request by default.
@@ -32,7 +35,7 @@ export async function listQuestionBank(): Promise<BankQuestion[]> {
   const rows = await allPages((from, to) =>
     supabase
       .from('question_bank')
-      .select('id, grade_level, subject, topic, prompt, choices, answer_index')
+      .select('id, grade_level, subject, topic, prompt, choices, answer_index, answer')
       .order('grade_level')
       .order('subject')
       .order('topic')
@@ -47,6 +50,7 @@ export async function listQuestionBank(): Promise<BankQuestion[]> {
     prompt: r.prompt,
     choices: toChoices(r.choices),
     answerIndex: r.answer_index,
+    answer: r.answer,
   }))
 }
 

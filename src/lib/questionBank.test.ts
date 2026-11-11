@@ -15,6 +15,7 @@ const bank: BankQuestion[] = [
     prompt: 'Which is 1/2?',
     choices: ['2/4', '1/4'],
     answerIndex: 0,
+    answer: null,
   },
   {
     id: '2',
@@ -24,6 +25,7 @@ const bank: BankQuestion[] = [
     prompt: 'What is rain?',
     choices: ['precipitation', 'erosion'],
     answerIndex: 0,
+    answer: null,
   },
   {
     id: '3',
@@ -33,6 +35,7 @@ const bank: BankQuestion[] = [
     prompt: 'What is 3/4 of 8?',
     choices: ['6', '3'],
     answerIndex: 0,
+    answer: null,
   },
 ]
 
@@ -67,5 +70,25 @@ describe('addBankQuestions', () => {
     const draft = addBankQuestions(emptyDraft(3), [bank[0]])
     const again = addBankQuestions(draft, [bank[0], bank[1]])
     expect(again.questions.map((q) => q.prompt)).toEqual(['Which is 1/2?', 'What is rain?'])
+  })
+})
+
+describe('typed-number bank questions', () => {
+  it('become number questions in the set, with the answer as the one row', () => {
+    const typed: BankQuestion = {
+      id: 'n1',
+      gradeLevel: 3,
+      subject: 'math',
+      topic: 'Multiplication facts (type the answer)',
+      prompt: 'Type the answer: 6 × 7 = ?',
+      choices: [],
+      answerIndex: null,
+      answer: '42',
+    }
+    const draft = addBankQuestions(emptyDraft(3), [typed])
+    expect(draft.questions[0]).toMatchObject({ type: 'number', choices: ['42'], answerIndex: null })
+    const candidate = draftToCandidate({ ...draft, title: 'Typed' })
+    expect(questionSetIssues(candidate)).toEqual([])
+    expect(candidate.questions[0]).toMatchObject({ type: 'number', answer: '42' })
   })
 })
