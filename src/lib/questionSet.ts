@@ -9,7 +9,14 @@ import type {
   QuestionType,
 } from '@/lib/types'
 
-const QUESTION_TYPES: readonly QuestionType[] = ['blank', 'text', 'number', 'multi']
+const QUESTION_TYPES: readonly QuestionType[] = [
+  'blank',
+  'text',
+  'number',
+  'multi',
+  'order',
+  'match',
+]
 
 const GRADES: readonly GradeLevel[] = [3, 4, 5]
 
@@ -26,6 +33,10 @@ export const LIMITS = {
   /** Characters in a typed number answer. */
   number: 20,
   explanation: 300,
+  /** Items in a put-in-order question. */
+  maxItems: 6,
+  /** Pairs in a matching question. */
+  maxPairs: 5,
 } as const
 
 /** Where a typed blank's prompt shows the gap. */
@@ -103,6 +114,11 @@ function questionIssues(
     add(issueKey.question(q, 'prompt'), `Put ${BLANK} where the blank goes.`)
   }
 
+  if (type === 'order' || type === 'match') {
+    listIssues(value, type, q, requireAnswer, add)
+    return issues
+  }
+
   if (type === 'text' || type === 'number') {
     if (!requireAnswer) {
       // Students get typed questions with no choices and no answer.
@@ -169,6 +185,83 @@ function questionIssues(
     }
   }
   return issues
+}
+
+/** Rows of text: each filled in, short enough, and not repeated. */
+function rowIssues(
+  rows: unknown[],
+  q: number,
+  add: (key: string, message: string) => void,
+  what: string,
+): void {
+  const seen = new Set<string>()
+  rows.forEach((row, r) => {
+    const key = issueKey.choice(q, r)
+    if (typeof row !== 'string' || !row.trim()) {
+      add(key, `Fill in this ${what} or remove it.`)
+    } else if (row.length > LIMITS.choice) {
+      add(key, `Keep each ${what} under ${LIMITS.choice} characters.`)
+    } else {
+      if (seen.has(answerKey(row))) add(key, `Two ${what}s are the same.`)
+      seen.add(answerKey(row))
+    }
+  })
+}
+
+/** Put in order and matching: 2-6 items, or 2-5 pairs, none blank or repeated. */
+function listIssues(
+  value: Record<string, unknown>,
+  type: 'order' | 'match',
+  q: number,
+  requireAnswer: boolean,
+  add: (key: string, message: string) => void,
+): void {
+  const max = type === 'order' ? LIMITS.maxItems : LIMITS.maxPairs
+  const what = type === 'order' ? 'item' : 'pair'
+  const okLength = (list: unknown): list is unknown[] =>
+    Array.isArray(list) && list.length >= 2 && list.length <= max
+  if (!requireAnswer) {
+    // Students get the items (or the right-hand items) shuffled, and for matching the lefts.
+    const lefts = value.lefts
+    if (
+      !okLength(value.choices) ||
+      (type === 'match' && (!okLength(lefts) || lefts.length !== value.choices.length))
+    ) {
+      add(issueKey.question(q, 'choices'), 'This question is not valid.')
+    }
+    return
+  }
+  if (type === 'order') {
+    if (!okLength(value.items)) {
+      add(issueKey.question(q, 'choices'), `Give 2–${max} items to put in order.`)
+      return
+    }
+    rowIssues(value.items, q, add, what)
+    return
+  }
+  const pairs = value.pairs
+  if (!okLength(pairs) || !pairs.every(isRecord)) {
+    add(issueKey.question(q, 'choices'), `Give 2–${max} pairs to match.`)
+    return
+  }
+  rowIssues(
+    pairs.map((p) => p.left),
+    q,
+    add,
+    'left item',
+  )
+  const rights = pairs.map((p) => p.right)
+  const seen = new Set<string>()
+  rights.forEach((right, r) => {
+    if (typeof right !== 'string' || !right.trim()) {
+      add(issueKey.choice(q, r), 'Fill in what this matches with.')
+    } else if (right.length > LIMITS.choice) {
+      add(issueKey.choice(q, r), `Keep each match under ${LIMITS.choice} characters.`)
+    } else {
+      if (seen.has(answerKey(right))) add(issueKey.choice(q, r), 'Two matches are the same.')
+      seen.add(answerKey(right))
+    }
+  })
 }
 
 function textAnswerIssues(
@@ -261,6 +354,16 @@ function cleanQuestion(q: Question): Question {
         answerIndexes: [...q.answerIndexes].sort((a, b) => a - b),
         ...why,
       }
+    case 'order':
+      return { id, type: 'order', prompt, items: [...q.items], ...why }
+    case 'match':
+      return {
+        id,
+        type: 'match',
+        prompt,
+        pairs: q.pairs.map(({ left, right }) => ({ left, right })),
+        ...why,
+      }
     default:
       return {
         id,
@@ -274,12 +377,34 @@ function cleanQuestion(q: Question): Question {
 }
 
 /** What students get: no answer keys. Typed questions have no choices. */
+function shuffled<T>(items: readonly T[]): T[] {
+  const out = [...items]
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[out[i], out[j]] = [out[j], out[i]]
+  }
+  return out
+}
+
+/**
+ * What students get: no answer keys. Typed questions have no choices; put-in-order gets its
+ * items shuffled, and matching its lefts in order with the rights shuffled (as get_game_for_play
+ * does on the server).
+ */
 function playableQuestion(q: Question | PlayableQuestion): PlayableQuestion {
+  const base = { id: q.id, ...(q.type ? { type: q.type } : {}), prompt: q.prompt }
+  if ('items' in q) return { ...base, choices: shuffled(q.items) }
+  if ('pairs' in q) {
+    return {
+      ...base,
+      lefts: q.pairs.map((p) => p.left),
+      choices: shuffled(q.pairs.map((p) => p.right)),
+    }
+  }
   return {
-    id: q.id,
-    ...(q.type ? { type: q.type } : {}),
-    prompt: q.prompt,
+    ...base,
     choices: 'choices' in q ? [...q.choices] : [],
+    ...('lefts' in q && q.lefts ? { lefts: [...q.lefts] } : {}),
   }
 }
 

@@ -16,7 +16,7 @@ export type ArcadeTemplateId = Exclude<GameTemplateId, 'quiz'>
  * a choice question whose prompt has a ___ gap. 'text' and 'number' are typed answers and
  * 'multi' is pick-all-that-apply; those three play only in the Quiz game (playsInArcade()).
  */
-export type QuestionType = 'blank' | 'text' | 'number' | 'multi'
+export type QuestionType = 'blank' | 'text' | 'number' | 'multi' | 'order' | 'match'
 
 /** Multiple choice, true/false (choices exactly True, False), or a word-bank blank. */
 export type MultipleChoiceQuestion = {
@@ -64,7 +64,33 @@ export type MultiQuestion = {
   explanation?: string
 }
 
-export type Question = MultipleChoiceQuestion | TextQuestion | NumberQuestion | MultiQuestion
+/** Put in order: the items in the right order (2-6); students get them shuffled. */
+export type OrderQuestion = {
+  id: string
+  type: 'order'
+  prompt: string
+  items: string[]
+  /** Why the right answer is right; students see it after a wrong answer. */
+  explanation?: string
+}
+
+/** Matching: each left item has one right item (2-5 pairs); students get the rights shuffled. */
+export type MatchQuestion = {
+  id: string
+  type: 'match'
+  prompt: string
+  pairs: { left: string; right: string }[]
+  /** Why the right answer is right; students see it after a wrong answer. */
+  explanation?: string
+}
+
+export type Question =
+  | MultipleChoiceQuestion
+  | TextQuestion
+  | NumberQuestion
+  | MultiQuestion
+  | OrderQuestion
+  | MatchQuestion
 
 /** The JSON stored in `game_content.question_set` and passed to every game template. */
 export type QuestionSet = {
@@ -79,7 +105,10 @@ export type PlayableQuestion = {
   id: string
   type?: QuestionType
   prompt: string
+  /** The choices; for 'order' the items and for 'match' the right-hand items, both shuffled. */
   choices: string[]
+  /** 'match' only: the left-hand items, in order. */
+  lefts?: string[]
 }
 
 /** What a game template plays: a QuestionSet without the answer key. */
@@ -96,6 +125,8 @@ export type AnswerSubmission = {
   text?: string
   /** Picked choices ('multi' questions). */
   choiceIndexes?: number[]
+  /** 'order': the items in the student's order. 'match': the right item chosen for each left. */
+  list?: string[]
   /** How long the question was on screen. Used for the speed bonus. */
   elapsedMs?: number
   /** Which time through the questions (Reef Runner endless games); 0 when omitted. */

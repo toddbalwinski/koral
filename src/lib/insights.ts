@@ -118,15 +118,22 @@ export function weeklyProgress(
 
 /** How a wrong answer reads to a teacher: the picked choice(s), the typed text, or a timeout. */
 export function answerText(question: Question, answer: PlayAnswer): string {
+  // `!= null` on purpose: rows from older code (or the mock) may lack a column entirely.
   if (answer.chosen_index === -1) return 'Ran out of time'
-  if (answer.answer_text !== null) return answer.answer_text.trim()
-  if (answer.chosen_indexes !== null && 'choices' in question) {
+  if (answer.answer_text != null) return answer.answer_text.trim()
+  if (answer.answer_list != null) {
+    if (question.type === 'match') {
+      return question.pairs.map((p, i) => `${p.left} → ${answer.answer_list![i] ?? '?'}`).join('; ')
+    }
+    return answer.answer_list.join(' → ')
+  }
+  if (answer.chosen_indexes != null && 'choices' in question) {
     return [...answer.chosen_indexes]
       .sort((a, b) => a - b)
       .map((i) => question.choices[i] ?? '?')
       .join(', ')
   }
-  if (answer.chosen_index !== null && 'choices' in question) {
+  if (answer.chosen_index != null && 'choices' in question) {
     return question.choices[answer.chosen_index] ?? '?'
   }
   return '?'

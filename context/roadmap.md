@@ -21,8 +21,8 @@ For the longer-term direction (grades 3-10, schools, content v2) and its phases,
 ## Next (a week or less each)
 
 4. ~~**The class reef**~~ done (`class-reef`): every game-design item is now built.
-5. **More question types, round 2** (#4): ordering and matching (Quiz first), question-bank rows of the new types,
-   and typed answers inside the arcade games (needs the HTML question panel, platform-plan §2c).
+5. **More question types, round 2** (#4): ~~ordering and matching~~ done (`order-match`). Left: question-bank
+   rows of the new types, and typed answers inside the arcade games (needs the HTML question panel, §2c).
 6. **Student progress page and study modes** (#22, #23): history, improvement, flashcards.
 7. **More bank content** (#5 follow-ups): reading passages, deeper science/social studies, standards tags,
    difficulty, "save my question to my bank". Have a teacher review first.

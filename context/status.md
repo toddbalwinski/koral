@@ -15,7 +15,7 @@ project and recorded in its migration history. For how it was built see
 - Build question sets in a full-screen **question builder**: a sidebar lists every question with what it still needs
   and jumps to it; each question folds to one line. Question types: multiple choice, true/false, fill in the blank
   with a word bank, fill in the blank by typing (1-5 accepted answers), a number answer ("3/4" = "0.75"), and pick
-  all that apply. Start from a sample, or add from the **question bank** (588 labelled multiple-choice questions,
+  all that apply, put in order, and matching. Start from a sample, or add from the **question bank** (588 labelled multiple-choice questions,
   grades 3-5; filter by grade, subject, topic, or search). Added questions are editable copies.
 - Create games from a set in a short form: question set, game (cards with cover art, description, and question
   types; the four arcade games are greyed out for sets with typed or pick-all questions, which play in **Quiz**), due date, difficulty preset (Relaxed / Standard / Challenge; Standard by default, a 30 s timer), and a
@@ -38,7 +38,7 @@ project and recorded in its migration history. For how it was built see
 - Play assigned games (Target Shoot, Fish Catch, Boat Race, Reef Runner, Quiz) with sound (mutable), a timer when set, points when the
   speed bonus is on, and a streak badge. Due dates show as gentle nudges, never errors.
 - **Quiz**: one question card at a time, for every question type. Tap a choice (or keys 1-4); type a word or a
-  number, or tick every right answer, then Check. The blank fills in with the answer.
+  number, tick every right answer, put items in order, or match pairs, then Check. The blank fills in with the answer.
 - Reef Runner: steer a turtle into the lane with the right answer (arrows, A/D, 1-4, tap, swipe; ↑ or swipe up
   answers early). It swims continuously from gate to gate, scores points with a streak bonus, ends on
   "Level complete!" or when lives run out, and in endless mode keeps going with a running gate count and
@@ -74,6 +74,6 @@ project and recorded in its migration history. For how it was built see
 
 ## Not built yet
 
-Images, ordering and matching questions, typed answers in the arcade games, import from AI, live hosted
+Images, typed answers in the arcade games, import from AI, live hosted
 mode, progress pages, guest join,
 hosting/deployment. See [backlog.md](backlog.md).

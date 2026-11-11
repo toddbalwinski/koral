@@ -774,7 +774,9 @@ insert into public.game_content (id, teacher_id, title, question_set)
     {"id":"w","type":"blank","prompt":"The cat ___.","choices":["sat","sit"],"answerIndex":0,"explanation":"Past tense of sit."},
     {"id":"t","type":"text","prompt":"___ is red.","answers":["Mars","the red planet"],"secret":"x"},
     {"id":"n","type":"number","prompt":"Half of 9?","answer":"9/2"},
-    {"id":"m","type":"multi","prompt":"Even?","choices":["2","3","4"],"answerIndexes":[0,2]}]}');
+    {"id":"m","type":"multi","prompt":"Even?","choices":["2","3","4"],"answerIndexes":[0,2]},
+    {"id":"o","type":"order","prompt":"Smallest first","items":["1","5","9"]},
+    {"id":"p","type":"match","prompt":"Babies","pairs":[{"left":"cat","right":"kitten"},{"left":"dog","right":"puppy"}]}]}');
 insert into public.game_instances (id, class_id, content_id, template, title, reveal_answers)
   values ('9a000000-0000-0000-0000-000000000009', 'c0000000-0000-0000-0000-000000000001',
     'c1000000-0000-0000-0000-000000000009', 'quiz', 'Types quiz', true);
@@ -795,10 +797,13 @@ begin
   -- Students get each question rebuilt from id, type, prompt, and choices only.
   select * into g from public.get_game_for_play('9a000000-0000-0000-0000-000000000009');
   for q in select * from jsonb_array_elements(g.question_set -> 'questions') loop
-    assert (select array_agg(k order by k) from jsonb_object_keys(q) k) <@ array['choices','id','prompt','type'],
+    assert (select array_agg(k order by k) from jsonb_object_keys(q) k) <@ array['choices','id','lefts','prompt','type'],
       'a student question has extra keys: ' || q::text;
   end loop;
-  assert not (g.question_set::text ~ '(answer|Mars|9/2|"x"|Past tense)'), 'an answer leaked: ' || g.question_set::text;
+  assert not (g.question_set::text ~ '(answer|Mars|9/2|"x"|Past tense|items|pairs)'), 'an answer leaked: ' || g.question_set::text;
+  assert g.question_set -> 'questions' -> 5 -> 'lefts' = '["cat","dog"]'::jsonb, 'matching sends the lefts in order';
+  assert (select array_agg(c order by c) from jsonb_array_elements_text(g.question_set -> 'questions' -> 4 -> 'choices') c)
+    = array['1','5','9'], 'put-in-order sends its items (shuffled)';
   assert g.question_set -> 'questions' -> 1 -> 'choices' = '[]'::jsonb, 'a typed question has no choices';
 
   s := public.start_play('9a000000-0000-0000-0000-000000000009');
@@ -817,8 +822,12 @@ begin
   assert r.is_correct, 'a repeat answer must return the original result';
   assert (select answer_text from public.play_answers where session_id = s and question_id = 't')
     = '  THE red   Planet ', 'the typed answer is stored as typed';
+  select * into r from public.submit_answer(s, 'o', answer_list => array['1','5','9']);
+  assert r.is_correct and r.correct_text = '1 → 5 → 9', 'the right order is right, and shown as words';
+  select * into r from public.submit_answer(s, 'p', answer_list => array['kitten','puppy']);
+  assert r.is_correct and r.correct_text = 'cat → kitten; dog → puppy', 'the right pairs are right';
   done := public.finish_play(s);
-  assert done.score = 4 and done.total = 4, 'all four types count toward the score';
+  assert done.score = 6 and done.total = 6, 'all six types count toward the score';
 
   -- Wrong answers, and answers of the wrong kind.
   s := public.start_play('9a000000-0000-0000-0000-000000000009');
@@ -832,6 +841,13 @@ begin
   perform pg_temp.expect_error(format($q$ select public.submit_answer(%L, 'm', 0) $q$, s), 'not in this question');
   select * into r from public.submit_answer(s, 'm', chosen_indexes => array[0]);
   assert not r.is_correct, 'a partial pick is wrong';
+  perform pg_temp.expect_error(format($q$ select public.submit_answer(%L, 'o', 0) $q$, s), 'not valid');
+  perform pg_temp.expect_error(format($q$ select public.submit_answer(%L, 'o', answer_list => array[]::text[]) $q$, s), 'not valid');
+  perform pg_temp.expect_error(format($q$ select public.submit_answer(%L, 'w', answer_list => array['sat']) $q$, s), 'not in this question');
+  select * into r from public.submit_answer(s, 'o', answer_list => array['5','1','9']);
+  assert not r.is_correct, 'a wrong order is wrong';
+  select * into r from public.submit_answer(s, 'p', answer_list => array['puppy','kitten']);
+  assert not r.is_correct, 'wrong pairs are wrong';
   perform pg_temp.expect_error(format($q$ select public.submit_answer(%L, 'w', answer_text => 'sat') $q$, s), 'not in this question');
   perform pg_temp.expect_error(format($q$ select public.submit_answer(%L, 'w', 0, answer_text => 'sat') $q$, s), 'not in this question');
   perform pg_temp.expect_error(format($q$ select public.submit_answer(%L, 'w', 5) $q$, s), 'not in this question');

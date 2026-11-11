@@ -107,3 +107,57 @@ describe('explanations', () => {
     expect(questionSetIssues(set({ explanation: 'x'.repeat(301) }))).not.toEqual([])
   })
 })
+
+describe('order and match questions', () => {
+  const order = { id: 'o', type: 'order', prompt: 'Smallest first', items: ['1', '5', '9'] }
+  const match = {
+    id: 'm',
+    type: 'match',
+    prompt: 'Baby animals',
+    pairs: [
+      { left: 'cat', right: 'kitten' },
+      { left: 'dog', right: 'puppy' },
+    ],
+  }
+  const set = (q: Record<string, unknown>) => ({ ...valid, questions: [q] })
+
+  it('accept valid ones and refuse too few, blank, or repeated rows', () => {
+    expect(questionSetIssues(set(order))).toEqual([])
+    expect(questionSetIssues(set(match))).toEqual([])
+    expect(questionSetIssues(set({ ...order, items: ['1'] }))).not.toEqual([])
+    expect(questionSetIssues(set({ ...order, items: ['1', '1'] }))).not.toEqual([])
+    expect(
+      questionSetIssues(
+        set({
+          ...match,
+          pairs: [
+            { left: 'a', right: 'x' },
+            { left: 'b', right: 'x' },
+          ],
+        }),
+      ),
+    ).not.toEqual([])
+    expect(
+      questionSetIssues(
+        set({
+          ...match,
+          pairs: [
+            { left: 'a', right: '' },
+            { left: 'b', right: 'y' },
+          ],
+        }),
+      ),
+    ).not.toEqual([])
+  })
+
+  it('give students shuffled items and right-hand items, never the answer', () => {
+    const playable = toPlayable(parseQuestionSet({ ...valid, questions: [order, match] }))
+    expect([...playable.questions[0].choices].sort()).toEqual(['1', '5', '9'])
+    expect(playable.questions[1].lefts).toEqual(['cat', 'dog'])
+    expect([...playable.questions[1].choices].sort()).toEqual(['kitten', 'puppy'])
+    const json = JSON.stringify(playable)
+    expect(json).not.toContain('items')
+    expect(json).not.toContain('pairs')
+    expect(questionSetIssues(playable, { requireAnswers: false })).toEqual([])
+  })
+})

@@ -45,6 +45,13 @@ function Prompt({ text, fill }: { text: string; fill: string | null }) {
   )
 }
 
+/** What a list question starts as: the shuffled items, or no matches picked yet. */
+function startingList(question: PlayableQuestion | undefined): string[] {
+  if (question?.type === 'order') return [...question.choices]
+  if (question?.type === 'match') return (question.lefts ?? []).map(() => '')
+  return []
+}
+
 /**
  * The Quiz game: one question card at a time, in plain HTML, so it can take every question
  * type. Choice questions answer on a tap (keys 1-4 too); pick-all, typed words and numbers
@@ -72,6 +79,12 @@ export function QuizStage({
   const cardRef = useRef<HTMLDivElement>(null)
   const question: PlayableQuestion | undefined = questions[index]
   const typedType = question?.type === 'text' || question?.type === 'number'
+  const listType = question?.type === 'order' || question?.type === 'match'
+  // Questions answered with Check rather than a tap.
+  const checked = typedType || listType || question?.type === 'multi'
+  // Put in order: the items as the student has arranged them. Matching: the pick for each left.
+  const [order, setOrder] = useState<string[]>(() => startingList(questions[0]))
+  const [matches, setMatches] = useState<string[]>(() => startingList(questions[0]))
 
   const submit = useCallback(
     (answer: Omit<AnswerSubmission, 'questionId' | 'elapsedMs'>) => {
@@ -109,7 +122,9 @@ export function QuizStage({
 
   useEffect(() => {
     shownAt.current = performance.now()
-    cardRef.current?.querySelector<HTMLElement>('input, .quiz-choice')?.focus()
+    cardRef.current
+      ?.querySelector<HTMLElement>('input, select, .quiz-choice, .quiz-order button')
+      ?.focus()
   }, [index])
 
   // The countdown, when the game has a timer. Time running out answers -1, like the arcade games.
@@ -128,7 +143,7 @@ export function QuizStage({
 
   // Keys 1-4 answer a one-choice question, like the arcade games.
   useEffect(() => {
-    if (!question || typedType || question.type === 'multi' || phase !== 'answering') return
+    if (!question || checked || phase !== 'answering') return
     function onKey(event: KeyboardEvent) {
       const match = /^(?:Digit|Numpad)([1-4])$/.exec(event.code)
       const choice = match ? Number(match[1]) - 1 : -1
@@ -137,7 +152,7 @@ export function QuizStage({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [question, typedType, phase, submit])
+  }, [question, checked, phase, submit])
 
   function next() {
     if (index + 1 >= total) {
@@ -146,6 +161,8 @@ export function QuizStage({
       return
     }
     setIndex(index + 1)
+    setOrder(startingList(questions[index + 1]))
+    setMatches(startingList(questions[index + 1]))
     setPhase('answering')
     setPicks([])
     setTyped('')
@@ -160,6 +177,11 @@ export function QuizStage({
     if (question.type === 'multi') {
       if (picks.length === 0) return setHint('Pick at least one answer.')
       return submit({ choiceIndexes: picks })
+    }
+    if (question.type === 'order') return submit({ list: order })
+    if (question.type === 'match') {
+      if (matches.some((m) => !m)) return setHint('Match every item first.')
+      return submit({ list: matches })
     }
     if (!typed.trim()) return setHint('Type your answer first.')
     if (question.type === 'number' && !parseNumber(typed)) {
@@ -180,12 +202,19 @@ export function QuizStage({
         ? question.choices[result.chosenIndex]
         : null
   const shownAnswer =
-    question.type === 'text' || question.type === 'number'
+    typedType || listType
       ? (result?.correctText ?? null)
       : result?.correctIndex !== null && result?.correctIndex !== undefined
         ? question.choices[result.correctIndex]
         : null
   const fill = !done ? null : right ? answerText : shownAnswer
+
+  function move(from: number, to: number) {
+    const next = [...order]
+    const [item] = next.splice(from, 1)
+    next.splice(to, 0, item)
+    setOrder(next)
+  }
 
   function choiceClass(i: number) {
     const multi = question!.type === 'multi'
@@ -226,7 +255,59 @@ export function QuizStage({
       <Prompt text={question.prompt} fill={fill} />
 
       <form className="quiz-answer" onSubmit={check}>
-        {typedType ? (
+        {question.type === 'order' ? (
+          <ol className="quiz-order" aria-label="Put these in order, first at the top">
+            {order.map((item, i) => (
+              <li key={item} className="quiz-order-item">
+                <span className="quiz-key num" aria-hidden="true">
+                  {i + 1}
+                </span>
+                <span className="quiz-order-text">{item}</span>
+                <button
+                  type="button"
+                  className="button button--ghost button--small"
+                  onClick={() => move(i, i - 1)}
+                  disabled={i === 0 || phase !== 'answering'}
+                  aria-label={`Move ${item} up`}
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  className="button button--ghost button--small"
+                  onClick={() => move(i, i + 1)}
+                  disabled={i === order.length - 1 || phase !== 'answering'}
+                  aria-label={`Move ${item} down`}
+                >
+                  ↓
+                </button>
+              </li>
+            ))}
+          </ol>
+        ) : question.type === 'match' ? (
+          <div className="quiz-match">
+            {(question.lefts ?? []).map((left, i) => (
+              <label key={left} className="quiz-match-row">
+                <span className="quiz-match-left">{left}</span>
+                <select
+                  value={matches[i] ?? ''}
+                  onChange={(e) =>
+                    setMatches(matches.map((m, j) => (j === i ? e.target.value : m)))
+                  }
+                  disabled={phase !== 'answering'}
+                  aria-label={`Match for ${left}`}
+                >
+                  <option value="">Choose…</option>
+                  {question.choices.map((choice) => (
+                    <option key={choice} value={choice}>
+                      {choice}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+          </div>
+        ) : typedType ? (
           <label className="field">
             <span>{question.type === 'number' ? 'Your number' : 'Your answer'}</span>
             <input
@@ -299,7 +380,7 @@ export function QuizStage({
           ) : (
             <>
               {hint && <p className="quiz-hint">{hint}</p>}
-              {(typedType || question.type === 'multi') && (
+              {checked && (
                 <button
                   type="submit"
                   className="button button--primary"
@@ -308,9 +389,7 @@ export function QuizStage({
                   {phase === 'checking' ? 'Checking…' : 'Check'}
                 </button>
               )}
-              {phase === 'checking' && !(typedType || question.type === 'multi') && (
-                <p className="quiz-hint">Checking…</p>
-              )}
+              {phase === 'checking' && !checked && <p className="quiz-hint">Checking…</p>}
             </>
           )}
         </div>

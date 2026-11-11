@@ -23,6 +23,8 @@ export type DraftQuestion = {
   answerIndex: number | null
   /** The right choices (multi). */
   answerIndexes: number[]
+  /** 'match' only: what each row (in `choices`) matches with, by row. */
+  matches: string[]
   /** Why the right answer is right (optional; shown after a wrong answer). */
   explanation: string
   /** The saved question this was loaded from. Its id is kept only while nothing changes. */
@@ -54,6 +56,7 @@ export function emptyQuestion(): DraftQuestion {
     choices: Array.from({ length: LIMITS.minChoices }, () => ''),
     answerIndex: null,
     answerIndexes: [],
+    matches: [],
     explanation: '',
     original: null,
   }
@@ -90,6 +93,25 @@ export function withType(question: DraftQuestion, type: DraftType): DraftQuestio
   // Answer indexes stay valid only if no row was dropped.
   const sameRows = typed.length === question.choices.length
   switch (type) {
+    case 'order':
+      return {
+        ...question,
+        type,
+        choices: rows(2, LIMITS.maxItems),
+        answerIndex: null,
+        answerIndexes: [],
+      }
+    case 'match': {
+      const lefts = rows(2, LIMITS.maxPairs)
+      return {
+        ...question,
+        type,
+        choices: lefts,
+        matches: lefts.map((_, i) => question.matches[i] ?? ''),
+        answerIndex: null,
+        answerIndexes: [],
+      }
+    }
     case 'text':
       return {
         ...question,
@@ -136,6 +158,7 @@ export function emptyDraft(gradeLevel: GradeLevel): QuestionSetDraft {
 function draftQuestion(q: Question, copy: boolean): DraftQuestion {
   const base = {
     key: newKey(),
+    matches: [] as string[],
     prompt: q.prompt,
     explanation: q.explanation ?? '',
     answerIndex: null,
@@ -143,6 +166,15 @@ function draftQuestion(q: Question, copy: boolean): DraftQuestion {
     original: copy ? null : q,
   }
   switch (q.type) {
+    case 'order':
+      return { ...base, type: 'order', choices: [...q.items] }
+    case 'match':
+      return {
+        ...base,
+        type: 'match',
+        choices: q.pairs.map((p) => p.left),
+        matches: q.pairs.map((p) => p.right),
+      }
     case 'text':
       return { ...base, type: 'text', choices: [...q.answers] }
     case 'number':
@@ -194,6 +226,16 @@ function candidateQuestion(q: DraftQuestion, id: string): { id: string } & Recor
   // Last, the same order parseQuestionSet() writes, so an unchanged question compares equal.
   const why = q.explanation.trim() ? { explanation: q.explanation.trim() } : {}
   switch (q.type) {
+    case 'order':
+      return { id, type: 'order', prompt, items: rows, ...why }
+    case 'match':
+      return {
+        id,
+        type: 'match',
+        prompt,
+        pairs: rows.map((left, i) => ({ left, right: (q.matches[i] ?? '').trim() })),
+        ...why,
+      }
     case 'text':
       return { id, type: 'text', prompt, answers: rows.filter((r) => r !== ''), ...why }
     case 'number':
@@ -261,6 +303,7 @@ export function addBankQuestions(
       choices: [...b.choices],
       answerIndex: b.answerIndex,
       answerIndexes: [],
+      matches: [],
       explanation: '',
       original: null,
     })
@@ -280,6 +323,13 @@ export function questionNeeds(q: DraftQuestion): string | null {
   }
   const filled = q.choices.filter((c) => c.trim() !== '').length
   switch (q.type) {
+    case 'order':
+      return filled < 2 ? 'Needs 2 items' : null
+    case 'match':
+      if (filled < 2) return 'Needs 2 pairs'
+      return q.choices.every((c, i) => !c.trim() || q.matches[i]?.trim())
+        ? null
+        : 'Fill in every match'
     case 'text':
       return filled === 0 ? 'Needs an answer' : null
     case 'number':
