@@ -131,6 +131,8 @@ Helper predicates for RLS: `is_teacher()`, `teaches_class()`, `in_class()`, `is_
 | `20261110000003_question_explanations`              | `submit_answer` returns a question's explanation after a wrong answer          |
 | `20261111000003_question_bank_numbers`              | Bank rows can be typed numbers (`answer`, `question_bank_shape`)               |
 | `20261111000004_question_bank_update`               | Generated bank upsert (651 questions, 63 typed numbers)                        |
+| `20261111000008_reef_shop`                          | reef shop: catalogue, placed items, buy/upgrade/move/remove RPCs               |
+| `20261111000007_reef_coin_reasons`                  | coin reasons `reef_purchase`, `reef_refund`                                    |
 | `20261111000006_bubble_pop_template`                | `bubble-pop` added to the `game_template` enum                                 |
 | `20261111000005_question_images`                    | `question-images` bucket + Storage policies; `image`/`imageAlt` allow-listed   |
 | `20261111000002_study_cards`                        | `study_cards(game)`: flashcards of answered questions when answers are shown   |

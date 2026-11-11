@@ -312,6 +312,10 @@ default on) and **Class reef** (default on). Not per game.
 
 ## 11. Class reef
 
+**Changed by `reef-shop`:** stars now unlock items in a reef shop and students spend their own coins to
+place them (see the changelog entry and `20261111000008_reef_shop.sql`). Below is the original star-only design;
+the thresholds and "never shrinks" rule still hold for unlocks.
+
 Built in `class-reef` (migration `20261111000000_class_reef.sql`, `src/lib/reef.ts`, `ClassReef`).
 
 Stretch node R4. A shared picture on the class page that grows from everyone's stars, drawn with static

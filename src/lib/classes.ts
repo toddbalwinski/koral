@@ -1,4 +1,5 @@
 import type { Tables } from '@/lib/database.types'
+import type { ReefPlacement } from '@/lib/reef'
 import { supabase } from '@/lib/supabase'
 import type { GradeLevel } from '@/lib/types'
 
@@ -63,6 +64,55 @@ export async function getClassReef(
   const { data, error } = await supabase.rpc('class_reef', { target_class: classId }).maybeSingle()
   if (error) throw error
   return data ? { unlocked: data.unlocked, average: Number(data.average) } : null
+}
+
+/** What's on a class's reef, oldest first, with who added each thing. */
+export async function listReefItems(classId: string): Promise<ReefPlacement[]> {
+  const { data, error } = await supabase.rpc('class_reef_items', { target_class: classId })
+  if (error) throw error
+  return data.map((r) => ({
+    id: r.id,
+    itemId: r.item_id,
+    x: r.x,
+    y: r.y,
+    level: r.level,
+    addedBy: r.added_by,
+    mine: r.mine,
+    spent: r.spent,
+  }))
+}
+
+/** Spends the student's coins on a reef item at (x, y) (ignored for water). Returns the new balance. */
+export async function buyReefItem(
+  classId: string,
+  itemId: string,
+  at?: { x: number; y: number },
+): Promise<number> {
+  const { data, error } = await supabase.rpc('buy_reef_item', {
+    target_class: classId,
+    item_id: itemId,
+    at_x: at?.x,
+    at_y: at?.y,
+  })
+  if (error) throw error
+  return data
+}
+
+export async function upgradeReefItem(id: string): Promise<number> {
+  const { data, error } = await supabase.rpc('upgrade_reef_item', { reef_item: id })
+  if (error) throw error
+  return data
+}
+
+export async function moveReefItem(id: string, at: { x: number; y: number }): Promise<void> {
+  const { error } = await supabase.rpc('move_reef_item', { reef_item: id, at_x: at.x, at_y: at.y })
+  if (error) throw error
+}
+
+/** Teacher only: removes it and refunds everyone who paid for it. */
+export async function removeReefItem(id: string): Promise<void> {
+  const { error } = await supabase.rpc('remove_reef_item', { reef_item: id })
+  if (error) throw error
 }
 
 export async function joinClass(code: string): Promise<ClassRow> {

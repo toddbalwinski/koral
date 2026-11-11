@@ -5,7 +5,9 @@ import { LeaderboardDialog } from '@/app/components/LeaderboardDialog'
 import { ClassReef } from '@/app/components/ClassReef'
 import { GameCover, GameShelf } from '@/app/components/GameCover'
 import { LazyGamePlayer } from '@/app/components/LazyGamePlayer'
+import { Link } from '@/app/components/Link'
 import { ShopDialog } from '@/app/components/ShopDialog'
+import { ReefPage } from '@/app/pages/ReefPage'
 import { useAsync } from '@/app/hooks/useAsync'
 import { ProgressPage } from '@/app/pages/ProgressPage'
 import { StudyPage } from '@/app/pages/StudyPage'
@@ -208,6 +210,27 @@ export function StudentHome({ profile }: { profile: Profile }) {
               ? `${nextGame.title} is next. It’s due ${formatShortDate(nextGame.due_at)}.`
               : `${nextGame.title} is waiting for you.`
 
+  // The reef shop for one of the student's classes (rewards and the reef on).
+  const reefClassId = match('/reef/:classId', path)?.classId
+  if (reefClassId) {
+    const reefClass = classList.find((c) => c.id === reefClassId)
+    return (
+      <div className="app-shell">
+        <AppHeader profile={profile} />
+        {reefClass && reefClass.reef_enabled && reefClass.rewards_enabled ? (
+          <ReefPage key={reefClass.id} classId={reefClass.id} className={reefClass.name} />
+        ) : (
+          <main className="main">
+            <p className="muted">
+              {classes.loading ? 'Loading…' : "This class's reef shop isn't open."}{' '}
+              <Link to="/">Back home</Link>
+            </p>
+          </main>
+        )}
+      </div>
+    )
+  }
+
   // My progress and study pages share the header and the data loaded here.
   const studyGameId = match('/study/:gameId', path)?.gameId
   if (path === '/progress' || studyGameId) {
@@ -270,6 +293,7 @@ export function StudentHome({ profile }: { profile: Profile }) {
                       classId={c.id}
                       className={c.name}
                       audience="student"
+                      canShop={c.rewards_enabled}
                       refreshKey={sessions.data?.length ?? 0}
                     />
                   )}

@@ -44,6 +44,8 @@ export type Database = {
           id: string
           question_id: string | null
           reason: Database['public']['Enums']['coin_reason']
+          reef_catalog_id: string | null
+          reef_item_id: string | null
           session_id: string | null
           star_level: number | null
           student_id: string
@@ -582,6 +584,26 @@ export type Database = {
         Args: { target_class: string }
         Returns: { average: number; unlocked: number }[]
       }
+      class_reef_items: {
+        Args: { target_class: string }
+        Returns: {
+          added_by: string | null
+          id: string
+          item_id: string
+          level: number
+          mine: boolean
+          spent: number
+          x: number | null
+          y: number | null
+        }[]
+      }
+      buy_reef_item: {
+        Args: { target_class: string; item_id: string; at_x?: number; at_y?: number }
+        Returns: number
+      }
+      upgrade_reef_item: { Args: { reef_item: string }; Returns: number }
+      move_reef_item: { Args: { reef_item: string; at_x: number; at_y: number }; Returns: undefined }
+      remove_reef_item: { Args: { reef_item: string }; Returns: undefined }
       buy_cosmetic: { Args: { item_id: string }; Returns: number }
       class_leaderboard: {
         Args: { game_id: string }
@@ -685,7 +707,7 @@ export type Database = {
       teaches_class: { Args: { target_class: string }; Returns: boolean }
     }
     Enums: {
-      coin_reason: 'first_correct' | 'star_milestone' | 'purchase'
+      coin_reason: 'first_correct' | 'star_milestone' | 'purchase' | 'reef_purchase' | 'reef_refund'
       game_template: 'target-shoot' | 'fish-catch' | 'boat-race' | 'reef-runner' | 'quiz' | 'bubble-pop'
       user_role: 'teacher' | 'student'
     }
@@ -705,7 +727,7 @@ export type Enums<T extends keyof DefaultSchema['Enums']> = DefaultSchema['Enums
 export const Constants = {
   public: {
     Enums: {
-      coin_reason: ['first_correct', 'star_milestone', 'purchase'],
+      coin_reason: ['first_correct', 'star_milestone', 'purchase', 'reef_purchase', 'reef_refund'],
       game_template: ['target-shoot', 'fish-catch', 'boat-race', 'reef-runner', 'quiz', 'bubble-pop'],
       user_role: ['teacher', 'student'],
     },
