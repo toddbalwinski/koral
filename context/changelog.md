@@ -2,6 +2,11 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Reef full screen - `reef-fullscreen`
+
+- The teacher's class reef (Insights tab) has a **Full screen** button (browser Fullscreen API) for projecting
+  it to the class: the reef fills the screen with the words large underneath; Esc or "Exit full screen" leaves.
+
 ## Insights follow-ups - `insights-followups`
 
 - Student profile: a **Practice at home** section lists the student's practice rounds (missed questions played

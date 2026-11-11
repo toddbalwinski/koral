@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
 import { useAsync } from '@/app/hooks/useAsync'
 import { getClassReef } from '@/lib/classes'
@@ -141,11 +142,18 @@ export function ClassReef({
   refreshKey?: number
 }) {
   const reef = useAsync(() => getClassReef(classId), [classId, refreshKey])
+  const section = useRef<HTMLElement>(null)
+  const [full, setFull] = useState(false)
+  useEffect(() => {
+    const update = () => setFull(document.fullscreenElement !== null)
+    document.addEventListener('fullscreenchange', update)
+    return () => document.removeEventListener('fullscreenchange', update)
+  }, [])
   if (!reef.data) return null
   const { unlocked, average } = reef.data
   const next = nextReefItem(unlocked)
   return (
-    <section className="reef" aria-label={`${className}'s reef`}>
+    <section className="reef" aria-label={`${className}'s reef`} ref={section}>
       <ClassReefScene unlocked={unlocked} />
       <div className="reef-text">
         <p className="reef-title">
@@ -159,6 +167,18 @@ export function ClassReef({
             ? 'Everyone’s stars help it grow.'
             : 'Grows from each student’s best stars; it never shrinks.'}
         </p>
+        {audience === 'teacher' && document.fullscreenEnabled && (
+          // For showing the class on a projector. Esc (or the browser's own control) exits.
+          <button
+            type="button"
+            className="button button--secondary button--small reef-fullscreen"
+            onClick={() =>
+              full ? void document.exitFullscreen() : void section.current?.requestFullscreen()
+            }
+          >
+            {full ? 'Exit full screen' : 'Full screen'}
+          </button>
+        )}
       </div>
     </section>
   )
