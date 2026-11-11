@@ -1137,6 +1137,52 @@ a.person:hover {
   }
 }
 
+/* ---------- Class reef (game-design §11) ---------- */
+
+.reef {
+  display: grid;
+  grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding: 12px;
+  border-radius: var(--radius-card);
+  background: var(--raised);
+}
+
+.reef-scene {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-inner);
+}
+
+.reef-scene path,
+.reef-scene ellipse,
+.reef-scene circle,
+.reef-scene rect {
+  stroke-width: inherit;
+}
+
+.reef-scene .reef-stripe {
+  fill: #fff;
+  stroke: none;
+}
+
+.reef-title {
+  font-weight: 600;
+}
+
+.reef-text {
+  display: grid;
+  gap: 4px;
+}
+
+@media (max-width: 560px) {
+  .reef {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ---------- Tables ---------- */
 
 .table-card {

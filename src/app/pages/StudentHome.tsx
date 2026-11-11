@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { AppHeader } from '@/app/components/AppHeader'
 import { LeaderboardDialog } from '@/app/components/LeaderboardDialog'
+import { ClassReef } from '@/app/components/ClassReef'
 import { GameCover, GameShelf } from '@/app/components/GameCover'
 import { LazyGamePlayer } from '@/app/components/LazyGamePlayer'
 import { ShopDialog } from '@/app/components/ShopDialog'
@@ -247,6 +248,14 @@ export function StudentHome({ profile }: { profile: Profile }) {
               return (
                 <section key={c.id} className="student-class">
                   <h2 className="section-title">{c.name}</h2>
+                  {c.reef_enabled && (
+                    <ClassReef
+                      classId={c.id}
+                      className={c.name}
+                      audience="student"
+                      refreshKey={sessions.data?.length ?? 0}
+                    />
+                  )}
                   {classGames.length === 0 ? (
                     <p className="empty-state">No games yet. Check back soon!</p>
                   ) : (

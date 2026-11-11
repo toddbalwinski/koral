@@ -312,6 +312,8 @@ default on) and **Class reef** (default on). Not per game.
 
 ## 11. Class reef
 
+Built in `class-reef` (migration `20261111000000_class_reef.sql`, `src/lib/reef.ts`, `ClassReef`).
+
 Stretch node R4. A shared picture on the class page that grows from everyone's stars, drawn with static
 SVG/CSS (no Phaser).
 

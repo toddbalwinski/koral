@@ -1,11 +1,12 @@
 import { useState } from 'react'
+import { ClassReef } from '@/app/components/ClassReef'
 import { GamesPanel } from '@/app/components/teacher/GamesPanel'
 import { InsightsPanel } from '@/app/components/teacher/InsightsPanel'
 import { StudentProfile } from '@/app/components/teacher/StudentProfile'
 import { StudentsPanel } from '@/app/components/teacher/StudentsPanel'
 import { useAsync } from '@/app/hooks/useAsync'
 import { navigate } from '@/app/router'
-import { listClassStudents, setLeaderboard, setRewards } from '@/lib/classes'
+import { listClassStudents, setLeaderboard, setReefEnabled, setRewards } from '@/lib/classes'
 import type { ClassRow } from '@/lib/classes'
 import { classFinding } from '@/lib/classSummary'
 import { errorMessage } from '@/lib/errors'
@@ -34,6 +35,7 @@ export function ClassDetail({
   const [leaderboard, setLeaderboardOn] = useState(classRow.leaderboard_enabled)
   const [boardError, setBoardError] = useState<string | null>(null)
   const [rewards, setRewardsOn] = useState(classRow.rewards_enabled)
+  const [reef, setReefOn] = useState(classRow.reef_enabled)
 
   const games = useAsync(() => listTeacherGames(classRow.id), [classRow.id])
   const students = useAsync(() => listClassStudents(classRow.id), [classRow.id])
@@ -53,6 +55,17 @@ export function ClassDetail({
       await setLeaderboard(classRow.id, enabled)
     } catch (err) {
       setLeaderboardOn(!enabled)
+      setBoardError(errorMessage(err))
+    }
+  }
+
+  async function toggleReef(enabled: boolean) {
+    setReefOn(enabled)
+    setBoardError(null)
+    try {
+      await setReefEnabled(classRow.id, enabled)
+    } catch (err) {
+      setReefOn(!enabled)
       setBoardError(errorMessage(err))
     }
   }
@@ -159,6 +172,17 @@ export function ClassDetail({
             </small>
           </span>
         </label>
+        <label className="checkbox-field">
+          <input
+            type="checkbox"
+            checked={reef}
+            onChange={(e) => void toggleReef(e.target.checked)}
+          />
+          <span>
+            Class reef
+            <small> A shared reef on everyone's home page that grows from the class's stars.</small>
+          </span>
+        </label>
       </div>
       {boardError && (
         <p className="form-error" role="alert">
@@ -218,6 +242,11 @@ export function ClassDetail({
         games.data && students.data && sessions.data ? (
           <InsightsPanel
             classId={classRow.id}
+            reef={
+              reef ? (
+                <ClassReef classId={classRow.id} className={classRow.name} audience="teacher" />
+              ) : null
+            }
             students={students.data}
             games={games.data}
             plays={plays}

@@ -886,4 +886,67 @@ do $$ begin
     'the report is stored with who sent it';
 end $$;
 
+-- Class reef: grows from everyone's best stars, averaged per student, and never shrinks -------
+insert into public.classes (id, teacher_id, name, grade_level)
+  values ('c0000000-0000-0000-0000-0000000000ee', '11111111-1111-1111-1111-111111111111', 'Reef class', 3);
+insert into public.class_members (class_id, student_id) values
+  ('c0000000-0000-0000-0000-0000000000ee', '22222222-2222-2222-2222-222222222222'),
+  ('c0000000-0000-0000-0000-0000000000ee', '33333333-3333-3333-3333-333333333333');
+insert into public.game_instances (id, class_id, content_id, template, title)
+  values ('9a000000-0000-0000-0000-0000000000ee', 'c0000000-0000-0000-0000-0000000000ee',
+    'c1000000-0000-0000-0000-000000000001', 'fish-catch', 'Reef game');
+
+do $$ begin
+  assert (select reef_enabled and reef_unlocked = 0 from public.classes
+    where id = 'c0000000-0000-0000-0000-0000000000ee'), 'a new class has the reef on and nothing unlocked';
+  assert public.reef_items_for(0.49) = 0 and public.reef_items_for(0.5) = 1
+    and public.reef_items_for(2.9) = 4 and public.reef_items_for(15) = 12 and public.reef_items_for(99) = 12,
+    'items unlock at the thresholds';
+end $$;
+
+select pg_temp.act_as('22222222-2222-2222-2222-222222222222') \g /dev/null
+set role authenticated;
+do $$
+declare
+  s uuid := public.start_play('9a000000-0000-0000-0000-0000000000ee');
+  r record;
+begin
+  perform public.submit_answer(s, 'q1', 0);
+  perform public.submit_answer(s, 'q2', 1);
+  perform public.submit_answer(s, 'q3', 2);
+  perform public.finish_play(s);
+  -- Ana's 3 stars over 2 students: average 1.5, so 3 items.
+  select * into r from public.class_reef('c0000000-0000-0000-0000-0000000000ee');
+  assert r.unlocked = 3 and r.average = 1.5, 'reef should be 3 items at 1.5, got ' || r.unlocked || ' at ' || r.average;
+  -- A practice play never counts.
+  s := public.start_play('9a000000-0000-0000-0000-0000000000ee', array['q1']);
+  perform public.submit_answer(s, 'q1', 0);
+  perform public.finish_play(s);
+  assert (select average from public.class_reef('c0000000-0000-0000-0000-0000000000ee')) = 1.5,
+    'practice plays do not change the reef';
+  perform pg_temp.expect_error('select public.class_reef_average(''c0000000-0000-0000-0000-0000000000ee'')', 'permission denied');
+end $$;
+reset role;
+
+select pg_temp.act_as('44444444-4444-4444-4444-444444444444') \g /dev/null
+set role authenticated;
+do $$ begin
+  assert (select count(*) from public.class_reef('c0000000-0000-0000-0000-0000000000ee')) = 0,
+    'a stranger must not see a class reef';
+end $$;
+reset role;
+
+-- The teacher removes Ana: the average drops, the reef keeps what it unlocked.
+select pg_temp.act_as('11111111-1111-1111-1111-111111111111') \g /dev/null
+set role authenticated;
+do $$
+declare r record;
+begin
+  delete from public.class_members
+    where class_id = 'c0000000-0000-0000-0000-0000000000ee' and student_id = '22222222-2222-2222-2222-222222222222';
+  select * into r from public.class_reef('c0000000-0000-0000-0000-0000000000ee');
+  assert r.average = 0 and r.unlocked = 3, 'the reef never shrinks when a student leaves';
+end $$;
+reset role;
+
 \echo All database checks passed.
