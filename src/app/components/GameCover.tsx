@@ -43,6 +43,17 @@ const COVERS: Record<GameTemplateId, ReactElement> = {
       <path d="M120 58 L148 58 L143 64 L125 64 Z" fill="#062c55" />
     </>
   ),
+  'bubble-pop': (
+    <>
+      <rect width="160" height="100" fill="#1fb5c9" />
+      <ellipse cx="80" cy="104" rx="110" ry="16" fill="#f3e3b5" />
+      <circle cx="58" cy="52" r="26" fill="#fff" stroke="#ff7f6e" strokeWidth="5" />
+      <circle cx="112" cy="36" r="18" fill="#fff" stroke="#ffc94d" strokeWidth="4" />
+      <ellipse cx="48" cy="40" rx="7" ry="4" fill="#e6f8fb" transform="rotate(-35 48 40)" />
+      <circle cx="122" cy="74" r="6" fill="#e6f8fb" />
+      <circle cx="26" cy="20" r="4" fill="#e6f8fb" />
+    </>
+  ),
   quiz: (
     <>
       <rect width="160" height="100" fill="#e6f8fb" />

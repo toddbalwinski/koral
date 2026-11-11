@@ -20,8 +20,14 @@ import type { GameSettings } from '@/lib/gameSettings'
 import type { GameTemplateId } from '@/lib/types'
 
 // context/game-design.md §8 (presets), §9 (goals), §10 (summary sentence).
-const TEMPLATES: GameTemplateId[] = ['target-shoot', 'fish-catch', 'boat-race', 'reef-runner']
-const TIMED: GameTemplateId[] = ['target-shoot', 'fish-catch', 'boat-race']
+const TEMPLATES: GameTemplateId[] = [
+  'target-shoot',
+  'fish-catch',
+  'boat-race',
+  'reef-runner',
+  'bubble-pop',
+]
+const TIMED: GameTemplateId[] = ['target-shoot', 'fish-catch', 'boat-race', 'bubble-pop']
 
 describe('presets (§8)', () => {
   it('lists Relaxed, Standard, Challenge, with Standard as the default', () => {

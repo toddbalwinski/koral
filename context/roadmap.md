@@ -30,7 +30,7 @@ For the longer-term direction (grades 3-10, schools, content v2) and its phases,
    Done so far: 63 typed-number arithmetic questions (`bank-numbers`); the rest needs a teacher's review.
    Done: typed-number arithmetic topics (`bank-numbers`). Still needs a teacher: passages, standards tags.
 8. ~~**Images in questions**~~ done (`question-images`): pictures with descriptions, in the Quiz game.
-9. **A sixth game** (#12): copy Boat Race's pattern (generated textures, pooled effects, pacing in a tested helper).
+9. ~~**A sixth game**~~ done (`sixth-game`): Bubble Pop.
 10. **Insights follow-ups**: practice rounds on the student profile, per-topic strengths (needs topics on sets, #6),
     and insights in the CSV.
 

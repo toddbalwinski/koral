@@ -1,5 +1,5 @@
 // Measures frame times for each game in headless Chrome with CPU throttling.
-//   npm run perf                    all four games, WebGL (SwiftShader), 4x throttle, 60 s each
+//   npm run perf                    all five games, WebGL (SwiftShader), 4x throttle, 60 s each
 //   npm run perf -- reef-runner     one game
 // Env: PERF_SECONDS (60), THROTTLE (4), RENDERER (swiftshader | canvas | gpu), REDUCED=1 for reduced motion,
 //      CHROME_PATH (defaults to Google Chrome on macOS).
@@ -12,7 +12,7 @@ import { chromium } from 'playwright-core'
 const DIST = fileURLToPath(new URL('../../node_modules/.tmp/perf-dist/', import.meta.url))
 const ORIGIN = 'http://perf.local'
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }
-const GAMES = ['target-shoot', 'fish-catch', 'boat-race', 'reef-runner']
+const GAMES = ['target-shoot', 'fish-catch', 'boat-race', 'reef-runner', 'bubble-pop']
 const RENDERERS = {
   swiftshader: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   canvas: [],
