@@ -858,4 +858,27 @@ do $$ begin
   assert public.answer_key(e' New\tYork ') = 'new york', 'typed words compare without case or extra spaces';
 end $$;
 
+-- Error reports: signed-in users can add their own and read none ---------------------------
+select pg_temp.act_as('22222222-2222-2222-2222-222222222222') \g /dev/null
+set role authenticated;
+do $$ begin
+  insert into public.client_errors (message, url) values ('Boom', '/home');
+  perform pg_temp.expect_error('select count(*) from public.client_errors', 'permission denied');
+  perform pg_temp.expect_error(
+    $q$ insert into public.client_errors (user_id, message) values ('33333333-3333-3333-3333-333333333333', 'x') $q$,
+    'row-level security');
+  perform pg_temp.expect_error($q$ insert into public.client_errors (message) values ('') $q$, 'check');
+  perform pg_temp.expect_error($q$ delete from public.client_errors $q$, 'permission denied');
+end $$;
+reset role;
+set role anon;
+do $$ begin
+  perform pg_temp.expect_error($q$ insert into public.client_errors (message) values ('x') $q$, 'permission denied');
+end $$;
+reset role;
+do $$ begin
+  assert (select count(*) from public.client_errors where user_id = '22222222-2222-2222-2222-222222222222' and message = 'Boom') = 1,
+    'the report is stored with who sent it';
+end $$;
+
 \echo All database checks passed.

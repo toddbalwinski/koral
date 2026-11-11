@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { DependencyList } from 'react'
+import { reportError } from '@/lib/errorReporting'
 
 type AsyncState<T> = {
   data: T | undefined
@@ -22,6 +23,7 @@ export function useAsync<T>(load: () => Promise<T>, deps: DependencyList) {
         if (!cancelled) setState({ data, error: null, loading: false })
       },
       (error: unknown) => {
+        reportError(error, 'Load failed')
         if (!cancelled) setState((prev) => ({ ...prev, error, loading: false }))
       },
     )

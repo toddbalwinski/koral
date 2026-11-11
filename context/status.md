@@ -51,6 +51,7 @@ are not merged yet. Their migrations are already applied to the hosted project. 
 
 ## Platform
 
+- Every screen has a URL (refresh, Back, and shared links work); errors are reported to a `client_errors` table.
 - Answers are graded on the server for every question type; students get each question rebuilt from an
   allow-list (id, type, prompt, choices), so no answer key can reach them.
 - Question bank is data in the database, seeded from `content/question-bank`, readable by teachers only.

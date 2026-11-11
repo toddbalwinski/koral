@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { GamesPanel } from '@/app/components/teacher/GamesPanel'
 import { StudentsPanel } from '@/app/components/teacher/StudentsPanel'
 import { useAsync } from '@/app/hooks/useAsync'
+import { navigate } from '@/app/router'
 import { listClassStudents, setLeaderboard, setRewards } from '@/lib/classes'
 import type { ClassRow } from '@/lib/classes'
 import { classFinding } from '@/lib/classSummary'
@@ -10,10 +11,20 @@ import { listPlaySessions, listTeacherGames } from '@/lib/games'
 import { averagePercent } from '@/lib/results'
 import type { GradeLevel } from '@/lib/types'
 
-type Tab = 'games' | 'students'
+export type Tab = 'games' | 'students'
 
-export function ClassDetail({ classRow }: { classRow: ClassRow }) {
-  const [tab, setTab] = useState<Tab>('games')
+export function ClassDetail({
+  classRow,
+  tab,
+  resultsGameId,
+}: {
+  classRow: ClassRow
+  /** From the URL: /classes/<class> or /classes/<class>/students. */
+  tab: Tab
+  /** From the URL: /classes/<class>/games/<game>/results. */
+  resultsGameId: string | null
+}) {
+  const classPath = `/classes/${classRow.id}`
   const [copied, setCopied] = useState(false)
   const [leaderboard, setLeaderboardOn] = useState(classRow.leaderboard_enabled)
   const [boardError, setBoardError] = useState<string | null>(null)
@@ -156,7 +167,7 @@ export function ClassDetail({ classRow }: { classRow: ClassRow }) {
           role="tab"
           aria-selected={tab === 'games'}
           className="tab"
-          onClick={() => setTab('games')}
+          onClick={() => navigate(classPath)}
         >
           Games {games.data && <span className="tab-count num">{games.data.length}</span>}
         </button>
@@ -165,7 +176,7 @@ export function ClassDetail({ classRow }: { classRow: ClassRow }) {
           role="tab"
           aria-selected={tab === 'students'}
           className="tab"
-          onClick={() => setTab('students')}
+          onClick={() => navigate(`${classPath}/students`)}
         >
           Students {students.data && <span className="tab-count num">{students.data.length}</span>}
         </button>
@@ -184,6 +195,7 @@ export function ClassDetail({ classRow }: { classRow: ClassRow }) {
             students={students.data ?? []}
             sessions={plays}
             onChanged={refreshGames}
+            resultsGameId={resultsGameId}
           />
         ) : (
           <p className="muted">Loading games…</p>

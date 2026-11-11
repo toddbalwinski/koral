@@ -1,4 +1,5 @@
 import type { Json } from '@/lib/database.types'
+import { allPages } from '@/lib/paging'
 import { supabase } from '@/lib/supabase'
 import type { GradeLevel } from '@/lib/types'
 
@@ -22,38 +23,31 @@ export type BankQuestion = {
 }
 
 // Supabase returns at most 1000 rows per request by default.
-const PAGE_SIZE = 1000
-
 function toChoices(value: Json): string[] {
   return Array.isArray(value) ? value.filter((c): c is string => typeof c === 'string') : []
 }
 
 /** The whole question bank (teachers only; RLS hides it from students). */
 export async function listQuestionBank(): Promise<BankQuestion[]> {
-  const rows: BankQuestion[] = []
-  for (let from = 0; ; from += PAGE_SIZE) {
-    const { data, error } = await supabase
+  const rows = await allPages((from, to) =>
+    supabase
       .from('question_bank')
       .select('id, grade_level, subject, topic, prompt, choices, answer_index')
       .order('grade_level')
       .order('subject')
       .order('topic')
       .order('slug')
-      .range(from, from + PAGE_SIZE - 1)
-    if (error) throw error
-    for (const r of data) {
-      rows.push({
-        id: r.id,
-        gradeLevel: r.grade_level as GradeLevel,
-        subject: r.subject as BankSubject,
-        topic: r.topic,
-        prompt: r.prompt,
-        choices: toChoices(r.choices),
-        answerIndex: r.answer_index,
-      })
-    }
-    if (data.length < PAGE_SIZE) return rows
-  }
+      .range(from, to),
+  )
+  return rows.map((r) => ({
+    id: r.id,
+    gradeLevel: r.grade_level as GradeLevel,
+    subject: r.subject as BankSubject,
+    topic: r.topic,
+    prompt: r.prompt,
+    choices: toChoices(r.choices),
+    answerIndex: r.answer_index,
+  }))
 }
 
 export type BankFilter = {

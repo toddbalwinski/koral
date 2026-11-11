@@ -1,12 +1,12 @@
 import type { Tables } from '@/lib/database.types'
 import type { FinishedPlay, GameInstance } from '@/lib/games'
+import { allPages } from '@/lib/paging'
 import { supabase } from '@/lib/supabase'
 import type { Question, QuestionSet } from '@/lib/types'
 
 export type PlayAnswer = Pick<Tables<'play_answers'>, 'session_id' | 'question_id' | 'is_correct'>
 
 // Supabase returns at most 1000 rows per request by default.
-const PAGE_SIZE = 1000
 
 /**
  * Graded first-round answers for these plays (RLS limits teachers to their own classes).
@@ -14,20 +14,16 @@ const PAGE_SIZE = 1000
  */
 export async function listPlayAnswers(sessionIds: string[]): Promise<PlayAnswer[]> {
   if (sessionIds.length === 0) return []
-  const rows: PlayAnswer[] = []
-  for (let from = 0; ; from += PAGE_SIZE) {
-    const { data, error } = await supabase
+  return allPages((from, to) =>
+    supabase
       .from('play_answers')
       .select('session_id, question_id, is_correct')
       .in('session_id', sessionIds)
       .eq('round', 0)
       .order('session_id')
       .order('question_id')
-      .range(from, from + PAGE_SIZE - 1)
-    if (error) throw error
-    rows.push(...data)
-    if (data.length < PAGE_SIZE) return rows
-  }
+      .range(from, to),
+  )
 }
 
 /**

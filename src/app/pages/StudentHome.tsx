@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { AppHeader } from '@/app/components/AppHeader'
 import { LeaderboardDialog } from '@/app/components/LeaderboardDialog'
@@ -6,6 +6,7 @@ import { GameCover, GameShelf } from '@/app/components/GameCover'
 import { LazyGamePlayer } from '@/app/components/LazyGamePlayer'
 import { ShopDialog } from '@/app/components/ShopDialog'
 import { useAsync } from '@/app/hooks/useAsync'
+import { match, navigate, usePath } from '@/app/router'
 import { GAME_TEMPLATES } from '@/games/templates'
 import { joinClass, listClasses } from '@/lib/classes'
 import { byDueDate, formatShortDate, isPast } from '@/lib/dates'
@@ -77,6 +78,7 @@ function JoinClassForm({
 }
 
 export function StudentHome({ profile }: { profile: Profile }) {
+  const path = usePath()
   const classes = useAsync(listClasses, [])
   const classIds = (classes.data ?? []).map((c) => c.id)
   const games = useAsync(() => listGamesForClasses(classIds), [classIds.join(',')])
@@ -130,12 +132,25 @@ export function StudentHome({ profile }: { profile: Profile }) {
         cosmetics: mine.data?.equipped,
         showCoins: (classes.data ?? []).some((c) => c.id === game.class_id && c.rewards_enabled),
       })
+      navigate(`/play/${game.id}`)
     } catch {
       setPlayError("Oops! We couldn't open that game. Try again, or tell your teacher.")
+      navigate('/', { replace: true })
     } finally {
       setOpening(null)
     }
   }
+
+  // /play/<game> opens that game: from a refresh, a shared link, or the forward button.
+  const routeGameId = match('/play/:gameId', path)?.gameId ?? null
+  const routeGame = (games.data ?? []).find((g) => g.id === routeGameId)
+  useEffect(() => {
+    // Syncing with the URL (an outside system): loading the game is async and sets state.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (routeGame && playing?.gameId !== routeGame.id && opening === null) void play(routeGame)
+    // play() reads state that changes as it runs; re-run only when the route or games change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routeGame])
 
   function playsOf(gameId: string) {
     return (sessions.data ?? []).filter((s) => s.game_instance_id === gameId)
@@ -338,7 +353,7 @@ export function StudentHome({ profile }: { profile: Profile }) {
         />
       )}
 
-      {playing && (
+      {playing && routeGameId === playing.gameId && (
         <LazyGamePlayer
           title={playing.game.title}
           template={playing.game.template}
@@ -358,7 +373,10 @@ export function StudentHome({ profile }: { profile: Profile }) {
             sessions.reload()
             mine.reload()
           }}
-          onClose={() => setPlaying(null)}
+          onClose={() => {
+            setPlaying(null)
+            navigate('/')
+          }}
         />
       )}
     </div>

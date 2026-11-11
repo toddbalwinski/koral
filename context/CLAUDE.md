@@ -18,6 +18,7 @@ Server grades answers (RPCs in supabase/migrations); scenes only emit `answer` e
   screen calls a new table or RPC.
 - Performance: `npm run perf` (headless Chrome, 4x CPU throttle, 60 s per game; needs Google Chrome or `CHROME_PATH`).
   A scene change must stay within 5% of its fps in `context/perf-baseline.md`.
+- Hosted migration history: `node scripts/baseline-migrations.mjs <version>` prints SQL that records migrations up to `<version>` as applied (see known-issues).
 - Database changes: add behavior checks to `supabase/tests/behaviors.sql` and run `DATABASE_URL=<empty db> npm run test:db` (CI runs it too).
 - Before finishing any change: `npm run typecheck && npm run lint && npm run format:check && npm test` (CI runs these plus build).
 - Env: copy `.env.example` to `.env.local` (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY).
