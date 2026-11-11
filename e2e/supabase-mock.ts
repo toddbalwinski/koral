@@ -7,7 +7,8 @@
 import { playCoins } from '@/lib/coins'
 import { COSMETICS } from '@/lib/cosmetics'
 import { correctAnswerText, gradeAnswer, revealFor } from '@/lib/grading'
-import { REEF_PER_CLASS, REEF_PER_STUDENT, reefCatalogItem, reefItemsFor } from '@/lib/reef'
+import { REEF_PER_STUDENT, reefCatalogItem, reefItemsFor } from '@/lib/reef'
+import { PLOTS, classCap } from '@/lib/reefWorld'
 import { playStars } from '@/lib/stars'
 import type { Question } from '@/lib/types'
 
@@ -105,6 +106,7 @@ const db: Record<string, Row[]> = {
       rewards_enabled: true,
       reef_enabled: true,
       reef_unlocked: 0,
+      reef_paused: false,
       created_at: NOW,
     },
   ],
@@ -268,15 +270,19 @@ const db: Record<string, Row[]> = {
   question_bank: [],
   student_cosmetics: [],
   student_equipped: [],
+  student_avatars: [],
+  reef_last_seen: [],
   // Maya put a clownfish on Room 5's reef (25 coins).
   reef_items: [
     {
       id: 'e0000000-0000-0000-0000-000000000001',
       class_id: CLASS,
       item_id: 'clownfish',
-      x: 300,
-      y: 100,
+      x: 3200, // the old picture's (300, 100) in world units
+      y: 1500,
       level: 1,
+      plot_id: null,
+      changed_at: NOW,
       owner_id: MAYA,
       spent: 25,
     },
@@ -309,7 +315,7 @@ class Query implements PromiseLike<Result> {
   private filters: ((row: Row) => boolean)[] = []
   private sort: { column: string; ascending: boolean }[] = []
   private columns = '*'
-  private mode: 'select' | 'insert' | 'update' | 'delete' = 'select'
+  private mode: 'select' | 'insert' | 'upsert' | 'update' | 'delete' = 'select'
   private payload: Row | Row[] | null = null
   private one: 'single' | 'maybe' | null = null
 
@@ -350,6 +356,12 @@ class Query implements PromiseLike<Result> {
     this.payload = rows
     return this
   }
+  /** Replaces the row with the same student (and class), or adds it. */
+  upsert(row: Row) {
+    this.mode = 'upsert'
+    this.payload = row
+    return this
+  }
   update(patch: Row) {
     this.mode = 'update'
     this.payload = patch
@@ -384,6 +396,13 @@ class Query implements PromiseLike<Result> {
           : {}
       rows = list.map((r) => ({ id: newId(), created_at: NOW, ...defaults, ...r }))
       table.push(...rows)
+    } else if (this.mode === 'upsert') {
+      const row = this.payload as Row
+      const same = table.find(
+        (r) => r.student_id === row.student_id && (r.class_id ?? null) === (row.class_id ?? null),
+      )
+      rows = [same ? Object.assign(same, row) : row]
+      if (!same) table.push(row)
     } else {
       rows = table.filter((r) => this.filters.every((f) => f(r)))
       // RLS: a student reads only their own plays; classes are the teacher's own or joined.
@@ -694,21 +713,47 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
           added_by: db.profiles.find((p) => p.id === r.owner_id)?.display_name ?? null,
           mine: r.owner_id === me,
           spent: r.spent,
+          plot_id: r.plot_id ?? null,
+          changed_at: r.changed_at ?? NOW,
         })),
     ),
-  buy_reef_item: ({ target_class, item_id, at_x, at_y }) => {
+  class_avatars: ({ target_class }) =>
+    reply(
+      db.student_avatars
+        .filter((a) =>
+          db.class_members.some(
+            (m) => m.class_id === target_class && m.student_id === a.student_id,
+          ),
+        )
+        .map((a) => ({
+          ...a,
+          display_name: db.profiles.find((p) => p.id === a.student_id)?.display_name ?? '',
+        })),
+    ),
+  buy_reef_item: ({ target_class, item_id, at_x, at_y, on_plot }) => {
     const item = reefCatalogItem(String(item_id))
     const klass = db.classes.find((c) => c.id === target_class)
     if (!item || !klass) return fail('No such item.')
+    if (klass.reef_paused) return fail('Your teacher has paused the reef for now.')
     if (item.unlock > Number(klass.reef_unlocked))
       return fail("The class hasn't unlocked that yet.")
     const water = item.kind === 'water'
     const placed = db.reef_items.filter((r) => r.class_id === target_class && r.x !== null)
+    let spot = { x: at_x, y: at_y }
     if (!water) {
-      if (at_x == null || at_y == null) return fail('Choose a spot on the reef.')
+      if (item.size) {
+        const plot = PLOTS.find((p) => p.id === on_plot)
+        if (!plot) return fail('Choose a plot for that building.')
+        if (plot.size !== item.size) return fail('That building is the wrong size for that plot.')
+        if (placed.some((r) => r.plot_id === plot.id)) return fail('That spot is taken.')
+        spot = { x: plot.x, y: plot.y }
+      } else if (at_x == null || at_y == null) return fail('Choose a spot on the reef.')
       if (placed.filter((r) => r.owner_id === me).length >= REEF_PER_STUDENT)
-        return fail("You've added 6 things to this reef already. Upgrade one instead!")
-      if (placed.length >= REEF_PER_CLASS)
+        return fail(
+          `You've added ${REEF_PER_STUDENT} things to this reef already. Upgrade one instead!`,
+        )
+      const enrolled = db.class_members.filter((m) => m.class_id === target_class).length
+      if (placed.length >= classCap(enrolled))
         return fail('This reef is full. Upgrade something instead!')
     }
     if (coins < item.price) return fail('Not enough coins.')
@@ -717,9 +762,11 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
       id: `e0000000-0000-0000-0000-${String(db.reef_items.length + 1).padStart(12, '0')}`,
       class_id: target_class,
       item_id: item.id,
-      x: water ? null : at_x,
-      y: water ? null : at_y,
+      x: water ? null : spot.x,
+      y: water ? null : spot.y,
       level: 1,
+      plot_id: on_plot ?? null,
+      changed_at: NOW,
       owner_id: me,
       spent: item.price,
     })
@@ -737,11 +784,17 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
     row.spent = Number(row.spent) + cost
     return reply(coins)
   },
-  move_reef_item: ({ reef_item, at_x, at_y }) => {
+  move_reef_item: ({ reef_item, at_x, at_y, on_plot }) => {
     const row = db.reef_items.find((r) => r.id === reef_item && r.owner_id === me)
     if (!row) return fail('Only the student who added it can move it.')
-    row.x = at_x
-    row.y = at_y
+    const klass = db.classes.find((c) => c.id === row.class_id)
+    if (klass?.reef_paused) return fail('Your teacher has paused the reef for now.')
+    const plot = PLOTS.find((p) => p.id === on_plot)
+    if (plot && db.reef_items.some((r) => r.plot_id === plot.id && r.id !== row.id))
+      return fail('That spot is taken.')
+    row.x = plot ? plot.x : at_x
+    row.y = plot ? plot.y : at_y
+    row.plot_id = plot?.id ?? null
     return reply(null)
   },
   remove_reef_item: ({ reef_item }) => {

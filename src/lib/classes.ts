@@ -1,4 +1,5 @@
 import type { Tables } from '@/lib/database.types'
+import { pictureToWorld, worldToPicture } from '@/lib/reef'
 import type { ReefPlacement } from '@/lib/reef'
 import { supabase } from '@/lib/supabase'
 import type { GradeLevel } from '@/lib/types'
@@ -73,12 +74,13 @@ export async function listReefItems(classId: string): Promise<ReefPlacement[]> {
   return data.map((r) => ({
     id: r.id,
     itemId: r.item_id,
-    x: r.x,
-    y: r.y,
+    ...(r.x === null || r.y === null ? { x: null, y: null } : worldToPicture(r.x, r.y)),
     level: r.level,
     addedBy: r.added_by,
     mine: r.mine,
     spent: r.spent,
+    plotId: r.plot_id,
+    changedAt: r.changed_at,
   }))
 }
 
@@ -87,12 +89,15 @@ export async function buyReefItem(
   classId: string,
   itemId: string,
   at?: { x: number; y: number },
+  plotId?: string,
 ): Promise<number> {
+  const world = at && pictureToWorld(at.x, at.y)
   const { data, error } = await supabase.rpc('buy_reef_item', {
     target_class: classId,
     item_id: itemId,
-    at_x: at?.x,
-    at_y: at?.y,
+    at_x: world?.x,
+    at_y: world?.y,
+    on_plot: plotId,
   })
   if (error) throw error
   return data
@@ -104,8 +109,34 @@ export async function upgradeReefItem(id: string): Promise<number> {
   return data
 }
 
-export async function moveReefItem(id: string, at: { x: number; y: number }): Promise<void> {
-  const { error } = await supabase.rpc('move_reef_item', { reef_item: id, at_x: at.x, at_y: at.y })
+export async function moveReefItem(
+  id: string,
+  at: { x: number; y: number },
+  plotId?: string,
+): Promise<void> {
+  const world = pictureToWorld(at.x, at.y)
+  const { error } = await supabase.rpc('move_reef_item', {
+    reef_item: id,
+    at_x: world.x,
+    at_y: world.y,
+    on_plot: plotId,
+  })
+  if (error) throw error
+}
+
+/** Teacher only: pauses or resumes buying and moving on the reef. */
+export async function setReefPaused(classId: string, paused: boolean): Promise<void> {
+  const { error } = await supabase.from('classes').update({ reef_paused: paused }).eq('id', classId)
+  if (error) throw error
+}
+
+/** Marks the reef as just looked at ("new since your last visit"). */
+export async function touchReefSeen(classId: string): Promise<void> {
+  const { data, error: userError } = await supabase.auth.getUser()
+  if (userError || !data.user) throw userError ?? new Error('Not signed in.')
+  const { error } = await supabase
+    .from('reef_last_seen')
+    .upsert({ student_id: data.user.id, class_id: classId, seen_at: new Date().toISOString() })
   if (error) throw error
 }
 

@@ -11,7 +11,6 @@ import {
   REEF_HEIGHT,
   REEF_WIDTH,
   nextUnlockText,
-  REEF_PER_CLASS,
   REEF_PER_STUDENT,
   REEF_THRESHOLDS,
   reefCatalogItem,
@@ -30,6 +29,9 @@ const GROUPS: { kind: ReefKind; title: string }[] = [
   { kind: 'decor', title: 'Decorations' },
   { kind: 'water', title: 'Water' },
 ]
+
+/** Buildings need plots, which only the world scene can pick. */
+const SHELF = REEF_CATALOG.filter((i) => !i.size)
 
 /** A spot for "Pick a spot for me": anywhere above the sand's edge, away from the sides. */
 const anySpot = () => ({
@@ -68,7 +70,7 @@ export function ReefPage({ classId, className }: { classId: string; className: s
   const coinsLeft = balance ?? coins.data ?? 0
   const placed = items.filter((i) => i.x !== null)
   const mine = placed.filter((i) => i.mine).length
-  const full = mine >= REEF_PER_STUDENT || placed.length >= REEF_PER_CLASS
+  const full = mine >= REEF_PER_STUDENT // the server also holds the class-wide cap
   const water = reefWater(items)
   const selected = items.find((i) => i.id === selectedId) ?? null
 
@@ -234,7 +236,7 @@ export function ReefPage({ classId, className }: { classId: string; className: s
           <div key={group.kind} className="reef-shop-group">
             <h3 className="reef-shop-group-title">{group.title}</h3>
             <ul className="reef-shop-grid">
-              {REEF_CATALOG.filter((i) => i.kind === group.kind).map((item) => {
+              {SHELF.filter((i) => i.kind === group.kind).map((item) => {
                 const locked = item.unlock > unlocked
                 const inUse = item.kind === 'water' && water === item.id
                 const short = item.price - coinsLeft

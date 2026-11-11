@@ -986,13 +986,13 @@ declare
   left_over integer;
   before integer := public.my_coin_balance();
 begin
-  assert (select count(*) from public.reef_catalog) = 18, 'the reef catalogue should have 18 items';
-  left_over := public.buy_reef_item(reef, 'treasure-chest', 100, 150);
+  assert (select count(*) from public.reef_catalog) = 41, 'the reef catalogue should have 41 items';
+  left_over := public.buy_reef_item(reef, 'treasure-chest', 3000, 1500);
   assert left_over = before - 30 and public.my_coin_balance() = before - 30, 'a chest costs 30';
-  perform public.buy_reef_item(reef, 'clownfish', 200, 80);
+  perform public.buy_reef_item(reef, 'clownfish', 3100, 1500);
   perform pg_temp.expect_error($q$ select public.buy_reef_item('c0000000-0000-0000-0000-0000000000ee', 'octopus', 10, 10) $q$, 'unlocked that yet');
   perform pg_temp.expect_error($q$ select public.buy_reef_item('c0000000-0000-0000-0000-0000000000ee', 'seagrass', null, null) $q$, 'choose a spot');
-  perform pg_temp.expect_error($q$ select public.buy_reef_item('c0000000-0000-0000-0000-0000000000ee', 'seagrass', 500, 10) $q$, 'choose a spot');
+  perform pg_temp.expect_error($q$ select public.buy_reef_item('c0000000-0000-0000-0000-0000000000ee', 'seagrass', 7000, 10) $q$, 'choose a spot');
   perform public.buy_reef_item(reef, 'sunlit', 1, 1); -- water ignores the spot
   assert (select x is null from public.class_reef_items(reef) where item_id = 'sunlit'), 'water has no position';
 
@@ -1003,8 +1003,8 @@ begin
   assert public.my_coin_balance() = before - 30 - 25 - 60 - 25 - 50, 'buys and upgrades cost their prices';
   assert (select level = 3 and mine and spent = 100 from public.class_reef_items(reef) where id = fish),
     'the fish is level 3, Ben''s, with 100 coins spent';
-  perform public.move_reef_item(fish, 300, 100);
-  assert (select x = 300 and y = 100 from public.class_reef_items(reef) where id = fish), 'the owner moves it';
+  perform public.move_reef_item(fish, 3300, 1100);
+  assert (select x = 3300 and y = 1100 from public.class_reef_items(reef) where id = fish), 'the owner moves it';
   if public.my_coin_balance() < 45 then
     perform pg_temp.expect_error($q$ select public.buy_reef_item('c0000000-0000-0000-0000-0000000000ee', 'sandcastle', 10, 10) $q$, 'not enough coins');
   end if;
@@ -1012,17 +1012,17 @@ begin
 end $$;
 reset role;
 
--- More coins: at most 6 placed things per student (water doesn't count).
+-- More coins: at most 8 placed things per student (water doesn't count).
 insert into public.coin_ledger (student_id, game_id, amount, reason, question_id)
   values ('33333333-3333-3333-3333-333333333333', '9a000000-0000-0000-0000-0000000000ee', 1000,
     'first_correct', 'reef-test-2');
 select pg_temp.act_as('33333333-3333-3333-3333-333333333333') \g /dev/null
 set role authenticated;
 do $$ begin
-  for i in 1..4 loop
-    perform public.buy_reef_item('c0000000-0000-0000-0000-0000000000ee', 'seagrass', 20 * i, 170);
+  for i in 1..6 loop
+    perform public.buy_reef_item('c0000000-0000-0000-0000-0000000000ee', 'seagrass', 3000 + 20 * i, 1700);
   end loop;
-  perform pg_temp.expect_error($q$ select public.buy_reef_item('c0000000-0000-0000-0000-0000000000ee', 'seagrass', 5, 5) $q$, '6 things');
+  perform pg_temp.expect_error($q$ select public.buy_reef_item('c0000000-0000-0000-0000-0000000000ee', 'seagrass', 3000, 1500) $q$, '8 things');
   perform pg_temp.expect_error($q$ select public.remove_reef_item((select id from public.class_reef_items('c0000000-0000-0000-0000-0000000000ee') limit 1)) $q$, 'teacher');
 end $$;
 reset role;
@@ -1064,6 +1064,127 @@ select pg_temp.act_as('33333333-3333-3333-3333-333333333333') \g /dev/null
 set role authenticated;
 do $$ begin
   perform pg_temp.expect_error($q$ select public.buy_reef_item('c0000000-0000-0000-0000-0000000000ee', 'treasure-chest', 5, 5) $q$, 'turned off');
+end $$;
+reset role;
+
+-- Reef world: plots, free decor, the pause switch, caps, avatars --------------------------------
+insert into public.classes (id, teacher_id, name, grade_level, reef_unlocked)
+  values ('c0000000-0000-0000-0000-0000000000ef', '11111111-1111-1111-1111-111111111111', 'World class', 3, 12);
+insert into public.class_members (class_id, student_id) values
+  ('c0000000-0000-0000-0000-0000000000ef', '22222222-2222-2222-2222-222222222222'),
+  ('c0000000-0000-0000-0000-0000000000ef', '33333333-3333-3333-3333-333333333333');
+insert into public.coin_ledger (student_id, game_id, amount, reason, question_id) values
+  ('22222222-2222-2222-2222-222222222222', '9a000000-0000-0000-0000-0000000000ee', 2000, 'first_correct', 'world-1'),
+  ('33333333-3333-3333-3333-333333333333', '9a000000-0000-0000-0000-0000000000ee', 2000, 'first_correct', 'world-2');
+
+select pg_temp.act_as('33333333-3333-3333-3333-333333333333') \g /dev/null
+set role authenticated;
+do $$
+declare
+  world constant uuid := 'c0000000-0000-0000-0000-0000000000ef';
+  before integer := public.my_coin_balance();
+  bench uuid;
+  changed timestamptz;
+begin
+  assert (select count(*) from public.reef_plots) = 70 and (select count(*) from public.reef_districts) = 9,
+    'the world has 9 districts and 70 plots';
+  perform public.buy_reef_item(world, 'basketball-court', null, null, 'sports-cove-1');
+  assert public.my_coin_balance() = before - 200, 'a basketball court costs 200';
+  assert (select x = 2500 and y = 300 and plot_id = 'sports-cove-1'
+    from public.class_reef_items(world) where item_id = 'basketball-court'), 'a building stands on its plot';
+  perform pg_temp.expect_error($q$ select public.buy_reef_item('c0000000-0000-0000-0000-0000000000ef', 'swim-lanes', null, null, 'sports-cove-1') $q$, 'wrong size');
+  perform pg_temp.expect_error($q$ select public.buy_reef_item('c0000000-0000-0000-0000-0000000000ef', 'swim-lanes', null, null, null) $q$, 'choose a plot');
+  perform pg_temp.expect_error($q$ select public.buy_reef_item('c0000000-0000-0000-0000-0000000000ef', 'swim-lanes', null, null, 'nowhere-1') $q$, 'choose a plot');
+  perform pg_temp.expect_error($q$ select public.buy_reef_item('c0000000-0000-0000-0000-0000000000ef', 'seagrass', 7000, 10) $q$, 'choose a spot');
+  perform public.buy_reef_item(world, 'seagrass', 100, 100); -- free decor goes anywhere in a district
+  perform public.buy_reef_item(world, 'bench', null, null, 'home-3');
+  select id into bench from public.class_reef_items(world) where item_id = 'bench';
+  select changed_at into changed from public.class_reef_items(world) where id = bench;
+  perform public.upgrade_reef_item(bench);
+  assert (select changed_at > changed from public.class_reef_items(world) where id = bench), 'upgrades update changed_at';
+  perform public.move_reef_item(bench, null, null, 'home-4');
+  assert (select plot_id = 'home-4' and x = 3850 and y = 1200 from public.class_reef_items(world) where id = bench),
+    'moving a building moves it to the new plot';
+  perform public.buy_reef_item(world, 'beach-ball', null, null, 'sports-cove-5');
+  perform pg_temp.expect_error(format('select public.move_reef_item(%L, null, null, %L)', bench, 'sports-cove-5'), 'taken');
+  perform pg_temp.expect_error(format('select public.move_reef_item(%L, null, null, %L)', bench, 'home-1'), 'wrong size');
+end $$;
+reset role;
+
+-- Ana can't take Ben's plot, is not charged for trying, and can take the next one.
+select pg_temp.act_as('22222222-2222-2222-2222-222222222222') \g /dev/null
+set role authenticated;
+do $$
+declare before integer := public.my_coin_balance();
+begin
+  perform pg_temp.expect_error($q$ select public.buy_reef_item('c0000000-0000-0000-0000-0000000000ef', 'basketball-court', null, null, 'sports-cove-1') $q$, 'taken');
+  assert public.my_coin_balance() = before, 'a refused purchase costs nothing';
+  perform public.buy_reef_item('c0000000-0000-0000-0000-0000000000ef', 'basketball-court', null, null, 'sports-cove-2');
+  assert public.my_coin_balance() = before - 200;
+  assert (select count(*) from public.student_avatars) = 0, 'no avatars yet';
+  insert into public.student_avatars (student_id, species, colour, pattern, accessory)
+    values ('22222222-2222-2222-2222-222222222222', 'tang', '#2f7fd1', 'stripes', 'crown');
+  perform pg_temp.expect_error($q$ insert into public.student_avatars (student_id, species, colour, pattern)
+    values ('33333333-3333-3333-3333-333333333333', 'tang', '#2f7fd1', 'plain') $q$, 'row-level security');
+  perform pg_temp.expect_error($q$ update public.student_avatars set colour = 'red' $q$, 'violates check');
+  perform pg_temp.expect_error($q$ update public.student_avatars set accessory = 'free text here' $q$, 'violates check');
+end $$;
+reset role;
+
+-- Classmates and the teacher see the class's fish; a stranger doesn't.
+select pg_temp.act_as('33333333-3333-3333-3333-333333333333') \g /dev/null
+set role authenticated;
+do $$ begin
+  assert (select count(*) from public.class_avatars('c0000000-0000-0000-0000-0000000000ef')) = 1, 'a classmate sees the class fish';
+  assert (select count(*) from public.student_avatars) = 0, 'but cannot read the table directly';
+end $$;
+reset role;
+select pg_temp.act_as('44444444-4444-4444-4444-444444444444') \g /dev/null
+set role authenticated;
+do $$ begin
+  assert (select count(*) from public.class_avatars('c0000000-0000-0000-0000-0000000000ef')) = 0, 'a stranger sees no fish';
+end $$;
+reset role;
+
+-- The teacher pauses the reef: no buying or moving, no charge; resuming restores it.
+select pg_temp.act_as('11111111-1111-1111-1111-111111111111') \g /dev/null
+set role authenticated;
+update public.classes set reef_paused = true where id = 'c0000000-0000-0000-0000-0000000000ef';
+reset role;
+select pg_temp.act_as('33333333-3333-3333-3333-333333333333') \g /dev/null
+set role authenticated;
+do $$
+declare before integer := public.my_coin_balance();
+begin
+  perform pg_temp.expect_error($q$ select public.buy_reef_item('c0000000-0000-0000-0000-0000000000ef', 'seagrass', 100, 100) $q$, 'paused');
+  perform pg_temp.expect_error($q$ select public.upgrade_reef_item((select id from public.class_reef_items('c0000000-0000-0000-0000-0000000000ef') where item_id = 'bench')) $q$, 'paused');
+  perform pg_temp.expect_error($q$ select public.move_reef_item((select id from public.class_reef_items('c0000000-0000-0000-0000-0000000000ef') where item_id = 'bench'), null, null, 'home-3') $q$, 'paused');
+  assert public.my_coin_balance() = before, 'nothing is charged while paused';
+end $$;
+reset role;
+update public.classes set reef_paused = false where id = 'c0000000-0000-0000-0000-0000000000ef';
+
+-- The teacher removes the court: Ben gets all 200 coins back, and the plot is free again.
+select pg_temp.act_as('11111111-1111-1111-1111-111111111111') \g /dev/null
+set role authenticated;
+do $$ begin
+  perform public.remove_reef_item((select id from public.class_reef_items('c0000000-0000-0000-0000-0000000000ef') where item_id = 'basketball-court' and plot_id = 'sports-cove-1'));
+end $$;
+reset role;
+do $$ begin
+  assert (select sum(amount) from public.coin_ledger
+    where student_id = '33333333-3333-3333-3333-333333333333' and reef_catalog_id = 'basketball-court' and reason = 'reef_refund') = 200,
+    'removing a building refunds what was paid';
+  assert not exists (select 1 from public.reef_items where plot_id = 'sports-cove-1'), 'the plot is free again';
+end $$;
+
+-- A class holds 5 things per enrolled student, at least 40: fill it, then it's full.
+insert into public.reef_items (class_id, item_id, x, y)
+  select 'c0000000-0000-0000-0000-0000000000ef', 'seagrass', 100, 100 from generate_series(1, 40);
+select pg_temp.act_as('22222222-2222-2222-2222-222222222222') \g /dev/null
+set role authenticated;
+do $$ begin
+  perform pg_temp.expect_error($q$ select public.buy_reef_item('c0000000-0000-0000-0000-0000000000ef', 'seagrass', 100, 100) $q$, 'reef is full');
 end $$;
 reset role;
 
