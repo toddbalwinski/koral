@@ -270,7 +270,23 @@ const db: Record<string, Row[]> = {
   question_bank: [],
   student_cosmetics: [],
   student_equipped: [],
-  student_avatars: [],
+  // Two classmates already have fish; the signed-in student makes theirs on the first visit.
+  student_avatars: [
+    {
+      student_id: MAYA,
+      species: 'clownfish',
+      colour: '#f97316',
+      pattern: 'stripes',
+      accessory: 'crown',
+    },
+    {
+      student_id: CALEB,
+      species: 'angelfish',
+      colour: '#8b5cf6',
+      pattern: 'plain',
+      accessory: null,
+    },
+  ],
   reef_last_seen: [],
   // Maya put a clownfish on Room 5's reef (25 coins).
   reef_items: [
@@ -409,6 +425,7 @@ class Query implements PromiseLike<Result> {
       if (this.table === 'play_sessions' && role === 'student') {
         rows = rows.filter((r) => r.student_id === me)
       }
+      if (this.table === 'student_avatars') rows = rows.filter((r) => r.student_id === me)
       if (this.table === 'classes') {
         rows = rows.filter(
           (r) =>

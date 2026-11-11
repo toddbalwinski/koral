@@ -1,8 +1,11 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
+import { AvatarEditor } from '@/app/components/AvatarEditor'
 import { Link } from '@/app/components/Link'
 import { ReefItemIcon, ReefScene } from '@/app/components/ReefScene'
 import { useAsync } from '@/app/hooks/useAsync'
 import { useClassReef } from '@/app/hooks/useClassReef'
+import { useSession } from '@/app/hooks/useSession'
+import { getMyAvatar, listClassAvatars, randomAvatar, saveMyAvatar } from '@/lib/avatars'
 import { buyReefItem, moveReefItem, upgradeReefItem } from '@/lib/classes'
 import { webglAvailable } from '@/lib/capabilities'
 import { errorMessage } from '@/lib/errors'
@@ -18,6 +21,7 @@ import {
   reefWater,
   upgradeCost,
 } from '@/lib/reef'
+import type { Avatar, ClassAvatar } from '@/lib/avatars'
 import type { ReefCatalogItem, ReefKind, ReefPlacement } from '@/lib/reef'
 
 type Mode =
@@ -39,15 +43,19 @@ const ReefWorld = lazy(() =>
 function WorldView({
   items,
   water,
+  avatar,
+  classmates,
   label,
 }: {
   items: ReefPlacement[]
   water: string
+  avatar: Avatar | null
+  classmates: ClassAvatar[]
   label: string
 }) {
   const data = useMemo(
-    () => ({ items, water, avatar: null, classmates: [], lowDetail: false }),
-    [items, water],
+    () => ({ items, water, avatar, classmates, lowDetail: false }),
+    [items, water, avatar, classmates],
   )
   return (
     <Suspense fallback={<p className="muted">Loading the reef world…</p>}>
@@ -73,6 +81,18 @@ export function ReefPage({ classId, className }: { classId: string; className: s
   const [mode, setMode] = useState<Mode>({ kind: 'look' })
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [exploring, setExploring] = useState(false)
+  const session = useSession()
+  const [avatarRev, setAvatarRev] = useState(0)
+  const avatar = useAsync(getMyAvatar, [avatarRev])
+  const mates = useAsync(() => listClassAvatars(classId), [classId, avatarRev])
+  const [editing, setEditing] = useState(false)
+  const [savingFish, setSavingFish] = useState(false)
+  const firstLook = useMemo(() => randomAvatar(), [])
+  const myId = session?.user.id
+  const classmates = useMemo(
+    () => (mates.data ?? []).filter((m) => m.studentId !== myId),
+    [mates.data, myId],
+  )
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<string | null>(null)
@@ -176,9 +196,47 @@ export function ReefPage({ classId, className }: { classId: string; className: s
         </button>
       )}
 
+      {exploring && (editing || avatar.data === null) && (
+        <section className="avatar-panel" aria-label="Make your fish">
+          <h2>{avatar.data === null ? 'Make your fish!' : 'Change your fish'}</h2>
+          <AvatarEditor
+            key={avatar.data ? 'mine' : 'new'}
+            value={avatar.data ?? firstLook}
+            busy={savingFish}
+            onSave={(a) => {
+              setSavingFish(true)
+              saveMyAvatar(a)
+                .then(() => {
+                  setEditing(false)
+                  setAvatarRev((r) => r + 1)
+                })
+                .catch((err: unknown) => setError(errorMessage(err)))
+                .finally(() => setSavingFish(false))
+            }}
+          />
+        </section>
+      )}
+      {exploring && avatar.data && !editing && (
+        <button
+          type="button"
+          className="button button--ghost button--small"
+          onClick={() => setEditing(true)}
+        >
+          Change my fish
+        </button>
+      )}
+
       {exploring ? (
         <div className="reef-stage reef-stage--world">
-          <WorldView items={items} water={water} label={`${className}'s reef world`} />
+          {avatar.data !== undefined && (
+            <WorldView
+              items={items}
+              water={water}
+              avatar={avatar.data}
+              classmates={classmates}
+              label={`${className}'s reef world`}
+            />
+          )}
         </div>
       ) : (
         <div className="reef-stage">

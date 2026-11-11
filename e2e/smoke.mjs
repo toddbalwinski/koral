@@ -251,6 +251,18 @@ try {
     await page.getByRole('button', { name: 'Explore the reef world' }).click()
     await page.locator('.reef-world canvas').waitFor()
     check(true, 'the reef world opens on a canvas')
+    await page.getByRole('heading', { name: 'Make your fish!' }).waitFor()
+    await page.getByRole('radio', { name: 'Pufferfish' }).check()
+    await page.getByRole('radio', { name: 'Pink' }).check()
+    await page.getByRole('button', { name: 'Save my fish' }).click()
+    await page.getByRole('button', { name: 'Change my fish' }).waitFor()
+    check(
+      (await page.getByRole('heading', { name: 'Make your fish!' }).count()) === 0,
+      'a first visit asks the student to make their fish, and saves it',
+    )
+    // Saving a fish restarts the world; let the new canvas settle before measuring.
+    await page.locator('.reef-world canvas').waitFor()
+    await page.waitForTimeout(1000)
     // Swim: focus the canvas, hold D; the picture changes as the camera follows the fish.
     const canvas = page.locator('.reef-world canvas')
     const seaBefore = await canvas.screenshot()

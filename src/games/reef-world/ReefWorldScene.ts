@@ -4,6 +4,8 @@ import type { Avatar, ClassAvatar } from '@/lib/avatars'
 import type { ReefPlacement } from '@/lib/reef'
 import { ambientBudget, createAmbient } from '@/games/reef-world/ambient'
 import type { AmbientField } from '@/games/reef-world/ambient'
+import { drawFishTexture } from '@/games/reef-world/fish'
+import { DEFAULT_AVATAR } from '@/lib/avatars'
 import { createFrameGuard } from '@/games/reef-world/frameGuard'
 import { createInput } from '@/games/reef-world/input'
 import type { WorldInput } from '@/games/reef-world/input'
@@ -63,16 +65,14 @@ export class ReefWorldScene extends Scene {
     fit()
     this.scale.on('resize', fit)
 
-    // A plain placeholder fish until PR 3 draws the student's own.
-    const g = this.make.graphics({}, false)
-    g.fillStyle(0xff9f43, 1).fillEllipse(40, 20, 64, 34)
-    g.fillTriangle(8, 20, -10, 4, -10, 36)
-    g.fillStyle(0xffffff, 1).fillCircle(56, 15, 5)
-    g.fillStyle(0x10243d, 1).fillCircle(58, 15, 2.5)
-    g.generateTexture('fish-basic', 80, 40)
-    g.destroy()
+    // The swimmer wears the student's own look (a plain default until they make one).
+    const swimmerKey = drawFishTexture(this, this.world.avatar ?? DEFAULT_AVATAR)
+    drawFishTexture(this, DEFAULT_AVATAR) // the plain fish that drift by
     this.fish = startFish(WORLD_WIDTH / 2, WORLD_HEIGHT / 2 - 100)
-    this.fishSprite = this.add.image(this.fish.x, this.fish.y, 'fish-basic').setDepth(10)
+    this.fishSprite = this.add
+      .image(this.fish.x, this.fish.y, swimmerKey)
+      .setScale(0.8)
+      .setDepth(10)
     this.bubbles = Array.from({ length: 14 }, () =>
       this.add.image(0, 0, 'bubble').setVisible(false).setDepth(9),
     )
@@ -82,6 +82,7 @@ export class ReefWorldScene extends Scene {
       this,
       ambientBudget(this.world.lowDetail, calm),
       ambientBudget(false, false),
+      this.world.classmates.map((c) => ({ key: drawFishTexture(this, c), name: c.firstName })),
     )
     // If the device can't keep up, drop to low detail without restarting.
     this.guard = createFrameGuard(() => {

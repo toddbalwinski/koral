@@ -1,4 +1,6 @@
 import type { GameObjects, Scene } from 'phaser'
+import { DEFAULT_AVATAR, avatarKey } from '@/lib/avatars'
+import { GAME_FONT } from '@/games/shared/constants'
 
 // Life in the water that nobody bought: bubbles, plankton and small fish. All of it is a fixed pool
 // of sprites kept inside the camera's view (plus a margin), so a huge world costs the same as a small one.
@@ -35,6 +37,8 @@ type Mote = {
   vx: number
   vy: number
   phase: number
+  /** A classmate's first name, floating over their fish. */
+  label?: GameObjects.Text
 }
 
 export type AmbientField = {
@@ -44,13 +48,27 @@ export type AmbientField = {
 }
 
 /** Pools sprites for the largest budget and shows only as many as the current one allows. */
-export function createAmbient(scene: Scene, start: Budget, max: Budget): AmbientField {
+export function createAmbient(
+  scene: Scene,
+  start: Budget,
+  max: Budget,
+  /** Classmates' fish (texture key and first name) take the first fish slots. */
+  classmates: { key: string; name: string }[] = [],
+): AmbientField {
   const groups: Record<keyof Budget, Mote[]> = { fish: [], bubbles: [], plankton: [] }
   const KINDS = ['fish', 'bubbles', 'plankton'] as const
   const make = (kind: keyof Budget, count: number) => {
     for (let i = 0; i < count; i++) {
       const sprite = scene.add
-        .image(0, 0, kind === 'fish' ? 'fish-basic' : kind === 'bubbles' ? 'bubble' : 'plankton')
+        .image(
+          0,
+          0,
+          kind === 'fish'
+            ? `fish-${avatarKey(DEFAULT_AVATAR)}`
+            : kind === 'bubbles'
+              ? 'bubble'
+              : 'plankton',
+        )
         .setVisible(false)
       const fish = kind === 'fish'
       sprite.setDepth(fish ? -20 : kind === 'bubbles' ? 5 : -30)
@@ -58,7 +76,22 @@ export function createAmbient(scene: Scene, start: Budget, max: Budget): Ambient
         sprite.setScale(0.25 + Math.random() * 0.2).setTint(FISH_TINTS[i % FISH_TINTS.length])
       else sprite.setAlpha(kind === 'bubbles' ? 0.55 : 0.35).setScale(0.4 + Math.random() * 0.6)
       const dir = i % 2 ? 1 : -1
+      const mate = fish ? classmates[i] : undefined
+      if (mate) sprite.setTexture(mate.key).clearTint().setScale(0.5)
       groups[kind].push({
+        label: mate
+          ? scene.add
+              .text(0, 0, mate.name, {
+                fontFamily: GAME_FONT,
+                fontSize: '20px',
+                color: '#ffffff',
+                stroke: '#0b2a4a',
+                strokeThickness: 4,
+              })
+              .setOrigin(0.5, 1)
+              .setDepth(-19)
+              .setVisible(false)
+          : undefined,
         sprite,
         kind,
         // Fish go sideways at their own pace; bubbles rise; plankton barely drifts.
@@ -90,7 +123,10 @@ export function createAmbient(scene: Scene, start: Budget, max: Budget): Ambient
     setBudget(b) {
       budget = b
       for (const kind of KINDS)
-        groups[kind].forEach((m, i) => m.sprite.setVisible(i < b[kind] && placed))
+        groups[kind].forEach((m, i) => {
+          m.sprite.setVisible(i < b[kind] && placed)
+          m.label?.setVisible(i < b[kind] && placed)
+        })
     },
     update(view, t, dtMs) {
       const area = growRect(view, MARGIN)
@@ -99,6 +135,7 @@ export function createAmbient(scene: Scene, start: Budget, max: Budget): Ambient
         groups[kind].forEach((m, i) => {
           if (i >= budget[kind]) {
             if (m.sprite.visible) m.sprite.setVisible(false)
+            m.label?.setVisible(false)
             return
           }
           if (!placed || !insideRect(area, m.sprite.x, m.sprite.y)) {
@@ -109,6 +146,7 @@ export function createAmbient(scene: Scene, start: Budget, max: Budget): Ambient
           m.sprite.x += (m.vx + (m.kind === 'bubbles' ? bob * 12 : 0)) * dt
           m.sprite.y += (m.vy + (m.kind === 'fish' ? bob * 10 : 0)) * dt
           if (m.kind === 'fish') m.sprite.setFlipX(m.vx < 0)
+          m.label?.setPosition(m.sprite.x, m.sprite.y - m.sprite.displayHeight / 2).setVisible(true)
         })
       }
       placed = true

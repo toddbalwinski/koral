@@ -36,6 +36,41 @@ export function validAvatar(a: unknown): a is Avatar {
   )
 }
 
+/** Body colours to pick from. */
+export const SWATCHES = [
+  { name: 'Blue', hex: '#3b82f6' },
+  { name: 'Orange', hex: '#f97316' },
+  { name: 'Yellow', hex: '#eab308' },
+  { name: 'Green', hex: '#22c55e' },
+  { name: 'Pink', hex: '#ec4899' },
+  { name: 'Purple', hex: '#8b5cf6' },
+  { name: 'Teal', hex: '#14b8a6' },
+  { name: 'Red', hex: '#ef4444' },
+] as const
+
+/** A stable string for an avatar (one cached texture per look). */
+export const avatarKey = (a: Avatar) =>
+  [a.species, a.colour.slice(1), a.pattern, a.accessory ?? 'none'].join('-')
+
+/** The look used before a student has made a fish. */
+export const DEFAULT_AVATAR: Avatar = {
+  species: 'tang',
+  colour: '#f97316',
+  pattern: 'plain',
+  accessory: null,
+}
+
+/** A random look, for a student's first visit. */
+export function randomAvatar(rand: () => number = Math.random): Avatar {
+  const pick = <T>(list: readonly T[]) => list[Math.floor(rand() * list.length)]
+  return {
+    species: pick(SPECIES),
+    colour: pick(SWATCHES).hex,
+    pattern: pick(PATTERNS),
+    accessory: rand() < 0.4 ? null : pick(ACCESSORIES),
+  }
+}
+
 export type ClassAvatar = Avatar & { studentId: string; firstName: string }
 
 export async function getMyAvatar(): Promise<Avatar | null> {
