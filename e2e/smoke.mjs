@@ -58,6 +58,11 @@ try {
     const { context, page, errors } = await open('student')
     await page.getByRole('heading', { name: 'Room 5' }).waitFor()
     check(true, 'student lands on their class page')
+    const reef = page.getByRole('region', { name: "Room 5's reef" })
+    check(
+      (await reef.innerText()).includes('3 of 12'),
+      'the class reef shows the items the class has unlocked',
+    )
     check(
       (await page.getByRole('button', { name: /New game/ }).count()) === 0,
       'student sees no teacher tools',
@@ -105,6 +110,8 @@ try {
       (await page.getByText(/Best: 4 of 5/).count()) > 0,
       'Done returns home and the card shows the best score',
     )
+    await reef.getByText('4 of 12').waitFor()
+    check(true, "the reef grows from the student's new stars")
 
     // Practice what you missed, straight from home.
     const practice = page.getByRole('button', { name: 'Practice 1 missed' })
@@ -220,6 +227,10 @@ try {
     // Insights: who needs help, common wrong answers, and a student's profile.
     await page.getByRole('tab', { name: 'Insights' }).click()
     await page.getByRole('heading', { name: /Students who may need help/ }).waitFor()
+    check(
+      (await page.getByRole('region', { name: "Room 5's reef" }).count()) === 1,
+      'the teacher sees the class reef on Insights',
+    )
     const caleb = page.locator('.help-row', { hasText: 'Caleb Okafor' })
     check(
       (await caleb.innerText()).includes('Scored 50% on their only play'),

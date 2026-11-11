@@ -2,6 +2,17 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Class reef - `class-reef`
+
+- game-design §11: a shared reef on each student's home (per class) and on the teacher's Insights tab, drawn in
+  SVG (`ClassReef`). 12 creatures unlock as the class's average best stars per student reaches 0.5, 1, 1.5, 2, 3,
+  4, 5, 6, 8, 10, 12, 15; the next one shows as a silhouette with what it needs. No per-student breakdown.
+- Migration `20261111000000_class_reef.sql`: `classes.reef_enabled` (default on; teacher switch "Class reef") and
+  `classes.reef_unlocked` (only ever raised, by `finish_play`, so a student leaving never shrinks it);
+  `class_reef_average()` and `reef_items_for()` (internal), `class_reef(class)` for members and the teacher.
+  Mirrored by `src/lib/reef.ts` (tested). Behavior tests cover thresholds, practice plays not counting, strangers,
+  and the reef keeping its items when a student leaves. The reef reloads after a student's new play.
+
 ## Hosting setup - `hosting`
 
 - `vercel.json` (Vite build, SPA rewrite to `index.html`, security headers, long cache for hashed assets) and

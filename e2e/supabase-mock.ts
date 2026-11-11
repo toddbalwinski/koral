@@ -7,6 +7,7 @@
 import { playCoins } from '@/lib/coins'
 import { COSMETICS } from '@/lib/cosmetics'
 import { gradeAnswer, revealFor } from '@/lib/grading'
+import { reefItemsFor } from '@/lib/reef'
 import { playStars } from '@/lib/stars'
 import type { Question } from '@/lib/types'
 
@@ -79,6 +80,8 @@ const db: Record<string, Row[]> = {
       join_code: 'ABC234',
       leaderboard_enabled: false,
       rewards_enabled: true,
+      reef_enabled: true,
+      reef_unlocked: 0,
       created_at: NOW,
     },
   ],
@@ -568,6 +571,30 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
     return reply(found)
   },
   game_goal_status: () => reply([]),
+  // Like class_reef(): each member's best stars per class game, over the member count; the
+  // stored count only ever goes up.
+  class_reef: ({ target_class }) => {
+    const klass = db.classes.find((c) => c.id === target_class)
+    if (!klass) return reply([])
+    const members = db.class_members.filter((m) => m.class_id === target_class)
+    const games = db.game_instances.filter((g) => g.class_id === target_class)
+    let stars = 0
+    for (const m of members) {
+      for (const g of games) {
+        const plays = db.play_sessions.filter(
+          (p) =>
+            p.student_id === m.student_id &&
+            p.game_instance_id === g.id &&
+            !p.practice_ids &&
+            p.stars !== null,
+        )
+        stars += Math.max(0, ...plays.map((p) => Number(p.stars)))
+      }
+    }
+    const average = Math.round((stars / Math.max(members.length, 1)) * 100) / 100
+    klass.reef_unlocked = Math.max(Number(klass.reef_unlocked), reefItemsFor(average))
+    return reply([{ unlocked: klass.reef_unlocked, average }])
+  },
   class_leaderboard: () => reply([]),
 }
 

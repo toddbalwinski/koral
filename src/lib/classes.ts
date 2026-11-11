@@ -47,6 +47,24 @@ export async function setRewards(classId: string, enabled: boolean): Promise<voi
   if (error) throw error
 }
 
+/** Shows or hides the class reef (game-design §11). */
+export async function setReefEnabled(classId: string, enabled: boolean): Promise<void> {
+  const { error } = await supabase
+    .from('classes')
+    .update({ reef_enabled: enabled })
+    .eq('id', classId)
+  if (error) throw error
+}
+
+/** The class reef: items unlocked (never fewer than before) and the class's average stars per student. */
+export async function getClassReef(
+  classId: string,
+): Promise<{ unlocked: number; average: number } | null> {
+  const { data, error } = await supabase.rpc('class_reef', { target_class: classId }).maybeSingle()
+  if (error) throw error
+  return data ? { unlocked: data.unlocked, average: Number(data.average) } : null
+}
+
 export async function joinClass(code: string): Promise<ClassRow> {
   const { data, error } = await supabase.rpc('join_class', { code })
   if (error) throw error

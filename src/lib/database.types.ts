@@ -137,6 +137,8 @@ export type Database = {
           join_code: string
           leaderboard_enabled: boolean
           name: string
+          reef_enabled: boolean
+          reef_unlocked: number
           rewards_enabled: boolean
           teacher_id: string
         }
@@ -147,6 +149,8 @@ export type Database = {
           join_code?: string
           leaderboard_enabled?: boolean
           name: string
+          reef_enabled?: boolean
+          reef_unlocked?: number
           rewards_enabled?: boolean
           teacher_id?: string
         }
@@ -157,6 +161,8 @@ export type Database = {
           join_code?: string
           leaderboard_enabled?: boolean
           name?: string
+          reef_enabled?: boolean
+          reef_unlocked?: number
           rewards_enabled?: boolean
           teacher_id?: string
         }
@@ -566,6 +572,10 @@ export type Database = {
           total: number
         }
       }
+      class_reef: {
+        Args: { target_class: string }
+        Returns: { average: number; unlocked: number }[]
+      }
       buy_cosmetic: { Args: { item_id: string }; Returns: number }
       class_leaderboard: {
         Args: { game_id: string }
@@ -621,6 +631,8 @@ export type Database = {
           join_code: string
           leaderboard_enabled: boolean
           name: string
+          reef_enabled: boolean
+          reef_unlocked: number
           rewards_enabled: boolean
           teacher_id: string
         }

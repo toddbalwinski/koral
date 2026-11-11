@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Avatar } from '@/app/components/GameCover'
 import { Link } from '@/app/components/Link'
 import { ColumnChart } from '@/app/components/teacher/ColumnChart'
@@ -11,10 +12,12 @@ type InsightsPanelProps = {
   students: ClassStudent[]
   games: GameInstance[]
   plays: FinishedPlay[]
+  /** The class reef panel, when the reef is on. */
+  reef?: ReactNode
 }
 
 /** Who needs help and why, and how the class is doing week by week. */
-export function InsightsPanel({ classId, students, games, plays }: InsightsPanelProps) {
+export function InsightsPanel({ classId, students, games, plays, reef }: InsightsPanelProps) {
   const flags = studentsNeedingHelp(students, games, plays)
   const weeks = weeklyProgress(plays, 8)
   const thisWeek = weeks.at(-1)!
@@ -26,6 +29,7 @@ export function InsightsPanel({ classId, students, games, plays }: InsightsPanel
 
   return (
     <div className="panel insights">
+      {reef}
       <section className="insight-block" aria-labelledby="help-title">
         <div className="panel-head">
           <h2 className="section-title" id="help-title">
