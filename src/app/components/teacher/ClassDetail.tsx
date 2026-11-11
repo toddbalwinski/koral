@@ -180,7 +180,11 @@ export function ClassDetail({
           />
           <span>
             Class reef
-            <small> A shared reef on everyone's home page that grows from the class's stars.</small>
+            <small>
+              {' '}
+              A shared reef on everyone's home page: class stars unlock things, students spend coins
+              to add them.
+            </small>
           </span>
         </label>
       </div>

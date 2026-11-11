@@ -2,6 +2,24 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Reef shop: students build the class reef with coins - `reef-shop`
+
+- The class reef is now built by its students. Class stars still unlock things (`classes.reef_unlocked`,
+  thresholds unchanged), but nothing appears by itself: a student spends their own coins on the **reef shop**
+  (`/reef/:classId`, "Add to the reef" on the home reef): 12 creatures and plants, 3 decorations (treasure chest,
+  sandcastle, shipwreck) and 3 waters (sunlit, twilight, glowing night). They tap where it goes (or "Pick a spot
+  for me"), tap anything to **make it bigger** (level 2 costs the price, level 3 twice it), and move their own.
+  Limits: 6 placed things per student per class, 40 per class.
+- Teacher (Insights reef): select anything to see who added it and what it cost; **Remove and refund** gives
+  every payer their coins back. Full screen still works.
+- Migrations `20261111000007_reef_coin_reasons.sql` (enum values `reef_purchase`, `reef_refund`, own file) and
+  `20261111000008_reef_shop.sql` (`reef_catalog`, `reef_items`, coin_ledger columns, `buy_reef_item`,
+  `upgrade_reef_item`, `move_reef_item`, `remove_reef_item`, `class_reef_items`). Catalogue mirrored in
+  `src/lib/reef.ts` (a test checks it against the seed). UI: `ReefScene.tsx` (drawings), `ClassReef.tsx` (panel),
+  `pages/ReefPage.tsx` (shop), `hooks/useClassReef.ts`.
+- Tests: DB behaviours (prices, unlocks, spots, limits, upgrades, move, strangers, teacher refund, rewards off),
+  unit (catalogue sync, upgrade cost, water), smoke (student buys and places a chest; teacher removes an item).
+
 ## Reef full screen - `reef-fullscreen`
 
 - The teacher's class reef (Insights tab) has a **Full screen** button (browser Fullscreen API) for projecting

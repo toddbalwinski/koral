@@ -7,7 +7,7 @@
 import { playCoins } from '@/lib/coins'
 import { COSMETICS } from '@/lib/cosmetics'
 import { correctAnswerText, gradeAnswer, revealFor } from '@/lib/grading'
-import { reefItemsFor } from '@/lib/reef'
+import { REEF_PER_CLASS, REEF_PER_STUDENT, reefCatalogItem, reefItemsFor } from '@/lib/reef'
 import { playStars } from '@/lib/stars'
 import type { Question } from '@/lib/types'
 
@@ -268,6 +268,19 @@ const db: Record<string, Row[]> = {
   question_bank: [],
   student_cosmetics: [],
   student_equipped: [],
+  // Maya put a clownfish on Room 5's reef (25 coins).
+  reef_items: [
+    {
+      id: 'e0000000-0000-0000-0000-000000000001',
+      class_id: CLASS,
+      item_id: 'clownfish',
+      x: 300,
+      y: 100,
+      level: 1,
+      owner_id: MAYA,
+      spent: 25,
+    },
+  ],
 }
 /** Coins: earned when a play finishes (play_rewards), spent in the shop. */
 let coins = 0
@@ -667,6 +680,75 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
     return reply([{ unlocked: klass.reef_unlocked, average }])
   },
   class_leaderboard: () => reply([]),
+  // The reef shop: same rules as buy_reef_item() and friends (limits, unlocks, costs, refunds).
+  class_reef_items: ({ target_class }) =>
+    reply(
+      db.reef_items
+        .filter((r) => r.class_id === target_class)
+        .map((r) => ({
+          id: r.id,
+          item_id: r.item_id,
+          x: r.x,
+          y: r.y,
+          level: r.level,
+          added_by: db.profiles.find((p) => p.id === r.owner_id)?.display_name ?? null,
+          mine: r.owner_id === me,
+          spent: r.spent,
+        })),
+    ),
+  buy_reef_item: ({ target_class, item_id, at_x, at_y }) => {
+    const item = reefCatalogItem(String(item_id))
+    const klass = db.classes.find((c) => c.id === target_class)
+    if (!item || !klass) return fail('No such item.')
+    if (item.unlock > Number(klass.reef_unlocked))
+      return fail("The class hasn't unlocked that yet.")
+    const water = item.kind === 'water'
+    const placed = db.reef_items.filter((r) => r.class_id === target_class && r.x !== null)
+    if (!water) {
+      if (at_x == null || at_y == null) return fail('Choose a spot on the reef.')
+      if (placed.filter((r) => r.owner_id === me).length >= REEF_PER_STUDENT)
+        return fail("You've added 6 things to this reef already. Upgrade one instead!")
+      if (placed.length >= REEF_PER_CLASS)
+        return fail('This reef is full. Upgrade something instead!')
+    }
+    if (coins < item.price) return fail('Not enough coins.')
+    coins -= item.price
+    db.reef_items.push({
+      id: `e0000000-0000-0000-0000-${String(db.reef_items.length + 1).padStart(12, '0')}`,
+      class_id: target_class,
+      item_id: item.id,
+      x: water ? null : at_x,
+      y: water ? null : at_y,
+      level: 1,
+      owner_id: me,
+      spent: item.price,
+    })
+    return reply(coins)
+  },
+  upgrade_reef_item: ({ reef_item }) => {
+    const row = db.reef_items.find((r) => r.id === reef_item)
+    const item = row && reefCatalogItem(String(row.item_id))
+    if (!row || !item) return fail("That isn't on the reef any more.")
+    if (Number(row.level) >= 3) return fail("That's as big as it gets!")
+    const cost = item.price * Number(row.level)
+    if (coins < cost) return fail('Not enough coins.')
+    coins -= cost
+    row.level = Number(row.level) + 1
+    row.spent = Number(row.spent) + cost
+    return reply(coins)
+  },
+  move_reef_item: ({ reef_item, at_x, at_y }) => {
+    const row = db.reef_items.find((r) => r.id === reef_item && r.owner_id === me)
+    if (!row) return fail('Only the student who added it can move it.')
+    row.x = at_x
+    row.y = at_y
+    return reply(null)
+  },
+  remove_reef_item: ({ reef_item }) => {
+    if (role !== 'teacher') return fail("Only the class's teacher can remove reef items.")
+    db.reef_items = db.reef_items.filter((r) => r.id !== reef_item)
+    return reply(null)
+  },
 }
 
 // A 1x1 teal PNG, so pictures render without a network.

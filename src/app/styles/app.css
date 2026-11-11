@@ -1247,9 +1247,129 @@ a.person:hover {
   stroke-width: inherit;
 }
 
-.reef-scene .reef-stripe {
-  fill: #fff;
-  stroke: none;
+.reef-scene--placing {
+  cursor: crosshair;
+}
+
+.reef-item[role='button'] {
+  cursor: pointer;
+}
+
+.reef-item:focus {
+  outline: none;
+}
+
+.reef-actions,
+.reef-selected,
+.reef-placing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.reef-actions:empty {
+  display: none;
+}
+
+/* ---------- Reef shop (student page) ---------- */
+
+.reef-page {
+  display: grid;
+  gap: 16px;
+}
+
+.reef-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.reef-page-coins strong {
+  font-size: 1.6rem;
+}
+
+/* At most 60% of the screen tall (the reef is 2:1), so the shop stays in reach. */
+.reef-stage {
+  width: 100%;
+  max-width: 120vh;
+  margin: 0 auto;
+}
+
+.reef-stage .reef-scene {
+  border-radius: var(--radius-card);
+}
+
+.reef-controls {
+  display: grid;
+  gap: 8px;
+  min-height: 40px;
+}
+
+.reef-instruction {
+  font-weight: 600;
+}
+
+.reef-shop {
+  display: grid;
+  gap: 16px;
+}
+
+.reef-shop-group {
+  display: grid;
+  gap: 8px;
+}
+
+.reef-shop-group-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.reef-shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.reef-shop-item {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  text-align: center;
+}
+
+.reef-shop-item--locked .reef-icon {
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+
+.reef-icon {
+  width: 64px;
+  height: 64px;
+}
+
+.reef-shop-name {
+  font-weight: 600;
+}
+
+.reef-shop-price {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.reef-shop-item .button {
+  margin-top: 4px;
+  width: 100%;
 }
 
 .reef-title {
@@ -1268,7 +1388,6 @@ a.person:hover {
 }
 
 .reef-fullscreen {
-  justify-self: start;
   margin-top: 4px;
 }
 
