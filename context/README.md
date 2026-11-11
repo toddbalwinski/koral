@@ -13,6 +13,7 @@ Living notes for Koral. Read these before starting work; update them when you fi
 | [backlog.md](backlog.md)                   | Browse every feature idea, sized, with what it needs                                                          |
 | [known-issues.md](known-issues.md)         | Know the limits, risks, unverified areas, and open decisions                                                  |
 | [qa-evidence.md](qa-evidence.md)           | Find the evidence for each proposal user story, the open defects, and the manual checklist                    |
+| [deploy.md](deploy.md)                     | Deploy the site (Vercel or Netlify) and configure Supabase Auth for it                                        |
 | [perf-baseline.md](perf-baseline.md)       | Check frame rates per game before and after changing a scene (`npm run perf`)                                 |
 | [authoring-script.md](authoring-script.md) | Run the timed teacher usability test (10-question game in under 5 minutes)                                    |
 | [game-design.md](game-design.md)           | Build game feel, stars, coins, goals, presets, the class reef, or cosmetics (the spec; cite its sections)     |

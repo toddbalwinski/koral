@@ -12,8 +12,9 @@ For the longer-term direction (grades 3-10, schools, content v2) and its phases,
    the live project (new look, builder, question types, Quiz, insights, CSV, read-aloud, explanations,
    practice-from-home, URLs and refresh), check `client_errors`, and record the results in
    [qa-evidence.md](qa-evidence.md).
-2. **Hosting** (#41): a static host (Vercel or Netlify) deploying `main`, with the SPA fallback to `index.html`,
-   `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` set, and the site URL in Supabase Auth's redirect allowlist.
+2. **Hosting** (#41): the repo is ready (`vercel.json`, Netlify `_redirects`/`_headers`, security headers);
+   follow [deploy.md](deploy.md) to create the project, set the two `VITE_*` variables, and add the URL to
+   Supabase Auth. Needs a team account, so it's a manual step.
 3. **P2, who may be a teacher** (platform-plan): deferred by the team; needs a decision (invite code, email domain,
    or admin approval). Until then any account can become a teacher and read the bank's answer keys.
 

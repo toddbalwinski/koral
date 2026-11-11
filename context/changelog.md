@@ -2,6 +2,12 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Hosting setup - `hosting`
+
+- `vercel.json` (Vite build, SPA rewrite to `index.html`, security headers, long cache for hashed assets) and
+  Netlify's `public/_redirects` + `public/_headers` with the same rules. [deploy.md](deploy.md) walks through the
+  first deploy, the environment variables, and Supabase Auth's URL configuration. No app code changed.
+
 ## Quick wins - `quick-wins`
 
 - **Practice what you missed** from the student's home: a card offers "Practice N missed" for the questions missed in
