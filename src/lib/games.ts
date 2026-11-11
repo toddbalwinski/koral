@@ -165,21 +165,27 @@ function isFinished(play: PlaySession): play is FinishedPlay {
   return play.score !== null && play.completed_at !== null
 }
 
-/** Finished plays of these games, newest first. Unfinished plays are left out. */
-export async function listPlaySessions(gameIds: string[]): Promise<FinishedPlay[]> {
+/**
+ * Finished plays of these games, newest first. Unfinished plays are left out, and so are
+ * practice plays unless `practice` asks for only those (the student profile shows them apart).
+ */
+export async function listPlaySessions(
+  gameIds: string[],
+  { practice = false } = {},
+): Promise<FinishedPlay[]> {
   if (gameIds.length === 0) return []
   // Paged: a class passes 1000 plays within a semester, and the cut-off is silent.
-  const rows = await allPages((from, to) =>
-    supabase
+  const rows = await allPages((from, to) => {
+    const finished = supabase
       .from('play_sessions')
       .select('*')
       .in('game_instance_id', gameIds)
       .not('completed_at', 'is', null)
-      .is('practice_ids', null)
+    return (practice ? finished.not('practice_ids', 'is', null) : finished.is('practice_ids', null))
       .order('completed_at', { ascending: false })
       .order('id')
-      .range(from, to),
-  )
+      .range(from, to)
+  })
   return rows.filter(isFinished)
 }
 

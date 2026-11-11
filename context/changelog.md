@@ -2,6 +2,15 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Insights follow-ups - `insights-followups`
+
+- Student profile: a **Practice at home** section lists the student's practice rounds (missed questions played
+  from home) with a total ("1 practice round, 2 of 3 questions right"); they stay out of scores.
+  `listPlaySessions(gameIds, { practice: true })` returns only practice plays.
+- Gradebook CSV gains **Last played** and **May need help** (the Insights tab's reasons, joined with "; ").
+- Not done: per-topic strengths, which need topics on teachers' sets (backlog #6).
+- Tests: smoke checks the profile's practice line and the CSV's reasons (a seeded practice play in the mock).
+
 ## Bubble Pop, the sixth game - `sixth-game`
 
 - New arcade game **Bubble Pop** (`bubble-pop`): each answer floats in a bubble that drifts up and down; tap the

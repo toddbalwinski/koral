@@ -6,6 +6,7 @@ import { ASSIGNMENT_STATUS_LABEL, assignmentStatus } from '@/lib/assignments'
 import type { ClassStudent } from '@/lib/classes'
 import { formatShortDate } from '@/lib/dates'
 import { errorMessage } from '@/lib/errors'
+import { listPlaySessions } from '@/lib/games'
 import type { ClassGame, FinishedPlay } from '@/lib/games'
 import { studentQuestions } from '@/lib/insights'
 import { tryParseQuestionSet } from '@/lib/questionSet'
@@ -28,6 +29,13 @@ export function StudentProfile({ classId, student, games, plays }: StudentProfil
     .sort((a, b) => new Date(a.completed_at).getTime() - new Date(b.completed_at).getTime())
   const sessionIds = own.map((p) => p.id)
   const answers = useAsync(() => listPlayAnswers(sessionIds), [sessionIds.join(',')])
+  const gameIds = games.map((g) => g.id)
+  // Practice rounds (missed questions, played from home) are kept out of scores; shown apart here.
+  const practice = useAsync(
+    () => listPlaySessions(gameIds, { practice: true }),
+    [gameIds.join(',')],
+  )
+  const ownPractice = (practice.data ?? []).filter((p) => p.student_id === student.studentId)
   const average = averagePercent(own)
   const playedGames = new Set(own.map((p) => p.game_instance_id))
   const last = own.at(-1)
@@ -144,6 +152,43 @@ export function StudentProfile({ classId, student, games, plays }: StudentProfil
             </tbody>
           </table>
         </div>
+      </section>
+
+      <section className="insight-block" aria-labelledby="practice-title">
+        <h3 className="section-title" id="practice-title">
+          Practice at home
+        </h3>
+        {practice.error ? (
+          <p className="form-error" role="alert">
+            Couldn't load practice rounds: {errorMessage(practice.error)}
+          </p>
+        ) : practice.loading ? (
+          <p className="muted">Loading practice…</p>
+        ) : ownPractice.length === 0 ? (
+          <p className="empty-state">
+            No practice rounds yet. After a game, students can practice the questions they missed.
+          </p>
+        ) : (
+          <>
+            <p className="insight-finding">
+              {ownPractice.length} practice {ownPractice.length === 1 ? 'round' : 'rounds'},{' '}
+              {ownPractice.reduce((n, p) => n + p.score, 0)} of{' '}
+              {ownPractice.reduce((n, p) => n + p.total, 0)} questions right. Not counted in scores.
+            </p>
+            <ul className="work-list">
+              {ownPractice.slice(0, 8).map((p) => (
+                <li key={p.id} className="work-row">
+                  <p className="work-prompt">
+                    {games.find((g) => g.id === p.game_instance_id)?.title ?? 'A game'}
+                  </p>
+                  <p className="muted">
+                    {formatShortDate(p.completed_at)} · {p.score} of {p.total} right
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </section>
 
       <section className="insight-block" aria-labelledby="work-title">

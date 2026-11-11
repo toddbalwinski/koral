@@ -8,6 +8,7 @@ import { downloadCsv } from '@/lib/csv'
 import { errorMessage } from '@/lib/errors'
 import { formatShortDate } from '@/lib/dates'
 import type { FinishedPlay, GameInstance } from '@/lib/games'
+import { studentsNeedingHelp } from '@/lib/insights'
 import { averagePercent } from '@/lib/results'
 
 type StudentsPanelProps = {
@@ -24,18 +25,23 @@ type StudentsPanelProps = {
 const dateFormat = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' })
 
 /**
- * The gradebook as CSV rows: one row per student with plays and average, then each game's best
- * score and status (Completed, Late, Not started).
+ * The gradebook as CSV rows: one row per student with plays, average, last played and why they
+ * may need help (the Insights tab's reasons), then each game's best score and status.
  */
 function gradebookRows(
   students: readonly ClassStudent[],
   games: readonly GameInstance[],
   sessions: readonly FinishedPlay[],
 ) {
+  const reasons = new Map(
+    studentsNeedingHelp(students, games, sessions).map((f) => [f.student.studentId, f.reasons]),
+  )
   const header = [
     'Student',
     'Plays',
     'Average %',
+    'Last played',
+    'May need help',
     ...games.flatMap((g) => [`${g.title}: best`, `${g.title}: status`]),
   ]
   return [
@@ -46,6 +52,9 @@ function gradebookRows(
         student.displayName,
         own.length,
         averagePercent(own),
+        // Sessions are newest first.
+        own[0]?.completed_at.slice(0, 10) ?? '',
+        (reasons.get(student.studentId) ?? []).join('; '),
         ...games.flatMap((game) => {
           const plays = own.filter((s) => s.game_instance_id === game.id)
           const best = plays.reduce<FinishedPlay | null>(
