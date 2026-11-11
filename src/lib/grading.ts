@@ -42,9 +42,33 @@ function sameSet(a: readonly number[], b: readonly number[]): boolean {
   return x.length === y.length && x.every((v, i) => v === y[i])
 }
 
+/** The right list for an 'order' or 'match' question: the items in order, or each left's right. */
+export function correctList(question: Question): string[] | null {
+  if (question.type === 'order') return question.items
+  if (question.type === 'match') return question.pairs.map((p) => p.right)
+  return null
+}
+
+/** The right order or pairs as words: "a → b → c", "cat → kitten; dog → puppy". */
+function listText(question: Question): string | null {
+  if (question.type === 'order') return question.items.join(' → ')
+  if (question.type === 'match')
+    return question.pairs.map((p) => `${p.left} → ${p.right}`).join('; ')
+  return null
+}
+
 /** Whether an answer is right. A timeout (choiceIndex -1) or an answer of the wrong kind is wrong. */
 export function gradeAnswer(question: Question, answer: AnswerSubmission): boolean {
   switch (question.type) {
+    case 'order':
+    case 'match': {
+      const want = correctList(question)!
+      return (
+        answer.list !== undefined &&
+        answer.list.length === want.length &&
+        answer.list.every((item, i) => item === want[i])
+      )
+    }
     case 'text':
       return (
         answer.text !== undefined &&
@@ -70,6 +94,9 @@ export function revealFor(question: Question): {
   correctText: string | null
 } {
   switch (question.type) {
+    case 'order':
+    case 'match':
+      return { correctIndex: null, correctIndexes: null, correctText: listText(question) }
     case 'text':
       return { correctIndex: null, correctIndexes: null, correctText: question.answers[0] }
     case 'number':
@@ -84,6 +111,9 @@ export function revealFor(question: Question): {
 /** The right answer as words, for teachers: "Paris or paris", "2, 4", "3/4". */
 export function correctAnswerText(question: Question): string {
   switch (question.type) {
+    case 'order':
+    case 'match':
+      return listText(question)!
     case 'text':
       return question.answers.join(' or ')
     case 'number':

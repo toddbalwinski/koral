@@ -2,6 +2,18 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Put in order and matching - `order-match`
+
+- Two more question types, played in the Quiz game: **put in order** (`items`, 2-6, stored in the right order;
+  students move shuffled items up and down) and **matching** (`pairs` of left/right, 2-5; students pick the right
+  item for each left from a dropdown). Graded as a whole list, no partial credit; the reveal shows the right order
+  or pairs as words.
+- Migration `20261111000001_order_match.sql`: `play_answers.answer_list` (in the one-answer rule);
+  `get_game_for_play` now shuffles order items and matching rights on the server and sends matching lefts (it is
+  `volatile`); `submit_answer` gains `answer_list` (8 arguments) and refuses lists for other types.
+- Builder: "Put in order" and "Matching" in the type picker (matching rows have two boxes). Insights show a
+  student's wrong order or pairs. Smoke test plays both in the sample Quiz.
+
 ## Class reef - `class-reef`
 
 - game-design §11: a shared reef on each student's home (per class) and on the teacher's Insights tab, drawn in

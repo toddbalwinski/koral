@@ -229,6 +229,7 @@ export async function submitAnswer(
       chosen_index: answer.choiceIndex,
       answer_text: answer.text,
       chosen_indexes: answer.choiceIndexes,
+      answer_list: answer.list,
       elapsed_ms: answer.elapsedMs === undefined ? undefined : Math.round(answer.elapsedMs),
       round_number: answer.round ?? 0,
     })

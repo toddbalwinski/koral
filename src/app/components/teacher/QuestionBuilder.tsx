@@ -23,6 +23,7 @@ function withoutChoice(question: DraftQuestion, choice: number): DraftQuestion {
     choices: question.choices.filter((_, c) => c !== choice),
     answerIndex: answer === null || answer === choice ? null : shift(answer),
     answerIndexes: question.answerIndexes.filter((i) => i !== choice).map(shift),
+    matches: question.matches.filter((_, c) => c !== choice),
   }
 }
 
@@ -56,6 +57,16 @@ const KINDS: { value: Kind; label: string; note: string }[] = [
     label: 'Pick all that apply',
     note: 'Check every right answer. Students must pick exactly those. Plays in the Quiz game.',
   },
+  {
+    value: 'order',
+    label: 'Put in order',
+    note: 'Type the items in the right order, first at the top. Students see them shuffled. Plays in the Quiz game.',
+  },
+  {
+    value: 'match',
+    label: 'Matching',
+    note: 'Type each item and what it matches with. Students see the matches shuffled. Plays in the Quiz game.',
+  },
 ]
 
 function kindOf(q: DraftQuestion): Kind {
@@ -66,6 +77,8 @@ function kindOf(q: DraftQuestion): Kind {
 function rowLimits(q: DraftQuestion): { min: number; max: number } {
   if (q.type === 'text') return { min: 1, max: LIMITS.maxAnswers }
   if (q.type === 'number') return { min: 1, max: 1 }
+  if (q.type === 'order') return { min: 2, max: LIMITS.maxItems }
+  if (q.type === 'match') return { min: 2, max: LIMITS.maxPairs }
   if (kindOf(q) === 'tf') return { min: 2, max: 2 }
   return { min: LIMITS.minChoices, max: LIMITS.maxChoices }
 }
@@ -78,6 +91,13 @@ function draftAnswer(q: DraftQuestion): string {
       return rows.filter(Boolean).join(' or ')
     case 'number':
       return rows[0] ?? ''
+    case 'order':
+      return rows.filter(Boolean).join(' → ')
+    case 'match':
+      return rows
+        .map((left, i) => (left ? `${left} → ${q.matches[i]?.trim() ?? ''}` : ''))
+        .filter(Boolean)
+        .join('; ')
     case 'multi':
       return q.answerIndexes
         .map((i) => rows[i])
@@ -510,7 +530,8 @@ export function QuestionBuilder({
                 const isOpen = open.has(question.key)
                 const answerName = `${uid}-${question.key}-answer`
                 const kind = kindOf(question)
-                const typed = question.type === 'text' || question.type === 'number'
+                // Rows with no right-answer control: typed answers, items in order, matches.
+                const typed = ['text', 'number', 'order', 'match'].includes(question.type)
                 const limits = rowLimits(question)
                 const needs = questionNeeds(question)
                 const answer = draftAnswer(question)
@@ -643,11 +664,21 @@ export function QuestionBuilder({
                                 ? 'answer'
                                 : question.type === 'text'
                                   ? `accepted answer ${c + 1}`
-                                  : `choice ${c + 1}`
+                                  : question.type === 'order'
+                                    ? `item ${c + 1}`
+                                    : question.type === 'match'
+                                      ? `item ${c + 1}`
+                                      : `choice ${c + 1}`
                             return (
                               <div
                                 key={c}
-                                className={typed ? 'choice-row choice-row--plain' : 'choice-row'}
+                                className={
+                                  question.type === 'match'
+                                    ? 'choice-row choice-row--pair'
+                                    : typed
+                                      ? 'choice-row choice-row--plain'
+                                      : 'choice-row'
+                                }
                               >
                                 {question.type === 'multi' ? (
                                   <input
@@ -692,7 +723,13 @@ export function QuestionBuilder({
                                       ? 'The answer, e.g. 12, 0.5 or 3/4'
                                       : question.type === 'text'
                                         ? `Accepted answer ${c + 1}`
-                                        : `Choice ${c + 1}`
+                                        : question.type === 'order'
+                                          ? c === 0
+                                            ? 'First item'
+                                            : `Item ${c + 1}`
+                                          : question.type === 'match'
+                                            ? `Item ${c + 1}, e.g. cat`
+                                            : `Choice ${c + 1}`
                                   }
                                   inputMode={question.type === 'number' ? 'decimal' : undefined}
                                   aria-label={`Question ${number}, ${rowLabel}`}
@@ -701,6 +738,22 @@ export function QuestionBuilder({
                                   }
                                   {...errorProps(choiceKey)}
                                 />
+                                {question.type === 'match' && (
+                                  <input
+                                    className="choice-input"
+                                    value={question.matches[c] ?? ''}
+                                    onChange={(e) =>
+                                      updateQuestion(index, {
+                                        matches: question.choices.map((_, i) =>
+                                          i === c ? e.target.value : (question.matches[i] ?? ''),
+                                        ),
+                                      })
+                                    }
+                                    placeholder="Matches with, e.g. kitten"
+                                    aria-label={`Question ${number}, what item ${c + 1} matches with`}
+                                    maxLength={LIMITS.choice}
+                                  />
+                                )}
                                 {question.choices.length > limits.min && (
                                   <button
                                     type="button"

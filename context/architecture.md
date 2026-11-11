@@ -73,7 +73,8 @@ Enums: `user_role`, `game_template` (`target-shoot`, `fish-catch`, `boat-race`, 
 
 Question JSON (`game_content.question_set`, `version: 1`): each question has `id`, `prompt`, and an optional `type`.
 No type = multiple choice or true/false (`choices`, `answerIndex`); `blank` = word bank (same fields, prompt has
-`___`); `text` (`answers`, 1-5); `number` (`answer`, e.g. "3/4"); `multi` (`choices`, `answerIndexes`).
+`___`); `text` (`answers`, 1-5); `number` (`answer`, e.g. "3/4"); `multi` (`choices`, `answerIndexes`); `order`
+(`items`, the right order); `match` (`pairs` of `left`/`right`).
 (`first_correct`, `star_milestone`, `purchase`). `classes.rewards_enabled` (default on) shows or hides coins and the shop.
 `game_instances` also has `lives` (1-5, null = off) and `endless`; only Reef Runner uses them. Goals (game-design §9):
 `goal_percent` (null = finish the game, else 1-100), `goal_finish_percent` (1-100, default 50: how far a play that ran out
@@ -127,6 +128,7 @@ Helper predicates for RLS: `is_teacher()`, `teaches_class()`, `in_class()`, `is_
 | `20261110000001_question_types`                     | Typed and pick-all answers, grading by type, allow-list for students           |
 | `20261110000002_client_errors`                      | `client_errors` table for error reports                                        |
 | `20261110000003_question_explanations`              | `submit_answer` returns a question's explanation after a wrong answer          |
+| `20261111000001_order_match`                        | Put-in-order and matching: `answer_list`, server shuffles, grading             |
 | `20261111000000_class_reef`                         | `reef_enabled`, `reef_unlocked`, reef functions, `finish_play` raises the reef |
 
 Never edit an applied migration; add a new one and update `database.types.ts`.

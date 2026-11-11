@@ -98,3 +98,35 @@ describe('gradeAnswer', () => {
     expect(correctAnswerText(multi)).toBe('2, 4')
   })
 })
+
+describe('order and match', () => {
+  const order: Question = {
+    id: 'o',
+    type: 'order',
+    prompt: 'Smallest first',
+    items: ['1', '5', '9'],
+  }
+  const match: Question = {
+    id: 'm',
+    type: 'match',
+    prompt: 'Baby animals',
+    pairs: [
+      { left: 'cat', right: 'kitten' },
+      { left: 'dog', right: 'puppy' },
+    ],
+  }
+
+  it('are right only in exactly the right order or pairs', () => {
+    expect(gradeAnswer(order, { questionId: 'o', list: ['1', '5', '9'] })).toBe(true)
+    expect(gradeAnswer(order, { questionId: 'o', list: ['5', '1', '9'] })).toBe(false)
+    expect(gradeAnswer(order, { questionId: 'o', list: ['1', '5'] })).toBe(false)
+    expect(gradeAnswer(match, { questionId: 'm', list: ['kitten', 'puppy'] })).toBe(true)
+    expect(gradeAnswer(match, { questionId: 'm', list: ['puppy', 'kitten'] })).toBe(false)
+    expect(gradeAnswer(match, { questionId: 'm', choiceIndex: 0 })).toBe(false)
+  })
+
+  it('reveal the right order or pairs as words', () => {
+    expect(revealFor(order).correctText).toBe('1 → 5 → 9')
+    expect(correctAnswerText(match)).toBe('cat → kitten; dog → puppy')
+  })
+})

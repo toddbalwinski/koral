@@ -50,6 +50,22 @@ const MIXED: Question[] = [
     choices: ['2', '3', '4'],
     answerIndexes: [0, 2],
   },
+  {
+    id: 'o',
+    type: 'order',
+    prompt: 'Put these in order, smallest first.',
+    items: ['3', '7', '12'],
+  },
+  {
+    id: 'p',
+    type: 'match',
+    prompt: 'Match each animal to its baby.',
+    pairs: [
+      { left: 'cat', right: 'kitten' },
+      { left: 'dog', right: 'puppy' },
+      { left: 'cow', right: 'calf' },
+    ],
+  },
 ]
 const DUE_PAST = '2026-11-03T23:59:00.000Z'
 const NOW = '2026-11-05T12:00:00.000Z'
@@ -417,11 +433,20 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
         ...game,
         question_set: {
           ...set,
+          // Put-in-order and matching are shuffled on the server; reversed here so tests know the order.
           questions: set.questions.map((q) => ({
             id: q.id,
             ...(q.type && { type: q.type }),
             prompt: q.prompt,
-            choices: 'choices' in q ? q.choices : [],
+            ...(q.type === 'match' && { lefts: q.pairs.map((p) => p.left) }),
+            choices:
+              q.type === 'order'
+                ? [...q.items].reverse()
+                : q.type === 'match'
+                  ? q.pairs.map((p) => p.right).reverse()
+                  : 'choices' in q
+                    ? q.choices
+                    : [],
           })),
         },
       },
@@ -453,6 +478,7 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
     round_number,
     answer_text,
     chosen_indexes,
+    answer_list,
   }) => {
     const previous = db.play_answers.find(
       (a) =>
@@ -469,6 +495,7 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
       choiceIndex: chosen_index as number | undefined,
       text: answer_text as string | undefined,
       choiceIndexes: chosen_indexes as number[] | undefined,
+      list: answer_list as string[] | undefined,
     })
     const row = previous ?? {
       session_id,
@@ -477,6 +504,7 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
       chosen_index: chosen_index ?? null,
       answer_text: answer_text ?? null,
       chosen_indexes: chosen_indexes ?? null,
+      answer_list: answer_list ?? null,
       is_correct: right,
       points: right ? 1000 : 0,
     }

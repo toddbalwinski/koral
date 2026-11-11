@@ -40,6 +40,7 @@ function answer(question: string, right: boolean, extra: Partial<PlayAnswer> = {
     chosen_index: null,
     answer_text: null,
     chosen_indexes: null,
+    answer_list: null,
     ...extra,
   }
 }

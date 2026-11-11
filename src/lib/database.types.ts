@@ -323,6 +323,7 @@ export type Database = {
           answered_at: string
           chosen_index: number | null
           chosen_indexes: number[] | null
+          answer_list: string[] | null
           is_correct: boolean
           points: number
           question_id: string
@@ -334,6 +335,7 @@ export type Database = {
           answered_at?: string
           chosen_index?: number | null
           chosen_indexes?: number[] | null
+          answer_list?: string[] | null
           is_correct: boolean
           points?: number
           question_id: string
@@ -345,6 +347,7 @@ export type Database = {
           answered_at?: string
           chosen_index?: number | null
           chosen_indexes?: number[] | null
+          answer_list?: string[] | null
           is_correct?: boolean
           points?: number
           question_id?: string
@@ -656,6 +659,7 @@ export type Database = {
           answer_text?: string
           chosen_index?: number
           chosen_indexes?: number[]
+          answer_list?: string[]
           elapsed_ms?: number
           question_id: string
           round_number?: number

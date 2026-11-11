@@ -67,6 +67,16 @@ describe('question types in the editor', () => {
       },
       { id: 'd', type: 'number', prompt: 'Half of 9?', answer: '9/2' },
       { id: 'e', type: 'multi', prompt: 'Even?', choices: ['2', '3', '4'], answerIndexes: [0, 2] },
+      { id: 'f', type: 'order', prompt: 'Smallest first', items: ['1', '5', '9'] },
+      {
+        id: 'g',
+        type: 'match',
+        prompt: 'Baby animals',
+        pairs: [
+          { left: 'cat', right: 'kitten' },
+          { left: 'dog', right: 'puppy' },
+        ],
+      },
     ],
   }
 
