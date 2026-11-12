@@ -3665,3 +3665,109 @@ fieldset.field legend {
   display: flex;
   gap: 6px;
 }
+
+/* Student home: the streak, and today's review of missed questions. */
+.streak-chip {
+  justify-self: start;
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--pill-warning-bg);
+  color: var(--pill-warning-ink);
+  font-weight: 600;
+}
+
+.review-card {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.review-card .section-title,
+.review-card p {
+  margin: 0;
+}
+
+.review-games {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.review-games li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* My progress: badges, earned ones in colour. */
+.badge-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.badge {
+  display: grid;
+  gap: 2px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  opacity: 0.6;
+}
+
+.badge--earned {
+  opacity: 1;
+  border-color: var(--accent);
+  background: var(--aqua);
+}
+
+.badge-medal {
+  font-size: 1.5rem;
+}
+
+/* The class reef goal: a sentence and a progress bar; the teacher's form beneath. */
+.reef-goal {
+  display: grid;
+  gap: 4px;
+}
+
+.reef-goal p {
+  margin: 0;
+}
+
+.reef-goal-bar {
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--active);
+  overflow: hidden;
+}
+
+.reef-goal-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.reef-goal-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.reef-goal-form input[type='number'] {
+  width: 5rem;
+}

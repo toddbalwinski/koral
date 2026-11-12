@@ -4,6 +4,8 @@ import { AppHeader } from '@/app/components/AppHeader'
 import { LeaderboardDialog } from '@/app/components/LeaderboardDialog'
 import { ClassReef } from '@/app/components/ClassReef'
 import { GameCover, GameShelf } from '@/app/components/GameCover'
+import { streak } from '@/lib/badges'
+import { todaysReview } from '@/lib/review'
 import { LazyGamePlayer } from '@/app/components/LazyGamePlayer'
 import { Link } from '@/app/components/Link'
 import { ShopDialog } from '@/app/components/ShopDialog'
@@ -90,6 +92,19 @@ export function StudentHome({ profile }: { profile: Profile }) {
   const games = useAsync(() => listGamesForClasses(classIds), [classIds.join(',')])
   const gameIds = (games.data ?? []).map((g) => g.id)
   const sessions = useAsync(() => listPlaySessions(gameIds), [gameIds.join(',')])
+  // Practice and review rounds: for the streak and badges (they're never shown as scores).
+  const practice = useAsync(
+    () => listPlaySessions(gameIds, { practice: true }),
+    [gameIds.join(',')],
+  )
+  // Today's review: missed questions that are due again. Reloaded after every play.
+  const review = useAsync(
+    () => (gameIds.length ? todaysReview() : Promise.resolve([])),
+    [gameIds.join(','), sessions.data?.length ?? 0, practice.data?.length ?? 0],
+  )
+  const days = streak(
+    [...(sessions.data ?? []), ...(practice.data ?? [])].map((p) => p.completed_at),
+  )
   // Coins and the shop show when any of the student's classes has rewards on (game-design §12).
   const rewardsOn = (classes.data ?? []).some((c) => c.rewards_enabled)
   const mine = useAsync(() => (rewardsOn ? loadMyCosmetics() : Promise.resolve(null)), [rewardsOn])
@@ -118,6 +133,8 @@ export function StudentHome({ profile }: { profile: Profile }) {
     previousBest: { score: number; points: number } | null
     /** A practice round of just these questions, or undefined for the whole game. */
     practiceIds?: string[]
+    /** A daily review (the practice round moves due questions on and pays coins). */
+    review?: boolean
     // Fixed when the game opens, so a coin reload after the play can't restart the game.
     cosmetics: EquippedCosmetics | undefined
     showCoins: boolean
@@ -126,7 +143,7 @@ export function StudentHome({ profile }: { profile: Profile }) {
   const [opening, setOpening] = useState<string | null>(null)
   const [playError, setPlayError] = useState<string | null>(null)
 
-  async function play(game: GameInstance, practiceIds?: string[]) {
+  async function play(game: GameInstance, practiceIds?: string[], review = false) {
     setPlayError(null)
     setOpening(game.id)
     try {
@@ -135,6 +152,7 @@ export function StudentHome({ profile }: { profile: Profile }) {
       setPlaying({
         gameId: game.id,
         practiceIds,
+        review,
         game: playable,
         bestPoints: bestPoints(game.id),
         previousBest: best ? { score: best.score, points: bestPoints(game.id) } : null,
@@ -246,7 +264,12 @@ export function StudentHome({ profile }: { profile: Profile }) {
         {studyGameId ? (
           <StudyPage game={allGames.find((g) => g.id === studyGameId)} />
         ) : (
-          <ProgressPage games={allGames} plays={sessions.data ?? []} />
+          <ProgressPage
+            games={allGames}
+            plays={sessions.data ?? []}
+            practiceRounds={practice.data?.length ?? 0}
+            bestStreak={days.best}
+          />
         )}
       </div>
     )
@@ -259,6 +282,11 @@ export function StudentHome({ profile }: { profile: Profile }) {
         <header className="title-row">
           <h1 className="greeting">Hi, {firstName}</h1>
           <p className="lede">{lede}</p>
+          {days.current >= 2 && (
+            <p className="streak-chip">
+              <span aria-hidden="true">🔥</span> {days.current} days in a row
+            </p>
+          )}
         </header>
         {joinedMessage && (
           <p className="success" role="status">
@@ -274,6 +302,42 @@ export function StudentHome({ profile }: { profile: Profile }) {
           <p className="form-error" role="alert">
             {playError}
           </p>
+        )}
+
+        {(review.data ?? []).length > 0 && (
+          <section className="review-card" aria-labelledby="review-title">
+            <h2 className="section-title" id="review-title">
+              Today's review
+            </h2>
+            <p className="muted">
+              Questions you missed before are back. Getting them right now helps you remember
+              {rewardsOn ? ', and each one earns 5 coins (up to 25 a day).' : '.'}
+            </p>
+            <ul className="review-games">
+              {review.data!.map((group) => {
+                const game = allGames.find((g) => g.id === group.gameId)
+                return (
+                  <li key={group.gameId}>
+                    <span>
+                      <strong>{group.title}</strong>{' '}
+                      <span className="muted">
+                        {group.questionIds.length}{' '}
+                        {group.questionIds.length === 1 ? 'question' : 'questions'}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      className="button button--primary button--small"
+                      disabled={!game || opening !== null}
+                      onClick={() => game && void play(game, group.questionIds, true)}
+                    >
+                      {opening === group.gameId ? 'Opening…' : 'Review'}
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
         )}
 
         <div className="student-grid">
@@ -300,6 +364,11 @@ export function StudentHome({ profile }: { profile: Profile }) {
                       className={c.name}
                       audience="student"
                       canShop={c.rewards_enabled}
+                      goal={{
+                        stars: c.reef_goal_stars,
+                        reward: c.reef_goal_reward,
+                        by: c.reef_goal_by,
+                      }}
                       refreshKey={sessions.data?.length ?? 0}
                     />
                   )}
@@ -453,10 +522,11 @@ export function StudentHome({ profile }: { profile: Profile }) {
           cosmetics={playing.cosmetics}
           readAloudSupport={playing.game.readAloud}
           showCoins={playing.showCoins}
-          newRound={(onlyIds) => studentRound(playing.gameId, onlyIds)}
+          newRound={(onlyIds) => studentRound(playing.gameId, onlyIds, { review: playing.review })}
           practiceIds={playing.practiceIds}
           onSaved={() => {
             sessions.reload()
+            practice.reload()
             mine.reload()
           }}
           onClose={() => {

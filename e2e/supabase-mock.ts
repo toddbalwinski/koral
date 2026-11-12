@@ -112,6 +112,9 @@ const db: Record<string, Row[]> = {
       reef_paused: new URLSearchParams(location.search).get('reef') === 'paused',
       reef_name_tags: true,
       join_locked: false,
+      reef_goal_stars: null,
+      reef_goal_reward: null,
+      reef_goal_by: null,
       created_at: NOW,
     },
   ],
@@ -296,6 +299,9 @@ const db: Record<string, Row[]> = {
   // The student last looked at Room 5's reef before Maya added her clownfish.
   reef_last_seen: [{ student_id: ANA, class_id: CLASS, seen_at: '2026-01-01T00:00:00Z' }],
   reef_starter_claims: [],
+  reef_cheers: [],
+  // The student missed Times tables' first question last week: it's due for review today.
+  review_items: [{ student_id: ANA, game_id: GAME, question_id: 'q1', due: true }],
   // Maya put a clownfish on Room 5's reef (25 coins).
   reef_items: [
     {
@@ -773,8 +779,44 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
           spent: r.spent,
           plot_id: r.plot_id ?? null,
           changed_at: r.changed_at ?? NOW,
+          cheers: db.reef_cheers.filter((c) => c.reef_item_id === r.id).length,
+          cheered_today: db.reef_cheers.some((c) => c.reef_item_id === r.id && c.student_id === me),
         })),
     ),
+  // Like cheer_reef_item(): a classmate's item, once a day (the mock has only today).
+  cheer_reef_item: ({ reef_item }) => {
+    const item = db.reef_items.find((r) => r.id === reef_item)
+    if (!item) return fail("That isn't on your class's reef.")
+    if (item.owner_id === me) return fail("You can't cheer your own. Cheer a classmate's!")
+    if (!db.reef_cheers.some((c) => c.reef_item_id === reef_item && c.student_id === me))
+      db.reef_cheers.push({ reef_item_id: reef_item, student_id: me })
+    return reply(db.reef_cheers.filter((c) => c.reef_item_id === reef_item).length)
+  },
+  // Like todays_review(): the student's due questions, with their game's title.
+  todays_review: () =>
+    reply(
+      db.review_items
+        .filter((r) => r.student_id === me && r.due)
+        .map((r) => ({
+          game_id: r.game_id,
+          game_title: db.game_instances.find((g) => g.id === r.game_id)?.title ?? '',
+          question_id: r.question_id,
+          step: 0,
+        })),
+    ),
+  // Like finish_review(): due questions answered right move on and pay 5 coins each.
+  finish_review: ({ session_id }) => {
+    const answers = db.play_answers.filter((a) => a.session_id === session_id)
+    let paid = 0
+    for (const item of db.review_items.filter((r) => r.student_id === me && r.due)) {
+      const answer = answers.find((a) => a.question_id === item.question_id)
+      if (!answer) continue
+      item.due = false
+      if (answer.is_correct) paid += 5
+    }
+    coins += paid
+    return reply(paid)
+  },
   class_avatars: ({ target_class }) =>
     reply(
       db.student_avatars

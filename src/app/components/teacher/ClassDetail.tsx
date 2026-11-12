@@ -310,6 +310,11 @@ export function ClassDetail({
                   className={classRow.name}
                   audience="teacher"
                   settings={{ paused: classRow.reef_paused, nameTags: classRow.reef_name_tags }}
+                  goal={{
+                    stars: classRow.reef_goal_stars,
+                    reward: classRow.reef_goal_reward,
+                    by: classRow.reef_goal_by,
+                  }}
                 />
               ) : null
             }

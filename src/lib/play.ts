@@ -1,6 +1,7 @@
 import { gradeAnswer, revealFor } from '@/lib/grading'
 import { finishPlay, playRewards, startPlay, startQuestion, submitAnswer } from '@/lib/games'
 import type { GameInstance } from '@/lib/games'
+import { finishReview } from '@/lib/review'
 import { answerPoints } from '@/lib/scoring'
 import { playStars } from '@/lib/stars'
 import type { AnswerResult, AnswerSubmission, GameResult, QuestionSet } from '@/lib/types'
@@ -24,6 +25,8 @@ export type PlayRound = {
   saves: boolean
   /** True for a practice round of missed questions; its score isn't shown to the teacher. */
   practice?: boolean
+  /** True for a daily review (a practice round that moves due questions on and pays coins). */
+  review?: boolean
   /** Called when the round appears on screen. Safe to call more than once. */
   begin: () => void
   /** A question's clock started; students' plays tell the server, which checks times with it. */
@@ -34,7 +37,11 @@ export type PlayRound = {
 }
 
 /** A student's round: every answer is graded and stored by the server. */
-export function studentRound(gameId: string, onlyIds?: string[]): PlayRound {
+export function studentRound(
+  gameId: string,
+  onlyIds?: string[],
+  { review = false }: { review?: boolean } = {},
+): PlayRound {
   let session: Promise<string> | null = null
 
   // Started once and shared; a failed start is retried by the next call.
@@ -49,6 +56,7 @@ export function studentRound(gameId: string, onlyIds?: string[]): PlayRound {
   return {
     saves: true,
     practice: onlyIds !== undefined,
+    review: review && onlyIds !== undefined,
     begin: () => void sessionId().catch(() => {}),
     // Fire and forget: without it the server falls back to the device's own timing.
     questionStarted: (questionId, round) =>
@@ -61,7 +69,13 @@ export function studentRound(gameId: string, onlyIds?: string[]): PlayRound {
       const play = await finishPlay(id)
       const base = { score: play.score, total: play.total, points: play.points ?? undefined }
       const none = { stars: null, coinsAwarded: null, previousBestStars: null }
-      if (onlyIds !== undefined) return { ...base, ...none }
+      if (onlyIds !== undefined) {
+        if (!review) return { ...base, ...none }
+        // A review: due questions move on and right ones pay coins. If that fails, the round is
+        // still saved; the end screen just shows no coins.
+        const coins = await finishReview(id).catch(() => null)
+        return { ...base, ...none, coinsAwarded: coins }
+      }
       try {
         const rewards = await playRewards(id)
         return { ...base, ...rewards }

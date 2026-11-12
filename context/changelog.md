@@ -2,6 +2,26 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Learning that earns - `learning-rewards` (upgrade plan chunk 3)
+
+- **Today's review** (student home): questions a student missed in a scored play come back the next day, then 3, 7
+  and 14 days after each right review (then they're mastered); a wrong review brings it back tomorrow. Up to 5 a
+  day, grouped by game; a review is a practice round of those questions (hidden from teacher results like any
+  practice). `finish_review` moves each due question on and pays 5 coins per right one, at most 25 a day; the end
+  screen says "Review done!" and shows the coins.
+- **Streak and badges**: home shows "N days in a row" (any finished play, practice included; alive until the end of
+  the day after the last play). My progress shows 8 badges for effort and mastery (first game, 10 games, 3 stars,
+  3 stars in 5 games, a 30-point comeback, 5 practice/review rounds, 3- and 7-day streaks), worked out from the
+  plays (`src/lib/badges.ts`, nothing stored).
+- **Class reef goal**: the teacher sets an average of stars, a date and a reward on the class reef panel; students
+  see "Class goal: 2.5 stars per student on average by Nov 19 for Extra recess" with a progress bar.
+- **Cheers**: a student can cheer a classmate's reef item once a day (not their own); the item card shows its cheers.
+- Migrations `20261112000002_review_coin_reason.sql` (coin reason `review`, own file) and
+  `20261112000003_learning_rewards.sql` (`review_items`, `review_sessions`, `todays_review`, `finish_review`, the
+  goal columns on `classes`, `reef_cheers`, `cheer_reef_item`, `class_reef_items` returns cheers). Tests: DB
+  behaviours (review schedule, coins, the daily cap, twice-finished rounds, cheers, goal limits), unit (badges,
+  streaks, review grouping, the review end screen), smoke (review round and coins, badges, a cheer, a goal).
+
 ## The teaching loop - `teaching-loop` (upgrade plan chunk 2)
 
 - **Review what they missed** (Results): the questions under 70% right are preselected, the students whose best

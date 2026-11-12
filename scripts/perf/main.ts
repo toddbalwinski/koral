@@ -106,6 +106,8 @@ function boot() {
         spent: 0,
         plotId: plot?.id ?? null,
         changedAt: '',
+        cheers: 0,
+        cheeredToday: false,
       }
     })
     // go=x,y swims there after boot (to photograph anywhere in the world).

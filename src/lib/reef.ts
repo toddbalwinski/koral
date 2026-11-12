@@ -438,6 +438,10 @@ export type ReefPlacement = {
   plotId: string | null
   /** When it was bought or last upgraded. */
   changedAt: string
+  /** Classmates' cheers, all time. */
+  cheers: number
+  /** Whether the viewer cheered it today (once a day each). */
+  cheeredToday: boolean
 }
 
 /** The water in use: the newest water bought, or the classic deep blue. */

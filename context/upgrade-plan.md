@@ -29,12 +29,12 @@ clash); limiting who can become a teacher (no clients yet; revisit before school
 - [x] **Skills view (#6)**: questions carry a topic (bank questions already do); Insights and student profiles show
       accuracy per topic ("Fractions 62%").
 
-## Chunk 3: learning that earns (student motivation)
+## Chunk 3: learning that earns (student motivation) (done, `learning-rewards`)
 
-- [ ] **Daily review**: up to 5 questions the student missed before, spaced out (1, 3, 7, 14 days after a miss),
+- [x] **Daily review**: up to 5 questions the student missed before, spaced out (1, 3, 7, 14 days after a miss),
       earning a few coins each, so there is always something worth doing and the reef keeps growing.
-- [ ] **Streaks and badges (#22)**: days in a row with a review or a play; a first set of badges for effort and mastery.
-- [ ] **Class reef goal**: the teacher sets a goal ("3 stars average by Friday: extra recess") with a progress bar on
+- [x] **Streaks and badges (#22)**: days in a row with a review or a play; a first set of badges for effort and mastery.
+- [x] **Class reef goal**: the teacher sets a goal ("3 stars average by Friday: extra recess") with a progress bar on
       student home. **Cheers** on classmates' buildings (one per building per day, no chat).
 
 ## Chunk 4: access and resilience

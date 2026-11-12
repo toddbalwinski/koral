@@ -43,6 +43,8 @@ describe('class reef', () => {
       spent: 0,
       plotId: null,
       changedAt: '',
+      cheers: 0,
+      cheeredToday: false,
     })
     expect(reefWater([])).toBe('deep')
     expect(reefWater([row('sunlit', null), row('kelp', 3), row('twilight', null)])).toBe('twilight')

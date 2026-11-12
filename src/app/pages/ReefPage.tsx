@@ -11,6 +11,7 @@ import { randomAvatar } from '@/lib/avatars'
 import { getMyAvatar, listClassAvatars, saveMyAvatar } from '@/lib/avatarsApi'
 import {
   buyReefItem,
+  cheerReefItem,
   claimReefStarter,
   getReefSeen,
   hasReefStarter,
@@ -432,7 +433,25 @@ export function ReefPage({
             <p>
               <strong>{selectedItem.name}</strong>, level {selected.level}, added by{' '}
               {ownerLabel(selected)}.
+              {selected.cheers > 0 &&
+                ` ${selected.cheers} ${selected.cheers === 1 ? 'cheer' : 'cheers'}.`}
             </p>
+            {!selected.mine && selected.x !== null && (
+              <button
+                type="button"
+                className="button button--secondary button--small"
+                disabled={busy || selected.cheeredToday}
+                onClick={() =>
+                  void act(
+                    () => cheerReefItem(selected.id).then(() => undefined),
+                    `You cheered the ${selectedItem.name.toLowerCase()}!`,
+                  )
+                }
+              >
+                <span aria-hidden="true">👏</span>{' '}
+                {selected.cheeredToday ? 'Cheered today' : 'Cheer'}
+              </button>
+            )}
             {nextCost !== null && (
               <button
                 type="button"

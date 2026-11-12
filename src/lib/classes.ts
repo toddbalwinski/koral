@@ -105,6 +105,8 @@ export async function listReefItems(classId: string): Promise<ReefPlacement[]> {
     spent: r.spent,
     plotId: r.plot_id,
     changedAt: r.changed_at,
+    cheers: r.cheers,
+    cheeredToday: r.cheered_today,
   }))
 }
 
@@ -181,6 +183,29 @@ export async function refreshJoinCode(classId: string): Promise<string> {
 /** Teacher only: close (or reopen) the class to new students, keeping the code. */
 export async function setJoinLocked(classId: string, locked: boolean): Promise<void> {
   const { error } = await supabase.from('classes').update({ join_locked: locked }).eq('id', classId)
+  if (error) throw error
+}
+
+/** Cheers a classmate's reef item (once a day). Returns its total cheers. */
+export async function cheerReefItem(id: string): Promise<number> {
+  const { data, error } = await supabase.rpc('cheer_reef_item', { reef_item: id })
+  if (error) throw error
+  return data
+}
+
+/** A class's reef goal: an average of stars to reach, by a date, and what it earns. */
+export type ReefGoal = { stars: number | null; reward: string | null; by: string | null }
+
+/** Teacher only: sets (or, with stars null, clears) the class reef goal. */
+export async function setReefGoal(classId: string, goal: ReefGoal): Promise<void> {
+  const { error } = await supabase
+    .from('classes')
+    .update({
+      reef_goal_stars: goal.stars,
+      reef_goal_reward: goal.stars === null ? null : goal.reward,
+      reef_goal_by: goal.stars === null ? null : goal.by,
+    })
+    .eq('id', classId)
   if (error) throw error
 }
 

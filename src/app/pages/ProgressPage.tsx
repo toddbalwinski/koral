@@ -3,22 +3,33 @@ import { ColumnChart } from '@/app/components/teacher/ColumnChart'
 import { GAME_TEMPLATES } from '@/games/templates'
 import { formatShortDate } from '@/lib/dates'
 import type { FinishedPlay, GameInstance } from '@/lib/games'
+import { badges } from '@/lib/badges'
 import { averagePercent } from '@/lib/results'
 
 type ProgressPageProps = {
   games: GameInstance[]
   /** The student's own finished plays (RLS gives students only theirs). */
   plays: FinishedPlay[]
+  /** How many practice and review rounds they've finished (for the Reviewer badge). */
+  practiceRounds?: number
+  /** Their longest run of days in a row with a play. */
+  bestStreak?: number
 }
 
 const percent = (p: FinishedPlay) => Math.round((p.score / p.total) * 100)
 
 /** A student's own progress: how they're doing, every game, and flashcards to study. */
-export function ProgressPage({ games, plays }: ProgressPageProps) {
+export function ProgressPage({
+  games,
+  plays,
+  practiceRounds = 0,
+  bestStreak = 0,
+}: ProgressPageProps) {
   const own = [...plays].sort(
     (a, b) => new Date(a.completed_at).getTime() - new Date(b.completed_at).getTime(),
   )
   const average = averagePercent(own)
+  const badgeList = badges(own, practiceRounds, bestStreak)
   const bestStars = (gameId: string) =>
     Math.max(0, ...own.filter((p) => p.game_instance_id === gameId).map((p) => p.stars ?? 0))
   const stars = games.reduce((sum, g) => sum + bestStars(g.id), 0)
@@ -88,6 +99,27 @@ export function ProgressPage({ games, plays }: ProgressPageProps) {
           />
         </section>
       )}
+
+      <section className="insight-block" aria-labelledby="my-badges">
+        <h2 className="section-title" id="my-badges">
+          Badges{' '}
+          <span className="muted num">
+            {badgeList.filter((b) => b.earned).length} of {badgeList.length}
+          </span>
+        </h2>
+        <ul className="badge-grid">
+          {badgeList.map((b) => (
+            <li key={b.id} className={b.earned ? 'badge badge--earned' : 'badge'}>
+              <span className="badge-medal" aria-hidden="true">
+                {b.earned ? '🏅' : '○'}
+              </span>
+              <strong>{b.name}</strong>
+              <span className="muted">{b.description}</span>
+              <span className="visually-hidden">{b.earned ? 'Earned' : 'Not yet'}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <section className="insight-block" aria-labelledby="my-games">
         <h2 className="section-title" id="my-games">
