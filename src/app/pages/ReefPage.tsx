@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AvatarEditor } from '@/app/components/AvatarEditor'
 import { Link } from '@/app/components/Link'
 import { ReefBuildList } from '@/app/components/ReefBuildList'
@@ -12,10 +12,14 @@ import { getMyAvatar, listClassAvatars, saveMyAvatar } from '@/lib/avatarsApi'
 import {
   buyReefItem,
   claimReefStarter,
+  getReefSeen,
   hasReefStarter,
   moveReefItem,
+  touchReefSeen,
   upgradeReefItem,
 } from '@/lib/classes'
+import { reportError } from '@/lib/errorReporting'
+import { feedLine, newSince } from '@/lib/reefFeed'
 import { webglAvailable } from '@/lib/capabilities'
 import { errorMessage } from '@/lib/errors'
 import { myCoinBalance } from '@/lib/games'
@@ -59,7 +63,19 @@ const anySpot = () =>
   )
 
 /** The reef shop: a student spends their coins on their class's shared reef. */
-export function ReefPage({ classId, className }: { classId: string; className: string }) {
+export function ReefPage({
+  classId,
+  className,
+  paused = false,
+  nameTags = true,
+}: {
+  classId: string
+  className: string
+  /** The teacher has paused the reef: look, but don't build. */
+  paused?: boolean
+  /** Show classmates' names over their fish. */
+  nameTags?: boolean
+}) {
   const reef = useClassReef(classId)
   const coins = useAsync(myCoinBalance, [])
   const [balance, setBalance] = useState<number | null>(null)
@@ -81,6 +97,12 @@ export function ReefPage({ classId, className }: { classId: string; className: s
   const [chosenPlot, setChosenPlot] = useState('')
   const [starterRev, setStarterRev] = useState(0)
   const starter = useAsync(() => hasReefStarter(classId), [classId, starterRev])
+  // "New since your last visit": read when they last looked, then mark this visit.
+  const seen = useAsync(() => getReefSeen(classId), [classId])
+  const seenLoaded = seen.data !== undefined
+  useEffect(() => {
+    if (seenLoaded) touchReefSeen(classId).catch(reportError)
+  }, [seenLoaded, classId])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<string | null>(null)
@@ -167,6 +189,7 @@ export function ReefPage({ classId, className }: { classId: string; className: s
   }
 
   function buy(item: ReefCatalogItem) {
+    if (paused) return
     setDone(null)
     setError(null)
     setSelectedId(null)
@@ -178,6 +201,7 @@ export function ReefPage({ classId, className }: { classId: string; className: s
   }
 
   const placing = mode.kind !== 'look'
+  const fresh = newSince(items, seen.data ?? null)
   const placeItem =
     mode.kind === 'place' || mode.kind === 'starter'
       ? mode.item
@@ -219,6 +243,27 @@ export function ReefPage({ classId, className }: { classId: string; className: s
       <p className="muted">
         Everyone in your class builds this reef together. {nextUnlockText(unlocked, average)}
       </p>
+
+      {paused && (
+        <p className="reef-paused" role="status">
+          Your teacher has paused the reef for now. You can look around, but nothing can be built or
+          moved until they turn it back on.
+        </p>
+      )}
+
+      {fresh.length > 0 && (
+        <section className="reef-feed" aria-labelledby="reef-feed-title">
+          <h2 className="section-title" id="reef-feed-title">
+            New since your last visit
+          </h2>
+          <ul>
+            {fresh.slice(0, 6).map((p) => (
+              <li key={p.id}>{feedLine(p)}</li>
+            ))}
+          </ul>
+          {fresh.length > 6 && <p className="muted">…and {fresh.length - 6} more.</p>}
+        </section>
+      )}
 
       {webglAvailable() && (
         <button
@@ -274,6 +319,7 @@ export function ReefPage({ classId, className }: { classId: string; className: s
               onItem={(id) => !placing && setSelectedId(id)}
               onPlot={putOnPlot}
               onSpot={tapSea}
+              nameTags={nameTags}
             />
           )}
         </div>
@@ -290,7 +336,7 @@ export function ReefPage({ classId, className }: { classId: string; className: s
         </div>
       )}
 
-      {starter.data === false && !placing && (
+      {starter.data === false && !placing && !paused && (
         <section className="reef-starter" aria-labelledby="reef-starter-title">
           <h2 className="section-title" id="reef-starter-title">
             Your free starter
@@ -391,7 +437,7 @@ export function ReefPage({ classId, className }: { classId: string; className: s
               <button
                 type="button"
                 className="button button--primary button--small"
-                disabled={busy || coinsLeft < nextCost}
+                disabled={busy || paused || coinsLeft < nextCost}
                 onClick={() =>
                   void act(
                     () => upgradeReefItem(selected.id),
@@ -419,7 +465,7 @@ export function ReefPage({ classId, className }: { classId: string; className: s
               <button
                 type="button"
                 className="button button--secondary button--small"
-                disabled={busy}
+                disabled={busy || paused}
                 onClick={() => setMode({ kind: 'move', item: selected })}
               >
                 Move it
@@ -466,15 +512,17 @@ export function ReefPage({ classId, className }: { classId: string; className: s
                   const inUse = item.kind === 'water' && water === item.id
                   const short = item.price - coinsLeft
                   const limited = item.kind !== 'water' && full
-                  const label = locked
-                    ? `Class needs ${REEF_THRESHOLDS[item.unlock - 1]}★`
-                    : inUse
-                      ? 'In use'
-                      : limited
-                        ? 'Reef limit reached'
-                        : short > 0
-                          ? `Need ${short} more`
-                          : 'Buy'
+                  const label = paused
+                    ? 'Paused'
+                    : locked
+                      ? `Class needs ${REEF_THRESHOLDS[item.unlock - 1]}★`
+                      : inUse
+                        ? 'In use'
+                        : limited
+                          ? 'Reef limit reached'
+                          : short > 0
+                            ? `Need ${short} more`
+                            : 'Buy'
                   return (
                     <li
                       key={item.id}

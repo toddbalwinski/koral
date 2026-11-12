@@ -1466,6 +1466,31 @@ a.person:hover {
   }
 }
 
+.reef-paused {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-inner);
+  background: var(--pill-warning-bg);
+  color: var(--pill-warning-ink);
+  font-weight: 600;
+}
+
+.reef-feed {
+  padding: 12px 16px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.reef-feed .section-title {
+  margin: 0 0 4px;
+}
+
+.reef-feed ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
 .reef-starter {
   display: grid;
   gap: 6px;

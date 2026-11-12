@@ -140,6 +140,7 @@ export type Database = {
           leaderboard_enabled: boolean
           name: string
           reef_enabled: boolean
+          reef_name_tags: boolean
           reef_paused: boolean
           reef_unlocked: number
           rewards_enabled: boolean
@@ -153,6 +154,7 @@ export type Database = {
           leaderboard_enabled?: boolean
           name: string
           reef_enabled?: boolean
+          reef_name_tags?: boolean
           reef_paused?: boolean
           reef_unlocked?: number
           rewards_enabled?: boolean
@@ -166,6 +168,7 @@ export type Database = {
           leaderboard_enabled?: boolean
           name?: string
           reef_enabled?: boolean
+          reef_name_tags?: boolean
           reef_paused?: boolean
           reef_unlocked?: number
           rewards_enabled?: boolean
@@ -729,6 +732,7 @@ export type Database = {
           leaderboard_enabled: boolean
           name: string
           reef_enabled: boolean
+          reef_name_tags: boolean
           reef_paused: boolean
           reef_unlocked: number
           rewards_enabled: boolean

@@ -106,7 +106,8 @@ const db: Record<string, Row[]> = {
       rewards_enabled: true,
       reef_enabled: true,
       reef_unlocked: 0,
-      reef_paused: false,
+      reef_paused: new URLSearchParams(location.search).get('reef') === 'paused',
+      reef_name_tags: true,
       created_at: NOW,
     },
   ],
@@ -287,7 +288,8 @@ const db: Record<string, Row[]> = {
       accessory: null,
     },
   ],
-  reef_last_seen: [],
+  // The student last looked at Room 5's reef before Maya added her clownfish.
+  reef_last_seen: [{ student_id: ANA, class_id: CLASS, seen_at: '2026-01-01T00:00:00Z' }],
   reef_starter_claims: [],
   // Maya put a clownfish on Room 5's reef (25 coins).
   reef_items: [
@@ -426,7 +428,11 @@ class Query implements PromiseLike<Result> {
       if (this.table === 'play_sessions' && role === 'student') {
         rows = rows.filter((r) => r.student_id === me)
       }
-      if (this.table === 'student_avatars' || this.table === 'reef_starter_claims')
+      if (
+        this.table === 'student_avatars' ||
+        this.table === 'reef_starter_claims' ||
+        this.table === 'reef_last_seen'
+      )
         rows = rows.filter((r) => r.student_id === me)
       if (this.table === 'classes') {
         rows = rows.filter(

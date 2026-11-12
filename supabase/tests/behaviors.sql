@@ -1219,6 +1219,29 @@ do $$ begin
     'claiming the starter writes no ledger row';
 end $$;
 
+-- Reef name tags: on by default; the teacher can turn them off, a student can't ----------------
+do $$ begin
+  assert (select reef_name_tags from public.classes where id = 'c0000000-0000-0000-0000-0000000000f1'),
+    'name tags start on';
+end $$;
+select pg_temp.act_as('77777777-7777-7777-7777-777777777777') \g /dev/null
+set role authenticated;
+update public.classes set reef_name_tags = false where id = 'c0000000-0000-0000-0000-0000000000f1';
+reset role;
+do $$ begin
+  assert (select reef_name_tags from public.classes where id = 'c0000000-0000-0000-0000-0000000000f1'),
+    'a student cannot turn name tags off';
+end $$;
+select pg_temp.act_as('11111111-1111-1111-1111-111111111111') \g /dev/null
+set role authenticated;
+update public.classes set reef_name_tags = false, reef_paused = true
+  where id = 'c0000000-0000-0000-0000-0000000000f1';
+reset role;
+do $$ begin
+  assert (select not reef_name_tags and reef_paused from public.classes where id = 'c0000000-0000-0000-0000-0000000000f1'),
+    'the teacher turns name tags off and pauses the reef';
+end $$;
+
 -- Study cards: only answered questions, only when answers are shown ------------------------
 select pg_temp.act_as('33333333-3333-3333-3333-333333333333') \g /dev/null
 set role authenticated;

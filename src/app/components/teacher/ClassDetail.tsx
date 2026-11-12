@@ -248,7 +248,12 @@ export function ClassDetail({
             classId={classRow.id}
             reef={
               reef ? (
-                <ClassReef classId={classRow.id} className={classRow.name} audience="teacher" />
+                <ClassReef
+                  classId={classRow.id}
+                  className={classRow.name}
+                  audience="teacher"
+                  settings={{ paused: classRow.reef_paused, nameTags: classRow.reef_name_tags }}
+                />
               ) : null
             }
             students={students.data}

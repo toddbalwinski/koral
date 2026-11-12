@@ -6,7 +6,7 @@ import { useAsync } from '@/app/hooks/useAsync'
 import { useClassReef } from '@/app/hooks/useClassReef'
 import { listClassAvatars } from '@/lib/avatarsApi'
 import { webglAvailable } from '@/lib/capabilities'
-import { removeReefItem } from '@/lib/classes'
+import { removeReefItem, setReefNameTags, setReefPaused } from '@/lib/classes'
 import { errorMessage } from '@/lib/errors'
 import { nextUnlockText, reefCatalogItem, reefWater } from '@/lib/reef'
 import type { ReefPlacement } from '@/lib/reef'
@@ -21,6 +21,7 @@ export function ClassReef({
   audience,
   canShop = false,
   refreshKey = 0,
+  settings,
 }: {
   classId: string
   className: string
@@ -29,6 +30,8 @@ export function ClassReef({
   canShop?: boolean
   /** Change it (e.g. the number of plays) to reload the reef after new stars. */
   refreshKey?: number
+  /** Teachers: the class's reef switches (pause building, name tags over fish). */
+  settings?: { paused: boolean; nameTags: boolean }
 }) {
   const reef = useClassReef(classId, refreshKey)
   const section = useRef<HTMLElement>(null)
@@ -37,6 +40,8 @@ export function ClassReef({
   const [error, setError] = useState<string | null>(null)
   // Teachers can open the explorable world here (a free camera, the class tour, full screen).
   const [exploring, setExploring] = useState(false)
+  const [paused, setPaused] = useState(settings?.paused ?? false)
+  const [nameTags, setNameTags] = useState(settings?.nameTags ?? true)
   const mates = useAsync(
     () => (exploring ? listClassAvatars(classId) : Promise.resolve([])),
     [classId, exploring],
@@ -50,6 +55,22 @@ export function ClassReef({
   const { unlocked, average, items } = reef.data
   const placed = items.filter((i) => i.x !== null)
   const teacher = audience === 'teacher'
+
+  /** Flips a reef switch, showing the new state at once and undoing it if saving fails. */
+  async function flip(
+    save: (on: boolean) => Promise<void>,
+    set: (on: boolean) => void,
+    on: boolean,
+  ) {
+    set(on)
+    try {
+      await save(on)
+      setError(null)
+    } catch (err) {
+      set(!on)
+      setError(errorMessage(err))
+    }
+  }
 
   async function remove(item: ReefPlacement) {
     const name = reefCatalogItem(item.itemId)?.name ?? 'this'
@@ -81,6 +102,7 @@ export function ClassReef({
             selectedId={selected?.id ?? null}
             label={`${className}'s reef world`}
             mode="teacher"
+            nameTags={nameTags}
             onItem={(id) => setSelected(items.find((i) => i.id === id) ?? null)}
           />
         </div>
@@ -136,6 +158,28 @@ export function ClassReef({
             <Link to={`/reef/${classId}`} className="button button--primary button--small">
               Add to the reef
             </Link>
+          )}
+          {teacher && settings && (
+            <>
+              <button
+                type="button"
+                className="button button--secondary button--small"
+                aria-pressed={paused}
+                onClick={() => void flip((on) => setReefPaused(classId, on), setPaused, !paused)}
+              >
+                {paused ? 'Let students build again' : 'Pause building'}
+              </button>
+              <button
+                type="button"
+                className="button button--secondary button--small"
+                aria-pressed={!nameTags}
+                onClick={() =>
+                  void flip((on) => setReefNameTags(classId, on), setNameTags, !nameTags)
+                }
+              >
+                {nameTags ? 'Hide names on fish' : 'Show names on fish'}
+              </button>
+            </>
           )}
           {teacher && webglAvailable() && (
             <button

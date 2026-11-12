@@ -222,6 +222,13 @@ try {
     // Reef shop: spend coins on the class's shared reef.
     await reef.getByRole('link', { name: 'Add to the reef' }).click()
     await page.getByRole('heading', { name: "Room 5's reef" }).waitFor()
+    await page.getByRole('region', { name: 'New since your last visit' }).waitFor()
+    check(
+      (await page.getByRole('region', { name: 'New since your last visit' }).innerText()).includes(
+        'Maya added a clownfish',
+      ),
+      'the reef says what classmates added since the last visit',
+    )
     const reefCoins = async () => Number(await page.locator('.reef-page-coins strong').innerText())
     const before = await reefCoins()
     check(
@@ -317,6 +324,27 @@ try {
 
   // Teacher: lands on the dashboard (roles route to their own tools).
   {
+    // A paused reef: students can look around but not build.
+    const paused = await open('student&reef=paused')
+    await paused.page.getByRole('heading', { name: 'Room 5' }).waitFor()
+    await paused.page
+      .getByRole('region', { name: "Room 5's reef" })
+      .getByRole('link', { name: 'Add to the reef' })
+      .click()
+    await paused.page.getByText('Your teacher has paused the reef').waitFor()
+    check(
+      (await paused.page.getByRole('button', { name: /^Buy / }).count()) === 0 &&
+        (await paused.page.getByRole('heading', { name: 'Your free starter' }).count()) === 0,
+      'a paused reef shows a banner and nothing can be bought',
+    )
+    check(
+      paused.errors.length === 0,
+      `no page errors on the paused reef (${paused.errors.join('; ')})`,
+    )
+    await paused.context.close()
+  }
+
+  {
     const { context, page, errors } = await open('teacher')
     await page.getByRole('complementary', { name: 'Your classes' }).waitFor()
     check(true, 'teacher lands on the teacher dashboard')
@@ -378,6 +406,13 @@ try {
     check(
       (await teacherReef.getByRole('button', { name: 'Take the class tour' }).count()) === 1,
       'the teacher opens the reef world and starts and stops the class tour',
+    )
+    await teacherReef.getByRole('button', { name: 'Pause building' }).click()
+    await teacherReef.getByRole('button', { name: 'Hide names on fish' }).click()
+    check(
+      (await teacherReef.getByRole('button', { name: 'Let students build again' }).count()) === 1 &&
+        (await teacherReef.getByRole('button', { name: 'Show names on fish' }).count()) === 1,
+      'the teacher pauses building and hides name tags',
     )
     await teacherReef.getByRole('button', { name: 'Back to the reef picture' }).click()
     const caleb = page.locator('.help-row', { hasText: 'Caleb Okafor' })

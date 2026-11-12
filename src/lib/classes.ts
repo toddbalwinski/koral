@@ -153,6 +153,23 @@ export async function setReefPaused(classId: string, paused: boolean): Promise<v
   if (error) throw error
 }
 
+/** Teacher only: shows or hides classmates' names over their fish in the reef world. */
+export async function setReefNameTags(classId: string, on: boolean): Promise<void> {
+  const { error } = await supabase.from('classes').update({ reef_name_tags: on }).eq('id', classId)
+  if (error) throw error
+}
+
+/** When the student last looked at this class's reef, or null on a first visit. */
+export async function getReefSeen(classId: string): Promise<Date | null> {
+  const { data, error } = await supabase
+    .from('reef_last_seen')
+    .select('seen_at')
+    .eq('class_id', classId)
+    .maybeSingle()
+  if (error) throw error
+  return data ? new Date(data.seen_at) : null
+}
+
 /** Marks the reef as just looked at ("new since your last visit"). */
 export async function touchReefSeen(classId: string): Promise<void> {
   const { data, error: userError } = await supabase.auth.getUser()
