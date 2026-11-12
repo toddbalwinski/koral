@@ -6,7 +6,62 @@ import { buildArt } from '@/games/reef-world/art'
 import { BUILDINGS } from '@/games/reef-world/buildings'
 import type { WorldLive } from '@/games/reef-world/types'
 import { reducedMotion } from '@/games/shared/motion'
-import { PLOTS, PLOT_FOOTPRINT, WORLD_HEIGHT } from '@/lib/reefWorld'
+import { mixColor } from '@/games/reef-world/layers'
+import { fillPolygon, seeded } from '@/games/reef-world/textures'
+import { PLOTS, PLOT_FOOTPRINT, WORLD_HEIGHT, districtById } from '@/lib/reefWorld'
+import type { Plot } from '@/lib/reefWorld'
+
+/** Where a building's base sits below its plot's centre (the art is drawn around the centre). */
+const BASE: Record<Plot['size'], number> = { small: 38, medium: 70, large: 102 }
+
+/**
+ * A plot is a sandy rock shelf for buildings to stand on, so the districts have shape even before
+ * anything is built. All 70 go in one Graphics.
+ */
+function drawShelves(scene: Scene) {
+  const g = scene.add.graphics().setDepth(-46)
+  for (const plot of PLOTS) {
+    const rand = seeded(plot.x * 7 + plot.y)
+    const w = PLOT_FOOTPRINT[plot.size] * 0.95
+    const top = plot.y + BASE[plot.size]
+    const ground = districtById(plot.district).palette.ground
+    const rock = mixColor(ground, 0x1e3a5f, 0.55)
+    const deep = mixColor(ground, 0x0b2440, 0.75)
+    // Rock body tapering down, with a lumpy underside.
+    const pts = [{ x: plot.x - w / 2, y: top }]
+    const steps = 7
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps
+      const depth = (0.35 + 0.55 * Math.sin(u * Math.PI)) * w * 0.32 * (0.8 + rand() * 0.4)
+      pts.push({ x: plot.x - w / 2 + 8 + u * (w - 16), y: top + depth })
+    }
+    pts.push({ x: plot.x + w / 2, y: top })
+    g.fillStyle(deep, 1)
+    fillPolygon(g, pts)
+    g.fillStyle(rock, 1)
+    fillPolygon(g, [
+      ...pts.slice(0, 1),
+      ...pts.slice(1, -1).map((p) => ({ x: p.x, y: top + (p.y - top) * 0.6 })),
+      ...pts.slice(-1),
+    ])
+    // Sand on top, a lighter lip, and a few pebbles and coral knobs on the rock.
+    g.fillStyle(ground, 1).fillEllipse(plot.x, top, w, 26)
+    g.fillStyle(mixColor(ground, 0xffffff, 0.35), 1).fillEllipse(
+      plot.x - w * 0.08,
+      top - 4,
+      w * 0.7,
+      9,
+    )
+    for (let k = 0; k < 3; k++) {
+      g.fillStyle([0xf472b6, 0xfb923c, 0xa78bfa][k], 0.85)
+      g.fillCircle(
+        plot.x - w * 0.35 + rand() * w * 0.7,
+        top + 16 + rand() * w * 0.12,
+        4 + rand() * 5,
+      )
+    }
+  }
+}
 
 /** Each level makes a thing this much bigger. */
 const LEVEL_GROWTH = 0.12
@@ -24,13 +79,12 @@ export type PlacedLayer = {
 export function createPlaced(scene: Scene): PlacedLayer {
   const calm = reducedMotion()
 
+  drawShelves(scene)
+  // The pads are invisible until a building is being placed; then the plots it fits glow.
   const pads = new Map<string, GameObjects.Rectangle>()
   for (const plot of PLOTS) {
     const size = PLOT_FOOTPRINT[plot.size]
-    const pad = scene.add
-      .rectangle(plot.x, plot.y, size, size, 0xffffff, 0.04)
-      .setStrokeStyle(3, 0xffffff, 0.18)
-      .setDepth(-45)
+    const pad = scene.add.rectangle(plot.x, plot.y, size, size, 0xffffff, 0).setDepth(-45)
     pads.set(plot.id, pad)
   }
 
@@ -61,7 +115,7 @@ export function createPlaced(scene: Scene): PlacedLayer {
             .on('pointerdown', () => emitGameEvent('plot-selected', id))
           litPads.push(pad)
         } else {
-          pad.setFillStyle(0xffffff, 0.04).setStrokeStyle(3, 0xffffff, 0.18)
+          pad.setFillStyle(0xffffff, 0).setStrokeStyle()
         }
       }
       if (litPads.length && !calm) {

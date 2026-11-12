@@ -82,6 +82,21 @@ export function stepFish(s: FishState, intent: Intent, dtMs: number): FishState 
   return { x, y, vx, vy, facing, dashMs, cooldownMs }
 }
 
+/** Within this distance of a target counts as there. */
+const ARRIVE = 20
+/** Start slowing down this far from a target, so the fish settles instead of overshooting. */
+const BRAKE = 260
+
+/** Steers toward a point (minimap taps, "Take me to...", the tour): full speed, then easing in. */
+export function autoSwimTo(f: FishState, to: { x: number; y: number }): Intent {
+  const dx = to.x - f.x
+  const dy = to.y - f.y
+  const dist = Math.hypot(dx, dy)
+  if (dist < ARRIVE) return { dx: 0, dy: 0, dash: false }
+  const push = Math.min(1, dist / BRAKE)
+  return { dx: (dx / dist) * push, dy: (dy / dist) * push, dash: false }
+}
+
 /** Where the camera should look: a little ahead of the fish, zoomed out as it speeds up. */
 export function cameraTarget(f: FishState): { x: number; y: number; zoom: number } {
   const speed = Math.hypot(f.vx, f.vy)

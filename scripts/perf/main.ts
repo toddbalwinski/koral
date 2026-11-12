@@ -2,6 +2,7 @@
 // student would (1.5 s to read, 7 of 10 right), restarts when a game ends, and records frame times.
 import { emitGameEvent, onGameEvent } from '@/games/EventBus'
 import { startReefWorld } from '@/games/reef-world/startReefWorld'
+import { PLOTS } from '@/lib/reefWorld'
 import { startGame } from '@/games/startGame'
 import { COSMETICS } from '@/lib/cosmetics'
 import type { EquippedCosmetics } from '@/lib/cosmetics'
@@ -90,26 +91,34 @@ function boot() {
     const entries = (params.get('show') ?? '').split(',').filter(Boolean)
     const rows = Math.ceil(entries.length / cols)
     const show = entries.map((entry, i) => {
-      const [itemId, level] = entry.split(':')
+      // id:level, or id:level@plot to stand it on that plot.
+      const [what, plotId] = entry.split('@')
+      const [itemId, level] = what.split(':')
+      const plot = PLOTS.find((p) => p.id === plotId)
       return {
         id: `show-${i}`,
         itemId,
-        x: 3000 + ((i % cols) - (cols - 1) / 2) * gap,
-        y: 1500 + (Math.floor(i / cols) - (rows - 1) / 2) * gap * 0.7,
+        x: plot?.x ?? 3000 + ((i % cols) - (cols - 1) / 2) * gap,
+        y: plot?.y ?? 1500 + (Math.floor(i / cols) - (rows - 1) / 2) * gap * 0.7,
         level: Number(level ?? 1),
         addedBy: 'Perf',
         mine: false,
         spent: 0,
-        plotId: null,
+        plotId: plot?.id ?? null,
         changedAt: '',
       }
     })
+    // go=x,y swims there after boot (to photograph anywhere in the world).
+    const go = params.get('go')?.split(',').map(Number)
+    if (go) setTimeout(() => emitGameEvent('swim-to', { x: go[0], y: go[1] }), 600)
     game = startReefWorld(document.getElementById('game')!, {
       live: { items: show, highlightPlots: [], pickSpot: false, selectedId: null },
       water: params.get('water') ?? 'deep',
       avatar: null,
       classmates: [],
       lowDetail: params.get('low') === '1',
+      mode: 'student',
+      nameTags: true,
     })
     w.__game = game
     return

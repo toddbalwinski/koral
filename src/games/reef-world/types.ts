@@ -10,6 +10,10 @@ export type ReefWorldData = {
   classmates: ClassAvatar[]
   /** Fewer layers and effects, for slow devices. */
   lowDetail: boolean
+  /** A student swims their own fish; a teacher steers an invisible camera (and can run the tour). */
+  mode: 'student' | 'teacher'
+  /** Show classmates' first names over their fish (the teacher can turn this off). */
+  nameTags: boolean
 }
 
 /** What changes while the world is open (sent as the `world-live` event, no restart). */

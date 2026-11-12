@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from '@/app/components/Link'
 import { ReefScene } from '@/app/components/ReefScene'
+import { ReefWorldStage } from '@/app/components/ReefWorldStage'
+import { useAsync } from '@/app/hooks/useAsync'
 import { useClassReef } from '@/app/hooks/useClassReef'
+import { listClassAvatars } from '@/lib/avatarsApi'
+import { webglAvailable } from '@/lib/capabilities'
 import { removeReefItem } from '@/lib/classes'
 import { errorMessage } from '@/lib/errors'
 import { nextUnlockText, reefCatalogItem, reefWater } from '@/lib/reef'
@@ -31,6 +35,12 @@ export function ClassReef({
   const [full, setFull] = useState(false)
   const [selected, setSelected] = useState<ReefPlacement | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // Teachers can open the explorable world here (a free camera, the class tour, full screen).
+  const [exploring, setExploring] = useState(false)
+  const mates = useAsync(
+    () => (exploring ? listClassAvatars(classId) : Promise.resolve([])),
+    [classId, exploring],
+  )
   useEffect(() => {
     const update = () => setFull(document.fullscreenElement !== null)
     document.addEventListener('fullscreenchange', update)
@@ -56,14 +66,33 @@ export function ClassReef({
   }
 
   return (
-    <section className="reef" aria-label={`${className}'s reef`} ref={section}>
-      <ReefScene
-        items={items}
-        water={reefWater(items)}
-        label={`${className}'s reef with ${placed.length} ${placed.length === 1 ? 'thing' : 'things'} on it`}
-        selectedId={selected?.id}
-        onItemClick={teacher && !full ? setSelected : undefined}
-      />
+    <section
+      className={exploring ? 'reef reef--world' : 'reef'}
+      aria-label={`${className}'s reef`}
+      ref={section}
+    >
+      {exploring ? (
+        <div className="reef-world-panel">
+          <ReefWorldStage
+            items={items}
+            water={reefWater(items)}
+            avatar={null}
+            classmates={mates.data ?? []}
+            selectedId={selected?.id ?? null}
+            label={`${className}'s reef world`}
+            mode="teacher"
+            onItem={(id) => setSelected(items.find((i) => i.id === id) ?? null)}
+          />
+        </div>
+      ) : (
+        <ReefScene
+          items={items}
+          water={reefWater(items)}
+          label={`${className}'s reef with ${placed.length} ${placed.length === 1 ? 'thing' : 'things'} on it`}
+          selectedId={selected?.id}
+          onItemClick={teacher && !full ? setSelected : undefined}
+        />
+      )}
       <div className="reef-text">
         <p className="reef-title">
           {className}'s reef{' '}
@@ -107,6 +136,18 @@ export function ClassReef({
             <Link to={`/reef/${classId}`} className="button button--primary button--small">
               Add to the reef
             </Link>
+          )}
+          {teacher && webglAvailable() && (
+            <button
+              type="button"
+              className="button button--secondary button--small"
+              onClick={() => {
+                setSelected(null)
+                setExploring((e) => !e)
+              }}
+            >
+              {exploring ? 'Back to the reef picture' : 'Explore the reef world'}
+            </button>
           )}
           {teacher && document.fullscreenEnabled && (
             // For showing the class on a projector. Esc (or the browser's own control) exits.

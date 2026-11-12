@@ -9,9 +9,18 @@ type Props = Omit<ReefWorldData, 'live'> & {
 
 /**
  * The explorable reef. Phaser is imported on demand (it's large) and destroyed on unmount.
- * Changing `live` updates the open world; changing the avatar, classmates, water or detail restarts it.
+ * Changing `live` updates the open world; changing anything else restarts it.
  */
-export function ReefWorld({ live, avatar, classmates, water, lowDetail, label }: Props) {
+export function ReefWorld({
+  live,
+  avatar,
+  classmates,
+  water,
+  lowDetail,
+  mode,
+  nameTags,
+  label,
+}: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const latest = useRef(live)
 
@@ -33,6 +42,8 @@ export function ReefWorld({ live, avatar, classmates, water, lowDetail, label }:
         classmates,
         water,
         lowDetail,
+        mode,
+        nameTags,
       })
       // As in PhaserGame: re-measure once a destroyed predecessor's canvas is gone.
       const remeasure = [100, 600].map((ms) => window.setTimeout(() => game.scale.refresh(), ms))
@@ -45,7 +56,7 @@ export function ReefWorld({ live, avatar, classmates, water, lowDetail, label }:
       cancelled = true
       stop()
     }
-  }, [avatar, classmates, water, lowDetail])
+  }, [avatar, classmates, water, lowDetail, mode, nameTags])
 
   return <div ref={ref} className="reef-world" role="img" aria-label={label} />
 }

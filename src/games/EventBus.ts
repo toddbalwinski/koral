@@ -27,6 +27,20 @@ export type GameEventMap = {
   'item-selected': string
   /** Reef world → React: the sea was tapped while picking a spot (world units). */
   'spot-selected': { x: number; y: number }
+  /** React → reef world: swim (or move the teacher's camera) to this world point. */
+  'swim-to': { x: number; y: number }
+  /** React → reef world: start (true) or stop (false) the district tour. */
+  tour: boolean
+  /** Reef world → React: where the swimmer is, a few times a second (for the minimap). */
+  'fish-moved': { x: number; y: number }
+  /** Reef world → React: the tour arrived somewhere (for an announcement). */
+  'tour-stop': { name: string }
+  /** Reef world → React: the tour finished or was interrupted. */
+  'tour-ended': null
+  /** React → reef world: take a photo; the world answers with photo-taken. */
+  photo: null
+  /** Reef world → React: a PNG of the current view (a data URL). */
+  'photo-taken': string
 }
 
 export function emitGameEvent<K extends keyof GameEventMap>(

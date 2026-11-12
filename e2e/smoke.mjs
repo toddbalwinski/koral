@@ -271,6 +271,14 @@ try {
     await page.waitForTimeout(1200)
     await page.keyboard.up('d')
     check(!seaBefore.equals(await canvas.screenshot()), 'the fish swims when a key is held')
+    const seaBeforeTrip = await canvas.screenshot()
+    await page.getByRole('button', { name: 'Sports Cove', exact: true }).click()
+    await page.waitForTimeout(1500)
+    check(
+      !seaBeforeTrip.equals(await canvas.screenshot()) &&
+        (await page.locator('.reef-minimap').count()) === 1,
+      '"Take me to" swims to a district, and the minimap shows the world',
+    )
     // The free starter: a hammock on a plot, no coins spent, offered only once.
     const coinsBeforeStarter = await reefCoins()
     await page.getByRole('button', { name: 'Hammock', exact: true }).click()
@@ -362,6 +370,16 @@ try {
     await page.getByRole('button', { name: 'Remove and refund' }).click()
     await page.getByText('Students fill it').waitFor()
     check(true, 'the teacher sees who added a reef item and removes it')
+    const teacherReef = page.getByRole('region', { name: "Room 5's reef" })
+    await teacherReef.getByRole('button', { name: 'Explore the reef world' }).click()
+    await teacherReef.locator('.reef-world canvas').waitFor()
+    await teacherReef.getByRole('button', { name: 'Take the class tour' }).click()
+    await teacherReef.getByRole('button', { name: 'Stop the tour' }).click()
+    check(
+      (await teacherReef.getByRole('button', { name: 'Take the class tour' }).count()) === 1,
+      'the teacher opens the reef world and starts and stops the class tour',
+    )
+    await teacherReef.getByRole('button', { name: 'Back to the reef picture' }).click()
     const caleb = page.locator('.help-row', { hasText: 'Caleb Okafor' })
     check(
       (await caleb.innerText()).includes('Scored 50% on their only play'),

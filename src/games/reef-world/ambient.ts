@@ -79,7 +79,7 @@ export function createAmbient(
       const mate = fish ? classmates[i] : undefined
       if (mate) sprite.setTexture(mate.key).clearTint().setScale(0.5)
       groups[kind].push({
-        label: mate
+        label: mate?.name
           ? scene.add
               .text(0, 0, mate.name, {
                 fontFamily: GAME_FONT,
