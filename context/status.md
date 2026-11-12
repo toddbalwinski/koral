@@ -53,8 +53,13 @@ project and recorded in its migration history. For how it was built see
   targets, a crosshair) and wear them in the games. Hidden when the teacher turns rewards off for the class.
 - See **My progress**: average, stars, scores over time, and every game; and **study** any game they've played
   with flashcards of the questions and right answers (when the teacher shows answers).
-- Watch their class's **reef** grow on their home page: 12 sea creatures unlock as the class's average stars
-  rise (the next one shows as a silhouette); it never shrinks.
+- Build their class's shared **reef**: class stars unlock creatures, decorations, waters and buildings in the reef
+  shop, and students spend their own coins to place them, make them bigger (up to level 3), or move their own.
+  **Explore the reef world** opens it as a big underwater world: swim their own fish (made in a customizer), see
+  classmates' fish, visit nine districts (minimap, "Take me to"), build on plots, take a photo, and see what's new
+  since their last visit. One free starter building per class. The teacher sees who added what, can remove
+  things (refunding the coins), explore with a free camera, run a class tour, pause building, hide names on
+  fish, and show the reef full screen.
 - Replay, or **practice just the questions they missed** (unscored and hidden from teachers), from the end screen or
   straight from their home screen.
 - Turn on **Read aloud** to hear each question and its choices; after a wrong answer, see the teacher's

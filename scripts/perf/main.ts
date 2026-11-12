@@ -1,6 +1,8 @@
 // Perf harness (see run.mjs): boots one scene with startGame, answers through the EventBus like a
 // student would (1.5 s to read, 7 of 10 right), restarts when a game ends, and records frame times.
 import { emitGameEvent, onGameEvent } from '@/games/EventBus'
+import { startReefWorld } from '@/games/reef-world/startReefWorld'
+import { PLOTS } from '@/lib/reefWorld'
 import { startGame } from '@/games/startGame'
 import { COSMETICS } from '@/lib/cosmetics'
 import type { EquippedCosmetics } from '@/lib/cosmetics'
@@ -8,6 +10,8 @@ import type { GameTemplateId, PlayableQuestionSet } from '@/lib/types'
 
 const params = new URLSearchParams(location.search)
 const template = (params.get('game') ?? 'target-shoot') as GameTemplateId
+// game=reef-world: the explorable reef (no questions; run.mjs steers the fish with the mouse).
+const world = params.get('game') === 'reef-world'
 const timeLimitSeconds = params.get('timer') ? Number(params.get('timer')) : null
 const speedBonus = params.get('speed') === '1'
 const lives = template === 'reef-runner' ? Number(params.get('lives') ?? 2) : null
@@ -79,6 +83,46 @@ w.__boots = boots
 function boot() {
   boots.push(performance.now())
   w.__games = (w.__games as number) + 1
+  if (world) {
+    // show=basketball-court:2,lantern:1 puts those (id:level) in a grid near the fish, for
+    // screenshots; cols (default 3) and gap (default 380 world units) set the grid.
+    const cols = Number(params.get('cols') ?? 3)
+    const gap = Number(params.get('gap') ?? 380)
+    const entries = (params.get('show') ?? '').split(',').filter(Boolean)
+    const rows = Math.ceil(entries.length / cols)
+    const show = entries.map((entry, i) => {
+      // id:level, or id:level@plot to stand it on that plot.
+      const [what, plotId] = entry.split('@')
+      const [itemId, level] = what.split(':')
+      const plot = PLOTS.find((p) => p.id === plotId)
+      return {
+        id: `show-${i}`,
+        itemId,
+        x: plot?.x ?? 3000 + ((i % cols) - (cols - 1) / 2) * gap,
+        y: plot?.y ?? 1500 + (Math.floor(i / cols) - (rows - 1) / 2) * gap * 0.7,
+        level: Number(level ?? 1),
+        addedBy: 'Perf',
+        mine: false,
+        spent: 0,
+        plotId: plot?.id ?? null,
+        changedAt: '',
+      }
+    })
+    // go=x,y swims there after boot (to photograph anywhere in the world).
+    const go = params.get('go')?.split(',').map(Number)
+    if (go) setTimeout(() => emitGameEvent('swim-to', { x: go[0], y: go[1] }), 600)
+    game = startReefWorld(document.getElementById('game')!, {
+      live: { items: show, highlightPlots: [], pickSpot: false, selectedId: null },
+      water: params.get('water') ?? 'deep',
+      avatar: null,
+      classmates: [],
+      lowDetail: params.get('low') === '1',
+      mode: 'student',
+      nameTags: true,
+    })
+    w.__game = game
+    return
+  }
   game = startGame(template, document.getElementById('game')!, questionSet, {
     timeLimitSeconds,
     speedBonus,

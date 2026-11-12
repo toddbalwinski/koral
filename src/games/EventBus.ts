@@ -1,5 +1,6 @@
 import { Events } from 'phaser'
 import type { Scene } from 'phaser'
+import type { WorldLive } from '@/games/reef-world/types'
 import type { AnswerResult, AnswerSubmission, GameResult, ScoreUpdate } from '@/lib/types'
 
 // Used to emit events between React components and Phaser scenes
@@ -18,6 +19,28 @@ export type GameEventMap = {
   'answer-failed': { questionId: string }
   'score-changed': ScoreUpdate
   'game-complete': GameResult
+  /** React → reef world: what changed while it is open (items, lit-up plots, selection). */
+  'world-live': WorldLive
+  /** Reef world → React: a lit-up plot was tapped. */
+  'plot-selected': string
+  /** Reef world → React: a placed thing was tapped (its placement id). */
+  'item-selected': string
+  /** Reef world → React: the sea was tapped while picking a spot (world units). */
+  'spot-selected': { x: number; y: number }
+  /** React → reef world: swim (or move the teacher's camera) to this world point. */
+  'swim-to': { x: number; y: number }
+  /** React → reef world: start (true) or stop (false) the district tour. */
+  tour: boolean
+  /** Reef world → React: where the swimmer is, a few times a second (for the minimap). */
+  'fish-moved': { x: number; y: number }
+  /** Reef world → React: the tour arrived somewhere (for an announcement). */
+  'tour-stop': { name: string }
+  /** Reef world → React: the tour finished or was interrupted. */
+  'tour-ended': null
+  /** React → reef world: take a photo; the world answers with photo-taken. */
+  photo: null
+  /** Reef world → React: a PNG of the current view (a data URL). */
+  'photo-taken': string
 }
 
 export function emitGameEvent<K extends keyof GameEventMap>(

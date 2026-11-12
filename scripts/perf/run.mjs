@@ -1,6 +1,8 @@
 // Measures frame times for each game in headless Chrome with CPU throttling.
 //   npm run perf                    all five games, WebGL (SwiftShader), 4x throttle, 60 s each
 //   npm run perf -- reef-runner     one game
+//   npm run perf -- reef-world      the explorable reef (not in the default list; the mouse is held
+//                                   down and moved in circles so the fish swims and the camera follows)
 // Env: PERF_SECONDS (60), THROTTLE (4), RENDERER (swiftshader | canvas | gpu), REDUCED=1 for reduced motion,
 //      CHROME_PATH (defaults to Google Chrome on macOS).
 // The build is served from disk through request interception, so no local port is opened.
@@ -62,7 +64,19 @@ async function measure(game) {
     window.__frames.length = 0
     window.__record = true
   })
-  await page.waitForTimeout(seconds * 1000)
+  if (game.startsWith('reef-world')) {
+    // Hold the mouse and circle it, so the fish swims in a loop and the whole scene scrolls.
+    await page.mouse.move(683, 384)
+    await page.mouse.down()
+    const end = Date.now() + seconds * 1000
+    for (let a = 0; Date.now() < end; a += 0.35) {
+      await page.mouse.move(683 + Math.cos(a) * 300, 384 + Math.sin(a) * 200)
+      await page.waitForTimeout(250)
+    }
+    await page.mouse.up()
+  } else {
+    await page.waitForTimeout(seconds * 1000)
+  }
   const run = await page.evaluate(() => ({
     raw: [...window.__frames],
     boots: [...window.__boots],
