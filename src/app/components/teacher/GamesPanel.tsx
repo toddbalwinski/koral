@@ -9,6 +9,7 @@ import { NewGameForm } from '@/app/components/teacher/NewGameForm'
 import { ResultsView } from '@/app/components/teacher/ResultsView'
 import { navigate } from '@/app/router'
 import type { ClassStudent } from '@/lib/classes'
+import { isForStudent } from '@/lib/assignments'
 import { GAME_TEMPLATES } from '@/games/templates'
 import { formatShortDate } from '@/lib/dates'
 import { errorMessage } from '@/lib/errors'
@@ -133,9 +134,10 @@ export function GamesPanel({
           key={resultsGame.id}
           game={resultsGame}
           questionSet={resultsQuestions}
-          students={students}
+          students={students.filter((s) => isForStudent(resultsGame, s.studentId))}
           plays={sessions.filter((s) => s.game_instance_id === resultsGame.id)}
           onClose={() => navigate(`/classes/${classId}`)}
+          onReviewMade={onChanged}
         />
       )}
       {editing?.kind === 'questions' && (
@@ -166,6 +168,8 @@ export function GamesPanel({
             const plays = sessions.filter((s) => s.game_instance_id === game.id)
             const average = averagePercent(plays)
             const played = new Set(plays.map((p) => p.student_id))
+            // A game for a group only lists the students it's for.
+            const forWhom = students.filter((s) => isForStudent(game, s.studentId))
             const closeMenu = (e: MouseEvent<HTMLElement>) =>
               e.currentTarget.closest('details')?.removeAttribute('open')
             return (
@@ -180,11 +184,20 @@ export function GamesPanel({
                       : 'Invalid questions'}
                     {game.time_limit_seconds && ` · ${game.time_limit_seconds} s timer`}
                     {game.speed_bonus && ' · Speed bonus'}
+                    {game.student_ids && (
+                      <>
+                        {' · '}
+                        <span className="pill pill--neutral">
+                          For {game.student_ids.length}{' '}
+                          {game.student_ids.length === 1 ? 'student' : 'students'}
+                        </span>
+                      </>
+                    )}
                   </p>
                 </div>
                 <p
                   className="game-row-due"
-                  data-played={` · ${played.size} of ${students.length} played`}
+                  data-played={` · ${played.size} of ${forWhom.length} played`}
                 >
                   {game.due_at ? (
                     `Due ${formatShortDate(game.due_at)}`
@@ -193,9 +206,9 @@ export function GamesPanel({
                   )}
                 </p>
                 <div className="game-row-roster">
-                  {students.length > 0 && (
+                  {forWhom.length > 0 && (
                     <span className="roster" aria-hidden="true">
-                      {students.map((s) => (
+                      {forWhom.map((s) => (
                         <span
                           key={s.studentId}
                           className={played.has(s.studentId) ? 'roster-on' : 'roster-off'}
@@ -207,7 +220,7 @@ export function GamesPanel({
                     </span>
                   )}
                   <span className="num">
-                    {played.size} of {students.length} played
+                    {played.size} of {forWhom.length} played
                   </span>
                 </div>
                 <p className="game-row-average num">

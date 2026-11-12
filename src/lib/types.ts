@@ -135,6 +135,11 @@ export type PlayableQuestion = {
   lefts?: string[]
   image?: string
   imageAlt?: string
+  /**
+   * When the server took a wrong choice away (the "fewer choices" support): each remaining choice's
+   * original index, since answers are graded by original index.
+   */
+  choiceIds?: number[]
 }
 
 /** What a game template plays: a QuestionSet without the answer key. */

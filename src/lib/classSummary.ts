@@ -1,6 +1,7 @@
+import { isForStudent } from '@/lib/assignments'
 import { byDueDate, formatShortDate, isPast } from '@/lib/dates'
 
-type Game = { id: string; title: string; due_at: string | null }
+type Game = { id: string; title: string; due_at: string | null; student_ids?: string[] | null }
 type Play = { game_instance_id: string; student_id: string }
 
 /**
@@ -17,17 +18,22 @@ export function classFinding(
   if (studentIds.length === 0) return `No students yet. Share code ${joinCode} so they can join.`
   if (games.length === 0) return 'No games yet. A new game shows up on every student’s home.'
 
-  const waiting = [...games].sort(byDueDate).map((game) => ({
-    game,
-    left: studentIds.filter(
-      (id) => !plays.some((p) => p.game_instance_id === game.id && p.student_id === id),
-    ).length,
-  }))
+  // A game for a group only counts the students it's for.
+  const waiting = [...games].sort(byDueDate).map((game) => {
+    const forWhom = studentIds.filter((id) => isForStudent(game, id))
+    return {
+      game,
+      of: forWhom.length,
+      left: forWhom.filter(
+        (id) => !plays.some((p) => p.game_instance_id === game.id && p.student_id === id),
+      ).length,
+    }
+  })
   const next = waiting.find((w) => w.left > 0)
   if (!next) return 'Everyone has played every game.'
 
-  const { game, left } = next
-  const who = `${left} of ${studentIds.length} ${studentIds.length === 1 ? 'student' : 'students'}`
+  const { game, left, of } = next
+  const who = `${left} of ${of} ${of === 1 ? 'student' : 'students'}`
   const verb = left === 1 ? 'hasn’t' : 'haven’t'
   if (!game.due_at) return `${who} ${verb} played ${game.title} yet.`
   const due = formatShortDate(game.due_at)

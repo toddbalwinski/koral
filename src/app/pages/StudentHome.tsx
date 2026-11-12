@@ -451,6 +451,7 @@ export function StudentHome({ profile }: { profile: Profile }) {
           bestPoints={playing.bestPoints}
           previousBest={playing.previousBest}
           cosmetics={playing.cosmetics}
+          readAloudSupport={playing.game.readAloud}
           showCoins={playing.showCoins}
           newRound={(onlyIds) => studentRound(playing.gameId, onlyIds)}
           practiceIds={playing.practiceIds}

@@ -1,3 +1,4 @@
+import { isForStudent } from '@/lib/assignments'
 // What a teacher can learn from the plays and answers already stored: who needs help and
 // why, how the class is doing week by week, what students answer when they're wrong, and
 // which questions one student finds hard or easy. Pure functions; the screens load the data.
@@ -14,7 +15,7 @@ export const LOW_AVERAGE = 60
 export const FALLING_BY = 15
 
 type Student = { studentId: string; displayName: string }
-type Game = { id: string; title: string; due_at: string | null }
+type Game = { id: string; title: string; due_at: string | null; student_ids?: string[] | null }
 
 export type StudentFlag = {
   student: Student
@@ -60,7 +61,10 @@ export function studentsNeedingHelp(
     }
     const missed = games.filter(
       (g) =>
-        g.due_at !== null && isPast(g.due_at, now) && !own.some((p) => p.game_instance_id === g.id),
+        g.due_at !== null &&
+        isPast(g.due_at, now) &&
+        isForStudent(g, student.studentId) &&
+        !own.some((p) => p.game_instance_id === g.id),
     )
     if (missed.length === 1) {
       reasons.push(`Hasn’t played ${missed[0].title} (due ${formatShortDate(missed[0].due_at!)})`)

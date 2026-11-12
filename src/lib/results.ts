@@ -141,6 +141,30 @@ export function questionAccuracy(
   })
 }
 
+/** Questions worth reviewing: answered, and under 70% right (most missed first, at most 10). */
+export function reviewQuestionIds(accuracy: readonly QuestionAccuracy[]): string[] {
+  return accuracy
+    .filter((row) => row.percent !== null && row.percent < 70)
+    .slice(0, 10)
+    .map((row) => row.question.id)
+}
+
+/** Students whose best play got at least one of these questions wrong. */
+export function studentsWhoMissed(
+  bestPlays: Iterable<FinishedPlay>,
+  answers: readonly PlayAnswer[],
+  questionIds: readonly string[],
+): string[] {
+  const wanted = new Set(questionIds)
+  const studentOf = new Map([...bestPlays].map((p) => [p.id, p.student_id]))
+  const missed = new Set<string>()
+  for (const a of answers) {
+    const student = studentOf.get(a.session_id)
+    if (student && wanted.has(a.question_id) && !a.is_correct) missed.add(student)
+  }
+  return [...missed]
+}
+
 /** question id → right/wrong for one play. Questions it didn't answer are missing. */
 export function answersByQuestion(
   play: FinishedPlay | undefined,

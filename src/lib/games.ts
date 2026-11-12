@@ -38,10 +38,12 @@ export type PlayableGame = {
   lives: number | null
   endless: boolean
   questionSet: PlayableQuestionSet
+  /** The teacher turned read-aloud on for this student (a support). */
+  readAloud: boolean
 }
 
 const GAME_COLUMNS =
-  'id, class_id, content_id, template, title, reveal_answers, shuffle_questions, shuffle_choices, speed_bonus, time_limit_seconds, lives, endless, due_at, created_at, goal_percent, goal_finish_percent, endless_star_rounds'
+  'id, class_id, content_id, template, title, reveal_answers, shuffle_questions, shuffle_choices, speed_bonus, time_limit_seconds, lives, endless, due_at, created_at, goal_percent, goal_finish_percent, endless_star_rounds, student_ids'
 
 /** Games in these classes, without content. Works for teachers and students. */
 export async function listGamesForClasses(classIds: string[]): Promise<GameInstance[]> {
@@ -113,6 +115,8 @@ export async function createClassGame(input: {
   endlessStarRounds?: number
   /** ISO timestamp, or null for no due date. */
   dueAt: string | null
+  /** Only these students (a review for a group); the whole class when left out. */
+  studentIds?: string[]
 }): Promise<void> {
   const settings = settingsForTemplate(input.template, input.settings)
   const { error } = await supabase.from('game_instances').insert({
@@ -124,6 +128,7 @@ export async function createClassGame(input: {
     ...settingsColumns(settings),
     ...goalColumns(input.goal, input.endlessStarRounds),
     due_at: input.dueAt,
+    student_ids: input.studentIds ?? null,
   })
   if (error) throw error
 }
@@ -207,6 +212,7 @@ export async function getGameForPlay(gameId: string): Promise<PlayableGame> {
     lives: data.lives,
     endless: data.endless,
     questionSet: parsePlayableQuestionSet(data.question_set),
+    readAloud: data.read_aloud,
   }
 }
 

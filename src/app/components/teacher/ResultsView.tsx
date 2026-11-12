@@ -1,3 +1,4 @@
+import { ReviewMaker } from '@/app/components/teacher/ReviewMaker'
 import { useAsync } from '@/app/hooks/useAsync'
 import type { ClassStudent } from '@/lib/classes'
 import { errorMessage } from '@/lib/errors'
@@ -22,6 +23,8 @@ type ResultsViewProps = {
   /** Finished plays of this game. */
   plays: FinishedPlay[]
   onClose: () => void
+  /** A review game was made from these results (the games list should reload). */
+  onReviewMade?: () => void
 }
 
 function Mark({ correct }: { correct: boolean | undefined }) {
@@ -53,7 +56,14 @@ function GoalMark({ met, loading }: { met: boolean | undefined; loading: boolean
 }
 
 /** Per-question accuracy and a student × question grid for one game. */
-export function ResultsView({ game, questionSet, students, plays, onClose }: ResultsViewProps) {
+export function ResultsView({
+  game,
+  questionSet,
+  students,
+  plays,
+  onClose,
+  onReviewMade = () => {},
+}: ResultsViewProps) {
   // Same rule as the class leaderboard: speed-bonus and Reef Runner games rank by points.
   const rankBy = rankByFor(game)
   const { best, latest } = pickPlays(plays, rankBy)
@@ -149,6 +159,16 @@ export function ResultsView({ game, questionSet, students, plays, onClose }: Res
               </tbody>
             </table>
           </div>
+
+          <ReviewMaker
+            game={game}
+            questionSet={questionSet}
+            accuracy={accuracy}
+            bestPlays={[...best.values()]}
+            answers={bestAnswers}
+            students={students}
+            onMade={onReviewMade}
+          />
 
           <div className="table-card">
             <table className="table results-grid">

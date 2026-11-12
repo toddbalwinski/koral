@@ -22,13 +22,16 @@ export function shuffleRound(
   options: ShuffleOptions,
   random: () => number = Math.random,
 ) {
-  // order[questionId][shuffledIndex] = original index
+  // order[questionId][shownIndex] = original index (through choiceIds when a choice was taken away)
   const order = new Map<string, number[]>()
   const questions = questionSet.questions.map((q) => {
     const indexes = q.choices.map((_, i) => i)
     // True/False keeps its natural order.
     const perm = options.choices && !isTrueFalse(q.choices) ? shuffled(indexes, random) : indexes
-    order.set(q.id, perm)
+    order.set(
+      q.id,
+      perm.map((i) => q.choiceIds?.[i] ?? i),
+    )
     return { ...q, choices: perm.map((i) => q.choices[i]) }
   })
   const shuffledSet: PlayableQuestionSet = {

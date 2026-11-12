@@ -1,6 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { FinishedPlay } from '@/lib/games'
-import { averagePercent, pickPlays, rankByFor } from '@/lib/results'
+import {
+  averagePercent,
+  pickPlays,
+  rankByFor,
+  reviewQuestionIds,
+  studentsWhoMissed,
+} from '@/lib/results'
+import type { PlayAnswer, QuestionAccuracy } from '@/lib/results'
 
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 
@@ -45,5 +52,37 @@ describe('rankByFor', () => {
     expect(rankByFor({ speed_bonus: true, template: 'target-shoot' })).toBe('points')
     expect(rankByFor({ speed_bonus: false, template: 'reef-runner' })).toBe('points')
     expect(rankByFor({ speed_bonus: false, template: 'boat-race' })).toBe('percent')
+  })
+})
+
+describe('a review of missed questions', () => {
+  const row = (id: string, percent: number | null) =>
+    ({
+      question: { id },
+      index: 0,
+      correct: 0,
+      answered: percent === null ? 0 : 4,
+      percent,
+    }) as unknown as QuestionAccuracy
+  const answer = (session: string, question: string, right: boolean) =>
+    ({ session_id: session, question_id: question, is_correct: right }) as PlayAnswer
+
+  it('suggests answered questions under 70% right, most missed first', () => {
+    expect(reviewQuestionIds([row('a', 20), row('b', 65), row('c', 70), row('d', null)])).toEqual([
+      'a',
+      'b',
+    ])
+  })
+
+  it('finds the students whose best play missed any of them', () => {
+    const best = [play('p1', 'ana', 1, '2026-11-01'), play('p2', 'ben', 4, '2026-11-01')]
+    const answers = [
+      answer('p1', 'a', false),
+      answer('p2', 'a', true),
+      answer('p2', 'b', false),
+      answer('old', 'a', false), // not a best play
+    ]
+    expect(studentsWhoMissed(best, answers, ['a'])).toEqual(['ana'])
+    expect(studentsWhoMissed(best, answers, ['a', 'b']).sort()).toEqual(['ana', 'ben'])
   })
 })

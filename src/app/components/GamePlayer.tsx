@@ -59,6 +59,8 @@ export type GamePlayerProps = {
   previousBest?: { score: number; points: number } | null
   /** What the student wears in the game (game-design §12). */
   cosmetics?: EquippedCosmetics
+  /** The teacher turned read-aloud on for this student: it starts on. */
+  readAloudSupport?: boolean
   /** False when the class has rewards off: coins still accrue but aren't shown. */
   showCoins?: boolean
   /**
@@ -87,6 +89,7 @@ export function GamePlayer({
   bestPoints = null,
   previousBest = null,
   cosmetics,
+  readAloudSupport = false,
   showCoins = true,
   newRound,
   practiceIds,
@@ -118,7 +121,7 @@ export function GamePlayer({
   const [points, setPoints] = useState(0)
   const [muted, setMutedState] = useState(isMuted)
   // Read-aloud: the question on screen, and whether to read each one as it appears.
-  const [readAloud, setReadAloudState] = useState(readAloudOn)
+  const [readAloud, setReadAloudState] = useState(() => readAloudSupport || readAloudOn())
   const shownQuestion = useRef<{ prompt: string; choices: string[] } | null>(null)
   const onQuestionShown = useCallback(
     (question: { prompt: string; choices: string[] }) => {

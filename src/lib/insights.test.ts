@@ -53,6 +53,16 @@ const tables = { id: 'g1', title: 'Times tables', due_at: null }
 const fractions = { id: 'g2', title: 'Fractions', due_at: '2026-11-03T23:59:00' }
 
 describe('studentsNeedingHelp', () => {
+  it('does not flag a missed group game for students it is not for', () => {
+    const review = { ...fractions, id: 'g3', title: 'Review', student_ids: ['ana'] }
+    const plays = [play('dee', 'g1', 9, 10, '2026-11-08')]
+    const flags = studentsNeedingHelp([ana, dee], [review], plays, now)
+    const reasons = Object.fromEntries(flags.map((f) => [f.student.studentId, f.reasons]))
+    expect(reasons.ana).toContain('Hasn’t played any games yet')
+    expect(reasons.ana.some((r: string) => r.startsWith('Hasn’t played Review'))).toBe(true)
+    expect(reasons.dee).toBeUndefined()
+  })
+
   it('flags low averages, falling scores, missed due games, and no plays, with reasons', () => {
     const plays = [
       play('ana', 'g1', 2, 10, '2026-11-02'),

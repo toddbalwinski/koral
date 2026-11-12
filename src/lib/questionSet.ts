@@ -428,6 +428,7 @@ function playableQuestion(q: Question | PlayableQuestion): PlayableQuestion {
     ...base,
     choices: 'choices' in q ? [...q.choices] : [],
     ...('lefts' in q && q.lefts ? { lefts: [...q.lefts] } : {}),
+    ...('choiceIds' in q && q.choiceIds ? { choiceIds: [...q.choiceIds] } : {}),
   }
 }
 
