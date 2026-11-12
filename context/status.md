@@ -6,7 +6,8 @@ project and recorded in its migration history. For how it was built see
 
 ## Teachers can
 
-- Sign in with Google, choose the Teacher role once, and create classes (each has a join code). A sidebar lists the
+- Sign in with Google, choose the Teacher role once, and create classes (each has a join code the teacher can
+  replace with a new one, or close to new students). A sidebar lists the
   classes; a class page leads with one fact from its data ("1 of 4 students hasn't played Fractions, which was due
   Nov 3"), then the class code, students, plays, and class average. Games are rows with cover art, due date, who has
   played, the average, Preview, Results, and a More menu.

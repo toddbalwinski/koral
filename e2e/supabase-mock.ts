@@ -108,6 +108,7 @@ const db: Record<string, Row[]> = {
       reef_unlocked: 0,
       reef_paused: new URLSearchParams(location.search).get('reef') === 'paused',
       reef_name_tags: true,
+      join_locked: false,
       created_at: NOW,
     },
   ],
@@ -674,7 +675,10 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
   join_class: ({ code }) => {
     const found = db.classes.find((c) => c.join_code === String(code).trim().toUpperCase())
     if (!found) return fail('No class has that code. Check it with your teacher.')
-    if (!db.class_members.some((m) => m.class_id === found.id && m.student_id === me)) {
+    const member = db.class_members.some((m) => m.class_id === found.id && m.student_id === me)
+    if (found.join_locked && !member)
+      return fail("This class isn't taking new students right now. Ask your teacher.")
+    if (!member) {
       db.class_members.push({ class_id: found.id, student_id: me, joined_at: NOW })
     }
     return reply(found)
@@ -721,9 +725,18 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
     }
     const average = Math.round((stars / Math.max(members.length, 1)) * 100) / 100
     klass.reef_unlocked = Math.max(Number(klass.reef_unlocked), reefItemsFor(average))
-    return reply([{ unlocked: klass.reef_unlocked, average }])
+    // Everyone in the mock joined recently, so every member counts as active.
+    return reply([{ unlocked: klass.reef_unlocked, average, active: members.length }])
   },
   class_leaderboard: () => reply([]),
+  // Like refresh_join_code(): a new code for the teacher's class.
+  refresh_join_code: ({ target_class }) => {
+    const klass = db.classes.find((c) => c.id === target_class && c.teacher_id === me)
+    if (!klass) return fail("Only the class's teacher can change its code.")
+    klass.join_code = `KRL${String(nextId++).padStart(3, '9')}`
+    return reply(klass.join_code)
+  },
+  start_question: () => reply(null),
   // The reef shop: same rules as buy_reef_item() and friends (limits, unlocks, costs, refunds).
   class_reef_items: ({ target_class }) =>
     reply(

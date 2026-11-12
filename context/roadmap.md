@@ -6,6 +6,21 @@ Update this when you finish or reprioritize; move finished work into [changelog.
 For the longer-term direction (grades 3-10, schools, content v2) and its phases, see
 [platform-plan.md](platform-plan.md). Its Phase 0 items (P1-P5) belong in "Now".
 
+## Next session (to-do, 2026-11-12)
+
+Working through [upgrade-plan.md](upgrade-plan.md), one chunk per PR: (1) join code refresh/lock, server-side
+timer, absent students and the reef; (2) practice for a group, accommodations, skills view; (3) daily review,
+streaks and badges, class reef goal and cheers; (4) reading/contrast options, offline answers; (5) worksheet to
+questions with Claude. Alongside:
+
+- [ ] **Live click-through** (item 1): seed the "ting" class (`supabase/seed/fake-class.sql`), walk every screen on
+      the hosted project, check `client_errors`, record results in [qa-evidence.md](qa-evidence.md), then
+      `fake-class-remove.sql`.
+- [ ] **Migration history:** if migrations 09-11 were pasted in the SQL editor, run
+      `node scripts/baseline-migrations.mjs 20261111000011` and paste its SQL (see known-issues).
+- [ ] **Hosting** (item 2): Vercel or Netlify per [deploy.md](deploy.md).
+- [ ] **Reef World as the default** and **the reef with a real class** (item 12).
+
 ## Now (makes it usable by a real class)
 
 1. **Real-project verification pass** (see known-issues, Unverified): click through every teacher and student flow on
@@ -34,10 +49,10 @@ For the longer-term direction (grades 3-10, schools, content v2) and its phases,
     Per-topic strengths still wait on topics on sets (#6).
 
 11. ~~**Reef shop**~~ done (`reef-shop`): students spend coins on the class reef.
-12. ~~**Reef World**~~ built (`reef-world-data`): the reef as an explorable world with districts, plots, buildings,
-    fish avatars, a tour, a feed and teacher switches. Next: apply migrations 09-11 to the hosted project, try it
-    with a real class (prices, caps, the 40-200 class cap), check frame rates on a real Chromebook, and decide
-    whether the world should replace the picture as the default.
+12. ~~**Reef World**~~ done (`reef-world-data`, #46; migrations applied 2026-11-12): the reef as an explorable
+    world with districts, plots, buildings, fish avatars, a tour, a feed and teacher switches. Next: try it on the
+    live project and with a real class (prices, caps), check frame rates on a real Chromebook, and decide whether
+    the world should replace the picture as the default.
 
 ## Later (large, or blocked on a decision)
 

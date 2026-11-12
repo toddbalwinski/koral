@@ -23,6 +23,8 @@ type QuizStageProps = {
   onComplete?: (result: GameResult) => void
   /** A new question is on screen (for read-aloud). */
   onQuestionShown?: (question: { prompt: string; choices: string[] }) => void
+  /** A question's clock started (students' plays tell the server). */
+  onQuestionTimed?: (questionId: string, round: number) => void
 }
 
 type Phase = 'answering' | 'checking' | 'result'
@@ -65,6 +67,7 @@ export function QuizStage({
   onScoreChange,
   onComplete,
   onQuestionShown,
+  onQuestionTimed,
 }: QuizStageProps) {
   const questions = questionSet.questions
   const total = questions.length
@@ -123,9 +126,12 @@ export function QuizStage({
 
   useEffect(() => {
     shownAt.current = performance.now()
+    if (question) onQuestionTimed?.(question.id, 0)
     cardRef.current
       ?.querySelector<HTMLElement>('input, select, .quiz-choice, .quiz-order button')
       ?.focus()
+    // Once per question (the clock starts when it appears), not when the callback changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index])
 
   // The countdown, when the game has a timer. Time running out answers -1, like the arcade games.

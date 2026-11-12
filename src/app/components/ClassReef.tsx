@@ -128,6 +128,8 @@ export function ClassReef({
               ? 'Students fill it: class stars unlock items, and they spend their own coins to add them. '
               : 'Your class builds it together: stars unlock things, coins add them. ')}
           {nextUnlockText(unlocked, average)}
+          {teacher &&
+            ` The average counts the ${reef.data.active} ${reef.data.active === 1 ? 'student' : 'students'} who played or joined in the last two weeks.`}
         </p>
         {teacher && selected && !full && (
           <div className="reef-selected" role="status">

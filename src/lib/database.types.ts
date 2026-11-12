@@ -139,6 +139,7 @@ export type Database = {
           join_code: string
           leaderboard_enabled: boolean
           name: string
+          join_locked: boolean
           reef_enabled: boolean
           reef_name_tags: boolean
           reef_paused: boolean
@@ -153,6 +154,7 @@ export type Database = {
           join_code?: string
           leaderboard_enabled?: boolean
           name: string
+          join_locked?: boolean
           reef_enabled?: boolean
           reef_name_tags?: boolean
           reef_paused?: boolean
@@ -166,6 +168,7 @@ export type Database = {
           id?: string
           join_code?: string
           leaderboard_enabled?: boolean
+          join_locked?: boolean
           name?: string
           reef_enabled?: boolean
           reef_name_tags?: boolean
@@ -624,7 +627,7 @@ export type Database = {
       }
       class_reef: {
         Args: { target_class: string }
-        Returns: { average: number; unlocked: number }[]
+        Returns: { active: number; average: number; unlocked: number }[]
       }
       class_reef_items: {
         Args: { target_class: string }
@@ -663,6 +666,11 @@ export type Database = {
         Returns: number
       }
       upgrade_reef_item: { Args: { reef_item: string }; Returns: number }
+      refresh_join_code: { Args: { target_class: string }; Returns: string }
+      start_question: {
+        Args: { session_id: string; question_id: string; round_number?: number }
+        Returns: undefined
+      }
       claim_reef_starter: {
         Args: { target_class: string; item_id: string; on_plot: string }
         Returns: undefined
@@ -729,6 +737,7 @@ export type Database = {
           grade_level: number
           id: string
           join_code: string
+          join_locked: boolean
           leaderboard_enabled: boolean
           name: string
           reef_enabled: boolean

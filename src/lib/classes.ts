@@ -57,13 +57,18 @@ export async function setReefEnabled(classId: string, enabled: boolean): Promise
   if (error) throw error
 }
 
-/** The class reef: items unlocked (never fewer than before) and the class's average stars per student. */
+/**
+ * The class reef: items unlocked (never fewer than before), the class's average stars per student,
+ * and how many students that average is over (those active in the last 14 days).
+ */
 export async function getClassReef(
   classId: string,
-): Promise<{ unlocked: number; average: number } | null> {
+): Promise<{ unlocked: number; average: number; active: number } | null> {
   const { data, error } = await supabase.rpc('class_reef', { target_class: classId }).maybeSingle()
   if (error) throw error
-  return data ? { unlocked: data.unlocked, average: Number(data.average) } : null
+  return data
+    ? { unlocked: data.unlocked, average: Number(data.average), active: data.active }
+    : null
 }
 
 /** What's on a class's reef, oldest first, with who added each thing. */
@@ -144,6 +149,19 @@ export async function claimReefStarter(
     item_id: itemId,
     on_plot: plotId,
   })
+  if (error) throw error
+}
+
+/** Teacher only: a new join code for the class (the old one stops working). Returns it. */
+export async function refreshJoinCode(classId: string): Promise<string> {
+  const { data, error } = await supabase.rpc('refresh_join_code', { target_class: classId })
+  if (error) throw error
+  return data
+}
+
+/** Teacher only: close (or reopen) the class to new students, keeping the code. */
+export async function setJoinLocked(classId: string, locked: boolean): Promise<void> {
+  const { error } = await supabase.from('classes').update({ join_locked: locked }).eq('id', classId)
   if (error) throw error
 }
 

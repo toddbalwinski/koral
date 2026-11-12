@@ -127,6 +127,10 @@ export function GamePlayer({
     },
     [readAloud],
   )
+  const onQuestionTimed = useCallback(
+    (questionId: string, round: number) => play.questionStarted?.(questionId, round),
+    [play],
+  )
   useEffect(() => stopSpeaking, [])
   const [progress, setProgress] = useState<ScoreUpdate | null>(null)
   const [result, setResult] = useState<GameResult | null>(null)
@@ -300,6 +304,7 @@ export function GamePlayer({
             onScoreChange={setProgress}
             onComplete={handleComplete}
             onQuestionShown={onQuestionShown}
+            onQuestionTimed={onQuestionTimed}
           />
         ) : (
           <PhaserGame
@@ -315,6 +320,7 @@ export function GamePlayer({
             onAnswer={onAnswer}
             onScoreChange={setProgress}
             onComplete={handleComplete}
+            onQuestionTimed={onQuestionTimed}
           />
         )}
         {result && showEnd && (

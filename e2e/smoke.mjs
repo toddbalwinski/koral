@@ -414,6 +414,21 @@ try {
         (await teacherReef.getByRole('button', { name: 'Show names on fish' }).count()) === 1,
       'the teacher pauses building and hides name tags',
     )
+    const codeTile = page.locator('.tile--code')
+    const oldCode = await codeTile.locator('.join-code-value').innerText()
+    page.once('dialog', (d) => void d.accept())
+    await codeTile.getByRole('button', { name: 'New code' }).click()
+    await page.waitForFunction(
+      (old) => document.querySelector('.join-code-value')?.textContent !== old,
+      oldCode,
+    )
+    await codeTile.getByRole('button', { name: 'Close joining' }).click()
+    check(
+      (await codeTile.getByText('Closed to new students').count()) === 1 &&
+        (await codeTile.getByRole('button', { name: 'Reopen joining' }).count()) === 1,
+      'the teacher refreshes the class code and closes joining',
+    )
+    await codeTile.getByRole('button', { name: 'Reopen joining' }).click()
     await teacherReef.getByRole('button', { name: 'Back to the reef picture' }).click()
     const caleb = page.locator('.help-row', { hasText: 'Caleb Okafor' })
     check(

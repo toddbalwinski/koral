@@ -179,6 +179,7 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
   protected startClock() {
     this.clock.start(() => this.timeUp())
     this.clockRunning = true
+    emitGameEvent('question-timed', { questionId: this.currentQuestion().id, round: this.round })
   }
 
   /** How long the question has been timed so far; 0 before the clock starts. */

@@ -31,6 +31,8 @@ type PhaserGameProps = {
   onComplete?: (result: GameResult) => void
   /** A new question is on screen (for read-aloud). */
   onQuestionShown?: (question: { prompt: string; choices: string[] }) => void
+  /** A question's clock started (students' plays tell the server). */
+  onQuestionTimed?: (questionId: string, round: number) => void
 }
 
 /**
@@ -50,6 +52,7 @@ export function PhaserGame({
   onScoreChange,
   onComplete,
   onQuestionShown,
+  onQuestionTimed,
 }: PhaserGameProps) {
   const containerRef = useRef<HTMLDivElement>(null)
 
@@ -93,6 +96,15 @@ export function PhaserGame({
   useEffect(
     () => (onQuestionShown ? onGameEvent('question-shown', onQuestionShown) : undefined),
     [onQuestionShown],
+  )
+  useEffect(
+    () =>
+      onQuestionTimed
+        ? onGameEvent('question-timed', ({ questionId, round }) =>
+            onQuestionTimed(questionId, round),
+          )
+        : undefined,
+    [onQuestionTimed],
   )
 
   return <div ref={containerRef} className="phaser-game" />
