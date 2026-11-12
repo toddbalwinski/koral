@@ -1,15 +1,93 @@
 import { describe, expect, it } from 'vitest'
-import { REEF_ITEMS, REEF_THRESHOLDS, nextReefItem, reefItemsFor } from '@/lib/reef'
+import {
+  REEF_CATALOG,
+  REEF_THRESHOLDS,
+  nextUnlock,
+  reefCatalogItem,
+  reefItemsFor,
+  reefWater,
+  upgradeCost,
+} from '@/lib/reef'
+import type { ReefPlacement } from '@/lib/reef'
 
 describe('class reef', () => {
-  it('unlocks items at the same thresholds as the server', () => {
+  it('unlocks at the same thresholds as the server', () => {
     expect([0, 0.49, 0.5, 1.5, 2.9, 15, 99].map(reefItemsFor)).toEqual([0, 0, 1, 3, 4, 12, 12])
-    expect(REEF_ITEMS).toHaveLength(REEF_THRESHOLDS.length)
+    expect(REEF_THRESHOLDS).toHaveLength(12)
   })
 
-  it('names the next item and what it needs, until the reef is complete', () => {
-    expect(nextReefItem(0)).toEqual({ name: 'Seagrass', at: 0.5 })
-    expect(nextReefItem(3)).toEqual({ name: 'Starfish', at: 2 })
-    expect(nextReefItem(12)).toBeNull()
+  it('says what the next unlock opens, until everything is open', () => {
+    expect(nextUnlock(0)).toEqual({
+      at: 0.5,
+      items: ['Seagrass', 'Bench', 'Beach ball', 'Hammock'],
+    })
+    expect(nextUnlock(2)).toEqual({ at: 1.5, items: ['Clownfish', 'Sandcastle', 'Kelp treehouse'] })
+    expect(nextUnlock(12)).toBeNull()
+  })
+
+  it('prices upgrades at the item price times the level, up to level 3, never water', () => {
+    const fish = reefCatalogItem('clownfish')!
+    expect([1, 2, 3].map((l) => upgradeCost(fish, l))).toEqual([25, 50, null])
+    expect(upgradeCost(reefCatalogItem('sunlit')!, 1)).toBeNull()
+  })
+
+  it('uses the newest water bought', () => {
+    const row = (itemId: string, x: number | null): ReefPlacement => ({
+      id: itemId,
+      itemId,
+      x,
+      y: x,
+      level: 1,
+      addedBy: null,
+      mine: false,
+      spent: 0,
+      plotId: null,
+      changedAt: '',
+    })
+    expect(reefWater([])).toBe('deep')
+    expect(reefWater([row('sunlit', null), row('kelp', 3), row('twilight', null)])).toBe('twilight')
+  })
+
+  it('matches the catalogue the database charges (the reef shop + reef world migration seeds)', () => {
+    const read = (name: string) => {
+      const files = import.meta.glob('/supabase/migrations/*.sql', {
+        query: '?raw',
+        import: 'default',
+        eager: true,
+      }) as Record<string, string>
+      return Object.entries(files).find(([path]) => path.endsWith(name))![1]
+    }
+    const shop = read('_reef_shop.sql')
+    const world = read('_reef_world.sql')
+    const districts = Object.fromEntries(
+      [
+        ...world.split('update public.reef_catalog')[1].matchAll(/\('([a-z-]+)', '([a-z-]+)'\)/g),
+      ].map((m) => [m[1], m[2]]),
+    )
+    const old = [...shop.matchAll(/\('([a-z-]+)', '([a-z]+)', '([^']+)', (\d+), (\d+)\)/g)].map(
+      ([, id, kind, name, price, unlock]) => ({
+        id,
+        kind,
+        name,
+        price: Number(price),
+        unlock: Number(unlock),
+        size: null,
+        district: districts[id],
+      }),
+    )
+    const added = [
+      ...world.matchAll(
+        /\('([a-z-]+)', '([a-z]+)', '([^']+)', (\d+), (\d+), '(\w+)', '([a-z-]+)'\)/g,
+      ),
+    ].map(([, id, kind, name, price, unlock, size, district]) => ({
+      id,
+      kind,
+      name,
+      price: Number(price),
+      unlock: Number(unlock),
+      size,
+      district,
+    }))
+    expect([...old, ...added]).toEqual(REEF_CATALOG)
   })
 })

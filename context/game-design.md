@@ -312,6 +312,18 @@ default on) and **Class reef** (default on). Not per game.
 
 ## 11. Class reef
 
+**Changed by `reef-world-data` (Reef World):** the reef is now an explorable world; the full design is in
+[reef-world-design.md](reef-world-design.md). What still holds from below: class stars unlock things at the same
+12 thresholds, coins are the students' own, the server is the authority, and the world cooperates rather than
+compares (no rankings; names are first names, and the teacher can hide them). New rules: buildings go on plots of
+their size; 8 things per student and 5 per enrolled student per class (40-200); one free starter building per
+student per class; levels 1-3 add detail and glow; nothing moves for reduced-motion players; no camera shake or
+particle emitters in the world (pooled sprites only).
+
+**Changed by `reef-shop`:** stars now unlock items in a reef shop and students spend their own coins to
+place them (see the changelog entry and `20261111000008_reef_shop.sql`). Below is the original star-only design;
+the thresholds and "never shrinks" rule still hold for unlocks.
+
 Built in `class-reef` (migration `20261111000000_class_reef.sql`, `src/lib/reef.ts`, `ClassReef`).
 
 Stretch node R4. A shared picture on the class page that grows from everyone's stars, drawn with static
@@ -328,6 +340,7 @@ SVG/CSS (no Phaser).
   anything away.
 - Items, in order: seagrass, brain coral, clownfish, starfish, staghorn coral, blue tang, kelp, sea fan,
   seahorse, school of minnows, octopus, sea turtle.
+- Teachers can show it full screen (for a projector).
 - Students see the reef and the next item's silhouette, never a per-student breakdown. Students in other
   classes see nothing.
 

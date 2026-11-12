@@ -60,8 +60,8 @@ try {
     check(true, 'student lands on their class page')
     const reef = page.getByRole('region', { name: "Room 5's reef" })
     check(
-      (await reef.innerText()).includes('3 of 12'),
-      'the class reef shows the items the class has unlocked',
+      (await reef.innerText()).includes('1 thing') && (await reef.innerText()).includes('Starfish'),
+      'the class reef shows what classmates added and what unlocks next',
     )
     check(
       (await page.getByRole('button', { name: /New game/ }).count()) === 0,
@@ -110,8 +110,8 @@ try {
       (await page.getByText(/Best: 4 of 5/).count()) > 0,
       'Done returns home and the card shows the best score',
     )
-    await reef.getByText('4 of 12').waitFor()
-    check(true, "the reef grows from the student's new stars")
+    await reef.getByText(/Staghorn coral/).waitFor()
+    check(true, "the student's new stars unlock more of the reef shop")
 
     // My progress, and flashcards of the questions already answered.
     await page.getByRole('link', { name: 'My progress' }).click()
@@ -218,11 +218,132 @@ try {
     await page.locator('.end-screen h2', { hasText: 'You got 5 of 6 right' }).waitFor()
     check(true, 'the quiz ends on the end screen with the score')
     await page.getByRole('button', { name: 'Done' }).click()
+
+    // Reef shop: spend coins on the class's shared reef.
+    await reef.getByRole('link', { name: 'Add to the reef' }).click()
+    await page.getByRole('heading', { name: "Room 5's reef" }).waitFor()
+    await page.getByRole('region', { name: 'New since your last visit' }).waitFor()
+    check(
+      (await page.getByRole('region', { name: 'New since your last visit' }).innerText()).includes(
+        'Maya added a clownfish',
+      ),
+      'the reef says what classmates added since the last visit',
+    )
+    const reefCoins = async () => Number(await page.locator('.reef-page-coins strong').innerText())
+    const before = await reefCoins()
+    check(
+      (await page.locator('.reef-shop-item', { hasText: 'Octopus' }).innerText()).includes(
+        'Class needs',
+      ),
+      'reef items the class has not unlocked yet say what unlocks them',
+    )
+    await page.getByRole('button', { name: 'Buy Treasure chest for 30 coins' }).click()
+    await page.getByText('Tap the reef where the treasure chest goes.').waitFor()
+    const stage = page.locator('.reef-stage svg')
+    const box = await stage.boundingBox()
+    await stage.click({ position: { x: box.width * 0.25, y: box.height * 0.7 } })
+    await page.getByText('You added a treasure chest!').waitFor()
+    check(
+      (await reefCoins()) === before - 30 &&
+        (await page
+          .getByRole('button', { name: 'Treasure chest, level 1, added by you' })
+          .count()) === 1,
+      'a student buys a treasure chest and places it on the reef where they tap',
+    )
+    await page.getByRole('button', { name: 'Clownfish, level 1, added by Maya Chen' }).click()
+    check(
+      (await page.getByRole('button', { name: /Make it bigger · 25 coins/ }).count()) === 1,
+      "a classmate's item can be made bigger for coins",
+    )
+    await page.getByRole('button', { name: 'Explore the reef world' }).click()
+    await page.locator('.reef-world canvas').waitFor()
+    check(true, 'the reef world opens on a canvas')
+    await page.getByRole('heading', { name: 'Make your fish!' }).waitFor()
+    await page.getByRole('radio', { name: 'Pufferfish' }).check()
+    await page.getByRole('radio', { name: 'Pink' }).check()
+    await page.getByRole('button', { name: 'Save my fish' }).click()
+    await page.getByRole('button', { name: 'Change my fish' }).waitFor()
+    check(
+      (await page.getByRole('heading', { name: 'Make your fish!' }).count()) === 0,
+      'a first visit asks the student to make their fish, and saves it',
+    )
+    // Saving a fish restarts the world; let the new canvas settle before measuring.
+    await page.locator('.reef-world canvas').waitFor()
+    await page.waitForTimeout(1000)
+    // Swim: focus the canvas, hold D; the picture changes as the camera follows the fish.
+    const canvas = page.locator('.reef-world canvas')
+    const seaBefore = await canvas.screenshot()
+    await canvas.focus()
+    await page.keyboard.down('d')
+    await page.waitForTimeout(1200)
+    await page.keyboard.up('d')
+    check(!seaBefore.equals(await canvas.screenshot()), 'the fish swims when a key is held')
+    const seaBeforeTrip = await canvas.screenshot()
+    await page.getByRole('button', { name: 'Sports Cove', exact: true }).click()
+    await page.waitForTimeout(1500)
+    check(
+      !seaBeforeTrip.equals(await canvas.screenshot()) &&
+        (await page.locator('.reef-minimap').count()) === 1,
+      '"Take me to" swims to a district, and the minimap shows the world',
+    )
+    // The free starter: a hammock on a plot, no coins spent, offered only once.
+    const coinsBeforeStarter = await reefCoins()
+    await page.getByRole('button', { name: 'Hammock', exact: true }).click()
+    await page.getByRole('combobox', { name: 'Plot' }).selectOption({ index: 0 })
+    await page.getByRole('button', { name: 'Place it here' }).click()
+    await page.getByText('Your free hammock is on the reef!').waitFor()
+    check(
+      (await reefCoins()) === coinsBeforeStarter &&
+        (await page.getByRole('heading', { name: 'Your free starter' }).count()) === 0,
+      'a student claims the free starter once, without spending coins',
+    )
+    // Buildings: buy a bench onto a plot from the list (no swimming needed).
+    const coinsBeforeBench = await reefCoins()
+    await page.getByRole('button', { name: 'Buy Bench for 25 coins' }).click()
+    await page.getByText(/Tap a glowing plot for the bench/).waitFor()
+    await page.getByRole('combobox', { name: 'Plot' }).selectOption({ index: 0 })
+    await page.getByRole('button', { name: 'Place it here' }).click()
+    await page.getByText('You built a bench!').waitFor()
+    check(
+      (await reefCoins()) === coinsBeforeBench - 25 &&
+        (await page.getByRole('button', { name: /^Bench, level 1, added by you, in / }).count()) ===
+          1,
+      'a student buys a building onto a plot, is charged, and finds it in the list',
+    )
+    await page.getByRole('button', { name: 'Back to the reef picture' }).click()
+    check(
+      (await page.locator('.reef-world').count()) === 0 && (await stage.count()) === 1,
+      'the reef picture comes back and the world is gone',
+    )
+    await page.getByRole('link', { name: '← Home' }).click()
+    await page.getByRole('heading', { name: 'Room 5' }).waitFor()
+    check((await reef.innerText()).includes('4 things'), 'home shows the new reef items')
     check(errors.length === 0, `no page errors (${errors.join('; ')})`)
     await context.close()
   }
 
   // Teacher: lands on the dashboard (roles route to their own tools).
+  {
+    // A paused reef: students can look around but not build.
+    const paused = await open('student&reef=paused')
+    await paused.page.getByRole('heading', { name: 'Room 5' }).waitFor()
+    await paused.page
+      .getByRole('region', { name: "Room 5's reef" })
+      .getByRole('link', { name: 'Add to the reef' })
+      .click()
+    await paused.page.getByText('Your teacher has paused the reef').waitFor()
+    check(
+      (await paused.page.getByRole('button', { name: /^Buy / }).count()) === 0 &&
+        (await paused.page.getByRole('heading', { name: 'Your free starter' }).count()) === 0,
+      'a paused reef shows a banner and nothing can be bought',
+    )
+    check(
+      paused.errors.length === 0,
+      `no page errors on the paused reef (${paused.errors.join('; ')})`,
+    )
+    await paused.context.close()
+  }
+
   {
     const { context, page, errors } = await open('teacher')
     await page.getByRole('complementary', { name: 'Your classes' }).waitFor()
@@ -272,6 +393,28 @@ try {
       (await page.getByRole('region', { name: "Room 5's reef" }).count()) === 1,
       'the teacher sees the class reef on Insights',
     )
+    await page.getByRole('button', { name: 'Clownfish, level 1, added by Maya Chen' }).click()
+    page.once('dialog', (d) => void d.accept())
+    await page.getByRole('button', { name: 'Remove and refund' }).click()
+    await page.getByText('Students fill it').waitFor()
+    check(true, 'the teacher sees who added a reef item and removes it')
+    const teacherReef = page.getByRole('region', { name: "Room 5's reef" })
+    await teacherReef.getByRole('button', { name: 'Explore the reef world' }).click()
+    await teacherReef.locator('.reef-world canvas').waitFor()
+    await teacherReef.getByRole('button', { name: 'Take the class tour' }).click()
+    await teacherReef.getByRole('button', { name: 'Stop the tour' }).click()
+    check(
+      (await teacherReef.getByRole('button', { name: 'Take the class tour' }).count()) === 1,
+      'the teacher opens the reef world and starts and stops the class tour',
+    )
+    await teacherReef.getByRole('button', { name: 'Pause building' }).click()
+    await teacherReef.getByRole('button', { name: 'Hide names on fish' }).click()
+    check(
+      (await teacherReef.getByRole('button', { name: 'Let students build again' }).count()) === 1 &&
+        (await teacherReef.getByRole('button', { name: 'Show names on fish' }).count()) === 1,
+      'the teacher pauses building and hides name tags',
+    )
+    await teacherReef.getByRole('button', { name: 'Back to the reef picture' }).click()
     const caleb = page.locator('.help-row', { hasText: 'Caleb Okafor' })
     check(
       (await caleb.innerText()).includes('Scored 50% on their only play'),

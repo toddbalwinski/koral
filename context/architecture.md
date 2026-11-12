@@ -31,6 +31,11 @@ src/games/               Phaser code (must not import from src/app)
                          juice.ts + juiceRunner.ts (effect plans and their Phaser runner), motion.ts (reduced motion)
   sound.ts               synthesized sound effects + mute state
   target-shoot/, fish-catch/, boat-race/, reef-runner/, bubble-pop/   the five scenes (boat-race also has race.ts, its pacing rules)
+  reef-world/            the explorable class reef (not a game template): ReefWorldScene + startReefWorld (lazy),
+                         layers (sea, ridges, shafts, water themes), swim + input (movement, keys/touch/tap),
+                         ambient (pooled life) + frameGuard (auto low detail), plots (pure placement rules),
+                         placed (shelves, buildings, selection), tour, fish (avatar textures),
+                         buildings/ (art registry: every catalogue item drawn, levels 1-3, idle motion), types
 src/lib/                 Supabase access, types, and pure logic (each with tests where it matters)
   games.ts classes.ts profiles.ts questionSets.ts questionBank.ts results.ts   data access
   play.ts                PlayRound: studentRound (server) and previewRound (local)
@@ -42,6 +47,9 @@ src/lib/                 Supabase access, types, and pure logic (each with tests
   speech.ts              read-aloud (browser speech synthesis)
   images.ts              question pictures: upload to the question-images bucket, public URL
   reef.ts                class reef items and thresholds (mirrors class_reef_average / reef_items_for)
+  reefWorld.ts           the world's layout: districts, plots, caps (mirrors reef_districts / reef_plots)
+  avatars.ts avatarsApi.ts fishShapes.ts   fish looks (pure), their reads/saves, and the shared fish drawing
+  reefFeed.ts capabilities.ts   "new since your last visit"; webglAvailable()
   errorReporting.ts paging.ts   error reports to client_errors; allPages() for queries past 1000 rows
   shuffle.ts scoring.ts gameSettings.ts dates.ts   pure helpers
   gamePresets.ts         difficulty presets, goals, and the form's summary sentence (game-design §8-§10)
@@ -67,6 +75,10 @@ scripts/                 build-question-bank.mjs, test-db.sh, perf/ (frame-rate 
 | `question_bank`                          | Built-in labelled questions (grade, subject, topic); readable by teachers only                                                                                                                                                             |
 | `coin_ledger`                            | One row per coin award or purchase (game-design §6, §12): `first_correct` (+10 per question), `star_milestone` (+5 per level), `purchase` (minus the price, with `cosmetic_id`); read-only to students (own) and teachers (their students) |
 | `client_errors`                          | Errors reported by the app (crashes, failed loads/saves): message, stack, url, user agent, user; insert-only for signed-in users, read in the SQL editor                                                                                   |
+| `reef_catalog`, `reef_items`             | Reef shop catalogue (now with `size` and `district`) and what's placed (world x/y, `plot_id`, level, `changed_at`); one building per plot per class                                                                                        |
+| `reef_districts`, `reef_plots`           | The world's nine districts and 70 plots (seeded; mirrored by `src/lib/reefWorld.ts`, a test checks)                                                                                                                                        |
+| `student_avatars`                        | A student's fish (species, colour, pattern, accessory); own row only, classmates via `class_avatars`                                                                                                                                       |
+| `reef_last_seen`, `reef_starter_claims`  | When a student last looked at a class's reef; who has had their free starter building                                                                                                                                                      |
 | `cosmetic_items`                         | The shop catalogue: id, slot, name, fixed price (seeded by migration; mirrored by `src/lib/cosmetics.ts`)                                                                                                                                  |
 | `student_cosmetics` / `student_equipped` | What a student owns, and the item worn per slot (no row = classic look); read-only to the student                                                                                                                                          |
 
@@ -102,6 +114,9 @@ Students never read answer keys. All of these are `security definer`; each check
 | `equip_cosmetic(slot, item)`                                                                           | student | Wears an owned item in its slot; null for the classic look                                                                                                 |
 | `game_goal_status(game)`                                                                               | both    | Per student, whether any finished non-practice play meets the goal; teachers see the class, students themselves                                            |
 | `class_leaderboard(game)`                                                                              | both    | Top 10, "First L." names; only when the class turned it on; by points for speed-bonus and Reef Runner games                                                |
+| `buy_reef_item(class, item, x?, y?, plot?)`, `move_reef_item(item, x?, y?, plot?)`                     | student | Buildings go on a free plot of their size, decor on a spot in a district; 8 per student, 40-200 per class; refused while `reef_paused`                     |
+| `claim_reef_starter(class, item, plot)`                                                                | student | One free small building per student per class (no ledger row, ignores unlocks)                                                                             |
+| `class_avatars(class)`, `class_reef_items(class)`                                                      | both    | The class's fish (for the world); what's on the reef with who added it, plot and `changed_at`                                                              |
 
 Helper predicates for RLS: `is_teacher()`, `teaches_class()`, `in_class()`, `is_my_student()`.
 
@@ -131,6 +146,11 @@ Helper predicates for RLS: `is_teacher()`, `teaches_class()`, `in_class()`, `is_
 | `20261110000003_question_explanations`              | `submit_answer` returns a question's explanation after a wrong answer          |
 | `20261111000003_question_bank_numbers`              | Bank rows can be typed numbers (`answer`, `question_bank_shape`)               |
 | `20261111000004_question_bank_update`               | Generated bank upsert (651 questions, 63 typed numbers)                        |
+| `20261111000011_reef_name_tags`                     | `classes.reef_name_tags` (teacher can hide names over fish)                    |
+| `20261111000010_reef_starter`                       | `claim_reef_starter`, `reef_starter_claims`                                    |
+| `20261111000009_reef_world`                         | Districts, plots, 23 buildings, plot-aware buy/move, caps, pause, avatars      |
+| `20261111000008_reef_shop`                          | reef shop: catalogue, placed items, buy/upgrade/move/remove RPCs               |
+| `20261111000007_reef_coin_reasons`                  | coin reasons `reef_purchase`, `reef_refund`                                    |
 | `20261111000006_bubble_pop_template`                | `bubble-pop` added to the `game_template` enum                                 |
 | `20261111000005_question_images`                    | `question-images` bucket + Storage policies; `image`/`imageAlt` allow-listed   |
 | `20261111000002_study_cards`                        | `study_cards(game)`: flashcards of answered questions when answers are shown   |

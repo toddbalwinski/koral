@@ -2,6 +2,65 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Reef World: an explorable reef students swim through and build - `reef-world-data`
+
+- The class reef is now a big **underwater world** (6000 x 3000 units, Phaser, loaded only when opened): nine
+  districts (Home Reef in the middle; Coral Gardens, Sports Cove, Wellness Grotto, Arts Reef, Café Row, Wreck
+  Yard, Kelp Forest, Deep Trench around it), each with its own water and sand colours, parallax ridges, smooth
+  light shafts, and ambient fish, bubbles and plankton (pooled, only near the camera). 70 **plots** are sandy rock
+  shelves for buildings, so even an empty reef has shape. "Explore the reef world" on the reef page opens it; the
+  picture and shop stay as before and are the fallback without WebGL.
+- **Swimming**: each student swims their own **fish** (4 species, 8 colours, 3 patterns, 6 accessories, made in a
+  customizer on the first visit) with WASD/arrows (while the world has focus), Space to dash, a touch joystick, or
+  tap to swim there. Classmates' fish drift by with first-name tags. A **minimap** (click to go) and "Take me to"
+  buttons for every district; a **photo** button downloads the view.
+- **Building**: 23 new buildings (2-3 per district, 25-250 coins, unlocked by class stars) go on plots of their size;
+  the plots glow while choosing (or pick one from a list, no swimming needed). The 15 original items are redrawn
+  for the world and still go anywhere. Every item has level 2 and 3 detail and a calm idle animation (still for
+  reduced motion). Caps are now 8 things per student and 5 per enrolled student per class (40-200). Every student
+  gets one **free starter** building per class (bench, beach ball, hammock or lantern), even with no coins.
+  The Arcade links to the class's games and the Library to flashcards.
+- **New since your last visit** lists what classmates added or upgraded. Teachers (Insights reef): explore the
+  world with a free camera, run the **class tour** (every district, then Home), go full screen, remove and refund
+  as before, **pause building**, and **hide names** on fish.
+- If a device can't keep up (60 frames averaging over 40 ms) the world drops to low detail by itself.
+- Migrations `20261111000009_reef_world.sql` (districts, plots, catalogue sizes/districts, 23 buildings,
+  plot-aware `buy_reef_item`/`move_reef_item`, caps, `reef_paused`, `student_avatars`, `class_avatars`,
+  `reef_last_seen`; existing items move into Home Reef), `20261111000010_reef_starter.sql`
+  (`claim_reef_starter`, `reef_starter_claims`), `20261111000011_reef_name_tags.sql` (`reef_name_tags`).
+- Code: `src/games/reef-world/` (scene, layers, swim, input, ambient, plots, placed, tour, buildings/ art
+  registry), `src/lib/reefWorld.ts` (layout), `avatars.ts` + `avatarsApi.ts`, `fishShapes.ts`, `reefFeed.ts`,
+  `capabilities.ts`; components `ReefWorld`, `ReefWorldStage`, `ReefMinimap`, `ReefBuildList`, `AvatarEditor`,
+  `FishSvg`. Spec and plan: `reef-world-design.md`, `reef-world-plan.md`. Seed for a demo class:
+  `supabase/seed/fake-class.sql` (and `fake-class-remove.sql`).
+- Tests: DB behaviours (plots, races, sizes, caps, pause, avatars RLS, starter, name tags), unit (layout, swim
+  physics, auto-swim, tour, plots, feed, avatars, fish shapes, art registry), smoke (customizer, swim, "Take me
+  to", starter, building on a plot, feed, paused reef, teacher tour and switches), perf (`npm run perf --
+reef-world`).
+
+## Reef shop: students build the class reef with coins - `reef-shop`
+
+- The class reef is now built by its students. Class stars still unlock things (`classes.reef_unlocked`,
+  thresholds unchanged), but nothing appears by itself: a student spends their own coins on the **reef shop**
+  (`/reef/:classId`, "Add to the reef" on the home reef): 12 creatures and plants, 3 decorations (treasure chest,
+  sandcastle, shipwreck) and 3 waters (sunlit, twilight, glowing night). They tap where it goes (or "Pick a spot
+  for me"), tap anything to **make it bigger** (level 2 costs the price, level 3 twice it), and move their own.
+  Limits: 6 placed things per student per class, 40 per class.
+- Teacher (Insights reef): select anything to see who added it and what it cost; **Remove and refund** gives
+  every payer their coins back. Full screen still works.
+- Migrations `20261111000007_reef_coin_reasons.sql` (enum values `reef_purchase`, `reef_refund`, own file) and
+  `20261111000008_reef_shop.sql` (`reef_catalog`, `reef_items`, coin_ledger columns, `buy_reef_item`,
+  `upgrade_reef_item`, `move_reef_item`, `remove_reef_item`, `class_reef_items`). Catalogue mirrored in
+  `src/lib/reef.ts` (a test checks it against the seed). UI: `ReefScene.tsx` (drawings), `ClassReef.tsx` (panel),
+  `pages/ReefPage.tsx` (shop), `hooks/useClassReef.ts`.
+- Tests: DB behaviours (prices, unlocks, spots, limits, upgrades, move, strangers, teacher refund, rewards off),
+  unit (catalogue sync, upgrade cost, water), smoke (student buys and places a chest; teacher removes an item).
+
+## Reef full screen - `reef-fullscreen`
+
+- The teacher's class reef (Insights tab) has a **Full screen** button (browser Fullscreen API) for projecting
+  it to the class: the reef fills the screen with the words large underneath; Esc or "Exit full screen" leaves.
+
 ## Insights follow-ups - `insights-followups`
 
 - Student profile: a **Practice at home** section lists the student's practice rounds (missed questions played

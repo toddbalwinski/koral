@@ -1,4 +1,5 @@
 import type { Tables } from '@/lib/database.types'
+import type { ReefPlacement } from '@/lib/reef'
 import { supabase } from '@/lib/supabase'
 import type { GradeLevel } from '@/lib/types'
 
@@ -63,6 +64,126 @@ export async function getClassReef(
   const { data, error } = await supabase.rpc('class_reef', { target_class: classId }).maybeSingle()
   if (error) throw error
   return data ? { unlocked: data.unlocked, average: Number(data.average) } : null
+}
+
+/** What's on a class's reef, oldest first, with who added each thing. */
+export async function listReefItems(classId: string): Promise<ReefPlacement[]> {
+  const { data, error } = await supabase.rpc('class_reef_items', { target_class: classId })
+  if (error) throw error
+  return data.map((r) => ({
+    id: r.id,
+    itemId: r.item_id,
+    x: r.x,
+    y: r.y,
+    level: r.level,
+    addedBy: r.added_by,
+    mine: r.mine,
+    spent: r.spent,
+    plotId: r.plot_id,
+    changedAt: r.changed_at,
+  }))
+}
+
+/** Spends the student's coins on a reef item at a world (x, y), or on a plot (ignored for water). Returns the new balance. */
+export async function buyReefItem(
+  classId: string,
+  itemId: string,
+  at?: { x: number; y: number },
+  plotId?: string,
+): Promise<number> {
+  const { data, error } = await supabase.rpc('buy_reef_item', {
+    target_class: classId,
+    item_id: itemId,
+    at_x: at?.x,
+    at_y: at?.y,
+    on_plot: plotId,
+  })
+  if (error) throw error
+  return data
+}
+
+export async function upgradeReefItem(id: string): Promise<number> {
+  const { data, error } = await supabase.rpc('upgrade_reef_item', { reef_item: id })
+  if (error) throw error
+  return data
+}
+
+export async function moveReefItem(
+  id: string,
+  at: { x: number; y: number },
+  plotId?: string,
+): Promise<void> {
+  const { error } = await supabase.rpc('move_reef_item', {
+    reef_item: id,
+    at_x: at.x,
+    at_y: at.y,
+    on_plot: plotId,
+  })
+  if (error) throw error
+}
+
+/** Whether the student has had their free starter building on this class's reef. */
+export async function hasReefStarter(classId: string): Promise<boolean> {
+  const { data, error } = await supabase
+    .from('reef_starter_claims')
+    .select('class_id')
+    .eq('class_id', classId)
+    .maybeSingle()
+  if (error) throw error
+  return data !== null
+}
+
+/** Puts the student's free starter building on a plot (once per class). */
+export async function claimReefStarter(
+  classId: string,
+  itemId: string,
+  plotId: string,
+): Promise<void> {
+  const { error } = await supabase.rpc('claim_reef_starter', {
+    target_class: classId,
+    item_id: itemId,
+    on_plot: plotId,
+  })
+  if (error) throw error
+}
+
+/** Teacher only: pauses or resumes buying and moving on the reef. */
+export async function setReefPaused(classId: string, paused: boolean): Promise<void> {
+  const { error } = await supabase.from('classes').update({ reef_paused: paused }).eq('id', classId)
+  if (error) throw error
+}
+
+/** Teacher only: shows or hides classmates' names over their fish in the reef world. */
+export async function setReefNameTags(classId: string, on: boolean): Promise<void> {
+  const { error } = await supabase.from('classes').update({ reef_name_tags: on }).eq('id', classId)
+  if (error) throw error
+}
+
+/** When the student last looked at this class's reef, or null on a first visit. */
+export async function getReefSeen(classId: string): Promise<Date | null> {
+  const { data, error } = await supabase
+    .from('reef_last_seen')
+    .select('seen_at')
+    .eq('class_id', classId)
+    .maybeSingle()
+  if (error) throw error
+  return data ? new Date(data.seen_at) : null
+}
+
+/** Marks the reef as just looked at ("new since your last visit"). */
+export async function touchReefSeen(classId: string): Promise<void> {
+  const { data, error: userError } = await supabase.auth.getUser()
+  if (userError || !data.user) throw userError ?? new Error('Not signed in.')
+  const { error } = await supabase
+    .from('reef_last_seen')
+    .upsert({ student_id: data.user.id, class_id: classId, seen_at: new Date().toISOString() })
+  if (error) throw error
+}
+
+/** Teacher only: removes it and refunds everyone who paid for it. */
+export async function removeReefItem(id: string): Promise<void> {
+  const { error } = await supabase.rpc('remove_reef_item', { reef_item: id })
+  if (error) throw error
 }
 
 export async function joinClass(code: string): Promise<ClassRow> {

@@ -181,7 +181,10 @@ describe('effects go through the kit', () => {
   })
 
   it('every game scene plays its feedback through the kit', () => {
-    const scenes = Object.entries(sources).filter(([path]) => /Scene\.ts$/.test(path))
+    // The reef world is not a game (no answers to give feedback on); it follows reducedMotion() itself.
+    const scenes = Object.entries(sources).filter(
+      ([path]) => /Scene\.ts$/.test(path) && !path.includes('/reef-world/'),
+    )
     expect(scenes.length).toBeGreaterThanOrEqual(5)
     for (const [path, code] of scenes) {
       if (path.endsWith('/shared/QuestionScene.ts')) {
@@ -197,7 +200,8 @@ describe('effects go through the kit', () => {
 
   it('every game scene respects reduced motion', () => {
     const scenes = Object.entries(sources).filter(
-      ([path]) => /Scene\.ts$/.test(path) && !path.includes('/shared/'),
+      ([path]) =>
+        /Scene\.ts$/.test(path) && !path.includes('/shared/') && !path.includes('/reef-world/'),
     )
     for (const [path, code] of scenes) expect(code, path).toMatch(/this\.calm\b/)
   })

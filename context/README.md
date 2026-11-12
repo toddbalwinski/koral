@@ -2,21 +2,22 @@
 
 Living notes for Koral. Read these before starting work; update them when you finish.
 
-| Doc                                        | Read it to...                                                                                                 |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| [CLAUDE.md](CLAUDE.md)                     | Learn the rules, commands, and recipes for changing the code (written for AI assistants, useful for everyone) |
-| [status.md](status.md)                     | See what the product does today, by role                                                                      |
-| [changelog.md](changelog.md)               | See what has been built, in order, with branches and commits                                                  |
-| [architecture.md](architecture.md)         | Understand how it fits together: data model, functions, game protocol, file map                               |
-| [platform-plan.md](platform-plan.md)       | See the strategy for growing into a full grade 3-10 teaching platform: blockers, phases, decisions            |
-| [roadmap.md](roadmap.md)                   | Decide what to build next (prioritized: now, next, later)                                                     |
-| [backlog.md](backlog.md)                   | Browse every feature idea, sized, with what it needs                                                          |
-| [known-issues.md](known-issues.md)         | Know the limits, risks, unverified areas, and open decisions                                                  |
-| [qa-evidence.md](qa-evidence.md)           | Find the evidence for each proposal user story, the open defects, and the manual checklist                    |
-| [deploy.md](deploy.md)                     | Deploy the site (Vercel or Netlify) and configure Supabase Auth for it                                        |
-| [perf-baseline.md](perf-baseline.md)       | Check frame rates per game before and after changing a scene (`npm run perf`)                                 |
-| [authoring-script.md](authoring-script.md) | Run the timed teacher usability test (10-question game in under 5 minutes)                                    |
-| [game-design.md](game-design.md)           | Build game feel, stars, coins, goals, presets, the class reef, or cosmetics (the spec; cite its sections)     |
+| Doc                                          | Read it to...                                                                                                                   |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| [CLAUDE.md](CLAUDE.md)                       | Learn the rules, commands, and recipes for changing the code (written for AI assistants, useful for everyone)                   |
+| [status.md](status.md)                       | See what the product does today, by role                                                                                        |
+| [changelog.md](changelog.md)                 | See what has been built, in order, with branches and commits                                                                    |
+| [architecture.md](architecture.md)           | Understand how it fits together: data model, functions, game protocol, file map                                                 |
+| [platform-plan.md](platform-plan.md)         | See the strategy for growing into a full grade 3-10 teaching platform: blockers, phases, decisions                              |
+| [roadmap.md](roadmap.md)                     | Decide what to build next (prioritized: now, next, later)                                                                       |
+| [backlog.md](backlog.md)                     | Browse every feature idea, sized, with what it needs                                                                            |
+| [known-issues.md](known-issues.md)           | Know the limits, risks, unverified areas, and open decisions                                                                    |
+| [qa-evidence.md](qa-evidence.md)             | Find the evidence for each proposal user story, the open defects, and the manual checklist                                      |
+| [deploy.md](deploy.md)                       | Deploy the site (Vercel or Netlify) and configure Supabase Auth for it                                                          |
+| [perf-baseline.md](perf-baseline.md)         | Check frame rates per game before and after changing a scene (`npm run perf`)                                                   |
+| [authoring-script.md](authoring-script.md)   | Run the timed teacher usability test (10-question game in under 5 minutes)                                                      |
+| [game-design.md](game-design.md)             | Build game feel, stars, coins, goals, presets, the class reef, or cosmetics (the spec; cite its sections)                       |
+| [reef-world-design.md](reef-world-design.md) | Understand the explorable reef world: districts, plots, buildings, avatars, the tour (and its build plan in reef-world-plan.md) |
 
 ## Keeping these up to date
 

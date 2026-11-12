@@ -33,6 +33,12 @@ For the longer-term direction (grades 3-10, schools, content v2) and its phases,
 10. ~~**Insights follow-ups**~~ done (`insights-followups`): practice rounds on the profile, insights in the CSV.
     Per-topic strengths still wait on topics on sets (#6).
 
+11. ~~**Reef shop**~~ done (`reef-shop`): students spend coins on the class reef.
+12. ~~**Reef World**~~ built (`reef-world-data`): the reef as an explorable world with districts, plots, buildings,
+    fish avatars, a tour, a feed and teacher switches. Next: apply migrations 09-11 to the hosted project, try it
+    with a real class (prices, caps, the 40-200 class cap), check frame rates on a real Chromebook, and decide
+    whether the world should replace the picture as the default.
+
 ## Later (large, or blocked on a decision)
 
 11. **Guest / nickname join** (#28): decide first (see known-issues); unblocks live mode.

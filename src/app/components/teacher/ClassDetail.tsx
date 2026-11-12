@@ -180,7 +180,11 @@ export function ClassDetail({
           />
           <span>
             Class reef
-            <small> A shared reef on everyone's home page that grows from the class's stars.</small>
+            <small>
+              {' '}
+              A shared reef on everyone's home page: class stars unlock things, students spend coins
+              to add them.
+            </small>
           </span>
         </label>
       </div>
@@ -244,7 +248,12 @@ export function ClassDetail({
             classId={classRow.id}
             reef={
               reef ? (
-                <ClassReef classId={classRow.id} className={classRow.name} audience="teacher" />
+                <ClassReef
+                  classId={classRow.id}
+                  className={classRow.name}
+                  audience="teacher"
+                  settings={{ paused: classRow.reef_paused, nameTags: classRow.reef_name_tags }}
+                />
               ) : null
             }
             students={students.data}
