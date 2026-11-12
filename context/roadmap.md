@@ -6,6 +6,28 @@ Update this when you finish or reprioritize; move finished work into [changelog.
 For the longer-term direction (grades 3-10, schools, content v2) and its phases, see
 [platform-plan.md](platform-plan.md). Its Phase 0 items (P1-P5) belong in "Now".
 
+## Next session (to-do, 2026-11-12)
+
+Picked from the lists below, in order. Tick them off here and move finished work into the changelog.
+
+- [ ] **Live click-through** (item 1): seed the "ting" class (`supabase/seed/fake-class.sql`), walk every teacher
+      and student screen on the hosted project (builder, question types, Quiz, insights, CSV, read-aloud,
+      explanations, practice from home, Reef World incl. starter, building, tour, pause, name tags), check
+      `client_errors`, and record results in [qa-evidence.md](qa-evidence.md). Remove the fakes afterwards
+      (`fake-class-remove.sql`).
+- [ ] **Migration history:** if migrations 09-11 were pasted in the SQL editor, run
+      `node scripts/baseline-migrations.mjs 20261111000011` and paste its SQL (see known-issues).
+- [ ] **Decide who may be a teacher** (item 3, P2): invite code, email domain, or admin approval; then build it.
+      Until then any account can become a teacher and read the bank's answer keys.
+- [ ] **Hosting** (item 2): Vercel or Netlify per [deploy.md](deploy.md); add the URL to Supabase Auth.
+- [ ] **Reef World as the default** (item 12): open the world by default where WebGL works, keep the picture only
+      as the fallback, delete `pictureToWorld`/`worldToPicture` once the picture is fallback-only, and stop a fish
+      change from restarting the world.
+- [ ] **Reef with a real class** (item 12): check prices and caps (8 per student, 40-200 per class) and frame rates
+      on a real Chromebook; decide on a teacher-set "class reef goal".
+- [ ] Then, by appetite: more bank question types (item 5), study modes (item 6), guest/nickname join (Later 11),
+      server-side timers and the privacy/COPPA review (Later 15).
+
 ## Now (makes it usable by a real class)
 
 1. **Real-project verification pass** (see known-issues, Unverified): click through every teacher and student flow on
