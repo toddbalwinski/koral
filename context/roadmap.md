@@ -8,25 +8,18 @@ For the longer-term direction (grades 3-10, schools, content v2) and its phases,
 
 ## Next session (to-do, 2026-11-12)
 
-Picked from the lists below, in order. Tick them off here and move finished work into the changelog.
+Working through [upgrade-plan.md](upgrade-plan.md), one chunk per PR: (1) join code refresh/lock, server-side
+timer, absent students and the reef; (2) practice for a group, accommodations, skills view; (3) daily review,
+streaks and badges, class reef goal and cheers; (4) reading/contrast options, offline answers; (5) worksheet to
+questions with Claude. Alongside:
 
-- [ ] **Live click-through** (item 1): seed the "ting" class (`supabase/seed/fake-class.sql`), walk every teacher
-      and student screen on the hosted project (builder, question types, Quiz, insights, CSV, read-aloud,
-      explanations, practice from home, Reef World incl. starter, building, tour, pause, name tags), check
-      `client_errors`, and record results in [qa-evidence.md](qa-evidence.md). Remove the fakes afterwards
-      (`fake-class-remove.sql`).
+- [ ] **Live click-through** (item 1): seed the "ting" class (`supabase/seed/fake-class.sql`), walk every screen on
+      the hosted project, check `client_errors`, record results in [qa-evidence.md](qa-evidence.md), then
+      `fake-class-remove.sql`.
 - [ ] **Migration history:** if migrations 09-11 were pasted in the SQL editor, run
       `node scripts/baseline-migrations.mjs 20261111000011` and paste its SQL (see known-issues).
-- [ ] **Decide who may be a teacher** (item 3, P2): invite code, email domain, or admin approval; then build it.
-      Until then any account can become a teacher and read the bank's answer keys.
-- [ ] **Hosting** (item 2): Vercel or Netlify per [deploy.md](deploy.md); add the URL to Supabase Auth.
-- [ ] **Reef World as the default** (item 12): open the world by default where WebGL works, keep the picture only
-      as the fallback, delete `pictureToWorld`/`worldToPicture` once the picture is fallback-only, and stop a fish
-      change from restarting the world.
-- [ ] **Reef with a real class** (item 12): check prices and caps (8 per student, 40-200 per class) and frame rates
-      on a real Chromebook; decide on a teacher-set "class reef goal".
-- [ ] Then, by appetite: more bank question types (item 5), study modes (item 6), guest/nickname join (Later 11),
-      server-side timers and the privacy/COPPA review (Later 15).
+- [ ] **Hosting** (item 2): Vercel or Netlify per [deploy.md](deploy.md).
+- [ ] **Reef World as the default** and **the reef with a real class** (item 12).
 
 ## Now (makes it usable by a real class)
 
