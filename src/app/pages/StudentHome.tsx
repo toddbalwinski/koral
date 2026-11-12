@@ -5,7 +5,7 @@ import { LeaderboardDialog } from '@/app/components/LeaderboardDialog'
 import { ClassReef } from '@/app/components/ClassReef'
 import { GameCover, GameShelf } from '@/app/components/GameCover'
 import { streak } from '@/lib/badges'
-import { todaysReview } from '@/lib/review'
+import { REVIEW_COINS, REVIEW_COINS_PER_DAY, todaysReview } from '@/lib/review'
 import { LazyGamePlayer } from '@/app/components/LazyGamePlayer'
 import { Link } from '@/app/components/Link'
 import { ShopDialog } from '@/app/components/ShopDialog'
@@ -282,11 +282,7 @@ export function StudentHome({ profile }: { profile: Profile }) {
         <header className="title-row">
           <h1 className="greeting">Hi, {firstName}</h1>
           <p className="lede">{lede}</p>
-          {days.current >= 2 && (
-            <p className="streak-chip">
-              <span aria-hidden="true">🔥</span> {days.current} days in a row
-            </p>
-          )}
+          {days.current >= 2 && <p className="streak-chip">{days.current} days in a row</p>}
         </header>
         {joinedMessage && (
           <p className="success" role="status">
@@ -311,7 +307,9 @@ export function StudentHome({ profile }: { profile: Profile }) {
             </h2>
             <p className="muted">
               Questions you missed before are back. Getting them right now helps you remember
-              {rewardsOn ? ', and each one earns 5 coins (up to 25 a day).' : '.'}
+              {rewardsOn
+                ? `, and each one earns ${REVIEW_COINS} coins (up to ${REVIEW_COINS_PER_DAY} a day).`
+                : '.'}
             </p>
             <ul className="review-games">
               {review.data!.map((group) => {
@@ -397,18 +395,20 @@ export function StudentHome({ profile }: { profile: Profile }) {
                                     !overdue &&
                                     ` · Due ${formatShortDate(game.due_at)}`}
                                 </span>
-                                {overdue && (
-                                  <span className="play-card-due">
-                                    Was due {formatShortDate(game.due_at!)}. You can still play!
-                                  </span>
-                                )}
+                                {/* Every card has the same parts, so a row of cards ends level. */}
                                 <span className="play-card-foot">
                                   <span className="play-card-best">
-                                    {!best
-                                      ? 'Not played yet'
-                                      : GAME_TEMPLATES[game.template].scoring === 'points'
-                                        ? `Best: ${bestPoints(game.id).toLocaleString()} points`
-                                        : `Best: ${best.score} of ${best.total}`}
+                                    {overdue ? (
+                                      <span className="play-card-due">
+                                        Was due {formatShortDate(game.due_at!)}
+                                      </span>
+                                    ) : !best ? (
+                                      'Not played yet'
+                                    ) : GAME_TEMPLATES[game.template].scoring === 'points' ? (
+                                      `Best: ${bestPoints(game.id).toLocaleString()} points`
+                                    ) : (
+                                      `Best: ${best.score} of ${best.total}`
+                                    )}
                                   </span>
                                   <span className="button button--primary button--small">
                                     {opening === game.id

@@ -145,7 +145,7 @@ export function ClassReef({
               {classGoal.by && ` by ${formatShortDate(`${classGoal.by}T12:00:00`)}`}
               {classGoal.reward && ` for ${classGoal.reward}`}.{' '}
               {average >= classGoal.stars
-                ? 'Reached! 🎉'
+                ? 'Reached!'
                 : `Now ${average}, ${Math.round((classGoal.stars - average) * 10) / 10} to go.`}
             </p>
             <span className="reef-goal-bar" aria-hidden="true">

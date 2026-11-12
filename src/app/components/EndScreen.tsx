@@ -1,3 +1,4 @@
+import { StarGlyph } from '@/app/components/StarGlyph'
 import type { EndScreenModel } from '@/lib/endScreen'
 
 type EndScreenProps = {
@@ -53,7 +54,7 @@ export function EndScreen({
                   style={{ animationDelay: `${i * 400}ms` }}
                   aria-hidden="true"
                 >
-                  ★
+                  <StarGlyph />
                 </span>
               ))}
             </p>

@@ -3,7 +3,7 @@ import { supabase } from '@/lib/supabase'
 /** Today's review for one game: the questions due, by id. */
 export type ReviewGroup = { gameId: string; title: string; questionIds: string[] }
 
-/** Points paid per right review, and the most a day (mirrors finish_review). */
+/** Coins paid per right review, and the most a day (mirrors finish_review). */
 export const REVIEW_COINS = 5
 export const REVIEW_COINS_PER_DAY = 25
 

@@ -403,7 +403,7 @@ export const STARTER_ITEMS = ['bench', 'beach-ball', 'hammock', 'lantern'] as co
 
 /** Limits buy_reef_item enforces on placed things (water doesn't count). */
 export const REEF_PER_STUDENT = STUDENT_CAP
-export const REEF_MAX_LEVEL = 3
+const REEF_MAX_LEVEL = 3
 
 /** How many unlocks an average earns. */
 export function reefItemsFor(average: number): number {
@@ -422,6 +422,26 @@ export function nextUnlock(unlocked: number): { at: number; items: string[] } | 
     at: REEF_THRESHOLDS[unlocked],
     items: REEF_CATALOG.filter((i) => i.unlock === unlocked + 1).map((i) => i.name),
   }
+}
+
+/** What a reef shop item's button says, and whether it can be bought now. */
+export function shopLabel(
+  item: ReefCatalogItem,
+  state: { unlocked: number; water: string; coins: number; full: boolean; paused: boolean },
+): { label: string; canBuy: boolean } {
+  const needs = REEF_THRESHOLDS[item.unlock - 1]
+  const label = state.paused
+    ? 'Paused'
+    : item.unlock > state.unlocked
+      ? `Class needs ${needs} ${needs === 1 ? 'star' : 'stars'}`
+      : item.kind === 'water' && state.water === item.id
+        ? 'In use'
+        : item.kind !== 'water' && state.full
+          ? 'Reef limit reached'
+          : item.price > state.coins
+            ? `Need ${item.price - state.coins} more`
+            : 'Buy'
+  return { label, canBuy: label === 'Buy' }
 }
 
 /** One thing on a class's reef, from class_reef_items(). Water has no position. */

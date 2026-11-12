@@ -3,9 +3,9 @@ const BASE_POINTS = 1000
 /** Time window for the speed bonus when the game has no timer. */
 const DEFAULT_WINDOW_SECONDS = 20
 /** Reef Runner's streak bonus: this much per answer already in the streak... */
-export const STREAK_STEP_POINTS = 500
+const STREAK_STEP_POINTS = 500
 /** ...counting at most this many answers (so up to +2000). */
-export const MAX_STREAK_STEPS = 4
+const MAX_STREAK_STEPS = 4
 
 /**
  * Mirrors the formula in submit_answer() (supabase/migrations/20261026000000_* and, for

@@ -103,9 +103,10 @@ p {
 
 /* ---------- Type roles ---------- */
 
+/* App screens keep titles at app size (18-32px), not display size: the serif is the face, not the scale. */
 .greeting {
   font-family: var(--serif);
-  font-size: 44px;
+  font-size: 32px;
   font-weight: 400;
   letter-spacing: -0.01em;
   line-height: 1.05;
@@ -194,11 +195,6 @@ p {
 
 .button--danger:hover:not(:disabled) {
   background: var(--pill-negative-bg);
-}
-
-.button--light {
-  background: #fff;
-  color: var(--primary);
 }
 
 .button--ghost-light {
@@ -412,6 +408,13 @@ p {
 .app-header-nav a[aria-current='page'] {
   background: var(--active);
   color: var(--text);
+}
+
+.star-glyph {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
 }
 
 .stars .star {
@@ -761,6 +764,22 @@ p {
 
 .tile--code dd:last-child {
   justify-self: start;
+}
+
+/* The code's other actions: light text on the dark tile (it was navy on navy). */
+.join-code-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.tile--code .button--ghost {
+  color: #fff;
+}
+
+.tile--code .button--ghost:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.12);
 }
 
 .setting-row {
@@ -1279,6 +1298,31 @@ a.person:hover {
   gap: 16px;
 }
 
+/* The reef beside what's new and the free starter; one column below 1100px. */
+.reef-layout {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+
+.reef-main,
+.reef-side {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+@media (min-width: 1100px) {
+  .reef-layout {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+
+/* Buttons placed straight in a column keep their own width (not a full-width bar). */
+.reef-main > .button {
+  justify-self: start;
+}
+
 .reef-page-head {
   display: flex;
   flex-wrap: wrap;
@@ -1291,10 +1335,9 @@ a.person:hover {
   font-size: 1.6rem;
 }
 
-/* At most 60% of the screen tall (the reef is 2:1), so the shop stays in reach. */
+/* The reef fills its column (2:1). */
 .reef-stage {
   width: 100%;
-  max-width: 120vh;
   margin: 0 auto;
 }
 
@@ -1336,7 +1379,7 @@ a.person:hover {
   grid-row: span 5;
   padding: 12px;
   border-radius: var(--radius-card);
-  background: linear-gradient(var(--aqua), var(--raised));
+  background: var(--aqua);
 }
 
 .fish-svg {
@@ -1402,14 +1445,10 @@ a.person:hover {
 }
 
 .reef-icon--building {
-  display: grid;
-  place-items: center;
+  width: 96px;
+  height: 64px;
+  object-fit: cover;
   border-radius: var(--radius-inner);
-  background: var(--aqua);
-  color: var(--primary);
-  font-size: 2rem;
-  font-weight: 700;
-  line-height: 1;
 }
 
 /* The world and its overlay map. The map is a shortcut for pointers; the buttons below cover keyboards. */
@@ -2815,12 +2854,12 @@ body:has(dialog.builder[open]) {
 }
 
 .quiz-choice--right::after {
-  content: '✓';
+  content: '✓'; /* taste-skill-ignore: right/wrong marks, so feedback isn't colour alone */
   color: var(--positive);
 }
 
 .quiz-choice--wrong::after {
-  content: '✗';
+  content: '✗'; /* taste-skill-ignore: right/wrong marks, so feedback isn't colour alone */
   color: var(--negative);
 }
 
@@ -3428,7 +3467,7 @@ fieldset.field legend {
   }
 
   .greeting {
-    font-size: 34px;
+    font-size: 26px;
   }
 
   .app-header {
@@ -3734,7 +3773,12 @@ fieldset.field legend {
 }
 
 .badge-medal {
+  color: var(--control);
   font-size: 1.5rem;
+}
+
+.badge--earned .badge-medal {
+  color: var(--accent);
 }
 
 /* The class reef goal: a sentence and a progress bar; the teacher's form beneath. */

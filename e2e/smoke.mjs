@@ -201,7 +201,7 @@ try {
       .getByRole('button', { name: '100 coins' })
     check(await pricey.isDisabled(), 'items that cost too much are disabled')
     await item.getByRole('button', { name: 'Wear' }).click()
-    await item.getByRole('button', { name: 'Wearing ✓' }).waitFor()
+    await item.getByRole('button', { name: 'Wearing' }).waitFor()
     check(true, 'a bought item can be worn')
     await shop.getByRole('button', { name: 'Close' }).click()
 

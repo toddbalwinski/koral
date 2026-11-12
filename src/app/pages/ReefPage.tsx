@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AvatarEditor } from '@/app/components/AvatarEditor'
 import { Link } from '@/app/components/Link'
+import { ReefShop } from '@/app/components/ReefShop'
 import { ReefBuildList } from '@/app/components/ReefBuildList'
 import { ReefWorldStage } from '@/app/components/ReefWorldStage'
-import { ReefItemIcon, ReefScene } from '@/app/components/ReefScene'
+import { ReefScene } from '@/app/components/ReefScene'
 import { useAsync } from '@/app/hooks/useAsync'
 import { useClassReef } from '@/app/hooks/useClassReef'
 import { useSession } from '@/app/hooks/useSession'
@@ -32,13 +33,12 @@ import {
   pictureToWorld,
   REEF_PER_STUDENT,
   STARTER_ITEMS,
-  REEF_THRESHOLDS,
   reefCatalogItem,
   reefWater,
   upgradeCost,
 } from '@/lib/reef'
 import { canPlaceDecor, freePlotsFor, ownerLabel, plotLabel } from '@/games/reef-world/plots'
-import type { ReefCatalogItem, ReefKind, ReefPlacement } from '@/lib/reef'
+import type { ReefCatalogItem, ReefPlacement } from '@/lib/reef'
 
 type Mode =
   | { kind: 'look' }
@@ -46,12 +46,6 @@ type Mode =
   | { kind: 'move'; item: ReefPlacement }
   /** The free starter building, put on a plot without coins. */
   | { kind: 'starter'; item: ReefCatalogItem }
-
-const GROUPS: { kind: ReefKind; title: string }[] = [
-  { kind: 'creature', title: 'Creatures and plants' },
-  { kind: 'decor', title: 'Decorations' },
-  { kind: 'water', title: 'Water' },
-]
 
 /** The picture can't show plots, so buildings are only in the shop while exploring the world. */
 const SHELF = REEF_CATALOG.filter((i) => !i.size)
@@ -252,332 +246,280 @@ export function ReefPage({
         </p>
       )}
 
-      {fresh.length > 0 && (
-        <section className="reef-feed" aria-labelledby="reef-feed-title">
-          <h2 className="section-title" id="reef-feed-title">
-            New since your last visit
-          </h2>
-          <ul>
-            {fresh.slice(0, 6).map((p) => (
-              <li key={p.id}>{feedLine(p)}</li>
-            ))}
-          </ul>
-          {fresh.length > 6 && <p className="muted">…and {fresh.length - 6} more.</p>}
-        </section>
-      )}
-
-      {webglAvailable() && (
-        <button
-          type="button"
-          className="button button--secondary button--small"
-          onClick={() => setExploring((e) => !e)}
-        >
-          {exploring ? 'Back to the reef picture' : 'Explore the reef world'}
-        </button>
-      )}
-
-      {exploring && (editing || avatar.data === null) && (
-        <section className="avatar-panel" aria-label="Make your fish">
-          <h2>{avatar.data === null ? 'Make your fish!' : 'Change your fish'}</h2>
-          <AvatarEditor
-            key={avatar.data ? 'mine' : 'new'}
-            value={avatar.data ?? firstLook}
-            busy={savingFish}
-            onSave={(a) => {
-              setSavingFish(true)
-              saveMyAvatar(a)
-                .then(() => {
-                  setEditing(false)
-                  setAvatarRev((r) => r + 1)
-                })
-                .catch((err: unknown) => setError(errorMessage(err)))
-                .finally(() => setSavingFish(false))
-            }}
-          />
-        </section>
-      )}
-      {exploring && avatar.data && !editing && (
-        <button
-          type="button"
-          className="button button--ghost button--small"
-          onClick={() => setEditing(true)}
-        >
-          Change my fish
-        </button>
-      )}
-
-      {exploring ? (
-        <div className="reef-stage reef-stage--world">
-          {avatar.data !== undefined && (
-            <ReefWorldStage
-              items={items}
-              water={water}
-              avatar={avatar.data}
-              classmates={classmates}
-              placeItem={placeItem}
-              selectedId={placing ? null : selectedId}
-              label={`${className}'s reef world`}
-              onItem={(id) => !placing && setSelectedId(id)}
-              onPlot={putOnPlot}
-              onSpot={tapSea}
-              nameTags={nameTags}
-            />
+      {/* Wide screens: the reef and its controls, with what is new and the free starter beside it. */}
+      <div className="reef-layout">
+        <div className="reef-main">
+          {webglAvailable() && (
+            <button
+              type="button"
+              className="button button--secondary button--small"
+              onClick={() => setExploring((e) => !e)}
+            >
+              {exploring ? 'Back to the reef picture' : 'Explore the reef world'}
+            </button>
           )}
-        </div>
-      ) : (
-        <div className="reef-stage">
-          <ReefScene
-            items={items}
-            water={water}
-            label={`${className}'s reef with ${placed.length} things on it`}
-            selectedId={placing ? null : selectedId}
-            onItemClick={placing ? undefined : (item) => setSelectedId(item.id)}
-            onSpotClick={placing ? putAt : undefined}
-          />
-        </div>
-      )}
 
-      {starter.data === false && !placing && !paused && (
-        <section className="reef-starter" aria-labelledby="reef-starter-title">
-          <h2 className="section-title" id="reef-starter-title">
-            Your free starter
-          </h2>
-          <p className="muted">Pick one to put on the reef. It's free, once per class.</p>
-          <div className="reef-starter-choices">
-            {STARTER_ITEMS.map((id) => {
-              const item = reefCatalogItem(id)!
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  className="button button--secondary button--small"
-                  disabled={busy}
-                  onClick={() => {
-                    setDone(null)
-                    setError(null)
-                    setSelectedId(null)
-                    setMode({ kind: 'starter', item })
-                  }}
-                >
-                  {item.name}
-                </button>
-              )
-            })}
-          </div>
-        </section>
-      )}
+          {exploring && (editing || avatar.data === null) && (
+            <section className="avatar-panel" aria-label="Make your fish">
+              <h2>{avatar.data === null ? 'Make your fish!' : 'Change your fish'}</h2>
+              <AvatarEditor
+                key={avatar.data ? 'mine' : 'new'}
+                value={avatar.data ?? firstLook}
+                busy={savingFish}
+                onSave={(a) => {
+                  setSavingFish(true)
+                  saveMyAvatar(a)
+                    .then(() => {
+                      setEditing(false)
+                      setAvatarRev((r) => r + 1)
+                    })
+                    .catch((err: unknown) => setError(errorMessage(err)))
+                    .finally(() => setSavingFish(false))
+                }}
+              />
+            </section>
+          )}
+          {exploring && avatar.data && !editing && (
+            <button
+              type="button"
+              className="button button--ghost button--small"
+              onClick={() => setEditing(true)}
+            >
+              Change my fish
+            </button>
+          )}
 
-      <div className="reef-controls" aria-live="polite">
-        {instruction && (
-          <div className="reef-placing">
-            <p className="reef-instruction">{instruction}</p>
-            {needsPlot ? (
-              freePlots.length > 0 && (
-                <>
-                  <label className="reef-plot-choice">
-                    <span className="muted">Plot</span>
-                    <select
-                      value={plotChoice}
-                      onChange={(e) => setChosenPlot(e.target.value)}
-                      disabled={busy}
-                    >
-                      {freePlots.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {plotLabel(p)}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <button
-                    type="button"
-                    className="button button--primary button--small"
-                    disabled={busy}
-                    onClick={() => putOnPlot(plotChoice)}
-                  >
-                    Place it here
-                  </button>
+          {exploring ? (
+            <div className="reef-stage reef-stage--world">
+              {avatar.data !== undefined && (
+                <ReefWorldStage
+                  items={items}
+                  water={water}
+                  avatar={avatar.data}
+                  classmates={classmates}
+                  placeItem={placeItem}
+                  selectedId={placing ? null : selectedId}
+                  label={`${className}'s reef world`}
+                  onItem={(id) => !placing && setSelectedId(id)}
+                  onPlot={putOnPlot}
+                  onSpot={tapSea}
+                  nameTags={nameTags}
+                />
+              )}
+            </div>
+          ) : (
+            <div className="reef-stage">
+              <ReefScene
+                items={items}
+                water={water}
+                label={`${className}'s reef with ${placed.length} things on it`}
+                selectedId={placing ? null : selectedId}
+                onItemClick={placing ? undefined : (item) => setSelectedId(item.id)}
+                onSpotClick={placing ? putAt : undefined}
+              />
+            </div>
+          )}
+
+          <div className="reef-controls" aria-live="polite">
+            {instruction && (
+              <div className="reef-placing">
+                <p className="reef-instruction">{instruction}</p>
+                {needsPlot ? (
+                  freePlots.length > 0 && (
+                    <>
+                      <label className="reef-plot-choice">
+                        <span className="muted">Plot</span>
+                        <select
+                          value={plotChoice}
+                          onChange={(e) => setChosenPlot(e.target.value)}
+                          disabled={busy}
+                        >
+                          {freePlots.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {plotLabel(p)}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <button
+                        type="button"
+                        className="button button--primary button--small"
+                        disabled={busy}
+                        onClick={() => putOnPlot(plotChoice)}
+                      >
+                        Place it here
+                      </button>
+                      <button
+                        type="button"
+                        className="button button--secondary button--small"
+                        disabled={busy}
+                        onClick={() =>
+                          putOnPlot(freePlots[Math.floor(Math.random() * freePlots.length)].id)
+                        }
+                      >
+                        Pick a plot for me
+                      </button>
+                    </>
+                  )
+                ) : (
                   <button
                     type="button"
                     className="button button--secondary button--small"
                     disabled={busy}
+                    onClick={() => putAt(anySpot())}
+                  >
+                    Pick a spot for me
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="button button--ghost button--small"
+                  disabled={busy}
+                  onClick={() => setMode({ kind: 'look' })}
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
+            {!placing && selected && selectedItem && (
+              <div className="reef-selected">
+                <p>
+                  <strong>{selectedItem.name}</strong>, level {selected.level}, added by{' '}
+                  {ownerLabel(selected)}.
+                  {selected.cheers > 0 &&
+                    ` ${selected.cheers} ${selected.cheers === 1 ? 'cheer' : 'cheers'}.`}
+                </p>
+                {!selected.mine && selected.x !== null && (
+                  <button
+                    type="button"
+                    className="button button--secondary button--small"
+                    disabled={busy || selected.cheeredToday}
                     onClick={() =>
-                      putOnPlot(freePlots[Math.floor(Math.random() * freePlots.length)].id)
+                      void act(
+                        () => cheerReefItem(selected.id).then(() => undefined),
+                        `You cheered the ${selectedItem.name.toLowerCase()}!`,
+                      )
                     }
                   >
-                    Pick a plot for me
+                    {selected.cheeredToday ? 'Cheered today' : 'Cheer'}
                   </button>
-                </>
-              )
-            ) : (
-              <button
-                type="button"
-                className="button button--secondary button--small"
-                disabled={busy}
-                onClick={() => putAt(anySpot())}
-              >
-                Pick a spot for me
-              </button>
+                )}
+                {nextCost !== null && (
+                  <button
+                    type="button"
+                    className="button button--primary button--small"
+                    disabled={busy || paused || coinsLeft < nextCost}
+                    onClick={() =>
+                      void act(
+                        () => upgradeReefItem(selected.id),
+                        `The ${selectedItem.name.toLowerCase()} grew to level ${selected.level + 1}!`,
+                      )
+                    }
+                  >
+                    Make it bigger · {nextCost} coins
+                  </button>
+                )}
+                {selectedItem.id === 'arcade' && (
+                  <Link to="/" className="button button--secondary button--small">
+                    Play your class's games
+                  </Link>
+                )}
+                {selectedItem.id === 'library' && (
+                  <Link to="/progress" className="button button--secondary button--small">
+                    Practice with flashcards
+                  </Link>
+                )}
+                {nextCost === null && selectedItem.kind !== 'water' && (
+                  <span className="muted">As big as it gets!</span>
+                )}
+                {selected.mine && selected.x !== null && (
+                  <button
+                    type="button"
+                    className="button button--secondary button--small"
+                    disabled={busy || paused}
+                    onClick={() => setMode({ kind: 'move', item: selected })}
+                  >
+                    Move it
+                  </button>
+                )}
+              </div>
             )}
-            <button
-              type="button"
-              className="button button--ghost button--small"
-              disabled={busy}
-              onClick={() => setMode({ kind: 'look' })}
-            >
-              Cancel
-            </button>
-          </div>
-        )}
-        {!placing && selected && selectedItem && (
-          <div className="reef-selected">
-            <p>
-              <strong>{selectedItem.name}</strong>, level {selected.level}, added by{' '}
-              {ownerLabel(selected)}.
-              {selected.cheers > 0 &&
-                ` ${selected.cheers} ${selected.cheers === 1 ? 'cheer' : 'cheers'}.`}
-            </p>
-            {!selected.mine && selected.x !== null && (
-              <button
-                type="button"
-                className="button button--secondary button--small"
-                disabled={busy || selected.cheeredToday}
-                onClick={() =>
-                  void act(
-                    () => cheerReefItem(selected.id).then(() => undefined),
-                    `You cheered the ${selectedItem.name.toLowerCase()}!`,
-                  )
-                }
-              >
-                <span aria-hidden="true">👏</span>{' '}
-                {selected.cheeredToday ? 'Cheered today' : 'Cheer'}
-              </button>
+            {!placing && !selected && placed.length > 0 && (
+              <p className="muted">Tap anything on the reef to make it bigger.</p>
             )}
-            {nextCost !== null && (
-              <button
-                type="button"
-                className="button button--primary button--small"
-                disabled={busy || paused || coinsLeft < nextCost}
-                onClick={() =>
-                  void act(
-                    () => upgradeReefItem(selected.id),
-                    `The ${selectedItem.name.toLowerCase()} grew to level ${selected.level + 1}!`,
-                  )
-                }
-              >
-                Make it bigger · {nextCost} coins
-              </button>
+            {done && (
+              <p className="success" role="status">
+                {done}
+              </p>
             )}
-            {selectedItem.id === 'arcade' && (
-              <Link to="/" className="button button--secondary button--small">
-                Play your class's games
-              </Link>
-            )}
-            {selectedItem.id === 'library' && (
-              <Link to="/progress" className="button button--secondary button--small">
-                Practice with flashcards
-              </Link>
-            )}
-            {nextCost === null && selectedItem.kind !== 'water' && (
-              <span className="muted">As big as it gets!</span>
-            )}
-            {selected.mine && selected.x !== null && (
-              <button
-                type="button"
-                className="button button--secondary button--small"
-                disabled={busy || paused}
-                onClick={() => setMode({ kind: 'move', item: selected })}
-              >
-                Move it
-              </button>
+            {error && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
             )}
           </div>
-        )}
-        {!placing && !selected && placed.length > 0 && (
-          <p className="muted">Tap anything on the reef to make it bigger.</p>
-        )}
-        {done && (
-          <p className="success" role="status">
-            {done}
-          </p>
-        )}
-        {error && (
-          <p className="form-error" role="alert">
-            {error}
-          </p>
-        )}
+        </div>
+        <aside className="reef-side" aria-label="On your reef">
+          {fresh.length > 0 && (
+            <section className="reef-feed" aria-labelledby="reef-feed-title">
+              <h2 className="section-title" id="reef-feed-title">
+                New since your last visit
+              </h2>
+              <ul>
+                {fresh.slice(0, 6).map((p) => (
+                  <li key={p.id}>{feedLine(p)}</li>
+                ))}
+              </ul>
+              {fresh.length > 6 && <p className="muted">…and {fresh.length - 6} more.</p>}
+            </section>
+          )}
+          {starter.data === false && !placing && !paused && (
+            <section className="reef-starter" aria-labelledby="reef-starter-title">
+              <h2 className="section-title" id="reef-starter-title">
+                Your free starter
+              </h2>
+              <p className="muted">Pick one to put on the reef. It's free, once per class.</p>
+              <div className="reef-starter-choices">
+                {STARTER_ITEMS.map((id) => {
+                  const item = reefCatalogItem(id)!
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      className="button button--secondary button--small"
+                      disabled={busy}
+                      onClick={() => {
+                        setDone(null)
+                        setError(null)
+                        setSelectedId(null)
+                        setMode({ kind: 'starter', item })
+                      }}
+                    >
+                      {item.name}
+                    </button>
+                  )
+                })}
+              </div>
+            </section>
+          )}
+        </aside>
       </div>
 
       {exploring && (
         <ReefBuildList items={items} selectedId={selectedId} onSelect={setSelectedId} />
       )}
 
-      <section className="reef-shop" aria-labelledby="reef-shop-title">
-        <div className="panel-head">
-          <h2 className="section-title" id="reef-shop-title">
-            Reef shop
-          </h2>
-          <p className="muted num">
-            You've added {mine} of {REEF_PER_STUDENT}
-          </p>
-        </div>
-        {GROUPS.map((group) => (
-          <div key={group.kind} className="reef-shop-group">
-            <h3 className="reef-shop-group-title">{group.title}</h3>
-            <ul className="reef-shop-grid">
-              {(exploring ? REEF_CATALOG : SHELF)
-                .filter((i) => i.kind === group.kind)
-                .map((item) => {
-                  const locked = item.unlock > unlocked
-                  const inUse = item.kind === 'water' && water === item.id
-                  const short = item.price - coinsLeft
-                  const limited = item.kind !== 'water' && full
-                  const label = paused
-                    ? 'Paused'
-                    : locked
-                      ? `Class needs ${REEF_THRESHOLDS[item.unlock - 1]}★`
-                      : inUse
-                        ? 'In use'
-                        : limited
-                          ? 'Reef limit reached'
-                          : short > 0
-                            ? `Need ${short} more`
-                            : 'Buy'
-                  return (
-                    <li
-                      key={item.id}
-                      className={
-                        locked ? 'reef-shop-item reef-shop-item--locked' : 'reef-shop-item'
-                      }
-                    >
-                      <ReefItemIcon itemId={item.id} />
-                      <span className="reef-shop-name">{item.name}</span>
-                      <span className="reef-shop-price num">{item.price} coins</span>
-                      <button
-                        type="button"
-                        className={
-                          label === 'Buy'
-                            ? 'button button--primary button--small'
-                            : 'button button--secondary button--small'
-                        }
-                        disabled={busy || label !== 'Buy'}
-                        aria-label={
-                          label === 'Buy' ? `Buy ${item.name} for ${item.price} coins` : undefined
-                        }
-                        onClick={() => buy(item)}
-                      >
-                        {label}
-                      </button>
-                    </li>
-                  )
-                })}
-            </ul>
-          </div>
-        ))}
-        <p className="muted reef-shop-note">
-          Stars your class earns unlock new things. Your coins are yours to spend; a teacher who
-          removes something gives the coins back.
-        </p>
-      </section>
+      <ReefShop
+        items={exploring ? REEF_CATALOG : SHELF}
+        unlocked={unlocked}
+        water={water}
+        coins={coinsLeft}
+        mine={mine}
+        full={full}
+        paused={paused}
+        busy={busy}
+        onBuy={buy}
+      />
     </main>
   )
 }

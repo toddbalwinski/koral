@@ -1,4 +1,5 @@
 import { Link } from '@/app/components/Link'
+import { StarGlyph } from '@/app/components/StarGlyph'
 import { ColumnChart } from '@/app/components/teacher/ColumnChart'
 import { GAME_TEMPLATES } from '@/games/templates'
 import { formatShortDate } from '@/lib/dates'
@@ -111,7 +112,7 @@ export function ProgressPage({
           {badgeList.map((b) => (
             <li key={b.id} className={b.earned ? 'badge badge--earned' : 'badge'}>
               <span className="badge-medal" aria-hidden="true">
-                {b.earned ? '🏅' : '○'}
+                <StarGlyph />
               </span>
               <strong>{b.name}</strong>
               <span className="muted">{b.description}</span>
@@ -173,7 +174,7 @@ export function ProgressPage({
                               className={i < starCount ? 'star star--on' : 'star'}
                               aria-hidden="true"
                             >
-                              ★
+                              <StarGlyph />
                             </span>
                           ))}
                         </span>

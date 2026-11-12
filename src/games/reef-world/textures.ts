@@ -22,9 +22,9 @@ export function fillPolygon(g: GameObjects.Graphics, pts: Point[]): void {
   g.closePath().fillPath()
 }
 
-export const RIDGE_W = 1600
+const RIDGE_W = 1600
 export const RIDGE_H = 360
-export const RAYS_W = 1024
+const RAYS_W = 1024
 export const RAYS_H = 1500
 
 /** Makes the world's generated textures. Safe to call again; it only draws what's missing. */

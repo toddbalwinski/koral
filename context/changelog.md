@@ -2,6 +2,25 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Cleanup and polish - `cleanup-and-polish`
+
+- **UI pass** (taste skill, app-screen rules, measured with its inspector and linter before and after): page titles
+  at app size (32px desktop, 26px phone, the serif kept as the brand face); the class code's "New code" and
+  "Close joining" readable on the dark tile (they were navy on navy, 1.1:1); student game cards end level (the
+  overdue note moved into the card's footer); Insights opens on who needs help, the reef panel last; the reef page
+  puts the reef beside what's new and the free starter so the shop starts on the first screen, and the explore
+  button is no longer a full-width bar; star ratings and badges use a drawn star instead of a text glyph; no emoji in
+  the app's interface (streak, cheers, goals, badges, shop icons); the violet fish on the sign-in ocean is blue.
+  Every screen inspected at 1440, 768 and 390 ends with 0 FAIL; the four remaining warnings are the reef's own colour,
+  the game cover art and the shop's long list.
+- **Building pictures in the shop**: each building's shop icon is a picture of its own world art
+  (`public/reef/<id>.png`), rendered by `scripts/reef-icons.mjs` through the perf harness (new `mode=teacher` hides
+  the swimmer). Re-run it when a building's art changes.
+- **Code**: the shop is its own component (`ReefShop.tsx`) with its button rule as a tested function
+  (`shopLabel` in `reef.ts`); the review coin amounts are used from `review.ts` instead of repeated in the copy;
+  nine constants that were exported but only used in their own file are no longer exported; one unused CSS class
+  removed.
+
 ## Learning that earns - `learning-rewards` (upgrade plan chunk 3)
 
 - **Today's review** (student home): questions a student missed in a scored play come back the next day, then 3, 7
