@@ -28,4 +28,15 @@ describe('classFinding', () => {
       '1 of 1 student hasn’t played Times tables yet.',
     )
   })
+
+  it('counts only the students a group game is for', () => {
+    const review = { ...b, id: 'r', title: 'Review', student_ids: ['s2'] }
+    expect(classFinding('X', ['s1', 's2', 's3'], [review], [], now)).toMatch(
+      /^1 of 1 student hasn’t played Review/,
+    )
+    const done = [{ game_instance_id: 'r', student_id: 's2' }]
+    expect(classFinding('X', ['s1', 's2', 's3'], [review], done, now)).toBe(
+      'Everyone has played every game.',
+    )
+  })
 })

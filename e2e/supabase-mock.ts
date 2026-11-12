@@ -14,6 +14,9 @@ import type { Question } from '@/lib/types'
 
 type Row = Record<string, unknown>
 
+/** A class member with no accommodations (class_members' column defaults). */
+const NO_SUPPORTS = { extra_time: 1, read_aloud: false, fewer_choices: false }
+
 const TEACHER = '11111111-1111-1111-1111-111111111111'
 const ANA = '22222222-2222-2222-2222-222222222222'
 const BEN = '33333333-3333-3333-3333-333333333333'
@@ -113,10 +116,10 @@ const db: Record<string, Row[]> = {
     },
   ],
   class_members: [
-    { class_id: CLASS, student_id: ANA, joined_at: NOW },
-    { class_id: CLASS, student_id: BEN, joined_at: NOW },
-    { class_id: CLASS, student_id: CALEB, joined_at: NOW },
-    { class_id: CLASS, student_id: MAYA, joined_at: NOW },
+    { class_id: CLASS, student_id: ANA, joined_at: NOW, ...NO_SUPPORTS },
+    { class_id: CLASS, student_id: BEN, joined_at: NOW, ...NO_SUPPORTS },
+    { class_id: CLASS, student_id: CALEB, joined_at: NOW, ...NO_SUPPORTS },
+    { class_id: CLASS, student_id: MAYA, joined_at: NOW, ...NO_SUPPORTS },
   ],
   game_content: [
     {
@@ -140,6 +143,7 @@ const db: Record<string, Row[]> = {
           prompt: `What is 1/2 of ${(i + 2) * 2}?`,
           choices: [`${i + 2}`, `${i + 3}`],
           answerIndex: 0,
+          topic: 'Halves',
         })),
       },
       archived_at: null,
@@ -426,6 +430,10 @@ class Query implements PromiseLike<Result> {
     } else {
       rows = table.filter((r) => this.filters.every((f) => f(r)))
       // RLS: a student reads only their own plays; classes are the teacher's own or joined.
+      // A game for a group is only visible to its students (and the teacher).
+      if (this.table === 'game_instances' && role === 'student') {
+        rows = rows.filter((r) => !r.student_ids || (r.student_ids as string[]).includes(me))
+      }
       if (this.table === 'play_sessions' && role === 'student') {
         rows = rows.filter((r) => r.student_id === me)
       }
@@ -509,9 +517,11 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
     if (!game || !content) return reply([])
     const set = content.question_set as { questions: Question[] }
     // Like the server: an allow-list, so no answer key of any type reaches the student.
+    const member = db.class_members.find((m) => m.class_id === game.class_id && m.student_id === me)
     return reply([
       {
         ...game,
+        read_aloud: Boolean(member?.read_aloud),
         question_set: {
           ...set,
           // Put-in-order and matching are shuffled on the server; reversed here so tests know the order.
@@ -679,7 +689,7 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
     if (found.join_locked && !member)
       return fail("This class isn't taking new students right now. Ask your teacher.")
     if (!member) {
-      db.class_members.push({ class_id: found.id, student_id: me, joined_at: NOW })
+      db.class_members.push({ class_id: found.id, student_id: me, joined_at: NOW, ...NO_SUPPORTS })
     }
     return reply(found)
   },
@@ -737,6 +747,16 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
     return reply(klass.join_code)
   },
   start_question: () => reply(null),
+  // Like set_student_supports(): the teacher's accommodations for one student.
+  set_student_supports: ({ target_class, target_student, extra, aloud, fewer }) => {
+    if (role !== 'teacher') return fail("Only the class's teacher can change a student's supports.")
+    const member = db.class_members.find(
+      (m) => m.class_id === target_class && m.student_id === target_student,
+    )
+    if (!member) return fail("That student isn't in this class.")
+    Object.assign(member, { extra_time: extra, read_aloud: aloud, fewer_choices: fewer })
+    return reply(null)
+  },
   // The reef shop: same rules as buy_reef_item() and friends (limits, unlocks, costs, refunds).
   class_reef_items: ({ target_class }) =>
     reply(

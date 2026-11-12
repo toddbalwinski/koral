@@ -101,17 +101,26 @@ export type Database = {
       class_members: {
         Row: {
           class_id: string
+          extra_time: number
+          fewer_choices: boolean
           joined_at: string
+          read_aloud: boolean
           student_id: string
         }
         Insert: {
           class_id: string
+          extra_time?: number
+          fewer_choices?: boolean
           joined_at?: string
+          read_aloud?: boolean
           student_id: string
         }
         Update: {
           class_id?: string
+          extra_time?: number
+          fewer_choices?: boolean
           joined_at?: string
+          read_aloud?: boolean
           student_id?: string
         }
         Relationships: [
@@ -269,6 +278,7 @@ export type Database = {
           shuffle_choices: boolean
           shuffle_questions: boolean
           speed_bonus: boolean
+          student_ids: string[] | null
           template: Database['public']['Enums']['game_template']
           time_limit_seconds: number | null
           title: string
@@ -288,6 +298,7 @@ export type Database = {
           shuffle_choices?: boolean
           shuffle_questions?: boolean
           speed_bonus?: boolean
+          student_ids?: string[] | null
           template: Database['public']['Enums']['game_template']
           time_limit_seconds?: number | null
           title: string
@@ -307,6 +318,7 @@ export type Database = {
           shuffle_choices?: boolean
           shuffle_questions?: boolean
           speed_bonus?: boolean
+          student_ids?: string[] | null
           template?: Database['public']['Enums']['game_template']
           time_limit_seconds?: number | null
           title?: string
@@ -666,6 +678,17 @@ export type Database = {
         Returns: number
       }
       upgrade_reef_item: { Args: { reef_item: string }; Returns: number }
+      set_student_supports: {
+        Args: {
+          target_class: string
+          target_student: string
+          extra: number
+          aloud: boolean
+          fewer: boolean
+        }
+        Returns: undefined
+      }
+      game_is_mine: { Args: { target_game: string }; Returns: boolean }
       refresh_join_code: { Args: { target_class: string }; Returns: string }
       start_question: {
         Args: { session_id: string; question_id: string; round_number?: number }
@@ -722,6 +745,7 @@ export type Database = {
           shuffle_choices: boolean
           shuffle_questions: boolean
           speed_bonus: boolean
+          read_aloud: boolean
           template: Database['public']['Enums']['game_template']
           time_limit_seconds: number | null
           title: string

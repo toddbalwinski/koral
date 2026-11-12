@@ -33,6 +33,8 @@ export type MultipleChoiceQuestion = {
   image?: string
   /** What the picture shows, for screen readers. */
   imageAlt?: string
+  /** The skill it practices ("Fractions"), for the teacher's skills view. Never sent to students. */
+  topic?: string
 }
 
 /** Fill in the blank by typing: the prompt has a ___ gap; any accepted answer is right. */
@@ -48,6 +50,8 @@ export type TextQuestion = {
   image?: string
   /** What the picture shows, for screen readers. */
   imageAlt?: string
+  /** The skill it practices ("Fractions"), for the teacher's skills view. Never sent to students. */
+  topic?: string
 }
 
 /** A typed number: "12", "0.5" or "3/4", compared by value (2/4 is 0.5). */
@@ -62,6 +66,8 @@ export type NumberQuestion = {
   image?: string
   /** What the picture shows, for screen readers. */
   imageAlt?: string
+  /** The skill it practices ("Fractions"), for the teacher's skills view. Never sent to students. */
+  topic?: string
 }
 
 /** Pick all that apply: right only when exactly the right choices are picked. */
@@ -78,6 +84,8 @@ export type MultiQuestion = {
   image?: string
   /** What the picture shows, for screen readers. */
   imageAlt?: string
+  /** The skill it practices ("Fractions"), for the teacher's skills view. Never sent to students. */
+  topic?: string
 }
 
 /** Put in order: the items in the right order (2-6); students get them shuffled. */
@@ -92,6 +100,8 @@ export type OrderQuestion = {
   image?: string
   /** What the picture shows, for screen readers. */
   imageAlt?: string
+  /** The skill it practices ("Fractions"), for the teacher's skills view. Never sent to students. */
+  topic?: string
 }
 
 /** Matching: each left item has one right item (2-5 pairs); students get the rights shuffled. */
@@ -106,6 +116,8 @@ export type MatchQuestion = {
   image?: string
   /** What the picture shows, for screen readers. */
   imageAlt?: string
+  /** The skill it practices ("Fractions"), for the teacher's skills view. Never sent to students. */
+  topic?: string
 }
 
 export type Question =
@@ -135,6 +147,11 @@ export type PlayableQuestion = {
   lefts?: string[]
   image?: string
   imageAlt?: string
+  /**
+   * When the server took a wrong choice away (the "fewer choices" support): each remaining choice's
+   * original index, since answers are graded by original index.
+   */
+  choiceIds?: number[]
 }
 
 /** What a game template plays: a QuestionSet without the answer key. */

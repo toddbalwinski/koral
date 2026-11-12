@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 
-const { studentQuestions, studentsNeedingHelp, weeklyProgress, wrongAnswers } =
+const { skillAccuracy, studentQuestions, studentsNeedingHelp, weeklyProgress, wrongAnswers } =
   await import('@/lib/insights')
 import type { FinishedPlay } from '@/lib/games'
 import type { PlayAnswer } from '@/lib/results'
@@ -53,6 +53,16 @@ const tables = { id: 'g1', title: 'Times tables', due_at: null }
 const fractions = { id: 'g2', title: 'Fractions', due_at: '2026-11-03T23:59:00' }
 
 describe('studentsNeedingHelp', () => {
+  it('does not flag a missed group game for students it is not for', () => {
+    const review = { ...fractions, id: 'g3', title: 'Review', student_ids: ['ana'] }
+    const plays = [play('dee', 'g1', 9, 10, '2026-11-08')]
+    const flags = studentsNeedingHelp([ana, dee], [review], plays, now)
+    const reasons = Object.fromEntries(flags.map((f) => [f.student.studentId, f.reasons]))
+    expect(reasons.ana).toContain('Hasn’t played any games yet')
+    expect(reasons.ana.some((r: string) => r.startsWith('Hasn’t played Review'))).toBe(true)
+    expect(reasons.dee).toBeUndefined()
+  })
+
   it('flags low averages, falling scores, missed due games, and no plays, with reasons', () => {
     const plays = [
       play('ana', 'g1', 2, 10, '2026-11-02'),
@@ -147,5 +157,39 @@ describe('studentQuestions', () => {
     expect(toWorkOn[0]).toMatchObject({ gameTitle: 'Adding', right: 1, answered: 2 })
     expect(toWorkOn[0].wrong).toEqual([{ answer: '5', count: 1 }])
     expect(strengths.map((s) => s.question.id)).toEqual(['b'])
+  })
+})
+
+describe('skillAccuracy', () => {
+  const q = (id: string, topic?: string) =>
+    ({ id, prompt: id, choices: ['a', 'b'], answerIndex: 0, ...(topic && { topic }) }) as Question
+  const games = [
+    { id: 'g1', questions: [q('q1', 'Fractions'), q('q2', 'Fractions'), q('q3')] },
+    // Another set reuses the id q1 for a different skill: matched through the play's game.
+    { id: 'g2', questions: [q('q1', 'Area')] },
+  ]
+  const plays = [
+    { id: 's1', game_instance_id: 'g1' },
+    { id: 's2', game_instance_id: 'g2' },
+  ]
+  const ans = (session: string, question: string, right: boolean) =>
+    ({ session_id: session, question_id: question, is_correct: right }) as PlayAnswer
+
+  it("groups answers by skill through each play's game, weakest first", () => {
+    const rows = skillAccuracy(games, plays, [
+      ans('s1', 'q1', true),
+      ans('s1', 'q2', false),
+      ans('s1', 'q3', false), // no skill: left out
+      ans('s2', 'q1', false),
+      ans('s2', 'q1', false),
+    ])
+    expect(rows).toEqual([
+      { topic: 'Area', right: 0, answered: 2, percent: 0, questions: 1 },
+      { topic: 'Fractions', right: 1, answered: 2, percent: 50, questions: 2 },
+    ])
+  })
+
+  it('is empty when no question has a skill', () => {
+    expect(skillAccuracy([{ id: 'g', questions: [q('x')] }], [], [])).toEqual([])
   })
 })

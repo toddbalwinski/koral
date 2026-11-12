@@ -435,6 +435,10 @@ try {
       (await caleb.innerText()).includes('Scored 50% on their only play'),
       'insights flag a struggling student with the reason',
     )
+    check(
+      (await page.getByRole('region', { name: 'Skills' }).first().innerText()).includes('Halves'),
+      'insights show how the class does on each skill',
+    )
     await caleb.getByRole('link').click()
     await page.getByRole('heading', { name: 'Questions to work on' }).waitFor()
     check(
@@ -455,8 +459,31 @@ try {
     await page.locator('.wrong-chip').first().waitFor()
     check(true, 'results list the common wrong answers')
 
-    // Gradebook export.
+    // From results: a review of the missed questions for just the students who missed them.
+    const reviewMaker = page.getByRole('region', { name: 'Review what they missed' })
+    await reviewMaker.getByRole('button', { name: /^Make a review for [1-9]/ }).click()
+    await reviewMaker.getByText(/is ready for/).waitFor()
+    await page.locator('.results').getByRole('button', { name: 'Close' }).first().click()
+    await page.locator('.game-row', { hasText: 'Review: Fractions' }).waitFor()
+    check(
+      (await page
+        .locator('.game-row', { hasText: 'Review: Fractions' })
+        .getByText(/^For \d+ students?$/)
+        .count()) === 1,
+      'a teacher turns missed questions into a review for the students who missed them',
+    )
+
+    // Supports: double time and read-aloud for one student.
     await page.getByRole('tab', { name: /Students/ }).click()
+    await page.getByRole('button', { name: 'Change supports for Caleb Okafor' }).click()
+    const supports = page.getByRole('form', { name: 'Supports for Caleb Okafor' })
+    await supports.getByRole('combobox').selectOption('2')
+    await supports.getByRole('checkbox', { name: 'Read questions aloud' }).check()
+    await supports.getByRole('button', { name: 'Save' }).click()
+    await page.getByText('2× time · read aloud').waitFor()
+    check(true, "a teacher sets a student's supports (extra time, read-aloud)")
+
+    // Gradebook export.
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       page.getByRole('button', { name: 'Download gradebook (CSV)' }).click(),

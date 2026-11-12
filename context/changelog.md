@@ -2,6 +2,25 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## The teaching loop - `teaching-loop` (upgrade plan chunk 2)
+
+- **Review what they missed** (Results): the questions under 70% right are preselected, the students whose best
+  play missed any of them are listed, and one button makes a Quiz review of just those questions for just those
+  students (answers shown, no timer, due in 3 days). Games can now be for some students
+  (`game_instances.student_ids`): others can't see, load or start them, and the class summary, Insights, the roster,
+  the gradebook and student profiles only count the students a game is for. The games list shows "For N students".
+- **Supports** (roster, per student per class): 1.5x or 2x time (the server's timer and points use it), read-aloud
+  on from the start, and fewer choices (the server drops the last wrong choice of 3+ choice multiple-choice questions
+  and sends `choiceIds`, the remaining choices' original indexes, so grading is unchanged).
+- **Skills**: a question can have a skill (optional field in the builder, suggested from the set; bank questions bring
+  their topic). Insights shows class accuracy per skill and each student profile shows theirs, weakest first.
+  Answers are matched through each play's game, since question ids are only unique within a set. Skills never reach
+  students (`get_game_for_play` rebuilds questions from its allow-list).
+- Migration `20261112000001_teaching_loop.sql` (`student_ids`, `class_members.extra_time/read_aloud/fewer_choices`,
+  `game_is_mine`, `set_student_supports`, `start_play`, `get_game_for_play` returns `read_aloud`, `submit_answer`).
+  Tests: DB behaviours (group games, supports, double-time timing and points), unit (review picks, who missed,
+  skills, group games in summary and insights, shuffling with removed choices), smoke (review, supports, skills).
+
 ## Class safety and fairness - `class-safety` (upgrade plan chunk 1)
 
 - **Join code**: the teacher can make a **New code** (after a confirmation; the old one stops working) and **Close

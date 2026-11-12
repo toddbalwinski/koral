@@ -1341,6 +1341,73 @@ do $$ begin
 end $$;
 reset role;
 
+-- The teaching loop (chunk 2) ---------------------------------------------------------------
+-- A game for some students: Ben only.
+insert into public.game_instances (id, class_id, content_id, template, title, student_ids, time_limit_seconds, speed_bonus)
+  values ('9a000000-0000-0000-0000-0000000000b1', 'c0000000-0000-0000-0000-000000000001',
+    'c1000000-0000-0000-0000-000000000001', 'quiz', 'Review for Ben',
+    array['33333333-3333-3333-3333-333333333333']::uuid[], 10, true);
+select pg_temp.act_as('22222222-2222-2222-2222-222222222222') \g /dev/null
+set role authenticated;
+do $$ begin
+  assert not exists (select 1 from public.game_instances where id = '9a000000-0000-0000-0000-0000000000b1'),
+    'a student the game is not for cannot see it';
+  assert not exists (select 1 from public.get_game_for_play('9a000000-0000-0000-0000-0000000000b1')),
+    'or load its questions';
+  perform pg_temp.expect_error($q$ select public.start_play('9a000000-0000-0000-0000-0000000000b1') $q$, 'not found');
+  perform pg_temp.expect_error($q$ select public.set_student_supports('c0000000-0000-0000-0000-000000000001',
+    '33333333-3333-3333-3333-333333333333', 2, true, true) $q$, 'only the class');
+end $$;
+reset role;
+
+-- The teacher gives Ben double time, read-aloud and fewer choices.
+select pg_temp.act_as('11111111-1111-1111-1111-111111111111') \g /dev/null
+set role authenticated;
+do $$ begin
+  perform public.set_student_supports('c0000000-0000-0000-0000-000000000001',
+    '33333333-3333-3333-3333-333333333333', 2, true, true);
+  perform pg_temp.expect_error($q$ select public.set_student_supports('c0000000-0000-0000-0000-000000000001',
+    '33333333-3333-3333-3333-333333333333', 3, false, false) $q$, 'violates check');
+  assert (select count(*) from public.game_instances where id = '9a000000-0000-0000-0000-0000000000b1') = 1,
+    'the teacher sees a game made for some students';
+end $$;
+reset role;
+
+create temp table loop_play (session uuid);
+grant all on loop_play to authenticated;
+select pg_temp.act_as('33333333-3333-3333-3333-333333333333') \g /dev/null
+set role authenticated;
+do $$
+declare g record;
+declare q3 jsonb;
+declare s uuid;
+begin
+  select * into g from public.get_game_for_play('9a000000-0000-0000-0000-0000000000b1');
+  assert g.time_limit_seconds = 20 and g.read_aloud, 'double time and read-aloud reach the game';
+  select q into q3 from jsonb_array_elements(g.question_set -> 'questions') as q where q ->> 'id' = 'q3';
+  assert q3 -> 'choices' = '["x", "z"]'::jsonb and q3 -> 'choiceIds' = '[0, 2]'::jsonb,
+    'one wrong choice is taken away and the rest keep their original numbers, got ' || q3::text;
+  assert (select count(*) from jsonb_array_elements(g.question_set -> 'questions') as q
+    where q ? 'choiceIds') = 1, 'two-choice questions keep both choices';
+  s := public.start_play('9a000000-0000-0000-0000-0000000000b1');
+  insert into loop_play values (s);
+  perform public.start_question(s, 'q3');
+end $$;
+reset role;
+update public.play_question_starts set started_at = clock_timestamp() - interval '15 seconds'
+  where session_id = (select session from loop_play);
+select pg_temp.act_as('33333333-3333-3333-3333-333333333333') \g /dev/null
+set role authenticated;
+do $$
+declare r record;
+begin
+  -- Original index 2 is the right answer, even though it is shown second.
+  select * into r from public.submit_answer((select session from loop_play), 'q3', 2, 15000);
+  assert r.is_correct and r.recorded_index = 2, 'with double time, 15 s is still in time';
+  assert r.points = 625, 'points use the longer 20 s window, got ' || r.points;
+end $$;
+reset role;
+
 -- Study cards: only answered questions, only when answers are shown ------------------------
 select pg_temp.act_as('33333333-3333-3333-3333-333333333333') \g /dev/null
 set role authenticated;

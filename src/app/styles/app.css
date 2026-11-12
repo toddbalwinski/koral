@@ -3628,3 +3628,40 @@ fieldset.field legend {
 .shop-dot--classic {
   background: var(--surface);
 }
+
+/* Results: make a review of missed questions for the students who missed them. */
+.review-maker {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+}
+
+.review-maker h4,
+.review-maker p {
+  margin: 0;
+}
+
+.review-questions {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.review-maker > button {
+  justify-self: start;
+}
+
+/* Roster: a student's supports, edited in a row under theirs. */
+.supports-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.supports-editor-actions {
+  display: flex;
+  gap: 6px;
+}

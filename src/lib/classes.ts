@@ -5,10 +5,29 @@ import type { GradeLevel } from '@/lib/types'
 
 export type ClassRow = Tables<'classes'>
 
+/** A student's supports in one class (accommodations the teacher sets; the server applies them). */
+export type Supports = {
+  /** 1, 1.5 or 2 times the time limit. */
+  extraTime: number
+  readAloud: boolean
+  fewerChoices: boolean
+}
+
+/** "2× time · read aloud", or null with no supports. */
+export function supportsSummary(s: Supports): string | null {
+  const parts = [
+    s.extraTime > 1 && `${s.extraTime}× time`,
+    s.readAloud && 'read aloud',
+    s.fewerChoices && 'fewer choices',
+  ].filter(Boolean)
+  return parts.length ? parts.join(' · ') : null
+}
+
 export type ClassStudent = {
   studentId: string
   displayName: string
   joinedAt: string
+  supports: Supports
 }
 
 /** Teachers get the classes they own; students get the classes they joined (RLS decides). */
@@ -213,7 +232,7 @@ export async function joinClass(code: string): Promise<ClassRow> {
 export async function listClassStudents(classId: string): Promise<ClassStudent[]> {
   const { data, error } = await supabase
     .from('class_members')
-    .select('student_id, joined_at, profiles(display_name)')
+    .select('student_id, joined_at, extra_time, read_aloud, fewer_choices, profiles(display_name)')
     .eq('class_id', classId)
     .order('joined_at')
   if (error) throw error
@@ -221,7 +240,28 @@ export async function listClassStudents(classId: string): Promise<ClassStudent[]
     studentId: row.student_id,
     displayName: row.profiles?.display_name || 'Student',
     joinedAt: row.joined_at,
+    supports: {
+      extraTime: Number(row.extra_time),
+      readAloud: row.read_aloud,
+      fewerChoices: row.fewer_choices,
+    },
   }))
+}
+
+/** Teacher only: a student's supports in this class. */
+export async function setStudentSupports(
+  classId: string,
+  studentId: string,
+  supports: Supports,
+): Promise<void> {
+  const { error } = await supabase.rpc('set_student_supports', {
+    target_class: classId,
+    target_student: studentId,
+    extra: supports.extraTime,
+    aloud: supports.readAloud,
+    fewer: supports.fewerChoices,
+  })
+  if (error) throw error
 }
 
 export async function removeStudent(classId: string, studentId: string): Promise<void> {

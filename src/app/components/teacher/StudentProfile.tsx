@@ -1,14 +1,15 @@
 import { Avatar } from '@/app/components/GameCover'
 import { Link } from '@/app/components/Link'
 import { ColumnChart } from '@/app/components/teacher/ColumnChart'
+import { SkillsTable } from '@/app/components/teacher/SkillsTable'
 import { useAsync } from '@/app/hooks/useAsync'
-import { ASSIGNMENT_STATUS_LABEL, assignmentStatus } from '@/lib/assignments'
+import { ASSIGNMENT_STATUS_LABEL, assignmentStatus, isForStudent } from '@/lib/assignments'
 import type { ClassStudent } from '@/lib/classes'
 import { formatShortDate } from '@/lib/dates'
 import { errorMessage } from '@/lib/errors'
 import { listPlaySessions } from '@/lib/games'
 import type { ClassGame, FinishedPlay } from '@/lib/games'
-import { studentQuestions } from '@/lib/insights'
+import { skillAccuracy, studentQuestions } from '@/lib/insights'
 import { tryParseQuestionSet } from '@/lib/questionSet'
 import { averagePercent, listPlayAnswers } from '@/lib/results'
 
@@ -23,7 +24,14 @@ type StudentProfileProps = {
 const percent = (p: FinishedPlay) => Math.round((p.score / p.total) * 100)
 
 /** One student: how they're doing, every game, and the questions they find hard or easy. */
-export function StudentProfile({ classId, student, games, plays }: StudentProfileProps) {
+export function StudentProfile({
+  classId,
+  student,
+  games: classGames,
+  plays,
+}: StudentProfileProps) {
+  // Only the games meant for this student (a group's review isn't theirs to play).
+  const games = classGames.filter((g) => isForStudent(g, student.studentId))
   const own = plays
     .filter((p) => p.student_id === student.studentId)
     .sort((a, b) => new Date(a.completed_at).getTime() - new Date(b.completed_at).getTime())
@@ -44,6 +52,14 @@ export function StudentProfile({ classId, student, games, plays }: StudentProfil
     return set ? [{ title: g.title, questions: set.questions }] : []
   })
   const { toWorkOn, strengths } = studentQuestions(questionSets, answers.data ?? [])
+  const skills = skillAccuracy(
+    games.map((g) => ({
+      id: g.id,
+      questions: tryParseQuestionSet(g.questionSet)?.questions ?? [],
+    })),
+    own,
+    answers.data ?? [],
+  )
   // The last 12 plays keep the chart readable.
   const recent = own.slice(-12)
 
@@ -224,6 +240,15 @@ export function StudentProfile({ classId, student, games, plays }: StudentProfil
           </ul>
         )}
       </section>
+
+      {skills.length > 0 && (
+        <section className="insight-block" aria-labelledby="skills-title">
+          <h3 className="section-title" id="skills-title">
+            Skills
+          </h3>
+          <SkillsTable rows={skills} caption="Their answers by skill, weakest first." />
+        </section>
+      )}
 
       {strengths.length > 0 && (
         <section className="insight-block" aria-labelledby="strengths-title">

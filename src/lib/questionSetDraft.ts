@@ -31,6 +31,8 @@ export type DraftQuestion = {
   image: string
   /** What the picture shows, for screen readers. */
   imageAlt: string
+  /** The skill it practices (optional), for the skills view. */
+  topic: string
   /** The saved question this was loaded from. Its id is kept only while nothing changes. */
   original: Question | null
 }
@@ -64,6 +66,7 @@ export function emptyQuestion(): DraftQuestion {
     explanation: '',
     image: '',
     imageAlt: '',
+    topic: '',
     original: null,
   }
 }
@@ -169,6 +172,7 @@ function draftQuestion(q: Question, copy: boolean): DraftQuestion {
     explanation: q.explanation ?? '',
     image: q.image ?? '',
     imageAlt: q.imageAlt ?? '',
+    topic: q.topic ?? '',
     answerIndex: null,
     answerIndexes: [],
     original: copy ? null : q,
@@ -237,6 +241,7 @@ function candidateQuestion(q: DraftQuestion, id: string): { id: string } & Recor
     ...(q.image
       ? { image: q.image, ...(q.imageAlt.trim() ? { imageAlt: q.imageAlt.trim() } : {}) }
       : {}),
+    ...(q.topic.trim() ? { topic: q.topic.trim() } : {}),
   }
   switch (q.type) {
     case 'order':
@@ -321,6 +326,8 @@ export function addBankQuestions(
       explanation: '',
       image: '',
       imageAlt: '',
+      // Bank questions bring their topic, so the skills view works from day one.
+      topic: b.topic,
       original: null,
     })
   }

@@ -1,5 +1,13 @@
 import type { FinishedPlay } from '@/lib/games'
 
+/** Whether a game is for this student: games for a group name their students; the rest are for everyone. */
+export function isForStudent(
+  game: { student_ids?: readonly string[] | null },
+  studentId: string,
+): boolean {
+  return !game.student_ids || game.student_ids.includes(studentId)
+}
+
 export type AssignmentStatus = 'completed' | 'late' | 'not-started'
 
 export const ASSIGNMENT_STATUS_LABEL: Record<AssignmentStatus, string> = {
