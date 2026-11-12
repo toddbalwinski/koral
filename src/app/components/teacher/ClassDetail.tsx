@@ -6,7 +6,14 @@ import { StudentProfile } from '@/app/components/teacher/StudentProfile'
 import { StudentsPanel } from '@/app/components/teacher/StudentsPanel'
 import { useAsync } from '@/app/hooks/useAsync'
 import { navigate } from '@/app/router'
-import { listClassStudents, setLeaderboard, setReefEnabled, setRewards } from '@/lib/classes'
+import {
+  listClassStudents,
+  refreshJoinCode,
+  setJoinLocked,
+  setLeaderboard,
+  setReefEnabled,
+  setRewards,
+} from '@/lib/classes'
 import type { ClassRow } from '@/lib/classes'
 import { classFinding } from '@/lib/classSummary'
 import { errorMessage } from '@/lib/errors'
@@ -32,6 +39,11 @@ export function ClassDetail({
 }) {
   const classPath = `/classes/${classRow.id}`
   const [copied, setCopied] = useState(false)
+  // The join code changes only when the teacher asks (it's usually posted somewhere, like Google
+  // Classroom), and joining can be closed without changing it.
+  const [code, setCode] = useState(classRow.join_code)
+  const [joinLocked, setJoinLockedOn] = useState(classRow.join_locked)
+  const [codeError, setCodeError] = useState<string | null>(null)
   const [leaderboard, setLeaderboardOn] = useState(classRow.leaderboard_enabled)
   const [boardError, setBoardError] = useState<string | null>(null)
   const [rewards, setRewardsOn] = useState(classRow.rewards_enabled)
@@ -43,9 +55,33 @@ export function ClassDetail({
   const sessions = useAsync(() => listPlaySessions(gameIds), [gameIds.join(',')])
 
   async function copyCode() {
-    await navigator.clipboard.writeText(classRow.join_code)
+    await navigator.clipboard.writeText(code)
     setCopied(true)
     window.setTimeout(() => setCopied(false), 1500)
+  }
+
+  async function newCode() {
+    const ok = window.confirm(
+      'Make a new class code? Students already in the class stay. Anyone joining from now on needs the new code, so update it wherever you posted the old one.',
+    )
+    if (!ok) return
+    setCodeError(null)
+    try {
+      setCode(await refreshJoinCode(classRow.id))
+    } catch (err) {
+      setCodeError(errorMessage(err))
+    }
+  }
+
+  async function toggleJoining(locked: boolean) {
+    setJoinLockedOn(locked)
+    setCodeError(null)
+    try {
+      await setJoinLocked(classRow.id, locked)
+    } catch (err) {
+      setJoinLockedOn(!locked)
+      setCodeError(errorMessage(err))
+    }
   }
 
   async function toggleLeaderboard(enabled: boolean) {
@@ -100,7 +136,7 @@ export function ClassDetail({
             <>
               {' · '}
               {classFinding(
-                classRow.join_code,
+                code,
                 students.data.map((s) => s.studentId),
                 games.data,
                 plays,
@@ -113,8 +149,9 @@ export function ClassDetail({
       <dl className="tiles">
         <div className="tile tile--code">
           <dt>Class code</dt>
-          <dd className="tile-value join-code-value">{classRow.join_code}</dd>
-          <dd>
+          <dd className="tile-value join-code-value">{code}</dd>
+          {joinLocked && <dd className="tile-note">Closed to new students</dd>}
+          <dd className="join-code-actions">
             <button
               type="button"
               className="button button--secondary button--small"
@@ -122,7 +159,27 @@ export function ClassDetail({
             >
               {copied ? 'Copied' : 'Copy code'}
             </button>
+            <button
+              type="button"
+              className="button button--ghost button--small"
+              onClick={() => void newCode()}
+            >
+              New code
+            </button>
+            <button
+              type="button"
+              className="button button--ghost button--small"
+              aria-pressed={joinLocked}
+              onClick={() => void toggleJoining(!joinLocked)}
+            >
+              {joinLocked ? 'Reopen joining' : 'Close joining'}
+            </button>
           </dd>
+          {codeError && (
+            <dd className="form-error" role="alert">
+              {codeError}
+            </dd>
+          )}
         </div>
         <div className="tile">
           <dt>Students</dt>
@@ -286,7 +343,7 @@ export function ClassDetail({
         <StudentsPanel
           classId={classRow.id}
           className={classRow.name}
-          joinCode={classRow.join_code}
+          joinCode={code}
           students={students.data}
           games={games.data ?? []}
           sessions={plays}

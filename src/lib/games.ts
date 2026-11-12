@@ -220,6 +220,20 @@ export async function startPlay(gameId: string, onlyIds?: string[]): Promise<str
   return data
 }
 
+/** Tells the server a question's clock started (the first report for a question counts). */
+export async function startQuestion(
+  sessionId: string,
+  questionId: string,
+  round: number,
+): Promise<void> {
+  const { error } = await supabase.rpc('start_question', {
+    session_id: sessionId,
+    question_id: questionId,
+    round_number: round,
+  })
+  if (error) throw error
+}
+
 /**
  * Grades one answer on the server. Re-sending a question already answered in the same
  * round returns the original result.

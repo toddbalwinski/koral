@@ -1,5 +1,5 @@
 import { gradeAnswer, revealFor } from '@/lib/grading'
-import { finishPlay, playRewards, startPlay, submitAnswer } from '@/lib/games'
+import { finishPlay, playRewards, startPlay, startQuestion, submitAnswer } from '@/lib/games'
 import type { GameInstance } from '@/lib/games'
 import { answerPoints } from '@/lib/scoring'
 import { playStars } from '@/lib/stars'
@@ -26,6 +26,8 @@ export type PlayRound = {
   practice?: boolean
   /** Called when the round appears on screen. Safe to call more than once. */
   begin: () => void
+  /** A question's clock started; students' plays tell the server, which checks times with it. */
+  questionStarted?: (questionId: string, round: number) => void
   grade: (answer: AnswerSubmission) => Promise<AnswerResult>
   /** Ends the round and returns the score and rewards to show. */
   finish: () => Promise<FinishedRound>
@@ -48,6 +50,11 @@ export function studentRound(gameId: string, onlyIds?: string[]): PlayRound {
     saves: true,
     practice: onlyIds !== undefined,
     begin: () => void sessionId().catch(() => {}),
+    // Fire and forget: without it the server falls back to the device's own timing.
+    questionStarted: (questionId, round) =>
+      void sessionId()
+        .then((id) => startQuestion(id, questionId, round))
+        .catch(() => {}),
     grade: async (answer) => submitAnswer(await sessionId(), answer),
     finish: async () => {
       const id = await sessionId()

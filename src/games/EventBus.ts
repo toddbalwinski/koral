@@ -11,6 +11,8 @@ export type GameEventMap = {
   'current-scene-ready': Scene
   /** Game → React: a new question is on screen (for read-aloud). Choices in the order shown. */
   'question-shown': { prompt: string; choices: string[] }
+  /** Game → React: a question's clock started (the server records it, for its own timing check). */
+  'question-timed': { questionId: string; round: number }
   /** Game → React: the player picked an answer. React grades it and replies with one of the next two. */
   answer: AnswerSubmission
   /** React → game: how the answer was graded. */

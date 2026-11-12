@@ -1242,6 +1242,105 @@ do $$ begin
     'the teacher turns name tags off and pauses the reef';
 end $$;
 
+-- Class safety (chunk 1) --------------------------------------------------------------------
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('88888888-8888-8888-8888-888888888888', 'jo@test', '{"full_name":"Jo Newcomer"}');
+update public.profiles set role = 'student' where id = '88888888-8888-8888-8888-888888888888';
+create temp table codes (old text, fresh text);
+grant all on codes to authenticated;
+
+-- The teacher refreshes the join code: the old one stops working. Nobody else can.
+select pg_temp.act_as('11111111-1111-1111-1111-111111111111') \g /dev/null
+set role authenticated;
+do $$
+declare old text := (select join_code from public.classes where id = 'c0000000-0000-0000-0000-000000000001');
+declare fresh text := public.refresh_join_code('c0000000-0000-0000-0000-000000000001');
+begin
+  assert fresh <> old and fresh ~ '^[A-Z2-9]{6}$', 'a new six-character code';
+  assert (select join_code from public.classes where id = 'c0000000-0000-0000-0000-000000000001') = fresh;
+  insert into codes values (old, fresh);
+  update public.classes set join_locked = true where id = 'c0000000-0000-0000-0000-000000000001';
+end $$;
+reset role;
+select pg_temp.act_as('22222222-2222-2222-2222-222222222222') \g /dev/null
+set role authenticated;
+do $$ begin
+  perform pg_temp.expect_error($q$ select public.refresh_join_code('c0000000-0000-0000-0000-000000000001') $q$, 'only the class');
+  -- Already in the class: rejoining with the new code still works while joining is closed.
+  perform public.join_class((select fresh from codes));
+end $$;
+reset role;
+select pg_temp.act_as('88888888-8888-8888-8888-888888888888') \g /dev/null
+set role authenticated;
+do $$ begin
+  perform pg_temp.expect_error(format('select public.join_class(%L)', (select old from codes)), 'no class has that code');
+  perform pg_temp.expect_error(format('select public.join_class(%L)', (select fresh from codes)), 'isn''t taking new students');
+end $$;
+reset role;
+select pg_temp.act_as('11111111-1111-1111-1111-111111111111') \g /dev/null
+set role authenticated;
+update public.classes set join_locked = false where id = 'c0000000-0000-0000-0000-000000000001';
+reset role;
+select pg_temp.act_as('88888888-8888-8888-8888-888888888888') \g /dev/null
+set role authenticated;
+do $$ begin
+  perform public.join_class((select fresh from codes));
+  assert exists (select 1 from public.class_members where class_id = 'c0000000-0000-0000-0000-000000000001'),
+    'joining works again once the teacher reopens the class';
+end $$;
+reset role;
+
+-- Server-side timing: a start the student's device reported is the one that counts.
+create temp table timing (session uuid);
+grant all on timing to authenticated;
+select pg_temp.act_as('33333333-3333-3333-3333-333333333333') \g /dev/null
+set role authenticated;
+do $$
+declare s uuid := public.start_play('9a000000-0000-0000-0000-000000000001');
+begin
+  insert into timing values (s);
+  perform public.start_question(s, 'q1');
+  perform public.start_question(s, 'q2');
+  perform public.start_question(s, 'q3');
+  perform pg_temp.expect_error(format('select public.start_question(%L, %L)',
+    '00000000-0000-0000-0000-000000000000', 'q1'), 'not found');
+end $$;
+reset role;
+-- Pretend q1 appeared a minute ago (the tab was hidden), q2 ten seconds ago, q3 just now.
+update public.play_question_starts set started_at = clock_timestamp() - interval '60 seconds'
+  where session_id = (select session from timing) and question_id = 'q1';
+update public.play_question_starts set started_at = clock_timestamp() - interval '10 seconds'
+  where session_id = (select session from timing) and question_id = 'q2';
+select pg_temp.act_as('33333333-3333-3333-3333-333333333333') \g /dev/null
+set role authenticated;
+do $$
+declare s uuid := (select session from timing);
+declare r record;
+begin
+  -- Restarting q1's clock does nothing: the first report counts.
+  perform public.start_question(s, 'q1');
+  select * into r from public.submit_answer(s, 'q1', 0, 1000);
+  assert not r.is_correct and r.recorded_index = -1 and r.points = 0,
+    'an answer long after the 10 s limit counts as timed out';
+  select * into r from public.submit_answer(s, 'q2', 1, 0);
+  assert r.is_correct and r.points <= 610,
+    'a claimed instant answer 10 s after the question appeared earns points for about 8 s, got ' || r.points;
+  select * into r from public.submit_answer(s, 'q3', 2, 3000);
+  assert r.is_correct and r.points = 850, 'a quick answer that matches the server keeps its points, got ' || r.points;
+end $$;
+reset role;
+
+-- Absent students don't hold back the reef: the average is over students active in 14 days.
+insert into public.class_members (class_id, student_id, joined_at)
+  values ('c0000000-0000-0000-0000-0000000000f1', '88888888-8888-8888-8888-888888888888', now() - interval '30 days');
+select pg_temp.act_as('11111111-1111-1111-1111-111111111111') \g /dev/null
+set role authenticated;
+do $$ begin
+  assert (select active from public.class_reef('c0000000-0000-0000-0000-0000000000f1')) = 1,
+    'a student who joined a month ago and never played does not count';
+end $$;
+reset role;
+
 -- Study cards: only answered questions, only when answers are shown ------------------------
 select pg_temp.act_as('33333333-3333-3333-3333-333333333333') \g /dev/null
 set role authenticated;
