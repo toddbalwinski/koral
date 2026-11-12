@@ -2,7 +2,7 @@
 // on the server); students spend their own coins to put them on the reef (buy_reef_item etc. in
 // the reef shop migration). This mirrors the server's numbers for the page.
 
-import { STUDENT_CAP, classCap } from '@/lib/reefWorld'
+import { STUDENT_CAP } from '@/lib/reefWorld'
 import type { DistrictId, PlotSize } from '@/lib/reefWorld'
 
 /** Average stars per student at which each reef unlock happens (12 in all). */
@@ -403,7 +403,6 @@ export const STARTER_ITEMS = ['bench', 'beach-ball', 'hammock', 'lantern'] as co
 
 /** Limits buy_reef_item enforces on placed things (water doesn't count). */
 export const REEF_PER_STUDENT = STUDENT_CAP
-export { classCap as reefClassCap }
 export const REEF_MAX_LEVEL = 3
 
 /** How many unlocks an average earns. */
