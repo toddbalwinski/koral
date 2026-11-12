@@ -7,16 +7,16 @@ Gimkit, Quizizz/Wayground, Prodigy, IXL, Quizlet and Classcraft. Each chunk ship
 clash); limiting who can become a teacher (no clients yet; revisit before schools); guest or nickname join
 (Google sign-in only); a family view.
 
-## Chunk 1: class safety and fairness
+## Chunk 1: class safety and fairness (done, `class-safety`)
 
-- [ ] **Join code: refresh and lock (teacher-controlled, never automatic).** "New code" replaces the code after a
+- [x] **Join code: refresh and lock (teacher-controlled, never automatic).** "New code" replaces the code after a
       confirmation (the old one stops working; teachers usually post the code once in Google Classroom, so it only
       changes when they choose). "Close joining" stops new students without changing the code; students see "This
       class isn't taking new students". New: `classes.join_locked`, `refresh_join_code(class)`, `join_class` checks.
-- [ ] **Server-side timer.** The server records when each answer arrives and refuses to trust a reported time that
+- [x] **Server-side timer.** The server records when each answer arrives and refuses to trust a reported time that
       is impossibly fast or an answer that arrives long after the time limit (counts as timed out). Points use the
       server-checked time.
-- [ ] **Absent students don't hold back the class reef.** Unlocks average over students active in the last 14 days
+- [x] **Absent students don't hold back the class reef.** Unlocks average over students active in the last 14 days
       (a play, or joined recently), not every member. The reef shows "averaged over N active students".
 
 ## Chunk 2: close the teaching loop

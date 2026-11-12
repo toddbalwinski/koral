@@ -2,6 +2,23 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Class safety and fairness - `class-safety` (upgrade plan chunk 1)
+
+- **Join code**: the teacher can make a **New code** (after a confirmation; the old one stops working) and **Close
+  joining** without changing it ("Closed to new students"; students trying to join are told to ask their teacher;
+  anyone already in the class can still rejoin). Codes never change on their own, since teachers post them once.
+- **Server-side timing**: each question's start is recorded on the server when it appears (`start_question`; the
+  first report counts). `submit_answer` treats an answer arriving more than 5 s past the time limit as timed out
+  (e.g. the tab was hidden to pause the timer) and won't credit a reported time more than 2 s faster than the
+  server saw. Reef Runner paces its own gates and keeps its game timing. Without a recorded start (an old tab),
+  the device's timing is used as before.
+- **Absent students**: the class reef averages stars over students active in the last 14 days (joined, or finished
+  a scored play), so a few absent students no longer hold back unlocks; with nobody active, everyone counts. The
+  teacher's reef panel says how many students the average counts.
+- Migration `20261112000000_class_safety.sql` (`classes.join_locked`, `refresh_join_code`,
+  `play_question_starts`, `start_question`, `submit_answer`, `class_active_students`, `class_reef_average`,
+  `class_reef` now returns `active`). Tests: DB behaviours for all three, smoke for the teacher's code controls.
+
 ## Cleanup and dependency updates - #47, #42, #43 (2026-11-12)
 
 - Repo cleanup (#47): removed two unused reef helpers (`calmOr`, the `reefClassCap` re-export) and marked

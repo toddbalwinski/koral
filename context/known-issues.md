@@ -2,9 +2,10 @@
 
 ## Limits (by design for now)
 
-- **Timer and speed bonus are client-trusted.** The browser measures time and reports `elapsed_ms`;
-  the server only clamps it. The timer pauses if the tab is backgrounded. Fine for a classroom,
-  not cheat-proof. Fix: server-side question start times and late-answer rejection.
+- **Timer and speed bonus are checked on the server** (`class-safety`): answers more than 5 s past the limit count
+  as timed out and reported times can't be more than 2 s faster than the server saw. The start time still comes
+  from the student's device (when the question appears), so a modified client could report a later start; and
+  Reef Runner keeps its own game timing.
 - **Duplicated games share questions.** Editing a shared question set changes every game that uses it
   (a new version is saved if it was ever played). The duplicate form says so.
 - **Bank content is unreviewed by a teacher** and not aligned to a specific standard (SOL / CCSS).
