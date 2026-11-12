@@ -2,15 +2,25 @@ import type { ReactNode } from 'react'
 import { Avatar } from '@/app/components/GameCover'
 import { Link } from '@/app/components/Link'
 import { ColumnChart } from '@/app/components/teacher/ColumnChart'
+import { SkillsTable } from '@/app/components/teacher/SkillsTable'
+import { useAsync } from '@/app/hooks/useAsync'
 import type { ClassStudent } from '@/lib/classes'
 import { formatShortDate } from '@/lib/dates'
-import type { FinishedPlay, GameInstance } from '@/lib/games'
-import { FALLING_BY, LOW_AVERAGE, studentsNeedingHelp, weeklyProgress } from '@/lib/insights'
+import type { ClassGame, FinishedPlay } from '@/lib/games'
+import {
+  FALLING_BY,
+  LOW_AVERAGE,
+  skillAccuracy,
+  studentsNeedingHelp,
+  weeklyProgress,
+} from '@/lib/insights'
+import { tryParseQuestionSet } from '@/lib/questionSet'
+import { listPlayAnswers } from '@/lib/results'
 
 type InsightsPanelProps = {
   classId: string
   students: ClassStudent[]
-  games: GameInstance[]
+  games: ClassGame[]
   plays: FinishedPlay[]
   /** The class reef panel, when the reef is on. */
   reef?: ReactNode
@@ -19,6 +29,17 @@ type InsightsPanelProps = {
 /** Who needs help and why, and how the class is doing week by week. */
 export function InsightsPanel({ classId, students, games, plays, reef }: InsightsPanelProps) {
   const flags = studentsNeedingHelp(students, games, plays)
+  // Skills: every answer in the class's scored plays, grouped by the questions' skills.
+  const playIds = plays.map((p) => p.id).sort()
+  const answers = useAsync(() => listPlayAnswers(playIds), [playIds.join(',')])
+  const skills = skillAccuracy(
+    games.map((g) => ({
+      id: g.id,
+      questions: tryParseQuestionSet(g.questionSet)?.questions ?? [],
+    })),
+    plays,
+    answers.data ?? [],
+  )
   const weeks = weeklyProgress(plays, 8)
   const thisWeek = weeks.at(-1)!
   const lastWeek = weeks.at(-2)!
@@ -80,6 +101,19 @@ export function InsightsPanel({ classId, students, games, plays, reef }: Insight
           Flagged when a student averages under {LOW_AVERAGE}%, drops {FALLING_BY} points or more
           between earlier and recent plays, misses a due game, or hasn't played yet.
         </p>
+      </section>
+
+      <section className="insight-block" aria-labelledby="skills-title">
+        <div className="panel-head">
+          <h2 className="section-title" id="skills-title">
+            Skills
+          </h2>
+        </div>
+        <SkillsTable
+          rows={skills}
+          loading={answers.loading}
+          caption="How the class does on each skill, weakest first (every scored answer)."
+        />
       </section>
 
       <section className="insight-block" aria-labelledby="progress-title">

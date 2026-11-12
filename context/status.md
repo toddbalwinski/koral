@@ -26,6 +26,9 @@ project and recorded in its migration history. For how it was built see
   so past results stay valid), duplicate a game into another class, preview it, or delete it.
 - Import questions by pasting spreadsheet rows or loading a CSV, add an optional "why" explanation to any question,
   and download the class gradebook as CSV (with last played and why a student may need help). Add a **picture** (with a description) to any question; those play in Quiz.
+- Turn missed questions into a **review** for just the students who missed them (from Results), set a student's
+  **supports** on the roster (extra time, read-aloud, fewer choices), and see how the class does per **skill**
+  (Insights; questions can carry a skill).
 - See **insights** for a class: students who may need help and why (low averages, falling scores, due games not
   played), and class progress week by week. Open any student's **profile**: scores over time, every game, the
   questions they get wrong and what they answer, their strengths, and their practice rounds from home.

@@ -19,14 +19,14 @@ clash); limiting who can become a teacher (no clients yet; revisit before school
 - [x] **Absent students don't hold back the class reef.** Unlocks average over students active in the last 14 days
       (a play, or joined recently), not every member. The reef shows "averaged over N active students".
 
-## Chunk 2: close the teaching loop
+## Chunk 2: close the teaching loop (done, `teaching-loop`)
 
-- [ ] **"Practice these" for a group.** From Results or Insights: pick the questions most students missed and the
+- [x] **"Practice these" for a group.** From Results or Insights: pick the questions most students missed and the
       students who missed them, and assign them a short review game (Quiz) with a due date. Games can now be
       assigned to some students instead of the whole class.
-- [ ] **Accommodations per student**: extra time (x1.5 or x2), read-aloud always on, fewer choices (one wrong choice
+- [x] **Accommodations per student**: extra time (x1.5 or x2), read-aloud always on, fewer choices (one wrong choice
       removed on the server). Set on the roster; applied in every game.
-- [ ] **Skills view (#6)**: questions carry a topic (bank questions already do); Insights and student profiles show
+- [x] **Skills view (#6)**: questions carry a topic (bank questions already do); Insights and student profiles show
       accuracy per topic ("Fractions 62%").
 
 ## Chunk 3: learning that earns (student motivation)

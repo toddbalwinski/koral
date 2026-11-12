@@ -819,12 +819,33 @@ export function QuestionBuilder({
                           />
                           {fieldError(issueKey.question(index, 'explanation'))}
                         </label>
+                        <label className="field question-topic">
+                          <span>
+                            Skill{' '}
+                            <small>Optional. Insights show how the class does per skill.</small>
+                          </span>
+                          <input
+                            value={question.topic}
+                            onChange={(e) => updateQuestion(index, { topic: e.target.value })}
+                            placeholder="e.g. Fractions"
+                            maxLength={LIMITS.topic}
+                            list="question-topics"
+                            {...errorProps(issueKey.question(index, 'topic'))}
+                          />
+                          {fieldError(issueKey.question(index, 'topic'))}
+                        </label>
                       </div>
                     )}
                   </li>
                 )
               })}
             </ol>
+            {/* Skills already used in this set, offered as suggestions. */}
+            <datalist id="question-topics">
+              {[...new Set(draft.questions.map((q) => q.topic.trim()).filter(Boolean))].map((t) => (
+                <option key={t} value={t} />
+              ))}
+            </datalist>
             {fieldError(issueKey.questions)}
             <button
               type="button"

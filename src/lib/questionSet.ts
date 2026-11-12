@@ -34,6 +34,7 @@ export const LIMITS = {
   number: 20,
   explanation: 300,
   imageAlt: 150,
+  topic: 40,
   /** Items in a put-in-order question. */
   maxItems: 6,
   /** Pairs in a matching question. */
@@ -56,8 +57,10 @@ export const issueKey = {
   title: 'title',
   gradeLevel: 'gradeLevel',
   questions: 'questions',
-  question: (q: number, field: 'prompt' | 'choices' | 'answer' | 'id' | 'explanation' | 'image') =>
-    `q${q}.${field}`,
+  question: (
+    q: number,
+    field: 'prompt' | 'choices' | 'answer' | 'id' | 'explanation' | 'image' | 'topic',
+  ) => `q${q}.${field}`,
   choice: (q: number, c: number) => `q${q}.choice${c}`,
 } as const
 
@@ -112,6 +115,11 @@ function questionIssues(
       issueKey.question(q, 'explanation'),
       `Keep the explanation under ${LIMITS.explanation} characters.`,
     )
+  }
+
+  const { topic } = value
+  if (topic !== undefined && (typeof topic !== 'string' || topic.length > LIMITS.topic)) {
+    add(issueKey.question(q, 'topic'), `Keep the skill under ${LIMITS.topic} characters.`)
   }
 
   if (type !== undefined && !QUESTION_TYPES.includes(type as QuestionType)) {
@@ -357,6 +365,7 @@ function cleanQuestion(q: Question): Question {
     ...(q.image
       ? { image: q.image, ...(q.imageAlt?.trim() ? { imageAlt: q.imageAlt.trim() } : {}) }
       : {}),
+    ...(q.topic?.trim() ? { topic: q.topic.trim() } : {}),
   }
   switch (q.type) {
     case 'text':

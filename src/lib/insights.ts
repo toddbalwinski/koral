@@ -207,3 +207,51 @@ export function studentQuestions(
     strengths: records.filter((r) => r.right === r.answered && r.answered >= 2),
   }
 }
+
+export type SkillRow = {
+  topic: string
+  right: number
+  answered: number
+  percent: number
+  /** Questions with this skill that were answered. */
+  questions: number
+}
+
+/**
+ * Accuracy per skill (the questions' topics), weakest first. Answers are matched to questions
+ * through their play's game, since question ids are only unique within one set.
+ */
+export function skillAccuracy(
+  games: readonly { id: string; questions: readonly Question[] }[],
+  plays: readonly { id: string; game_instance_id: string }[],
+  answers: readonly Pick<PlayAnswer, 'session_id' | 'question_id' | 'is_correct'>[],
+): SkillRow[] {
+  const gameOfPlay = new Map(plays.map((p) => [p.id, p.game_instance_id]))
+  const topicOf = new Map<string, string>()
+  for (const game of games) {
+    for (const question of game.questions) {
+      const topic = question.topic?.trim()
+      if (topic) topicOf.set(`${game.id}|${question.id}`, topic)
+    }
+  }
+  const rows = new Map<string, { right: number; answered: number; questions: Set<string> }>()
+  for (const a of answers) {
+    const key = `${gameOfPlay.get(a.session_id)}|${a.question_id}`
+    const topic = topicOf.get(key)
+    if (!topic) continue
+    const row = rows.get(topic) ?? { right: 0, answered: 0, questions: new Set<string>() }
+    row.answered++
+    if (a.is_correct) row.right++
+    row.questions.add(key)
+    rows.set(topic, row)
+  }
+  return [...rows]
+    .map(([topic, r]) => ({
+      topic,
+      right: r.right,
+      answered: r.answered,
+      percent: Math.round((r.right / r.answered) * 100),
+      questions: r.questions.size,
+    }))
+    .sort((a, b) => a.percent - b.percent || a.topic.localeCompare(b.topic))
+}

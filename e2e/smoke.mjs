@@ -435,6 +435,10 @@ try {
       (await caleb.innerText()).includes('Scored 50% on their only play'),
       'insights flag a struggling student with the reason',
     )
+    check(
+      (await page.getByRole('region', { name: 'Skills' }).first().innerText()).includes('Halves'),
+      'insights show how the class does on each skill',
+    )
     await caleb.getByRole('link').click()
     await page.getByRole('heading', { name: 'Questions to work on' }).waitFor()
     check(

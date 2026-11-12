@@ -143,6 +143,7 @@ const db: Record<string, Row[]> = {
           prompt: `What is 1/2 of ${(i + 2) * 2}?`,
           choices: [`${i + 2}`, `${i + 3}`],
           answerIndex: 0,
+          topic: 'Halves',
         })),
       },
       archived_at: null,
