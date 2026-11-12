@@ -59,36 +59,38 @@ export function buildWorldTextures(scene: Scene): void {
     g.generateTexture(key, RIDGE_W, RIDGE_H)
   }
 
-  // Light shafts: slanted soft-edged beams from the surface that fade with depth. Each is drawn
-  // again one tile to the left, so the part that runs off the right edge wraps and tiles cleanly.
+  // Light shafts: slanted soft-edged beams from the surface, fading with depth through a real
+  // canvas gradient (drawing the fade in slices showed as horizontal bands or lost precision).
+  // Each beam is drawn again one tile to the left so the part off the right edge wraps cleanly.
   if (!tex.exists('rays')) {
     const rand = seeded(5)
-    g.clear()
-    const SEGMENTS = 12
-    for (let k = 0; k < 7; k++) {
-      const x = (k + rand() * 0.6) * (RAYS_W / 7)
-      const w = 40 + rand() * 90
-      const lean = 160 + rand() * 120
-      for (const shift of [0, -RAYS_W]) {
-        for (let layer = 0; layer < 4; layer++) {
-          const grow = layer * 14
-          for (let seg = 0; seg < SEGMENTS; seg++) {
-            const t0 = seg / SEGMENTS
-            const t1 = (seg + 1) / SEGMENTS
-            const left = (t: number) => x + shift + lean * t - grow * (1 + t)
-            const right = (t: number) => x + shift + w + lean * t + grow * (1 + t)
-            g.fillStyle(0xffffff, 0.11 * (1 - t0) ** 1.5)
-            fillPolygon(g, [
-              { x: left(t0), y: t0 * RAYS_H },
-              { x: right(t0), y: t0 * RAYS_H },
-              { x: right(t1), y: t1 * RAYS_H },
-              { x: left(t1), y: t1 * RAYS_H },
-            ])
+    const canvas = tex.createCanvas('rays', RAYS_W, RAYS_H)
+    const ctx = canvas?.getContext()
+    if (canvas && ctx) {
+      const fade = ctx.createLinearGradient(0, 0, 0, RAYS_H)
+      fade.addColorStop(0, 'rgba(255,255,255,0.11)')
+      fade.addColorStop(0.5, 'rgba(255,255,255,0.04)')
+      fade.addColorStop(1, 'rgba(255,255,255,0)')
+      ctx.fillStyle = fade
+      for (let k = 0; k < 7; k++) {
+        const x = (k + rand() * 0.6) * (RAYS_W / 7)
+        const w = 40 + rand() * 90
+        const lean = 160 + rand() * 120
+        for (const shift of [0, -RAYS_W]) {
+          for (let layer = 0; layer < 4; layer++) {
+            const grow = layer * 14
+            ctx.beginPath()
+            ctx.moveTo(x + shift - grow, 0)
+            ctx.lineTo(x + shift + w + grow, 0)
+            ctx.lineTo(x + shift + w + lean + grow * 2, RAYS_H)
+            ctx.lineTo(x + shift + lean - grow * 2, RAYS_H)
+            ctx.closePath()
+            ctx.fill()
           }
         }
       }
+      canvas.refresh()
     }
-    g.generateTexture('rays', RAYS_W, RAYS_H)
   }
   if (!tex.exists('bubble')) {
     g.clear().fillStyle(0xffffff, 0.7).fillCircle(8, 8, 7).generateTexture('bubble', 16, 16)
