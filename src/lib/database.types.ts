@@ -140,6 +140,8 @@ export type Database = {
           leaderboard_enabled: boolean
           name: string
           reef_enabled: boolean
+          reef_name_tags: boolean
+          reef_paused: boolean
           reef_unlocked: number
           rewards_enabled: boolean
           teacher_id: string
@@ -152,6 +154,8 @@ export type Database = {
           leaderboard_enabled?: boolean
           name: string
           reef_enabled?: boolean
+          reef_name_tags?: boolean
+          reef_paused?: boolean
           reef_unlocked?: number
           rewards_enabled?: boolean
           teacher_id?: string
@@ -164,6 +168,8 @@ export type Database = {
           leaderboard_enabled?: boolean
           name?: string
           reef_enabled?: boolean
+          reef_name_tags?: boolean
+          reef_paused?: boolean
           reef_unlocked?: number
           rewards_enabled?: boolean
           teacher_id?: string
@@ -451,6 +457,42 @@ export type Database = {
         }
         Relationships: []
       }
+      student_avatars: {
+        Row: {
+          accessory: string | null
+          colour: string
+          pattern: string
+          species: string
+          student_id: string
+        }
+        Insert: {
+          accessory?: string | null
+          colour: string
+          pattern: string
+          species: string
+          student_id: string
+        }
+        Update: {
+          accessory?: string | null
+          colour?: string
+          pattern?: string
+          species?: string
+          student_id?: string
+        }
+        Relationships: []
+      }
+      reef_starter_claims: {
+        Row: { class_id: string; claimed_at: string; student_id: string }
+        Insert: { class_id: string; claimed_at?: string; student_id: string }
+        Update: { class_id?: string; claimed_at?: string; student_id?: string }
+        Relationships: []
+      }
+      reef_last_seen: {
+        Row: { class_id: string; seen_at: string; student_id: string }
+        Insert: { class_id: string; seen_at?: string; student_id: string }
+        Update: { class_id?: string; seen_at?: string; student_id?: string }
+        Relationships: []
+      }
       student_cosmetics: {
         Row: {
           bought_at: string
@@ -593,16 +635,42 @@ export type Database = {
           level: number
           mine: boolean
           spent: number
+          plot_id: string | null
+          changed_at: string
           x: number | null
           y: number | null
         }[]
       }
+      class_avatars: {
+        Args: { target_class: string }
+        Returns: {
+          accessory: string | null
+          colour: string
+          display_name: string
+          pattern: string
+          species: string
+          student_id: string
+        }[]
+      }
       buy_reef_item: {
-        Args: { target_class: string; item_id: string; at_x?: number; at_y?: number }
+        Args: {
+          target_class: string
+          item_id: string
+          at_x?: number
+          at_y?: number
+          on_plot?: string
+        }
         Returns: number
       }
       upgrade_reef_item: { Args: { reef_item: string }; Returns: number }
-      move_reef_item: { Args: { reef_item: string; at_x: number; at_y: number }; Returns: undefined }
+      claim_reef_starter: {
+        Args: { target_class: string; item_id: string; on_plot: string }
+        Returns: undefined
+      }
+      move_reef_item: {
+        Args: { reef_item: string; at_x?: number; at_y?: number; on_plot?: string }
+        Returns: undefined
+      }
       remove_reef_item: { Args: { reef_item: string }; Returns: undefined }
       buy_cosmetic: { Args: { item_id: string }; Returns: number }
       class_leaderboard: {
@@ -664,6 +732,8 @@ export type Database = {
           leaderboard_enabled: boolean
           name: string
           reef_enabled: boolean
+          reef_name_tags: boolean
+          reef_paused: boolean
           reef_unlocked: number
           rewards_enabled: boolean
           teacher_id: string

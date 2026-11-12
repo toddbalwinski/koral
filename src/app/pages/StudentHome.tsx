@@ -218,7 +218,13 @@ export function StudentHome({ profile }: { profile: Profile }) {
       <div className="app-shell">
         <AppHeader profile={profile} />
         {reefClass && reefClass.reef_enabled && reefClass.rewards_enabled ? (
-          <ReefPage key={reefClass.id} classId={reefClass.id} className={reefClass.name} />
+          <ReefPage
+            key={reefClass.id}
+            classId={reefClass.id}
+            className={reefClass.name}
+            paused={reefClass.reef_paused}
+            nameTags={reefClass.reef_name_tags}
+          />
         ) : (
           <main className="main">
             <p className="muted">

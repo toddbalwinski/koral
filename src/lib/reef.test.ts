@@ -17,8 +17,11 @@ describe('class reef', () => {
   })
 
   it('says what the next unlock opens, until everything is open', () => {
-    expect(nextUnlock(0)).toEqual({ at: 0.5, items: ['Seagrass'] })
-    expect(nextUnlock(2)).toEqual({ at: 1.5, items: ['Clownfish', 'Sandcastle'] })
+    expect(nextUnlock(0)).toEqual({
+      at: 0.5,
+      items: ['Seagrass', 'Bench', 'Beach ball', 'Hammock'],
+    })
+    expect(nextUnlock(2)).toEqual({ at: 1.5, items: ['Clownfish', 'Sandcastle', 'Kelp treehouse'] })
     expect(nextUnlock(12)).toBeNull()
   })
 
@@ -38,28 +41,53 @@ describe('class reef', () => {
       addedBy: null,
       mine: false,
       spent: 0,
+      plotId: null,
+      changedAt: '',
     })
     expect(reefWater([])).toBe('deep')
     expect(reefWater([row('sunlit', null), row('kelp', 3), row('twilight', null)])).toBe('twilight')
   })
 
-  it('matches the catalogue the database charges (the reef shop migration seed)', () => {
-    const migrations = import.meta.glob('/supabase/migrations/*_reef_shop.sql', {
-      query: '?raw',
-      import: 'default',
-      eager: true,
-    }) as Record<string, string>
-    const sql = Object.values(migrations)[0]
-    expect(sql).toBeDefined()
-    const seeded = [...sql.matchAll(/\('([a-z-]+)', '([a-z]+)', '([^']+)', (\d+), (\d+)\)/g)].map(
+  it('matches the catalogue the database charges (the reef shop + reef world migration seeds)', () => {
+    const read = (name: string) => {
+      const files = import.meta.glob('/supabase/migrations/*.sql', {
+        query: '?raw',
+        import: 'default',
+        eager: true,
+      }) as Record<string, string>
+      return Object.entries(files).find(([path]) => path.endsWith(name))![1]
+    }
+    const shop = read('_reef_shop.sql')
+    const world = read('_reef_world.sql')
+    const districts = Object.fromEntries(
+      [
+        ...world.split('update public.reef_catalog')[1].matchAll(/\('([a-z-]+)', '([a-z-]+)'\)/g),
+      ].map((m) => [m[1], m[2]]),
+    )
+    const old = [...shop.matchAll(/\('([a-z-]+)', '([a-z]+)', '([^']+)', (\d+), (\d+)\)/g)].map(
       ([, id, kind, name, price, unlock]) => ({
         id,
         kind,
         name,
         price: Number(price),
         unlock: Number(unlock),
+        size: null,
+        district: districts[id],
       }),
     )
-    expect(seeded).toEqual(REEF_CATALOG)
+    const added = [
+      ...world.matchAll(
+        /\('([a-z-]+)', '([a-z]+)', '([^']+)', (\d+), (\d+), '(\w+)', '([a-z-]+)'\)/g,
+      ),
+    ].map(([, id, kind, name, price, unlock, size, district]) => ({
+      id,
+      kind,
+      name,
+      price: Number(price),
+      unlock: Number(unlock),
+      size,
+      district,
+    }))
+    expect([...old, ...added]).toEqual(REEF_CATALOG)
   })
 })

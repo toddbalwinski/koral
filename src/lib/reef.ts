@@ -2,6 +2,9 @@
 // on the server); students spend their own coins to put them on the reef (buy_reef_item etc. in
 // the reef shop migration). This mirrors the server's numbers for the page.
 
+import { STUDENT_CAP, classCap } from '@/lib/reefWorld'
+import type { DistrictId, PlotSize } from '@/lib/reefWorld'
+
 /** Average stars per student at which each reef unlock happens (12 in all). */
 export const REEF_THRESHOLDS = [0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10, 12, 15] as const
 
@@ -14,35 +17,393 @@ export type ReefCatalogItem = {
   price: number
   /** How many class unlocks it needs (classes.reef_unlocked). */
   unlock: number
+  /** Buildings stand on a plot of this size; null = free decor or water. */
+  size: PlotSize | null
+  /** The district whose shop shelf it is on. */
+  district: DistrictId
 }
 
 // Same rows, same order, as the reef shop migration's seed (a test checks).
 export const REEF_CATALOG: ReefCatalogItem[] = [
-  { id: 'seagrass', kind: 'creature', name: 'Seagrass', price: 15, unlock: 1 },
-  { id: 'brain-coral', kind: 'creature', name: 'Brain coral', price: 20, unlock: 2 },
-  { id: 'clownfish', kind: 'creature', name: 'Clownfish', price: 25, unlock: 3 },
-  { id: 'starfish', kind: 'creature', name: 'Starfish', price: 25, unlock: 4 },
-  { id: 'staghorn-coral', kind: 'creature', name: 'Staghorn coral', price: 30, unlock: 5 },
-  { id: 'blue-tang', kind: 'creature', name: 'Blue tang', price: 35, unlock: 6 },
-  { id: 'kelp', kind: 'creature', name: 'Kelp', price: 35, unlock: 7 },
-  { id: 'sea-fan', kind: 'creature', name: 'Sea fan', price: 40, unlock: 8 },
-  { id: 'seahorse', kind: 'creature', name: 'Seahorse', price: 45, unlock: 9 },
-  { id: 'minnows', kind: 'creature', name: 'School of minnows', price: 50, unlock: 10 },
-  { id: 'octopus', kind: 'creature', name: 'Octopus', price: 60, unlock: 11 },
-  { id: 'sea-turtle', kind: 'creature', name: 'Sea turtle', price: 70, unlock: 12 },
-  { id: 'treasure-chest', kind: 'decor', name: 'Treasure chest', price: 30, unlock: 0 },
-  { id: 'sandcastle', kind: 'decor', name: 'Sandcastle', price: 45, unlock: 3 },
-  { id: 'shipwreck', kind: 'decor', name: 'Shipwreck', price: 80, unlock: 6 },
-  { id: 'sunlit', kind: 'water', name: 'Sunlit shallows', price: 60, unlock: 2 },
-  { id: 'twilight', kind: 'water', name: 'Twilight', price: 80, unlock: 5 },
-  { id: 'glow-night', kind: 'water', name: 'Glowing night', price: 100, unlock: 9 },
+  {
+    id: 'seagrass',
+    kind: 'creature',
+    name: 'Seagrass',
+    price: 15,
+    unlock: 1,
+    size: null,
+    district: 'coral-gardens',
+  },
+  {
+    id: 'brain-coral',
+    kind: 'creature',
+    name: 'Brain coral',
+    price: 20,
+    unlock: 2,
+    size: null,
+    district: 'coral-gardens',
+  },
+  {
+    id: 'clownfish',
+    kind: 'creature',
+    name: 'Clownfish',
+    price: 25,
+    unlock: 3,
+    size: null,
+    district: 'coral-gardens',
+  },
+  {
+    id: 'starfish',
+    kind: 'creature',
+    name: 'Starfish',
+    price: 25,
+    unlock: 4,
+    size: null,
+    district: 'coral-gardens',
+  },
+  {
+    id: 'staghorn-coral',
+    kind: 'creature',
+    name: 'Staghorn coral',
+    price: 30,
+    unlock: 5,
+    size: null,
+    district: 'coral-gardens',
+  },
+  {
+    id: 'blue-tang',
+    kind: 'creature',
+    name: 'Blue tang',
+    price: 35,
+    unlock: 6,
+    size: null,
+    district: 'kelp-forest',
+  },
+  {
+    id: 'kelp',
+    kind: 'creature',
+    name: 'Kelp',
+    price: 35,
+    unlock: 7,
+    size: null,
+    district: 'kelp-forest',
+  },
+  {
+    id: 'sea-fan',
+    kind: 'creature',
+    name: 'Sea fan',
+    price: 40,
+    unlock: 8,
+    size: null,
+    district: 'coral-gardens',
+  },
+  {
+    id: 'seahorse',
+    kind: 'creature',
+    name: 'Seahorse',
+    price: 45,
+    unlock: 9,
+    size: null,
+    district: 'coral-gardens',
+  },
+  {
+    id: 'minnows',
+    kind: 'creature',
+    name: 'School of minnows',
+    price: 50,
+    unlock: 10,
+    size: null,
+    district: 'coral-gardens',
+  },
+  {
+    id: 'octopus',
+    kind: 'creature',
+    name: 'Octopus',
+    price: 60,
+    unlock: 11,
+    size: null,
+    district: 'deep-trench',
+  },
+  {
+    id: 'sea-turtle',
+    kind: 'creature',
+    name: 'Sea turtle',
+    price: 70,
+    unlock: 12,
+    size: null,
+    district: 'kelp-forest',
+  },
+  {
+    id: 'treasure-chest',
+    kind: 'decor',
+    name: 'Treasure chest',
+    price: 30,
+    unlock: 0,
+    size: null,
+    district: 'wreck-yard',
+  },
+  {
+    id: 'sandcastle',
+    kind: 'decor',
+    name: 'Sandcastle',
+    price: 45,
+    unlock: 3,
+    size: null,
+    district: 'home',
+  },
+  {
+    id: 'shipwreck',
+    kind: 'decor',
+    name: 'Shipwreck',
+    price: 80,
+    unlock: 6,
+    size: null,
+    district: 'wreck-yard',
+  },
+  {
+    id: 'sunlit',
+    kind: 'water',
+    name: 'Sunlit shallows',
+    price: 60,
+    unlock: 2,
+    size: null,
+    district: 'home',
+  },
+  {
+    id: 'twilight',
+    kind: 'water',
+    name: 'Twilight',
+    price: 80,
+    unlock: 5,
+    size: null,
+    district: 'home',
+  },
+  {
+    id: 'glow-night',
+    kind: 'water',
+    name: 'Glowing night',
+    price: 100,
+    unlock: 9,
+    size: null,
+    district: 'home',
+  },
+  {
+    id: 'bench',
+    kind: 'decor',
+    name: 'Bench',
+    price: 25,
+    unlock: 1,
+    size: 'small',
+    district: 'home',
+  },
+  {
+    id: 'bubble-fountain',
+    kind: 'decor',
+    name: 'Bubble fountain',
+    price: 40,
+    unlock: 2,
+    size: 'small',
+    district: 'home',
+  },
+  {
+    id: 'library',
+    kind: 'decor',
+    name: 'Library',
+    price: 130,
+    unlock: 5,
+    size: 'medium',
+    district: 'home',
+  },
+  {
+    id: 'arcade',
+    kind: 'decor',
+    name: 'Arcade',
+    price: 140,
+    unlock: 6,
+    size: 'medium',
+    district: 'home',
+  },
+  {
+    id: 'beach-ball',
+    kind: 'decor',
+    name: 'Beach ball',
+    price: 25,
+    unlock: 1,
+    size: 'small',
+    district: 'sports-cove',
+  },
+  {
+    id: 'swim-lanes',
+    kind: 'decor',
+    name: 'Swim lanes',
+    price: 120,
+    unlock: 5,
+    size: 'medium',
+    district: 'sports-cove',
+  },
+  {
+    id: 'skate-ramp',
+    kind: 'decor',
+    name: 'Skate ramp',
+    price: 140,
+    unlock: 7,
+    size: 'medium',
+    district: 'sports-cove',
+  },
+  {
+    id: 'basketball-court',
+    kind: 'decor',
+    name: 'Basketball court',
+    price: 200,
+    unlock: 9,
+    size: 'large',
+    district: 'sports-cove',
+  },
+  {
+    id: 'lantern',
+    kind: 'decor',
+    name: 'Lantern',
+    price: 30,
+    unlock: 2,
+    size: 'small',
+    district: 'wellness-grotto',
+  },
+  {
+    id: 'meditation-garden',
+    kind: 'decor',
+    name: 'Meditation garden',
+    price: 100,
+    unlock: 4,
+    size: 'medium',
+    district: 'wellness-grotto',
+  },
+  {
+    id: 'bubble-spa',
+    kind: 'decor',
+    name: 'Bubble spa',
+    price: 150,
+    unlock: 7,
+    size: 'medium',
+    district: 'wellness-grotto',
+  },
+  {
+    id: 'yoga-studio',
+    kind: 'decor',
+    name: 'Yoga studio',
+    price: 180,
+    unlock: 8,
+    size: 'large',
+    district: 'wellness-grotto',
+  },
+  {
+    id: 'painting-studio',
+    kind: 'decor',
+    name: 'Painting studio',
+    price: 110,
+    unlock: 5,
+    size: 'medium',
+    district: 'arts-reef',
+  },
+  {
+    id: 'gallery',
+    kind: 'decor',
+    name: 'Gallery',
+    price: 190,
+    unlock: 9,
+    size: 'large',
+    district: 'arts-reef',
+  },
+  {
+    id: 'concert-stage',
+    kind: 'decor',
+    name: 'Concert stage',
+    price: 250,
+    unlock: 11,
+    size: 'large',
+    district: 'arts-reef',
+  },
+  {
+    id: 'ice-cream-cart',
+    kind: 'decor',
+    name: 'Ice cream cart',
+    price: 60,
+    unlock: 2,
+    size: 'small',
+    district: 'cafe-row',
+  },
+  {
+    id: 'bakery',
+    kind: 'decor',
+    name: 'Bakery',
+    price: 110,
+    unlock: 4,
+    size: 'medium',
+    district: 'cafe-row',
+  },
+  {
+    id: 'coffee-reef-cafe',
+    kind: 'decor',
+    name: 'Coffee reef café',
+    price: 160,
+    unlock: 8,
+    size: 'large',
+    district: 'cafe-row',
+  },
+  {
+    id: 'lighthouse',
+    kind: 'decor',
+    name: 'Lighthouse',
+    price: 120,
+    unlock: 6,
+    size: 'medium',
+    district: 'wreck-yard',
+  },
+  {
+    id: 'treasure-vault',
+    kind: 'decor',
+    name: 'Treasure vault',
+    price: 250,
+    unlock: 12,
+    size: 'large',
+    district: 'wreck-yard',
+  },
+  {
+    id: 'hammock',
+    kind: 'decor',
+    name: 'Hammock',
+    price: 40,
+    unlock: 1,
+    size: 'small',
+    district: 'kelp-forest',
+  },
+  {
+    id: 'kelp-treehouse',
+    kind: 'decor',
+    name: 'Kelp treehouse',
+    price: 100,
+    unlock: 3,
+    size: 'medium',
+    district: 'kelp-forest',
+  },
+  {
+    id: 'observatory',
+    kind: 'decor',
+    name: 'Observatory',
+    price: 220,
+    unlock: 10,
+    size: 'large',
+    district: 'deep-trench',
+  },
 ]
 
 export const reefCatalogItem = (id: string) => REEF_CATALOG.find((i) => i.id === id)
 
+/** The free starter buildings (claim_reef_starter): one per student per class, no coins needed. */
+export const STARTER_ITEMS = ['bench', 'beach-ball', 'hammock', 'lantern'] as const
+
 /** Limits buy_reef_item enforces on placed things (water doesn't count). */
-export const REEF_PER_STUDENT = 6
-export const REEF_PER_CLASS = 40
+export const REEF_PER_STUDENT = STUDENT_CAP
+export { classCap as reefClassCap }
 export const REEF_MAX_LEVEL = 3
 
 /** How many unlocks an average earns. */
@@ -74,6 +435,10 @@ export type ReefPlacement = {
   addedBy: string | null
   mine: boolean
   spent: number
+  /** The plot a building stands on, null for free decor. */
+  plotId: string | null
+  /** When it was bought or last upgraded. */
+  changedAt: string
 }
 
 /** The water in use: the newest water bought, or the classic deep blue. */
@@ -88,9 +453,14 @@ export function nextUnlockText(unlocked: number, average: number): string {
   return `Next unlock when the class averages ${next.at} ${next.at === 1 ? 'star' : 'stars'} per student (now ${average}): ${next.items.join(', ')}.`
 }
 
-/** The reef picture's size, in the units positions are stored in. */
+/** The old reef picture's size, in its own units. */
 export const REEF_WIDTH = 400
 export const REEF_HEIGHT = 200
+
+// The old picture is Home Reef's middle: world = (2600 + 2x, 1300 + 2y) (the migration moved
+// existing items the same way). ponytail: delete with the SVG picture once the world scene is the default.
+export const pictureToWorld = (x: number, y: number) => ({ x: 2600 + 2 * x, y: 1300 + 2 * y })
+export const worldToPicture = (x: number, y: number) => ({ x: (x - 2600) / 2, y: (y - 1300) / 2 })
 
 /** Turns a pointer position on the scene into reef coordinates. */
 export function reefPoint(svg: SVGSVGElement, clientX: number, clientY: number) {

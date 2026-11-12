@@ -1,6 +1,13 @@
 import { useId } from 'react'
 import type { KeyboardEvent, MouseEvent, ReactElement } from 'react'
-import { REEF_HEIGHT, REEF_WIDTH, reefCatalogItem, reefPoint } from '@/lib/reef'
+import {
+  REEF_HEIGHT,
+  REEF_WIDTH,
+  pictureToWorld,
+  reefCatalogItem,
+  reefPoint,
+  worldToPicture,
+} from '@/lib/reef'
 import type { ReefPlacement } from '@/lib/reef'
 
 // Each item is drawn flat in the sea palette around its own centre (0, 0), so it can go anywhere
@@ -204,9 +211,47 @@ const DRAWINGS: Record<string, Drawing> = {
 }
 
 /** A single item drawn on its own (for the shop's cards). */
+/** Shop icons for the world's buildings (their real art is Phaser-only). */
+const BUILDING_ICONS: Record<string, string> = {
+  bench: '🪑',
+  'bubble-fountain': '⛲',
+  library: '📚',
+  arcade: '🕹️',
+  'beach-ball': '🏐',
+  'swim-lanes': '🏊',
+  'skate-ramp': '🛹',
+  'basketball-court': '🏀',
+  lantern: '🏮',
+  'meditation-garden': '🪷',
+  'bubble-spa': '🫧',
+  'yoga-studio': '🧘',
+  'painting-studio': '🎨',
+  gallery: '🖼️',
+  'concert-stage': '🎤',
+  'ice-cream-cart': '🍦',
+  bakery: '🥐',
+  'coffee-reef-cafe': '☕',
+  lighthouse: '🗼',
+  'treasure-vault': '💰',
+  hammock: '🌴',
+  'kelp-treehouse': '🛖',
+  observatory: '🔭',
+}
+
 export function ReefItemIcon({ itemId }: { itemId: string }) {
   const drawing = DRAWINGS[itemId]
-  if (!drawing) return <WaterSwatch itemId={itemId} />
+  if (!drawing) {
+    const item = reefCatalogItem(itemId)
+    // Buildings are drawn in the world scene, not here: the shop shows an emoji on a tile.
+    if (item && item.kind !== 'water') {
+      return (
+        <span className="reef-icon reef-icon--building" aria-hidden="true">
+          {BUILDING_ICONS[item.id] ?? item.name[0]}
+        </span>
+      )
+    }
+    return <WaterSwatch itemId={itemId} />
+  }
   return (
     <svg className="reef-icon" viewBox="-40 -40 80 80" aria-hidden="true">
       <g fill={drawing.color} stroke={drawing.color}>
@@ -261,9 +306,13 @@ export function ReefScene({
   const gradient = useId()
   const colors = WATER[water] ?? WATER.deep
   // Further down is nearer: draw from the top of the picture down so lower things overlap.
+  // Positions are in world units; this picture is the middle of Home Reef. Things outside it
+  // (buildings on plots) only show in the world scene.
   const placed = items
     .filter((i) => i.x !== null && i.y !== null && DRAWINGS[i.itemId])
-    .sort((a, b) => a.y! - b.y!)
+    .map((item) => ({ item, at: worldToPicture(item.x!, item.y!) }))
+    .filter(({ at }) => at.x >= 0 && at.x <= REEF_WIDTH && at.y >= 0 && at.y <= REEF_HEIGHT)
+    .sort((a, b) => a.at.y - b.at.y)
   return (
     <svg
       className={onSpotClick ? 'reef-scene reef-scene--placing' : 'reef-scene'}
@@ -272,7 +321,10 @@ export function ReefScene({
       aria-label={label}
       onClick={
         onSpotClick
-          ? (e) => onSpotClick(reefPoint(e.currentTarget, e.clientX, e.clientY))
+          ? (e) => {
+              const at = reefPoint(e.currentTarget, e.clientX, e.clientY)
+              onSpotClick(pictureToWorld(at.x, at.y))
+            }
           : undefined
       }
     >
@@ -312,7 +364,7 @@ export function ReefScene({
         </g>
       )}
       <path d="M0 172 Q100 160 200 170 T400 166 V200 H0 Z" fill={colors.sand} />
-      {placed.map((item) => {
+      {placed.map(({ item, at }) => {
         const drawing = DRAWINGS[item.itemId]
         const name = reefCatalogItem(item.itemId)?.name ?? 'Something'
         const scale = LEVEL_SCALE[item.level - 1] ?? 1
@@ -321,7 +373,7 @@ export function ReefScene({
         return (
           <g
             key={item.id}
-            transform={`translate(${item.x} ${item.y}) scale(${scale})`}
+            transform={`translate(${at.x} ${at.y}) scale(${scale})`}
             className={item.id === selectedId ? 'reef-item reef-item--selected' : 'reef-item'}
             {...(interactive && {
               role: 'button',
