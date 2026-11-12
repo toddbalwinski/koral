@@ -20,6 +20,16 @@ Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
   (`shopLabel` in `reef.ts`); the review coin amounts are used from `review.ts` instead of repeated in the copy;
   nine constants that were exported but only used in their own file are no longer exported; one unused CSS class
   removed.
+- **Reef World is immersive**: "Explore the reef world" opens the world over the whole window (`ReefWorldStage`
+  renders a portal; the page underneath stops scrolling), with real full screen on a button. A light layer of solid
+  buttons sits on top: back, the reef's name and coins, what's new (top left); go to a district, Build, change my
+  fish, photo, full screen (top right; one scrolling row along the bottom on phones). Build opens a drawer with the
+  free starter, the shop and everything on the reef, and closes itself when placing starts so the plots can be
+  tapped. What's selected or being placed floats as a card at the bottom; making your fish is a card over the
+  dimmed world. Esc closes the drawer, then leaves. The teacher's world (Insights) uses the same overlay.
+- **Several classes on the student home**: a row of class tabs (each with how many games are left to play) shows
+  one class at a time, remembered on the device; joining a class switches to it. One class looks as before. The
+  `?demo` mock gives the student two more classes to show it.
 
 ## Learning that earns - `learning-rewards` (upgrade plan chunk 3)
 

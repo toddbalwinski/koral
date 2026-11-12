@@ -1343,8 +1343,7 @@ a.person:hover {
 
 .reef-world {
   width: 100%;
-  aspect-ratio: 2 / 1;
-  border-radius: var(--radius-card);
+  height: 100%;
   overflow: hidden;
   background: #0b4f8a;
 }
@@ -1453,7 +1452,8 @@ a.person:hover {
 
 /* The world and its overlay map. The map is a shortcut for pointers; the buttons below cover keyboards. */
 .reef-world-wrap {
-  position: relative;
+  position: absolute;
+  inset: 0;
 }
 
 .reef-minimap {
@@ -1483,31 +1483,9 @@ a.person:hover {
   stroke-width: 36;
 }
 
-.reef-world-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.reef-goto,
-.reef-world-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-}
-
 @media (max-width: 560px) {
   .reef-minimap-name {
     display: none;
-  }
-
-  /* A 2:1 window is only a sliver on a phone; a square one leaves room to swim. */
-  .reef-world {
-    aspect-ratio: 1 / 1;
   }
 }
 
@@ -1660,11 +1638,6 @@ a.person:hover {
   margin-top: 4px;
 }
 
-/* The world needs the full width; its words sit underneath. */
-.reef--world {
-  grid-template-columns: 1fr;
-}
-
 /* Projected for the class: the reef fills the screen, the words sit large underneath. */
 .reef:fullscreen {
   grid-template-columns: 1fr;
@@ -1681,21 +1654,6 @@ a.person:hover {
   height: 100%;
   max-width: 100%;
   object-fit: contain;
-}
-
-.reef:fullscreen .reef-world-panel {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-}
-
-.reef:fullscreen .reef-world-wrap,
-.reef:fullscreen .reef-world {
-  height: 100%;
-  min-height: 0;
-  aspect-ratio: auto;
 }
 
 .reef:fullscreen .reef-text {
@@ -2494,6 +2452,58 @@ body:has(dialog.builder[open]) {
 .student-class {
   display: grid;
   gap: 12px;
+}
+
+/* Several classes: one row of tabs, each with how many games are left; scrolls when there are many. */
+.class-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: -24px;
+  padding-bottom: 4px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.class-tab {
+  display: grid;
+  flex: none;
+  gap: 2px;
+  min-width: 160px;
+  max-width: 260px;
+  padding: 10px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-inner);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.class-tab:hover {
+  background: var(--raised);
+}
+
+.class-tab[aria-pressed='true'] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
+}
+
+.class-tab-name {
+  overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.class-tab-meta {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.class-tab[aria-pressed='true'] .class-tab-meta {
+  color: #cfe8f0;
 }
 
 .play-grid {
@@ -3814,4 +3824,270 @@ fieldset.field legend {
 
 .reef-goal-form input[type='number'] {
   width: 5rem;
+}
+
+/* The reef world, immersive: the whole window, with a light game layer of solid buttons on top. */
+.world {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: #062c55;
+  color: var(--text);
+  overflow: hidden;
+}
+
+.world-loading {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  margin: 0;
+  color: #fff;
+  font-weight: 600;
+}
+
+.world-hud {
+  position: absolute;
+  top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(50% - 16px);
+}
+
+.world-hud--left {
+  left: 12px;
+}
+
+.world-hud--right {
+  right: 12px;
+  justify-content: flex-end;
+}
+
+.world-button,
+.world-goto select {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: 600 14px var(--font);
+  box-shadow: 0 2px 8px rgb(3 20 40 / 0.3);
+  cursor: pointer;
+  list-style: none;
+}
+
+.world-button::-webkit-details-marker {
+  display: none;
+}
+
+.world-button:hover,
+.world-goto select:hover {
+  background: var(--aqua);
+}
+
+.world-button--primary {
+  background: var(--primary);
+  color: #fff;
+}
+
+.world-button--primary:hover {
+  background: var(--primary-hover);
+}
+
+.world-title {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 18px;
+  box-shadow: 0 2px 8px rgb(3 20 40 / 0.3);
+}
+
+.world-title .num {
+  color: #fde68a;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.world-news {
+  position: relative;
+}
+
+.world-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  width: min(340px, calc(100vw - 24px));
+  padding: 12px 16px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgb(3 20 40 / 0.35);
+}
+
+.world-popover ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.world-help {
+  position: absolute;
+  left: 50%;
+  top: 72px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgb(3 20 40 / 0.55);
+  color: #fff;
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.world-help--touch {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .world-help--keys {
+    display: none;
+  }
+
+  .world-help--touch {
+    display: inline;
+  }
+}
+
+/* What's selected or being placed: a card floating over the bottom middle. */
+.world-bottom {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  width: min(640px, calc(100vw - 32px));
+}
+
+.world-bottom .reef-controls:has(> *) {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgb(3 20 40 / 0.35);
+}
+
+.world-bottom .reef-controls p,
+.world-bottom .reef-selected p {
+  margin: 0;
+}
+
+.world-bottom > .reef-selected {
+  padding: 14px 16px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgb(3 20 40 / 0.35);
+}
+
+/* The Build drawer: the shop and everything on the reef, sliding over the right side. */
+.world-drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 16px;
+  box-sizing: border-box;
+  width: min(440px, 100vw);
+  padding: 16px;
+  overflow-y: auto;
+  background: var(--ground);
+  box-shadow: -8px 0 24px rgb(3 20 40 / 0.35);
+  animation: world-drawer-in 0.2s var(--ease);
+}
+
+.world-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.world-drawer .reef-shop-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@keyframes world-drawer-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+
+/* Making your fish comes first: a card in the middle, the world dimmed behind it. */
+.world-modal {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(3 20 40 / 0.55);
+  overflow-y: auto;
+}
+
+.world-modal .avatar-panel {
+  width: min(560px, 100%);
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgb(3 20 40 / 0.35);
+}
+
+@media (max-width: 720px) {
+  .world-hud {
+    max-width: calc(100% - 24px);
+  }
+
+  /* One row of buttons along the bottom edge; it scrolls sideways if it has to. */
+  .world-hud--right {
+    top: auto;
+    bottom: 12px;
+    left: 12px;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .world-hud--right > * {
+    flex: none;
+  }
+
+  .world-help {
+    display: none;
+  }
+
+  .world-bottom {
+    bottom: 64px;
+  }
+
+  .reef-minimap {
+    top: 64px;
+    bottom: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .world-drawer {
+    animation: none;
+  }
 }

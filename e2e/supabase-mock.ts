@@ -407,6 +407,33 @@ if (new URLSearchParams(location.search).has('demo')) {
   for (const item of db.reef_items.slice(0, 8)) {
     db.reef_cheers.push({ reef_item_id: item.id, student_id: item.owner_id === MAYA ? BEN : MAYA })
   }
+  // A second and third class, so the student home shows how it handles several.
+  for (const [n, name, template, title] of [
+    [2, 'Science with Mr. Diaz', 'quiz', 'Plant parts'],
+    [3, 'Reading group', 'fish-catch', 'Main idea'],
+  ] as const) {
+    const id = `c0000000-0000-0000-0000-00000000000${n}`
+    db.classes.push({
+      ...klass,
+      id,
+      name,
+      join_code: `DEM${n}23`,
+      reef_enabled: false,
+      reef_unlocked: 0,
+      reef_goal_stars: null,
+      reef_goal_reward: null,
+      reef_goal_by: null,
+    })
+    db.class_members.push({ class_id: id, student_id: ANA, joined_at: NOW, ...NO_SUPPORTS })
+    db.game_instances.push({
+      ...db.game_instances[0],
+      id: `d0000000-0000-0000-0000-00000000000${n}`,
+      class_id: id,
+      template,
+      title,
+      due_at: null,
+    })
+  }
 }
 if (me === NEWCOMER) {
   db.profiles.push({

@@ -267,7 +267,13 @@ try {
       ),
       'the reef says what classmates added since the last visit',
     )
-    const reefCoins = async () => Number(await page.locator('.reef-page-coins strong').innerText())
+    // The coins show in the page header, or beside the title in the reef world.
+    const reefCoins = async () =>
+      parseInt(
+        (
+          await page.locator('.reef-page-coins strong, .world-title .num').first().innerText()
+        ).replace(/,/g, ''),
+      )
     const before = await reefCoins()
     check(
       (await page.locator('.reef-shop-item', { hasText: 'Octopus' }).innerText()).includes(
@@ -323,7 +329,9 @@ try {
     await page.keyboard.up('d')
     check(!seaBefore.equals(await canvas.screenshot()), 'the fish swims when a key is held')
     const seaBeforeTrip = await canvas.screenshot()
-    await page.getByRole('button', { name: 'Sports Cove', exact: true }).click()
+    await page
+      .getByRole('combobox', { name: 'Take me to a district' })
+      .selectOption({ label: 'Sports Cove' })
     await page.waitForTimeout(1500)
     check(
       !seaBeforeTrip.equals(await canvas.screenshot()) &&
@@ -332,10 +340,13 @@ try {
     )
     // The free starter: a hammock on a plot, no coins spent, offered only once.
     const coinsBeforeStarter = await reefCoins()
+    const build = page.getByRole('button', { name: 'Build', exact: true })
+    await build.click()
     await page.getByRole('button', { name: 'Hammock', exact: true }).click()
     await page.getByRole('combobox', { name: 'Plot' }).selectOption({ index: 0 })
     await page.getByRole('button', { name: 'Place it here' }).click()
     await page.getByText('Your free hammock is on the reef!').waitFor()
+    await build.click()
     check(
       (await reefCoins()) === coinsBeforeStarter &&
         (await page.getByRole('heading', { name: 'Your free starter' }).count()) === 0,
@@ -348,6 +359,7 @@ try {
     await page.getByRole('combobox', { name: 'Plot' }).selectOption({ index: 0 })
     await page.getByRole('button', { name: 'Place it here' }).click()
     await page.getByText('You built a bench!').waitFor()
+    await build.click()
     check(
       (await reefCoins()) === coinsBeforeBench - 25 &&
         (await page.getByRole('button', { name: /^Bench, level 1, added by you, in / }).count()) ===
@@ -444,13 +456,16 @@ try {
     check(true, 'the teacher sees who added a reef item and removes it')
     const teacherReef = page.getByRole('region', { name: "Room 5's reef" })
     await teacherReef.getByRole('button', { name: 'Explore the reef world' }).click()
-    await teacherReef.locator('.reef-world canvas').waitFor()
-    await teacherReef.getByRole('button', { name: 'Take the class tour' }).click()
-    await teacherReef.getByRole('button', { name: 'Stop the tour' }).click()
+    const world = page.getByRole('dialog', { name: "Room 5's reef world" })
+    await world.locator('.reef-world canvas').waitFor()
+    await world.getByRole('button', { name: 'Take the class tour' }).click()
+    await world.getByRole('button', { name: 'Stop the tour' }).click()
     check(
-      (await teacherReef.getByRole('button', { name: 'Take the class tour' }).count()) === 1,
+      (await world.getByRole('button', { name: 'Take the class tour' }).count()) === 1,
       'the teacher opens the reef world and starts and stops the class tour',
     )
+    await page.keyboard.press('Escape')
+    check((await world.count()) === 0, 'Esc leaves the reef world')
     await teacherReef.getByRole('button', { name: 'Pause building' }).click()
     await teacherReef.getByRole('button', { name: 'Hide names on fish' }).click()
     check(
@@ -483,7 +498,6 @@ try {
       'the teacher refreshes the class code and closes joining',
     )
     await codeTile.getByRole('button', { name: 'Reopen joining' }).click()
-    await teacherReef.getByRole('button', { name: 'Back to the reef picture' }).click()
     const caleb = page.locator('.help-row', { hasText: 'Caleb Okafor' })
     check(
       (await caleb.innerText()).includes('Scored 50% on their only play'),
