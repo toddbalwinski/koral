@@ -211,15 +211,42 @@ const DRAWINGS: Record<string, Drawing> = {
 }
 
 /** A single item drawn on its own (for the shop's cards). */
+/** Shop icons for the world's buildings (their real art is Phaser-only). */
+const BUILDING_ICONS: Record<string, string> = {
+  bench: '🪑',
+  'bubble-fountain': '⛲',
+  library: '📚',
+  arcade: '🕹️',
+  'beach-ball': '🏐',
+  'swim-lanes': '🏊',
+  'skate-ramp': '🛹',
+  'basketball-court': '🏀',
+  lantern: '🏮',
+  'meditation-garden': '🪷',
+  'bubble-spa': '🫧',
+  'yoga-studio': '🧘',
+  'painting-studio': '🎨',
+  gallery: '🖼️',
+  'concert-stage': '🎤',
+  'ice-cream-cart': '🍦',
+  bakery: '🥐',
+  'coffee-reef-cafe': '☕',
+  lighthouse: '🗼',
+  'treasure-vault': '💰',
+  hammock: '🌴',
+  'kelp-treehouse': '🛖',
+  observatory: '🔭',
+}
+
 export function ReefItemIcon({ itemId }: { itemId: string }) {
   const drawing = DRAWINGS[itemId]
   if (!drawing) {
     const item = reefCatalogItem(itemId)
-    // Buildings have no SVG drawing (they live in the world scene): a plain tile with the first letter.
+    // Buildings are drawn in the world scene, not here: the shop shows an emoji on a tile.
     if (item && item.kind !== 'water') {
       return (
         <span className="reef-icon reef-icon--building" aria-hidden="true">
-          {item.name[0]}
+          {BUILDING_ICONS[item.id] ?? item.name[0]}
         </span>
       )
     }

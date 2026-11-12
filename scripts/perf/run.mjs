@@ -64,7 +64,7 @@ async function measure(game) {
     window.__frames.length = 0
     window.__record = true
   })
-  if (game === 'reef-world') {
+  if (game.startsWith('reef-world')) {
     // Hold the mouse and circle it, so the fish swims in a loop and the whole scene scrolls.
     await page.mouse.move(683, 384)
     await page.mouse.down()

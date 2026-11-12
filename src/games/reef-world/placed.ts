@@ -14,53 +14,66 @@ import type { Plot } from '@/lib/reefWorld'
 /** Where a building's base sits below its plot's centre (the art is drawn around the centre). */
 const BASE: Record<Plot['size'], number> = { small: 38, medium: 70, large: 102 }
 
+/** Above the shelf's sand line in its texture (room for the sand ellipse's top half). */
+const SHELF_TOP = 16
+
 /**
  * A plot is a sandy rock shelf for buildings to stand on, so the districts have shape even before
- * anything is built. All 70 go in one Graphics.
+ * anything is built. Each district and size gets one baked texture (27 in all) and every plot is a
+ * sprite of it: drawing all 70 as live vector shapes cost several fps on software WebGL.
  */
-function drawShelves(scene: Scene) {
-  const g = scene.add.graphics().setDepth(-46)
-  for (const plot of PLOTS) {
-    const rand = seeded(plot.x * 7 + plot.y)
-    const w = PLOT_FOOTPRINT[plot.size] * 0.95
-    const top = plot.y + BASE[plot.size]
-    const ground = districtById(plot.district).palette.ground
-    const rock = mixColor(ground, 0x1e3a5f, 0.55)
-    const deep = mixColor(ground, 0x0b2440, 0.75)
-    // Rock body tapering down, with a lumpy underside.
-    const pts = [{ x: plot.x - w / 2, y: top }]
-    const steps = 7
-    for (let i = 0; i <= steps; i++) {
-      const u = i / steps
-      const depth = (0.35 + 0.55 * Math.sin(u * Math.PI)) * w * 0.32 * (0.8 + rand() * 0.4)
-      pts.push({ x: plot.x - w / 2 + 8 + u * (w - 16), y: top + depth })
-    }
-    pts.push({ x: plot.x + w / 2, y: top })
-    g.fillStyle(deep, 1)
-    fillPolygon(g, pts)
-    g.fillStyle(rock, 1)
-    fillPolygon(g, [
-      ...pts.slice(0, 1),
-      ...pts.slice(1, -1).map((p) => ({ x: p.x, y: top + (p.y - top) * 0.6 })),
-      ...pts.slice(-1),
-    ])
-    // Sand on top, a lighter lip, and a few pebbles and coral knobs on the rock.
-    g.fillStyle(ground, 1).fillEllipse(plot.x, top, w, 26)
-    g.fillStyle(mixColor(ground, 0xffffff, 0.35), 1).fillEllipse(
-      plot.x - w * 0.08,
-      top - 4,
-      w * 0.7,
-      9,
-    )
-    for (let k = 0; k < 3; k++) {
-      g.fillStyle([0xf472b6, 0xfb923c, 0xa78bfa][k], 0.85)
-      g.fillCircle(
-        plot.x - w * 0.35 + rand() * w * 0.7,
-        top + 16 + rand() * w * 0.12,
-        4 + rand() * 5,
-      )
-    }
+function shelfTexture(scene: Scene, plot: Plot): string {
+  const key = `shelf-${plot.district}-${plot.size}`
+  if (scene.textures.exists(key)) return key
+  const rand = seeded(plot.district.length * 97 + PLOT_FOOTPRINT[plot.size])
+  const w = PLOT_FOOTPRINT[plot.size] * 0.95
+  const W = Math.ceil(w) + 4
+  const H = Math.ceil(SHELF_TOP + w * 0.32 * 1.25 + 8)
+  const cx = W / 2
+  const top = SHELF_TOP
+  const ground = districtById(plot.district).palette.ground
+  const rock = mixColor(ground, 0x1e3a5f, 0.55)
+  const deep = mixColor(ground, 0x0b2440, 0.75)
+  const g = scene.make.graphics({}, false)
+  // Rock body tapering down, with a lumpy underside.
+  const pts = [{ x: cx - w / 2, y: top }]
+  const steps = 7
+  for (let i = 0; i <= steps; i++) {
+    const u = i / steps
+    const depth = (0.35 + 0.55 * Math.sin(u * Math.PI)) * w * 0.32 * (0.8 + rand() * 0.4)
+    pts.push({ x: cx - w / 2 + 8 + u * (w - 16), y: top + depth })
   }
+  pts.push({ x: cx + w / 2, y: top })
+  g.fillStyle(deep, 1)
+  fillPolygon(g, pts)
+  g.fillStyle(rock, 1)
+  fillPolygon(g, [
+    ...pts.slice(0, 1),
+    ...pts.slice(1, -1).map((p) => ({ x: p.x, y: top + (p.y - top) * 0.6 })),
+    ...pts.slice(-1),
+  ])
+  // Sand on top, a lighter lip, and a few pebbles and coral knobs on the rock.
+  g.fillStyle(ground, 1).fillEllipse(cx, top, w, 26)
+  g.fillStyle(mixColor(ground, 0xffffff, 0.35), 1).fillEllipse(cx - w * 0.08, top - 4, w * 0.7, 9)
+  for (let k = 0; k < 3; k++) {
+    g.fillStyle([0xf472b6, 0xfb923c, 0xa78bfa][k], 0.85)
+    g.fillCircle(cx - w * 0.35 + rand() * w * 0.7, top + 16 + rand() * w * 0.12, 4 + rand() * 5)
+  }
+  g.generateTexture(key, W, H)
+  g.destroy()
+  return key
+}
+
+function drawShelves(scene: Scene) {
+  PLOTS.forEach((plot, i) => {
+    const key = shelfTexture(scene, plot)
+    const tex = scene.textures.get(key).getSourceImage()
+    scene.add
+      .image(plot.x, plot.y + BASE[plot.size], key)
+      .setOrigin(0.5, SHELF_TOP / tex.height)
+      .setFlipX(i % 2 === 1) // neighbours of the same size don't look identical
+      .setDepth(-46)
+  })
 }
 
 /** Each level makes a thing this much bigger. */
@@ -68,7 +81,7 @@ const LEVEL_GROWTH = 0.12
 
 export type PlacedLayer = {
   apply(live: WorldLive): void
-  /** Runs idle animations, only for things within the camera's view plus a margin. */
+  /** Shows and animates only the things within the camera's view plus a margin. */
   update(view: Rect, t: number): void
 }
 
@@ -84,7 +97,10 @@ export function createPlaced(scene: Scene): PlacedLayer {
   const pads = new Map<string, GameObjects.Rectangle>()
   for (const plot of PLOTS) {
     const size = PLOT_FOOTPRINT[plot.size]
-    const pad = scene.add.rectangle(plot.x, plot.y, size, size, 0xffffff, 0).setDepth(-45)
+    const pad = scene.add
+      .rectangle(plot.x, plot.y, size, size, 0xffffff, 0)
+      .setDepth(-45)
+      .setVisible(false)
     pads.set(plot.id, pad)
   }
 
@@ -94,10 +110,18 @@ export function createPlaced(scene: Scene): PlacedLayer {
 
   return {
     update(view, t) {
-      const area = growRect(view, 0.2)
+      // Only what's near the camera is drawn or animated: Phaser would otherwise redraw every
+      // building's shapes each frame, wherever it is (a full reef fell under 30 fps). The margin
+      // covers half the largest building so nothing pops in at the edge.
+      const area = growRect(
+        { x: view.x - 200, y: view.y - 200, w: view.w + 400, h: view.h + 400 },
+        0.1,
+      )
       for (const { art, itemId } of things.values()) {
+        const near = insideRect(area, art.x, art.y)
+        if (art.visible !== near) art.setVisible(near)
         const idle = BUILDINGS[itemId]?.idle
-        if (idle && insideRect(area, art.x, art.y)) idle(art, t, calm)
+        if (near && idle) idle(art, t, calm)
       }
     },
     apply(live) {
@@ -109,13 +133,14 @@ export function createPlaced(scene: Scene): PlacedLayer {
         if (pad.input) pad.removeInteractive()
         pad.off('pointerdown')
         if (lit.has(id)) {
-          pad.setFillStyle(0xfff3a0, 0.28).setStrokeStyle(6, 0xfff3a0, 0.95)
+          pad.setVisible(true).setFillStyle(0xfff3a0, 0.28).setStrokeStyle(6, 0xfff3a0, 0.95)
           pad
             .setInteractive({ useHandCursor: true })
             .on('pointerdown', () => emitGameEvent('plot-selected', id))
           litPads.push(pad)
         } else {
-          pad.setFillStyle(0xffffff, 0).setStrokeStyle()
+          // Hidden pads cost nothing to draw and can't be tapped.
+          pad.setVisible(false)
         }
       }
       if (litPads.length && !calm) {

@@ -111,3 +111,21 @@ Target: at least 30 fps throttled, so there is plenty of margin; later scene cha
 software WebGL fill rate, since the world is mostly full-screen layers. The scene also watches itself: if 60
 frames average over 40 ms it drops to low detail (two ridge layers and the light shafts hidden, about a third
 of the ambient life). Not yet measured on real Chromebook hardware.
+
+### Reef world, finished (PR 5, 2026-11-12)
+
+Same method. Adds the plot shelves, buildings, minimap events and the rest of PRs 3-5. Two scenes: the empty
+world (as above), and a **full reef** with all 70 plots built at level 3
+(`npm run perf -- "reef-world&show=<id>:3@<plot>,..."`, a building of the right size on every plot).
+
+| Run (WebGL SwiftShader, 4x throttle) | Avg fps                        | Worst   | p95     |
+| ------------------------------------ | ------------------------------ | ------- | ------- |
+| Empty world, three passes            | 56.6 / 54.5 / 55.4 (mean 55.5) | 33.5 ms | 33.3 ms |
+| Full reef (70 level-3 buildings)     | 52.3                           | 33.5 ms | 33.4 ms |
+
+Within 5% of the 56.4 baseline (>= 53.6). On this machine one pass of the same code varies by about 4% (51.9 to
+56.6 seen), so compare means of several passes. Two fixes were needed to get here, worth keeping in mind for any
+scene: buildings (vector Graphics) are hidden outside the camera's view plus a margin, since Phaser redraws every
+Graphics each frame wherever it is (the full reef was 27.7 fps before); and the 70 plot shelves are baked into 27
+textures (one per district and size) instead of live shapes (the empty world had dropped to 52.5). Invisible
+hit-area rectangles are hidden too; a shape with zero alpha is still drawn.

@@ -1405,10 +1405,11 @@ a.person:hover {
   display: grid;
   place-items: center;
   border-radius: var(--radius-inner);
-  background: var(--raised);
+  background: var(--aqua);
   color: var(--primary);
-  font-size: 1.6rem;
+  font-size: 2rem;
   font-weight: 700;
+  line-height: 1;
 }
 
 /* The world and its overlay map. The map is a shortcut for pointers; the buttons below cover keyboards. */
@@ -1463,6 +1464,11 @@ a.person:hover {
 @media (max-width: 560px) {
   .reef-minimap-name {
     display: none;
+  }
+
+  /* A 2:1 window is only a sliver on a phone; a square one leaves room to swim. */
+  .reef-world {
+    aspect-ratio: 1 / 1;
   }
 }
 
@@ -1661,6 +1667,10 @@ a.person:hover {
 
 .reef:fullscreen .muted {
   color: #cfe8f0;
+}
+
+.reef:fullscreen .button--ghost {
+  color: #fff;
 }
 
 .reef:fullscreen .reef-fullscreen {
