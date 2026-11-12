@@ -16,9 +16,10 @@
   the full flows were verified against a mock API and the SQL in a local Postgres. Not yet tried on the hosted
   project at all: the UI pass, the question builder, the new question types, the Quiz game, teacher insights and
   student profiles, CSV import/export, read-aloud, explanations, and practice from home.
-- Hosted migrations are applied through `20261110000003_question_explanations` (2026-11-10), and the history is
-  recorded in `supabase_migrations.schema_migrations`. Apply new ones with `supabase db push` (after
-  `supabase link`), or paste them in the SQL editor and re-run `node scripts/baseline-migrations.mjs <version>`.
+- Hosted migrations are applied through `20261111000011_reef_name_tags` (2026-11-12). The history table was last
+  recorded through `20261110000003`; if the newer ones were pasted in the SQL editor rather than pushed with
+  `supabase db push`, run `node scripts/baseline-migrations.mjs 20261111000011` and paste its SQL so a later push
+  doesn't try to apply them again.
 - Fish Catch with 4 choices on small phone screens.
 - Behavior on slow or offline networks beyond the retry path ("Oops, tap again").
 - Every game on a real school Chromebook. With 4x CPU throttling in headless Chrome all four hold 60 fps on the
@@ -45,8 +46,8 @@
 
 ## Code health
 
-- **Reef World, next steps:** not yet tried on the hosted project; apply migrations `20261111000009` to
-  `20261111000011` (in order) first. Caps (8 per student, 5 per enrolled student, 40-200 per class) and the 23
+- **Reef World, next steps:** migrations are applied (2026-11-12), but the world hasn't been clicked through on the
+  live project yet (`supabase/seed/fake-class.sql` fills a class with 25 fake students for that). Caps (8 per student, 5 per enrolled student, 40-200 per class) and the 23
   building prices are guesses to check with a real class. Frame rates were measured only on this machine's
   SwiftShader (56 fps at 4x throttle); check a real Chromebook. Changing your fish restarts the world (you land
   back at Home). The world opens from a button; the 400 x 200 picture is still the default view and the no-WebGL

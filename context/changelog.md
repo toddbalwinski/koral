@@ -2,7 +2,16 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
-## Reef World: an explorable reef students swim through and build - `reef-world-data`
+## Cleanup and dependency updates - #47, #42, #43 (2026-11-12)
+
+- Repo cleanup (#47): removed two unused reef helpers (`calmOr`, the `reefClassCap` re-export) and marked
+  `reef-world-plan.md` as shipped. The 31 merged local branches were deleted; branches on GitHub were kept.
+- Dependabot (#42): jsdom 31.0.0 (major; component tests), playwright-core 1.65.0 (e2e and perf), vite 8.3.6.
+  (#43): `@supabase/supabase-js` 2.119.0. Both were updated with `main` and passed CI against the Reef World code
+  before merging.
+- Migrations `20261111000009` to `20261111000011` (Reef World) were applied to the hosted project.
+
+## Reef World: an explorable reef students swim through and build - `reef-world-data` (#46)
 
 - The class reef is now a big **underwater world** (6000 x 3000 units, Phaser, loaded only when opened): nine
   districts (Home Reef in the middle; Coral Gardens, Sports Cove, Wellness Grotto, Arts Reef, Café Row, Wreck

@@ -34,10 +34,10 @@ For the longer-term direction (grades 3-10, schools, content v2) and its phases,
     Per-topic strengths still wait on topics on sets (#6).
 
 11. ~~**Reef shop**~~ done (`reef-shop`): students spend coins on the class reef.
-12. ~~**Reef World**~~ built (`reef-world-data`): the reef as an explorable world with districts, plots, buildings,
-    fish avatars, a tour, a feed and teacher switches. Next: apply migrations 09-11 to the hosted project, try it
-    with a real class (prices, caps, the 40-200 class cap), check frame rates on a real Chromebook, and decide
-    whether the world should replace the picture as the default.
+12. ~~**Reef World**~~ done (`reef-world-data`, #46; migrations applied 2026-11-12): the reef as an explorable
+    world with districts, plots, buildings, fish avatars, a tour, a feed and teacher switches. Next: try it on the
+    live project and with a real class (prices, caps), check frame rates on a real Chromebook, and decide whether
+    the world should replace the picture as the default.
 
 ## Later (large, or blocked on a decision)
 
