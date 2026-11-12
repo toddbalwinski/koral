@@ -398,6 +398,9 @@ export const REEF_CATALOG: ReefCatalogItem[] = [
 
 export const reefCatalogItem = (id: string) => REEF_CATALOG.find((i) => i.id === id)
 
+/** The free starter buildings (claim_reef_starter): one per student per class, no coins needed. */
+export const STARTER_ITEMS = ['bench', 'beach-ball', 'hammock', 'lantern'] as const
+
 /** Limits buy_reef_item enforces on placed things (water doesn't count). */
 export const REEF_PER_STUDENT = STUDENT_CAP
 export { classCap as reefClassCap }

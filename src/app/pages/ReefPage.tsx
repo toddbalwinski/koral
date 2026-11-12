@@ -9,7 +9,13 @@ import { useClassReef } from '@/app/hooks/useClassReef'
 import { useSession } from '@/app/hooks/useSession'
 import { randomAvatar } from '@/lib/avatars'
 import { getMyAvatar, listClassAvatars, saveMyAvatar } from '@/lib/avatarsApi'
-import { buyReefItem, moveReefItem, upgradeReefItem } from '@/lib/classes'
+import {
+  buyReefItem,
+  claimReefStarter,
+  hasReefStarter,
+  moveReefItem,
+  upgradeReefItem,
+} from '@/lib/classes'
 import { webglAvailable } from '@/lib/capabilities'
 import { errorMessage } from '@/lib/errors'
 import { myCoinBalance } from '@/lib/games'
@@ -20,6 +26,7 @@ import {
   nextUnlockText,
   pictureToWorld,
   REEF_PER_STUDENT,
+  STARTER_ITEMS,
   REEF_THRESHOLDS,
   reefCatalogItem,
   reefWater,
@@ -32,6 +39,8 @@ type Mode =
   | { kind: 'look' }
   | { kind: 'place'; item: ReefCatalogItem }
   | { kind: 'move'; item: ReefPlacement }
+  /** The free starter building, put on a plot without coins. */
+  | { kind: 'starter'; item: ReefCatalogItem }
 
 const GROUPS: { kind: ReefKind; title: string }[] = [
   { kind: 'creature', title: 'Creatures and plants' },
@@ -70,6 +79,8 @@ export function ReefPage({ classId, className }: { classId: string; className: s
     [mates.data, myId],
   )
   const [chosenPlot, setChosenPlot] = useState('')
+  const [starterRev, setStarterRev] = useState(0)
+  const starter = useAsync(() => hasReefStarter(classId), [classId, starterRev])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<string | null>(null)
@@ -136,6 +147,12 @@ export function ReefPage({ classId, className }: { classId: string; className: s
         () => buyReefItem(classId, item.id, undefined, plot.id),
         `You built a ${item.name.toLowerCase()}!`,
       )
+    } else if (mode.kind === 'starter') {
+      const item = mode.item
+      void act(async () => {
+        await claimReefStarter(classId, item.id, plot.id)
+        setStarterRev((r) => r + 1)
+      }, `Your free ${item.name.toLowerCase()} is on the reef!`)
     } else if (mode.kind === 'move') {
       const item = mode.item
       void act(() => moveReefItem(item.id, { x: plot.x, y: plot.y }, plot.id), 'Moved!')
@@ -162,7 +179,7 @@ export function ReefPage({ classId, className }: { classId: string; className: s
 
   const placing = mode.kind !== 'look'
   const placeItem =
-    mode.kind === 'place'
+    mode.kind === 'place' || mode.kind === 'starter'
       ? mode.item
       : mode.kind === 'move'
         ? (reefCatalogItem(mode.item.itemId) ?? null)
@@ -178,7 +195,9 @@ export function ReefPage({ classId, className }: { classId: string; className: s
     : needsPlot
       ? freePlots.length === 0
         ? `Every ${placeItem.size} plot is taken, so the ${thing} has nowhere to go yet.`
-        : `Tap a glowing plot for the ${thing}, or choose one below.`
+        : exploring
+          ? `Tap a glowing plot for the ${thing}, or choose one below.`
+          : `Choose a plot for the ${thing} below. Explore the reef world to see where it goes.`
       : exploring
         ? `Tap the sea where the ${thing} ${mode.kind === 'move' ? 'should go' : 'goes'}.`
         : `Tap the reef where the ${thing} ${mode.kind === 'move' ? 'should go' : 'goes'}.`
@@ -271,6 +290,36 @@ export function ReefPage({ classId, className }: { classId: string; className: s
         </div>
       )}
 
+      {starter.data === false && !placing && (
+        <section className="reef-starter" aria-labelledby="reef-starter-title">
+          <h2 className="section-title" id="reef-starter-title">
+            Your free starter
+          </h2>
+          <p className="muted">Pick one to put on the reef. It's free, once per class.</p>
+          <div className="reef-starter-choices">
+            {STARTER_ITEMS.map((id) => {
+              const item = reefCatalogItem(id)!
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className="button button--secondary button--small"
+                  disabled={busy}
+                  onClick={() => {
+                    setDone(null)
+                    setError(null)
+                    setSelectedId(null)
+                    setMode({ kind: 'starter', item })
+                  }}
+                >
+                  {item.name}
+                </button>
+              )
+            })}
+          </div>
+        </section>
+      )}
+
       <div className="reef-controls" aria-live="polite">
         {instruction && (
           <div className="reef-placing">
@@ -352,6 +401,16 @@ export function ReefPage({ classId, className }: { classId: string; className: s
               >
                 Make it bigger · {nextCost} coins
               </button>
+            )}
+            {selectedItem.id === 'arcade' && (
+              <Link to="/" className="button button--secondary button--small">
+                Play your class's games
+              </Link>
+            )}
+            {selectedItem.id === 'library' && (
+              <Link to="/progress" className="button button--secondary button--small">
+                Practice with flashcards
+              </Link>
             )}
             {nextCost === null && selectedItem.kind !== 'water' && (
               <span className="muted">As big as it gets!</span>

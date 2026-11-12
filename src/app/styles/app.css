@@ -1411,6 +1411,26 @@ a.person:hover {
   font-weight: 700;
 }
 
+.reef-starter {
+  display: grid;
+  gap: 6px;
+  padding: 12px 16px;
+  border: 1px dashed var(--accent);
+  border-radius: var(--radius-card);
+  background: var(--aqua);
+}
+
+.reef-starter .section-title,
+.reef-starter p {
+  margin: 0;
+}
+
+.reef-starter-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 .reef-plot-choice {
   display: flex;
   align-items: center;

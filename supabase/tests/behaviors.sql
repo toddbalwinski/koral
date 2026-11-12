@@ -1188,6 +1188,37 @@ do $$ begin
 end $$;
 reset role;
 
+-- Reef starter: one free small building per student per class, even with no coins ---------
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('77777777-7777-7777-7777-777777777777', 'starter@test', '{"full_name":"Sam Starter"}');
+update public.profiles set role = 'student' where id = '77777777-7777-7777-7777-777777777777';
+insert into public.classes (id, teacher_id, name, grade_level)
+  values ('c0000000-0000-0000-0000-0000000000f1', '11111111-1111-1111-1111-111111111111', 'Starter class', 3);
+insert into public.class_members (class_id, student_id)
+  values ('c0000000-0000-0000-0000-0000000000f1', '77777777-7777-7777-7777-777777777777');
+
+select pg_temp.act_as('77777777-7777-7777-7777-777777777777') \g /dev/null
+set role authenticated;
+do $$
+declare cls constant uuid := 'c0000000-0000-0000-0000-0000000000f1';
+begin
+  assert public.my_coin_balance() = 0, 'the new student has no coins';
+  assert (select reef_unlocked from public.classes where id = cls) = 0, 'and the class has unlocked nothing';
+  perform pg_temp.expect_error($q$ select public.claim_reef_starter('c0000000-0000-0000-0000-0000000000f1', 'library', 'home-1') $q$, 'starter');
+  perform pg_temp.expect_error($q$ select public.claim_reef_starter('c0000000-0000-0000-0000-0000000000f1', 'bench', 'home-1') $q$, 'wrong size');
+  perform public.claim_reef_starter(cls, 'bench', 'home-3');
+  assert (select count(*) from public.class_reef_items(cls) where item_id = 'bench' and mine and plot_id = 'home-3') = 1,
+    'a zero-coin student gets the free starter on the plot they chose';
+  assert public.my_coin_balance() = 0, 'the starter is free';
+  assert (select count(*) from public.reef_starter_claims) = 1, 'the student sees their claim';
+  perform pg_temp.expect_error($q$ select public.claim_reef_starter('c0000000-0000-0000-0000-0000000000f1', 'lantern', 'home-4') $q$, 'already');
+end $$;
+reset role;
+do $$ begin
+  assert not exists (select 1 from public.coin_ledger where student_id = '77777777-7777-7777-7777-777777777777'),
+    'claiming the starter writes no ledger row';
+end $$;
+
 -- Study cards: only answered questions, only when answers are shown ------------------------
 select pg_temp.act_as('33333333-3333-3333-3333-333333333333') \g /dev/null
 set role authenticated;

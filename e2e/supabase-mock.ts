@@ -7,7 +7,7 @@
 import { playCoins } from '@/lib/coins'
 import { COSMETICS } from '@/lib/cosmetics'
 import { correctAnswerText, gradeAnswer, revealFor } from '@/lib/grading'
-import { REEF_PER_STUDENT, reefCatalogItem, reefItemsFor } from '@/lib/reef'
+import { REEF_PER_STUDENT, STARTER_ITEMS, reefCatalogItem, reefItemsFor } from '@/lib/reef'
 import { PLOTS, classCap } from '@/lib/reefWorld'
 import { playStars } from '@/lib/stars'
 import type { Question } from '@/lib/types'
@@ -288,6 +288,7 @@ const db: Record<string, Row[]> = {
     },
   ],
   reef_last_seen: [],
+  reef_starter_claims: [],
   // Maya put a clownfish on Room 5's reef (25 coins).
   reef_items: [
     {
@@ -425,7 +426,8 @@ class Query implements PromiseLike<Result> {
       if (this.table === 'play_sessions' && role === 'student') {
         rows = rows.filter((r) => r.student_id === me)
       }
-      if (this.table === 'student_avatars') rows = rows.filter((r) => r.student_id === me)
+      if (this.table === 'student_avatars' || this.table === 'reef_starter_claims')
+        rows = rows.filter((r) => r.student_id === me)
       if (this.table === 'classes') {
         rows = rows.filter(
           (r) =>
@@ -788,6 +790,33 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
       spent: item.price,
     })
     return reply(coins)
+  },
+  // Like claim_reef_starter(): one free small building per student per class.
+  claim_reef_starter: ({ target_class, item_id, on_plot }) => {
+    if (!STARTER_ITEMS.includes(String(item_id) as never))
+      return fail("That isn't one of the starter buildings.")
+    if (db.reef_starter_claims.some((r) => r.student_id === me && r.class_id === target_class))
+      return fail("You've already had your free starter on this reef.")
+    const plot = PLOTS.find((p) => p.id === on_plot)
+    if (!plot) return fail('Choose a plot for it.')
+    if (plot.size !== reefCatalogItem(String(item_id))?.size)
+      return fail('That plot is the wrong size.')
+    if (db.reef_items.some((r) => r.class_id === target_class && r.plot_id === plot.id))
+      return fail('That spot is taken.')
+    db.reef_items.push({
+      id: `e0000000-0000-0000-0000-${String(db.reef_items.length + 1).padStart(12, '0')}`,
+      class_id: target_class,
+      item_id,
+      x: plot.x,
+      y: plot.y,
+      level: 1,
+      plot_id: plot.id,
+      changed_at: NOW,
+      owner_id: me,
+      spent: 0,
+    })
+    db.reef_starter_claims.push({ student_id: me, class_id: target_class })
+    return reply(null)
   },
   upgrade_reef_item: ({ reef_item }) => {
     const row = db.reef_items.find((r) => r.id === reef_item)

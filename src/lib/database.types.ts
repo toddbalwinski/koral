@@ -478,6 +478,12 @@ export type Database = {
         }
         Relationships: []
       }
+      reef_starter_claims: {
+        Row: { class_id: string; claimed_at: string; student_id: string }
+        Insert: { class_id: string; claimed_at?: string; student_id: string }
+        Update: { class_id?: string; claimed_at?: string; student_id?: string }
+        Relationships: []
+      }
       reef_last_seen: {
         Row: { class_id: string; seen_at: string; student_id: string }
         Insert: { class_id: string; seen_at?: string; student_id: string }
@@ -654,6 +660,10 @@ export type Database = {
         Returns: number
       }
       upgrade_reef_item: { Args: { reef_item: string }; Returns: number }
+      claim_reef_starter: {
+        Args: { target_class: string; item_id: string; on_plot: string }
+        Returns: undefined
+      }
       move_reef_item: {
         Args: { reef_item: string; at_x?: number; at_y?: number; on_plot?: string }
         Returns: undefined

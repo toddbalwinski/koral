@@ -271,6 +271,17 @@ try {
     await page.waitForTimeout(1200)
     await page.keyboard.up('d')
     check(!seaBefore.equals(await canvas.screenshot()), 'the fish swims when a key is held')
+    // The free starter: a hammock on a plot, no coins spent, offered only once.
+    const coinsBeforeStarter = await reefCoins()
+    await page.getByRole('button', { name: 'Hammock', exact: true }).click()
+    await page.getByRole('combobox', { name: 'Plot' }).selectOption({ index: 0 })
+    await page.getByRole('button', { name: 'Place it here' }).click()
+    await page.getByText('Your free hammock is on the reef!').waitFor()
+    check(
+      (await reefCoins()) === coinsBeforeStarter &&
+        (await page.getByRole('heading', { name: 'Your free starter' }).count()) === 0,
+      'a student claims the free starter once, without spending coins',
+    )
     // Buildings: buy a bench onto a plot from the list (no swimming needed).
     const coinsBeforeBench = await reefCoins()
     await page.getByRole('button', { name: 'Buy Bench for 25 coins' }).click()
@@ -291,7 +302,7 @@ try {
     )
     await page.getByRole('link', { name: '← Home' }).click()
     await page.getByRole('heading', { name: 'Room 5' }).waitFor()
-    check((await reef.innerText()).includes('3 things'), 'home shows the new reef items')
+    check((await reef.innerText()).includes('4 things'), 'home shows the new reef items')
     check(errors.length === 0, `no page errors (${errors.join('; ')})`)
     await context.close()
   }

@@ -122,6 +122,31 @@ export async function moveReefItem(
   if (error) throw error
 }
 
+/** Whether the student has had their free starter building on this class's reef. */
+export async function hasReefStarter(classId: string): Promise<boolean> {
+  const { data, error } = await supabase
+    .from('reef_starter_claims')
+    .select('class_id')
+    .eq('class_id', classId)
+    .maybeSingle()
+  if (error) throw error
+  return data !== null
+}
+
+/** Puts the student's free starter building on a plot (once per class). */
+export async function claimReefStarter(
+  classId: string,
+  itemId: string,
+  plotId: string,
+): Promise<void> {
+  const { error } = await supabase.rpc('claim_reef_starter', {
+    target_class: classId,
+    item_id: itemId,
+    on_plot: plotId,
+  })
+  if (error) throw error
+}
+
 /** Teacher only: pauses or resumes buying and moving on the reef. */
 export async function setReefPaused(classId: string, paused: boolean): Promise<void> {
   const { error } = await supabase.from('classes').update({ reef_paused: paused }).eq('id', classId)
