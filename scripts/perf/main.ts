@@ -83,25 +83,27 @@ function boot() {
   boots.push(performance.now())
   w.__games = (w.__games as number) + 1
   if (world) {
-    // show=basketball-court:2,lantern:1 puts those (id:level) in a row near the fish, for screenshots.
-    const show = (params.get('show') ?? '')
-      .split(',')
-      .filter(Boolean)
-      .map((entry, i) => {
-        const [itemId, level] = entry.split(':')
-        return {
-          id: `show-${i}`,
-          itemId,
-          x: 3000 + (i - 1) * 380,
-          y: 1500,
-          level: Number(level ?? 1),
-          addedBy: 'Perf',
-          mine: false,
-          spent: 0,
-          plotId: null,
-          changedAt: '',
-        }
-      })
+    // show=basketball-court:2,lantern:1 puts those (id:level) in a grid near the fish, for
+    // screenshots; cols (default 3) and gap (default 380 world units) set the grid.
+    const cols = Number(params.get('cols') ?? 3)
+    const gap = Number(params.get('gap') ?? 380)
+    const entries = (params.get('show') ?? '').split(',').filter(Boolean)
+    const rows = Math.ceil(entries.length / cols)
+    const show = entries.map((entry, i) => {
+      const [itemId, level] = entry.split(':')
+      return {
+        id: `show-${i}`,
+        itemId,
+        x: 3000 + ((i % cols) - (cols - 1) / 2) * gap,
+        y: 1500 + (Math.floor(i / cols) - (rows - 1) / 2) * gap * 0.7,
+        level: Number(level ?? 1),
+        addedBy: 'Perf',
+        mine: false,
+        spent: 0,
+        plotId: null,
+        changedAt: '',
+      }
+    })
     game = startReefWorld(document.getElementById('game')!, {
       live: { items: show, highlightPlots: [], pickSpot: false, selectedId: null },
       water: params.get('water') ?? 'deep',

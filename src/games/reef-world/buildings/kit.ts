@@ -5,8 +5,8 @@ export type Level = 1 | 2 | 3
 
 /** How a placed thing is drawn and animated. Registered by catalogue id in `buildings/index.ts`. */
 export type BuildingArt = {
-  /** The plot size it is drawn for (the catalogue's size). Drawn centred on (0, 0). */
-  size: PlotSize
+  /** The plot size it is drawn for (the catalogue's size; null = free placement). Centred on (0, 0). */
+  size: PlotSize | null
   build(scene: Scene, level: Level): GameObjects.Container
   /** Called every frame while the building is near the camera. Skip motion when `reduced`. */
   idle?(c: GameObjects.Container, t: number, reduced: boolean): void
