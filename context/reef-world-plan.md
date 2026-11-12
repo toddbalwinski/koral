@@ -1,5 +1,9 @@
 # Reef World Implementation Plan
 
+> **Status: done.** All 16 tasks shipped together in PR #46 (`reef-world-data`, merged 2026-11-12) rather than as
+> five PRs; see the changelog entry. Kept for the reasoning behind each step; the checkboxes below were not ticked
+> as work went.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Replace the flat 400x200 SVG class reef with a large explorable Phaser world where students swim an avatar and place themed buildings on district plots.

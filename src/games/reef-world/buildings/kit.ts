@@ -54,5 +54,3 @@ export function sparkle(
   g.fillTriangle(x - r, y, x, y + r * 0.28, x, y - r * 0.28)
   g.fillTriangle(x + r, y, x, y + r * 0.28, x, y - r * 0.28)
 }
-
-export const calmOr = <T>(reduced: boolean, still: T, moving: T): T => (reduced ? still : moving)
