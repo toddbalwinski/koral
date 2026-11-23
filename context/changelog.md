@@ -2,6 +2,13 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Product and design records - `design-docs`
+
+- `PRODUCT.md` (who Koral is for, positioning, principles; from a short interview) and `DESIGN.md` ("The Calm
+  Harbour": tokens, type, shapes, components, named rules, documented from the existing CSS) at the repo root,
+  plus `.impeccable/design.json` for Impeccable's design panel.
+- The sign-in tagline uses the app font (it had its own rounded system font, outside the type system).
+
 ## Worksheet to questions - `worksheet-import`
 
 - **From a worksheet** in the question builder: upload a PDF or picture, or paste text; Claude drafts up to 30
