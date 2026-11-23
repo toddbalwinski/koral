@@ -1,7 +1,7 @@
 ---
 version: 1
-slug: "src-app-pages-landingpage-tsx"
-primary_target: "src/app/pages/LandingPage.tsx"
+slug: 'src-app-pages-landingpage-tsx'
+primary_target: 'src/app/pages/LandingPage.tsx'
 related_targets: []
 ---
 
