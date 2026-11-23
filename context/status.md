@@ -24,6 +24,8 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
   "More options" (collapsed) holds the game name, reveal-answers, shuffles, the timer (10-60 s), the speed
   bonus, and Reef Runner's lives, endless mode, and endless 3-star target; changing one shows "Custom". Edit settings or questions later (changes are versioned
   so past results stay valid), duplicate a game into another class, preview it, or delete it.
+- Draft questions **from a worksheet** (PDF, photo or pasted text) with Claude, then check and edit them in
+  the builder (built, not yet deployed: see [worksheet-import.md](worksheet-import.md)).
 - Import questions by pasting spreadsheet rows or loading a CSV, add an optional "why" explanation to any question,
   and download the class gradebook as CSV (with last played and why a student may need help). Add a **picture** (with a description) to any question; those play in Quiz.
 - Turn missed questions into a **review** for just the students who missed them (from Results), set a student's
@@ -89,6 +91,6 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
 
 ## Not built yet
 
-Typed answers in the arcade games, import from AI, live hosted
+Typed answers in the arcade games, live hosted
 mode, guest join,
 hosting/deployment. See [backlog.md](backlog.md).
