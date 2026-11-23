@@ -1,7 +1,7 @@
 # Status
 
-What the product does today: `main` as of 2026-11-10 (PRs #29-#32). Every migration is applied to the hosted
-project and recorded in its migration history. For how it was built see
+What the product does today: `main` as of 2026-11-22 (through PR #55). Which migrations are applied to the hosted
+project is tracked in [known-issues.md](known-issues.md) (Unverified). For how it was built see
 [changelog.md](changelog.md); for what is missing see [roadmap.md](roadmap.md) and [known-issues.md](known-issues.md).
 
 ## Teachers can

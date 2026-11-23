@@ -70,8 +70,6 @@
 - `play_answers` and `play_sessions` queries pass id lists in the URL (`.in(...)`); very large classes may hit URL
   length limits. Move per-class summaries into RPCs if that happens (planned with teacher insights).
 
-- The Quiz game still downloads Phaser, because `GamePlayer` imports `PhaserGame` directly. Lazy-load
-  `PhaserGame` inside `GamePlayer` if Quiz load time matters.
 - Typed answers are lowercased by JavaScript (previews) and Postgres (real grading); they can differ for some
   non-ASCII letters. The server's grade is the one that counts.
 - Typed answers earn a smaller speed bonus than taps, because typing is slower.
@@ -80,7 +78,6 @@
   movement and risk. See upgrade-plan chunk 7.
 - `app.css` is 4,093 lines in one file and `QuestionBuilder.tsx` 865 lines; split them while doing the UI work
   (chunk 8).
-- `context/CLAUDE.md` is not loaded automatically by Claude Code (no root `CLAUDE.md`); add a symlink.
 - Game scenes extend `QuestionScene` (`src/games/shared`); a new game only supplies visuals and hooks.
   Tie-break rule differs slightly: Results prefer the most recent play on ties, the leaderboard the earliest.
 - `database.types.ts` is edited by hand to match migrations; regenerate with the Supabase CLI if it drifts.
@@ -97,6 +94,8 @@
 
 ## Lessons learned (avoid repeating)
 
+- A runtime `import` of `phaser` in any module the app imports eagerly puts the whole engine (1.4 MB) in the
+  main bundle. `EventBus.ts` did this until `code-fixes`; check `npm run build` for an `index-*.js` near 2 MB.
 - Phaser removes a destroyed game's canvas one frame late; a replacement game can mis-measure input.
 - plpgsql cannot parse `CASE ... THEN` inside an `IF` condition; compute into a variable first.
 - A new enum value needs its own migration file.

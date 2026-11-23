@@ -1,11 +1,11 @@
-import { Events } from 'phaser'
 import type { Scene } from 'phaser'
 import type { WorldLive } from '@/games/reef-world/types'
 import type { AnswerResult, AnswerSubmission, GameResult, ScoreUpdate } from '@/lib/types'
 
-// Used to emit events between React components and Phaser scenes
-// (the pattern from the official Phaser React template).
-export const EventBus = new Events.EventEmitter()
+// Events between React components and Phaser scenes. A plain emitter, not Phaser's: React screens import
+// this eagerly (the reef page), and importing Phaser here put the whole engine in the main bundle.
+type Handler = (payload: never) => void
+const listeners = new Map<string, Set<Handler>>()
 
 export type GameEventMap = {
   'current-scene-ready': Scene
@@ -49,7 +49,10 @@ export function emitGameEvent<K extends keyof GameEventMap>(
   event: K,
   payload: GameEventMap[K],
 ): void {
-  EventBus.emit(event, payload)
+  // A copy, so a handler that unsubscribes (or subscribes) while running doesn't change this round.
+  for (const handler of [...(listeners.get(event) ?? [])]) {
+    ;(handler as (p: GameEventMap[K]) => void)(payload)
+  }
 }
 
 /** Subscribes to a game event. Returns an unsubscribe function, handy as a React effect cleanup. */
@@ -57,8 +60,10 @@ export function onGameEvent<K extends keyof GameEventMap>(
   event: K,
   handler: (payload: GameEventMap[K]) => void,
 ): () => void {
-  EventBus.on(event, handler)
+  const set = listeners.get(event) ?? new Set<Handler>()
+  listeners.set(event, set)
+  set.add(handler as Handler)
   return () => {
-    EventBus.off(event, handler)
+    set.delete(handler as Handler)
   }
 }

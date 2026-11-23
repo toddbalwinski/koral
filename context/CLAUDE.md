@@ -33,7 +33,7 @@ Server grades answers (RPCs in supabase/migrations); scenes only emit `answer` e
 
 ## Rules
 
-- Phaser stays out of the main bundle: import `@/games/startGame` only from lazy code; UI uses `@/games/templates`.
+- Phaser stays out of the main bundle: import `@/games/startGame` only from lazy code; UI uses `@/games/templates`. Modules the UI imports eagerly (`EventBus.ts`, `reef-world/plots.ts`, `sound.ts`) may only `import type` from `phaser`.
 - `QuestionSet` (src/lib/types.ts) is the contract between content and every game; validate with `parseQuestionSet()`.
 - Question types: a question may carry `type`. None = multiple choice / true-false; `blank` = word-bank fill-in (a choice question whose prompt has `___`); `text` (typed word, 1-5 `answers`), `number` (typed, `answer` like "3/4", compared by value) `multi` (pick all, `answerIndexes`), `order` (`items` in the right order) and `match` (`pairs`); order and match are answered with a list (`answer_list`) and shuffled by `get_game_for_play`. Only multiple choice, true/false and `blank` without a picture (`image`) play in the Phaser games (`playsInArcade()`); the rest play in the React-only Quiz template (`QuizStage`), which `GamePlayer` also uses when a set no longer fits its arcade game (`templateFits()`). Grading rules live in `submit_answer()` and are mirrored by `src/lib/grading.ts`; change both together.
 - A question's optional `explanation` reaches students only through `submit_answer()` (after a wrong answer, when answers are shown); keep it off the allow-list below.

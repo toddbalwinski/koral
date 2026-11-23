@@ -2,6 +2,15 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Code fixes - `code-fixes`
+
+- **Phaser out of the main bundle**: `EventBus.ts` imported Phaser for its event emitter, and the reef page
+  imports `EventBus` eagerly, so all of Phaser (1.4 MB) was in `index-*.js`. It is now a small typed emitter
+  (`EventBus.test.ts`); the main bundle went from 2.0 MB to 648 KB (183 KB gzipped).
+- **Quiz no longer loads the arcade player**: `GamePlayer` lazy-loads `PhaserGame` (its chunk went from 61 KB to
+  18 KB).
+- Root `CLAUDE.md` symlink to `context/CLAUDE.md`; docs drift fixed (status date, bank count).
+
 ## UI upgrade, first pass - `ui-upgrade`
 
 Screens checked in a real browser (Playwright MCP, `?demo` mock, 1366x768); the progress bar and switches follow

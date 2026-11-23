@@ -30,5 +30,5 @@ When you finish a branch:
 4. Mark finished items in `backlog.md` (strike through and say which branch) and adjust `roadmap.md`.
 5. Add anything you learned the hard way to `known-issues.md` or the rules in `CLAUDE.md`.
 
-`CLAUDE.md` is only loaded automatically by Claude Code when it sits in the repo root. It lives here
-so the notes stay together; copy or symlink it to the root if you want that behavior.
+`CLAUDE.md` lives here so the notes stay together; the repo root has a symlink to it, so Claude Code loads it
+automatically.

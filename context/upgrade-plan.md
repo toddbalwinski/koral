@@ -166,19 +166,19 @@ next step is to look at every screen as a student (age 8-10, often a Chromebook)
 
 Checks are green on `cleanup-and-polish` (typecheck, lint, 303 unit tests). These are the problems:
 
-- [ ] **Merge the open PRs first** [Sonnet]: #51 (`learning-rewards`) and #52 (`cleanup-and-polish`, stacked on
+- [x] **Merge the open PRs first** [Sonnet]: #51 (`learning-rewards`) and #52 (`cleanup-and-polish`, stacked on
       #51) are open, plus Dependabot #53. New work should start from a `main` that has them.
 - [ ] **P2: who may be a teacher** [Opus]: any account can become a teacher and read the bank's answer keys;
       with chunk 6 it can also spend API credit. Needed before the worksheet tool goes live.
-- [ ] **Quiz downloads Phaser** [Sonnet]: `GamePlayer.tsx` imports `PhaserGame` directly; lazy-load it so the
+- [x] **Quiz downloads Phaser** [Sonnet]: `GamePlayer.tsx` imports `PhaserGame` directly; lazy-load it so the
       Quiz template doesn't pull the Phaser chunk.
 - [ ] **Reef World restarts too easily** [Opus]: any change to `ReefWorldData` other than `live` restarts the
       world (changing your fish sends you back to Home). Move the fish into the live channel.
 - [ ] **Flaky Wi-Fi** (was chunk 4) [Opus]: answers wait in a queue on the device and retry until the server
       has them, instead of "Oops, tap again". Touches the answer protocol and must not double-submit.
-- [ ] **`CLAUDE.md` is not auto-loaded** [Sonnet]: it lives in `context/`; add a root `CLAUDE.md` symlink so
+- [x] **`CLAUDE.md` is not auto-loaded** [Sonnet]: it lives in `context/`; add a root `CLAUDE.md` symlink so
       Claude Code reads the rules every session.
-- [ ] **Docs drift** [Sonnet]: `status.md` says "main as of 2026-11-10"; the bank count is 651 there and 588 in the backlog.
+- [x] **Docs drift** [Sonnet]: `status.md` says "main as of 2026-11-10"; the bank count is 651 there and 588 in the backlog.
 - Still open from before: the live click-through on the hosted project, the migration-history baseline, hosting,
   and a real Chromebook fps check (see roadmap "Next session").
 

@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { EndScreen } from '@/app/components/EndScreen'
-import { PhaserGame } from '@/app/components/PhaserGame'
 import { QuizStage } from '@/app/components/QuizStage'
 import { isMuted, setMuted } from '@/games/sound'
 import { GAME_TEMPLATES } from '@/games/templates'
@@ -26,6 +25,11 @@ import type {
   PlayableQuestionSet,
   ScoreUpdate,
 } from '@/lib/types'
+
+// Phaser is large: only the arcade games load it, so the Quiz never downloads it.
+const PhaserGame = lazy(() =>
+  import('@/app/components/PhaserGame').then((m) => ({ default: m.PhaserGame })),
+)
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -311,21 +315,23 @@ export function GamePlayer({
             onQuestionTimed={onQuestionTimed}
           />
         ) : (
-          <PhaserGame
-            key={round}
-            template={template}
-            questionSet={shuffle.questionSet}
-            timeLimitSeconds={timeLimitSeconds}
-            speedBonus={speedBonus}
-            lives={lives}
-            endless={endless}
-            bestPoints={play.practice ? null : roundBest}
-            cosmetics={cosmetics}
-            onAnswer={onAnswer}
-            onScoreChange={setProgress}
-            onComplete={handleComplete}
-            onQuestionTimed={onQuestionTimed}
-          />
+          <Suspense fallback={<p className="game-player-loading">Loading the game…</p>}>
+            <PhaserGame
+              key={round}
+              template={template}
+              questionSet={shuffle.questionSet}
+              timeLimitSeconds={timeLimitSeconds}
+              speedBonus={speedBonus}
+              lives={lives}
+              endless={endless}
+              bestPoints={play.practice ? null : roundBest}
+              cosmetics={cosmetics}
+              onAnswer={onAnswer}
+              onScoreChange={setProgress}
+              onComplete={handleComplete}
+              onQuestionTimed={onQuestionTimed}
+            />
+          </Suspense>
         )}
         {result && showEnd && (
           <EndScreen
