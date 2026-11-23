@@ -17,7 +17,7 @@ Living notes for Koral. Read these before starting work; update them when you fi
 | [perf-baseline.md](perf-baseline.md)         | Check frame rates per game before and after changing a scene (`npm run perf`)                                                   |
 | [authoring-script.md](authoring-script.md)   | Run the timed teacher usability test (10-question game in under 5 minutes)                                                      |
 | [game-design.md](game-design.md)             | Build game feel, stars, coins, goals, presets, the class reef, or cosmetics (the spec; cite its sections)                       |
-| [upgrade-plan.md](upgrade-plan.md)           | See the chunked plan of upgrades from the teacher/student review (what's next)                                                  |
+| [upgrade-plan.md](upgrade-plan.md)           | See the chunked plan (worksheet import, games, UI, code fixes), each task tagged Opus or Sonnet                                 |
 | [reef-world-design.md](reef-world-design.md) | Understand the explorable reef world: districts, plots, buildings, avatars, the tour (and its build plan in reef-world-plan.md) |
 
 ## Keeping these up to date

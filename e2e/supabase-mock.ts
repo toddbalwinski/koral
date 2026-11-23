@@ -112,6 +112,9 @@ const db: Record<string, Row[]> = {
       reef_paused: new URLSearchParams(location.search).get('reef') === 'paused',
       reef_name_tags: true,
       join_locked: false,
+      reef_goal_stars: null,
+      reef_goal_reward: null,
+      reef_goal_by: null,
       created_at: NOW,
     },
   ],
@@ -296,6 +299,9 @@ const db: Record<string, Row[]> = {
   // The student last looked at Room 5's reef before Maya added her clownfish.
   reef_last_seen: [{ student_id: ANA, class_id: CLASS, seen_at: '2026-01-01T00:00:00Z' }],
   reef_starter_claims: [],
+  reef_cheers: [],
+  // The student missed Times tables' first question last week: it's due for review today.
+  review_items: [{ student_id: ANA, game_id: GAME, question_id: 'q1', due: true }],
   // Maya put a clownfish on Room 5's reef (25 coins).
   reef_items: [
     {
@@ -319,6 +325,116 @@ const as = new URLSearchParams(location.search).get('as') ?? 'student'
 const role = as.endsWith('teacher') ? 'teacher' : 'student'
 const NEWCOMER = '66666666-6666-6666-6666-666666666666'
 const me = as === 'teacher' ? TEACHER : as === 'student' ? ANA : NEWCOMER
+
+// ?demo: a lively class for showing the app off (the smoke test never sets it). The class has
+// unlocked everything, classmates have built across the reef world, and the student has coins.
+if (new URLSearchParams(location.search).has('demo')) {
+  coins = 640
+  const klass = db.classes.find((c) => c.id === CLASS)!
+  Object.assign(klass, {
+    reef_unlocked: 12,
+    reef_goal_stars: 2.5,
+    reef_goal_reward: 'Extra recess',
+    reef_goal_by: '2026-11-20',
+  })
+  db.student_avatars.push({
+    student_id: BEN,
+    species: 'pufferfish',
+    colour: '#22c55e',
+    pattern: 'spots',
+    accessory: 'party-hat',
+  })
+  const builders = [MAYA, BEN, CALEB]
+  const onPlots: [string, string, number][] = [
+    ['library', 'home-1', 2],
+    ['arcade', 'home-2', 1],
+    ['bench', 'home-3', 1],
+    ['bubble-fountain', 'home-4', 3],
+    ['basketball-court', 'sports-cove-1', 3],
+    ['swim-lanes', 'sports-cove-3', 2],
+    ['beach-ball', 'sports-cove-5', 1],
+    ['yoga-studio', 'wellness-grotto-1', 2],
+    ['bubble-spa', 'wellness-grotto-3', 1],
+    ['meditation-garden', 'wellness-grotto-4', 2],
+    ['lantern', 'wellness-grotto-5', 3],
+    ['concert-stage', 'arts-reef-1', 1],
+    ['gallery', 'arts-reef-2', 2],
+    ['painting-studio', 'arts-reef-3', 3],
+    ['coffee-reef-cafe', 'cafe-row-1', 2],
+    ['bakery', 'cafe-row-3', 1],
+    ['ice-cream-cart', 'cafe-row-5', 3],
+    ['treasure-vault', 'wreck-yard-1', 1],
+    ['lighthouse', 'wreck-yard-3', 2],
+    ['kelp-treehouse', 'kelp-forest-3', 2],
+    ['hammock', 'kelp-forest-5', 1],
+    ['observatory', 'deep-trench-1', 1],
+  ]
+  // Free decor in the middle of Home Reef, where the reef picture shows it too.
+  const decor: [string, number, number, number][] = [
+    ['seagrass', 2700, 1640, 2],
+    ['sandcastle', 2790, 1645, 2],
+    ['brain-coral', 2900, 1625, 1],
+    ['treasure-chest', 3150, 1635, 2],
+    ['starfish', 3060, 1655, 1],
+    ['staghorn-coral', 3260, 1610, 3],
+    ['octopus', 3340, 1640, 2],
+    ['kelp', 2650, 1570, 2],
+    ['sea-turtle', 3000, 1460, 2],
+    ['minnows', 2840, 1420, 3],
+    ['seahorse', 3360, 1500, 1],
+  ]
+  const add = (itemId: string, x: number, y: number, level: number, plotId: string | null) => {
+    const item = reefCatalogItem(itemId)!
+    db.reef_items.push({
+      id: `e0000000-0000-0000-0000-${String(db.reef_items.length + 1).padStart(12, '0')}`,
+      class_id: CLASS,
+      item_id: itemId,
+      x,
+      y,
+      level,
+      plot_id: plotId,
+      changed_at: NOW,
+      owner_id: builders[db.reef_items.length % builders.length],
+      spent: item.price * level,
+    })
+  }
+  for (const [itemId, plotId, level] of onPlots) {
+    const plot = PLOTS.find((p) => p.id === plotId)!
+    add(itemId, plot.x, plot.y, level, plotId)
+  }
+  for (const [itemId, x, y, level] of decor) add(itemId, x, y, level, null)
+  // A few cheers from classmates.
+  for (const item of db.reef_items.slice(0, 8)) {
+    db.reef_cheers.push({ reef_item_id: item.id, student_id: item.owner_id === MAYA ? BEN : MAYA })
+  }
+  // A second and third class, so the student home shows how it handles several.
+  for (const [n, name, template, title] of [
+    [2, 'Science with Mr. Diaz', 'quiz', 'Plant parts'],
+    [3, 'Reading group', 'fish-catch', 'Main idea'],
+  ] as const) {
+    const id = `c0000000-0000-0000-0000-00000000000${n}`
+    db.classes.push({
+      ...klass,
+      id,
+      name,
+      join_code: `DEM${n}23`,
+      reef_enabled: false,
+      reef_unlocked: 0,
+      reef_goal_stars: null,
+      reef_goal_reward: null,
+      reef_goal_by: null,
+    })
+    db.class_members.push({ class_id: id, student_id: ANA, joined_at: NOW, ...NO_SUPPORTS })
+    db.game_instances.push({
+      ...db.game_instances[0],
+      id: `d0000000-0000-0000-0000-00000000000${n}`,
+      class_id: id,
+      template,
+      title,
+      due_at: null,
+    })
+  }
+}
 if (me === NEWCOMER) {
   db.profiles.push({
     id: NEWCOMER,
@@ -773,8 +889,44 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
           spent: r.spent,
           plot_id: r.plot_id ?? null,
           changed_at: r.changed_at ?? NOW,
+          cheers: db.reef_cheers.filter((c) => c.reef_item_id === r.id).length,
+          cheered_today: db.reef_cheers.some((c) => c.reef_item_id === r.id && c.student_id === me),
         })),
     ),
+  // Like cheer_reef_item(): a classmate's item, once a day (the mock has only today).
+  cheer_reef_item: ({ reef_item }) => {
+    const item = db.reef_items.find((r) => r.id === reef_item)
+    if (!item) return fail("That isn't on your class's reef.")
+    if (item.owner_id === me) return fail("You can't cheer your own. Cheer a classmate's!")
+    if (!db.reef_cheers.some((c) => c.reef_item_id === reef_item && c.student_id === me))
+      db.reef_cheers.push({ reef_item_id: reef_item, student_id: me })
+    return reply(db.reef_cheers.filter((c) => c.reef_item_id === reef_item).length)
+  },
+  // Like todays_review(): the student's due questions, with their game's title.
+  todays_review: () =>
+    reply(
+      db.review_items
+        .filter((r) => r.student_id === me && r.due)
+        .map((r) => ({
+          game_id: r.game_id,
+          game_title: db.game_instances.find((g) => g.id === r.game_id)?.title ?? '',
+          question_id: r.question_id,
+          step: 0,
+        })),
+    ),
+  // Like finish_review(): due questions answered right move on and pay 5 coins each.
+  finish_review: ({ session_id }) => {
+    const answers = db.play_answers.filter((a) => a.session_id === session_id)
+    let paid = 0
+    for (const item of db.review_items.filter((r) => r.student_id === me && r.due)) {
+      const answer = answers.find((a) => a.question_id === item.question_id)
+      if (!answer) continue
+      item.due = false
+      if (answer.is_correct) paid += 5
+    }
+    coins += paid
+    return reply(paid)
+  },
   class_avatars: ({ target_class }) =>
     reply(
       db.student_avatars

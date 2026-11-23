@@ -91,7 +91,7 @@ export function ShopDialog({
                 </button>
               ) : (
                 <button type="button" className="button button--ghost button--small" disabled>
-                  Wearing ✓
+                  Wearing
                 </button>
               )}
             </li>
@@ -103,7 +103,7 @@ export function ShopDialog({
                   <span className="shop-item-name">{item.name}</span>
                   {state === 'equipped' && (
                     <button type="button" className="button button--ghost button--small" disabled>
-                      Wearing ✓
+                      Wearing
                     </button>
                   )}
                   {state === 'owned' && (

@@ -113,12 +113,50 @@ try {
     await reef.getByText(/Staghorn coral/).waitFor()
     check(true, "the student's new stars unlock more of the reef shop")
 
+    // Today's review: last week's missed question comes back; a right answer pays 5 coins.
+    const reviewCard = page.getByRole('region', { name: "Today's review" })
+    check(
+      (await reviewCard.innerText()).includes('Times tables') &&
+        (await reviewCard.innerText()).includes('1 question'),
+      'home shows the questions due for review today',
+    )
+    await reviewCard.getByRole('button', { name: 'Review' }).click()
+    await page.locator('canvas').waitFor()
+    await page.waitForTimeout(800)
+    await page.keyboard.press('Space')
+    const reviewDeadline = Date.now() + 30_000
+    while (Date.now() < reviewDeadline && (await page.locator('.end-screen h2').count()) === 0) {
+      await page.keyboard.press('Digit1')
+      await page.waitForTimeout(400)
+    }
+    await page.waitForFunction(() => {
+      const h = document.querySelector('.end-screen h2')
+      return h && !h.textContent.includes('Saving')
+    })
+    const reviewEnd = await page.locator('.end-screen').innerText()
+    check(
+      reviewEnd.includes('Review done! You got 1 of 1 right') &&
+        reviewEnd.includes('+5 coins for reviewing'),
+      'a review round pays coins for right answers',
+    )
+    await page.getByRole('button', { name: 'Done' }).click()
+    await page.getByRole('heading', { name: 'Room 5' }).waitFor()
+    check(
+      (await page.getByRole('region', { name: "Today's review" }).count()) === 0,
+      'the reviewed question leaves today’s review',
+    )
+
     // My progress, and flashcards of the questions already answered.
     await page.getByRole('link', { name: 'My progress' }).click()
     await page.getByRole('heading', { name: 'My progress' }).waitFor()
     check(
       (await page.getByLabel('2 of 3 stars').count()) === 1,
       'my progress shows the stars earned in each game',
+    )
+    check(
+      (await page.locator('.badge--earned', { hasText: 'First dive' }).count()) === 1 &&
+        (await page.locator('.badge:not(.badge--earned)', { hasText: 'Superstar' }).count()) === 1,
+      'my progress shows the badges earned and the ones still to get',
     )
     await page
       .locator('tr', { hasText: 'Times tables' })
@@ -147,23 +185,23 @@ try {
     )
     await page.getByRole('button', { name: 'Exit' }).click()
 
-    // Shop: spend the 50 coins on a 40-coin item and wear it.
+    // Shop: spend the coins (50 from the play, 5 from the review) on a 40-coin item and wear it.
     const coins = page.getByRole('region', { name: 'Your coins' })
-    await coins.getByText('50', { exact: true }).waitFor()
+    await coins.getByText('55', { exact: true }).waitFor()
     check(true, 'home shows the coins earned')
     await coins.getByRole('button', { name: /shop/ }).click()
     const shop = page.getByRole('dialog', { name: 'Shop' })
-    await shop.getByText('You have 50 coins').waitFor()
+    await shop.getByText('You have 55 coins').waitFor()
     const item = shop.locator('li', { hasText: 'Coral crosshair' })
     await item.getByRole('button', { name: 'Buy for 40 coins' }).click()
-    await shop.getByText('You have 10 coins').waitFor()
+    await shop.getByText('You have 15 coins').waitFor()
     check(true, 'buying lowers the coins by the price')
     const pricey = shop
       .locator('li', { hasText: 'Galaxy shell' })
       .getByRole('button', { name: '100 coins' })
     check(await pricey.isDisabled(), 'items that cost too much are disabled')
     await item.getByRole('button', { name: 'Wear' }).click()
-    await item.getByRole('button', { name: 'Wearing ✓' }).waitFor()
+    await item.getByRole('button', { name: 'Wearing' }).waitFor()
     check(true, 'a bought item can be worn')
     await shop.getByRole('button', { name: 'Close' }).click()
 
@@ -229,7 +267,13 @@ try {
       ),
       'the reef says what classmates added since the last visit',
     )
-    const reefCoins = async () => Number(await page.locator('.reef-page-coins strong').innerText())
+    // The coins show in the page header, or beside the title in the reef world.
+    const reefCoins = async () =>
+      parseInt(
+        (
+          await page.locator('.reef-page-coins strong, .world-title .num').first().innerText()
+        ).replace(/,/g, ''),
+      )
     const before = await reefCoins()
     check(
       (await page.locator('.reef-shop-item', { hasText: 'Octopus' }).innerText()).includes(
@@ -255,6 +299,12 @@ try {
       (await page.getByRole('button', { name: /Make it bigger · 25 coins/ }).count()) === 1,
       "a classmate's item can be made bigger for coins",
     )
+    await page.getByRole('button', { name: 'Cheer', exact: true }).click()
+    await page.getByText('You cheered the clownfish!').waitFor()
+    check(
+      (await page.getByRole('button', { name: /Cheered today/ }).count()) === 1,
+      "a student cheers a classmate's reef item, once a day",
+    )
     await page.getByRole('button', { name: 'Explore the reef world' }).click()
     await page.locator('.reef-world canvas').waitFor()
     check(true, 'the reef world opens on a canvas')
@@ -279,7 +329,9 @@ try {
     await page.keyboard.up('d')
     check(!seaBefore.equals(await canvas.screenshot()), 'the fish swims when a key is held')
     const seaBeforeTrip = await canvas.screenshot()
-    await page.getByRole('button', { name: 'Sports Cove', exact: true }).click()
+    await page
+      .getByRole('combobox', { name: 'Take me to a district' })
+      .selectOption({ label: 'Sports Cove' })
     await page.waitForTimeout(1500)
     check(
       !seaBeforeTrip.equals(await canvas.screenshot()) &&
@@ -288,10 +340,13 @@ try {
     )
     // The free starter: a hammock on a plot, no coins spent, offered only once.
     const coinsBeforeStarter = await reefCoins()
+    const build = page.getByRole('button', { name: 'Build', exact: true })
+    await build.click()
     await page.getByRole('button', { name: 'Hammock', exact: true }).click()
     await page.getByRole('combobox', { name: 'Plot' }).selectOption({ index: 0 })
     await page.getByRole('button', { name: 'Place it here' }).click()
     await page.getByText('Your free hammock is on the reef!').waitFor()
+    await build.click()
     check(
       (await reefCoins()) === coinsBeforeStarter &&
         (await page.getByRole('heading', { name: 'Your free starter' }).count()) === 0,
@@ -304,6 +359,7 @@ try {
     await page.getByRole('combobox', { name: 'Plot' }).selectOption({ index: 0 })
     await page.getByRole('button', { name: 'Place it here' }).click()
     await page.getByText('You built a bench!').waitFor()
+    await build.click()
     check(
       (await reefCoins()) === coinsBeforeBench - 25 &&
         (await page.getByRole('button', { name: /^Bench, level 1, added by you, in / }).count()) ===
@@ -400,19 +456,32 @@ try {
     check(true, 'the teacher sees who added a reef item and removes it')
     const teacherReef = page.getByRole('region', { name: "Room 5's reef" })
     await teacherReef.getByRole('button', { name: 'Explore the reef world' }).click()
-    await teacherReef.locator('.reef-world canvas').waitFor()
-    await teacherReef.getByRole('button', { name: 'Take the class tour' }).click()
-    await teacherReef.getByRole('button', { name: 'Stop the tour' }).click()
+    const world = page.getByRole('dialog', { name: "Room 5's reef world" })
+    await world.locator('.reef-world canvas').waitFor()
+    await world.getByRole('button', { name: 'Take the class tour' }).click()
+    await world.getByRole('button', { name: 'Stop the tour' }).click()
     check(
-      (await teacherReef.getByRole('button', { name: 'Take the class tour' }).count()) === 1,
+      (await world.getByRole('button', { name: 'Take the class tour' }).count()) === 1,
       'the teacher opens the reef world and starts and stops the class tour',
     )
+    await page.keyboard.press('Escape')
+    check((await world.count()) === 0, 'Esc leaves the reef world')
     await teacherReef.getByRole('button', { name: 'Pause building' }).click()
     await teacherReef.getByRole('button', { name: 'Hide names on fish' }).click()
     check(
       (await teacherReef.getByRole('button', { name: 'Let students build again' }).count()) === 1 &&
         (await teacherReef.getByRole('button', { name: 'Show names on fish' }).count()) === 1,
       'the teacher pauses building and hides name tags',
+    )
+    await teacherReef.getByRole('button', { name: 'Set a class goal' }).click()
+    const goalForm = teacherReef.getByRole('form', { name: 'Class reef goal' })
+    await goalForm.getByLabel('Average stars').fill('2')
+    await goalForm.getByLabel('Reward').fill('Extra recess')
+    await goalForm.getByRole('button', { name: 'Save goal' }).click()
+    await teacherReef.getByText(/Class goal:/).waitFor()
+    check(
+      (await teacherReef.locator('.reef-goal').innerText()).includes('for Extra recess'),
+      'the teacher sets a class reef goal with a reward',
     )
     const codeTile = page.locator('.tile--code')
     const oldCode = await codeTile.locator('.join-code-value').innerText()
@@ -429,7 +498,6 @@ try {
       'the teacher refreshes the class code and closes joining',
     )
     await codeTile.getByRole('button', { name: 'Reopen joining' }).click()
-    await teacherReef.getByRole('button', { name: 'Back to the reef picture' }).click()
     const caleb = page.locator('.help-row', { hasText: 'Caleb Okafor' })
     check(
       (await caleb.innerText()).includes('Scored 50% on their only play'),

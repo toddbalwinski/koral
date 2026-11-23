@@ -115,6 +115,8 @@ Students never read answer keys. All of these are `security definer`; each check
 | `game_goal_status(game)`                                                                               | both    | Per student, whether any finished non-practice play meets the goal; teachers see the class, students themselves                                            |
 | `class_leaderboard(game)`                                                                              | both    | Top 10, "First L." names; only when the class turned it on; by points for speed-bonus and Reef Runner games                                                |
 | `buy_reef_item(class, item, x?, y?, plot?)`, `move_reef_item(item, x?, y?, plot?)`                     | student | Buildings go on a free plot of their size, decor on a spot in a district; 8 per student, 40-200 per class; refused while `reef_paused`                     |
+| `todays_review()`, `finish_review(session)`                                                            | student | Up to 5 due review questions (adds new misses first); counts a finished practice round as a review and pays its coins                                      |
+| `cheer_reef_item(item)`                                                                                | student | Cheer a classmate's reef item, once a day; returns its cheers                                                                                              |
 | `set_student_supports(class, student, extra, aloud, fewer)`                                            | teacher | Extra time (1, 1.5, 2), read-aloud, fewer choices for one student; `get_game_for_play` and `submit_answer` apply them                                      |
 | `refresh_join_code(class)`                                                                             | teacher | A new join code (the old one stops working); `join_class` refuses new students while `classes.join_locked`                                                 |
 | `start_question(session, question, round?)`                                                            | student | Records when a question appeared (first report counts); `submit_answer` checks answer times against it                                                     |
@@ -149,6 +151,8 @@ Helper predicates for RLS: `is_teacher()`, `teaches_class()`, `in_class()`, `is_
 | `20261110000003_question_explanations`              | `submit_answer` returns a question's explanation after a wrong answer            |
 | `20261111000003_question_bank_numbers`              | Bank rows can be typed numbers (`answer`, `question_bank_shape`)                 |
 | `20261111000004_question_bank_update`               | Generated bank upsert (651 questions, 63 typed numbers)                          |
+| `20261112000003_learning_rewards`                   | Daily review (schedule + coins), class reef goal, cheers                         |
+| `20261112000002_review_coin_reason`                 | coin reason `review`                                                             |
 | `20261112000001_teaching_loop`                      | Games for some students, per-student supports, skills stay teacher-side          |
 | `20261112000000_class_safety`                       | Join code refresh/lock, server-side question timing, active-student reef average |
 | `20261111000011_reef_name_tags`                     | `classes.reef_name_tags` (teacher can hide names over fish)                      |

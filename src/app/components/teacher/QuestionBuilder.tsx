@@ -16,6 +16,9 @@ import {
 import type { DraftQuestion, DraftType, QuestionSetDraft } from '@/lib/questionSetDraft'
 import type { GradeLevel } from '@/lib/types'
 
+/** The remove glyph on a row (the button carries an aria-label). */
+const REMOVE = '✕' // taste-skill-ignore: a text glyph, not emoji
+
 function withoutChoice(question: DraftQuestion, choice: number): DraftQuestion {
   const answer = question.answerIndex
   const shift = (i: number) => (i > choice ? i - 1 : i)
@@ -778,7 +781,7 @@ export function QuestionBuilder({
                                     }
                                     aria-label={`Remove ${rowLabel}`}
                                   >
-                                    ✕
+                                    {REMOVE}
                                   </button>
                                 )}
                                 {fieldError(choiceKey)}

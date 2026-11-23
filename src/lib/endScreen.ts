@@ -9,6 +9,8 @@ export type EndScreenResult = {
   questions: number
   endless: boolean
   practice: boolean
+  /** A daily review (a practice round that pays coins for right answers). */
+  review?: boolean
   /** False for teacher previews. */
   saved: boolean
   /** From the server (or computed locally for previews); null for practice plays. */
@@ -63,11 +65,13 @@ export function endScreenModel(
   coinsAwarded: number | null,
 ): EndScreenModel {
   const { score, total, practice } = result
-  const headline = practice
-    ? `Practice done! You got ${score} of ${total} right`
-    : result.endless
-      ? `You got ${score} right before your lives ran out`
-      : `You got ${score} of ${total} right`
+  const headline = result.review
+    ? `Review done! You got ${score} of ${total} right`
+    : practice
+      ? `Practice done! You got ${score} of ${total} right`
+      : result.endless
+        ? `You got ${score} right before your lives ran out`
+        : `You got ${score} of ${total} right`
   const stars = practice ? null : result.stars
   const newBest =
     !practice &&
@@ -84,8 +88,11 @@ export function endScreenModel(
       : null
   const newStarLevels = Math.max(0, (stars ?? 0) - (previousBest?.stars ?? 0))
   const coins =
-    !practice && result.saved && coinsAwarded !== null && coinsAwarded > 0
-      ? { amount: coinsAwarded, reason: coinsReason(coinsAwarded, newStarLevels) }
+    (!practice || result.review) && result.saved && coinsAwarded !== null && coinsAwarded > 0
+      ? {
+          amount: coinsAwarded,
+          reason: result.review ? 'for reviewing' : coinsReason(coinsAwarded, newStarLevels),
+        }
       : null
   return {
     headline,

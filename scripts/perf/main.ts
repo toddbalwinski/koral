@@ -106,6 +106,8 @@ function boot() {
         spent: 0,
         plotId: plot?.id ?? null,
         changedAt: '',
+        cheers: 0,
+        cheeredToday: false,
       }
     })
     // go=x,y swims there after boot (to photograph anywhere in the world).
@@ -117,7 +119,8 @@ function boot() {
       avatar: null,
       classmates: [],
       lowDetail: params.get('low') === '1',
-      mode: 'student',
+      // mode=teacher hides the swimmer (scripts/reef-icons.mjs photographs buildings alone).
+      mode: params.get('mode') === 'teacher' ? 'teacher' : 'student',
       nameTags: true,
     })
     w.__game = game

@@ -50,7 +50,6 @@ export function InsightsPanel({ classId, students, games, plays, reef }: Insight
 
   return (
     <div className="panel insights">
-      {reef}
       <section className="insight-block" aria-labelledby="help-title">
         <div className="panel-head">
           <h2 className="section-title" id="help-title">
@@ -175,6 +174,8 @@ export function InsightsPanel({ classId, students, games, plays, reef }: Insight
           </table>
         </div>
       </section>
+      {/* The reef last: the screen's question is who needs help. */}
+      {reef}
     </div>
   )
 }

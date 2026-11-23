@@ -23,7 +23,7 @@ const FISH: FishSpec[] = [
     reverse: true,
   },
   { top: '42%', size: 90, duration: 34, delay: -22, body: '#FF7AA2', fin: '#E8507E' },
-  { top: '58%', size: 56, duration: 25, delay: -3, body: '#A78BFA', fin: '#7C5CE0', reverse: true },
+  { top: '58%', size: 56, duration: 25, delay: -3, body: '#4CC9F0', fin: '#2A9FC2', reverse: true },
   { top: '68%', size: 40, duration: 19, delay: -11, body: '#5FE0D6', fin: '#23B8B0' },
   { top: '34%', size: 36, duration: 17, delay: -8, body: '#FFD23F', fin: '#FF9F43', reverse: true },
 ]

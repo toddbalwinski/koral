@@ -64,6 +64,9 @@ project and recorded in its migration history. For how it was built see
   since their last visit. One free starter building per class. The teacher sees who added what, can remove
   things (refunding the coins), explore with a free camera, run a class tour, pause building, hide names on
   fish, and show the reef full screen.
+- Do **today's review**: questions they missed come back after 1, 3, 7 and 14 days, and right answers earn coins
+  (5 each, up to 25 a day). See their **streak** (days in a row) on home and their **badges** on My progress.
+  **Cheer** a classmate's reef item once a day, and see the class's **reef goal** and how close it is.
 - Replay, or **practice just the questions they missed** (unscored and hidden from teachers), from the end screen or
   straight from their home screen.
 - Turn on **Read aloud** to hear each question and its choices; after a wrong answer, see the teacher's

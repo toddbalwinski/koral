@@ -13,6 +13,8 @@ const at = (iso: string, over: Partial<ReefPlacement> = {}): ReefPlacement => ({
   spent: 180,
   plotId: 'wellness-grotto-1',
   changedAt: iso,
+  cheers: 0,
+  cheeredToday: false,
   ...over,
 })
 

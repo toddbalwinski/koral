@@ -43,6 +43,8 @@
 ## Open bugs and risks (see platform-plan.md, Phase 0)
 
 - **Any account can choose the teacher role** and then read the question bank's answer keys (P2).
+- **The worksheet tool (planned, chunk 6) will spend API credit**, so P2 above must be settled (or a per-teacher
+  daily limit enforced) before it goes live.
 - **Grades are fixed at 3-5** in types, validation, two DB checks, and three dropdowns (platform-plan 2a).
 
 ## Code health
@@ -74,6 +76,11 @@
   non-ASCII letters. The server's grade is the one that counts.
 - Typed answers earn a smaller speed bonus than taps, because typing is slower.
 
+- **Four of five arcade games share one loop** (tap the object with the right answer); only Reef Runner adds
+  movement and risk. See upgrade-plan chunk 7.
+- `app.css` is 4,093 lines in one file and `QuestionBuilder.tsx` 865 lines; split them while doing the UI work
+  (chunk 8).
+- `context/CLAUDE.md` is not loaded automatically by Claude Code (no root `CLAUDE.md`); add a symlink.
 - Game scenes extend `QuestionScene` (`src/games/shared`); a new game only supplies visuals and hooks.
   Tie-break rule differs slightly: Results prefer the most recent play on ties, the leaderboard the earliest.
 - `database.types.ts` is edited by hand to match migrations; regenerate with the Supabase CLI if it drifts.
@@ -85,7 +92,8 @@
 - **Do students need accounts?** A code + nickname join (Supabase anonymous auth) would change profiles,
   RLS, and the leaderboard. Decide before live mode.
 - **Privacy / COPPA review** before real classroom use: data retention, parental consent, deletion.
-- **Which AI provider** (if any) for worksheet import; the key must live in an edge function secret.
+- ~~**Which AI provider** for worksheet import~~ planned: Claude through a Supabase edge function, key as a
+  function secret (upgrade-plan chunk 6). Limits and question types are decided in task 6.1.
 
 ## Lessons learned (avoid repeating)
 

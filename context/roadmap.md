@@ -6,7 +6,18 @@ Update this when you finish or reprioritize; move finished work into [changelog.
 For the longer-term direction (grades 3-10, schools, content v2) and its phases, see
 [platform-plan.md](platform-plan.md). Its Phase 0 items (P1-P5) belong in "Now".
 
-## Next session (to-do, 2026-11-12)
+## Next session (to-do, 2026-11-22)
+
+Three focus areas, planned task by task (each tagged Opus or Sonnet) in [upgrade-plan.md](upgrade-plan.md):
+
+1. **Worksheet (PDF / photo) to quiz** (chunk 6): edge function + Claude, drafts reviewed in the builder.
+   Settle P2 (who may be a teacher) first, since the tool spends API credit.
+2. **More interesting games** (chunk 7): a twist per game, stages inside a round, power-ups, Reef Defense.
+3. **Better UI** (chunk 8): screenshot audit first, then student home and end screen, builder, contrast options.
+
+Before any of it: merge #51, #52 and #53, then fix the items under "Code issues to fix" in the upgrade plan.
+
+## Previous session to-do (2026-11-12)
 
 Working through [upgrade-plan.md](upgrade-plan.md), one chunk per PR: (1) join code refresh/lock, server-side
 timer, absent students and the reef; (2) practice for a group, accommodations, skills view; (3) daily review,
@@ -56,11 +67,11 @@ questions with Claude. Alongside:
 
 ## Later (large, or blocked on a decision)
 
-11. **Guest / nickname join** (#28): decide first (see known-issues); unblocks live mode.
-12. **Live hosted mode** (#39): Realtime sessions, host and player screens, projector leaderboard.
-13. **Worksheet upload -> AI draft** (#3): needs an API key in an edge function secret.
-14. **Google Classroom sync, co-teachers, standards reports** (#35-37).
-15. **Server-side timer enforcement** (#9 follow-up) and a privacy/COPPA review (#48) before real classroom use.
+13. **Guest / nickname join** (#28): decide first (see known-issues); unblocks live mode.
+14. **Live hosted mode** (#39): Realtime sessions, host and player screens, projector leaderboard.
+15. **Worksheet upload -> AI draft** (#3): moved to "Next session", planned as upgrade-plan chunk 6.
+16. **Google Classroom sync, co-teachers, standards reports** (#35-37).
+17. **Server-side timer enforcement** (#9 follow-up) and a privacy/COPPA review (#48) before real classroom use.
 
 Done since the last update (see changelog): README (#40), Teacher Results with points, the shared scene base,
 Reef Runner, the game-feel and rewards work, the UI/UX pass, the question builder, the new question types (#29),

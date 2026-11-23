@@ -15,6 +15,8 @@ const placement = (over: Partial<ReefPlacement>): ReefPlacement => ({
   spent: 25,
   plotId: null,
   changedAt: '',
+  cheers: 0,
+  cheeredToday: false,
   ...over,
 })
 
