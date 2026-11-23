@@ -1058,6 +1058,36 @@ const session = {
 export const supabase = {
   from: (table: string) => new Query(table),
   rpc: (name: string, args: Row = {}) => (rpcs[name] ?? (() => fail(`No RPC ${name}`)))(args),
+  // Edge functions: draft-questions answers as Claude would for a short worksheet.
+  functions: {
+    async invoke(name: string) {
+      if (name !== 'draft-questions')
+        return { data: null, error: { message: `No function ${name}` } }
+      return {
+        data: {
+          questions: [
+            {
+              prompt: '3 x 4?',
+              answer: '12',
+              wrong: ['7', '14'],
+              explanation: '3 fours make 12.',
+              check: '',
+            },
+            {
+              prompt: 'Roots take in ___.',
+              answer: 'water',
+              wrong: [],
+              explanation: 'Plants drink through roots.',
+              check: 'two answers could be right',
+            },
+          ],
+          notes: '',
+          leftToday: 19,
+        },
+        error: null,
+      }
+    },
+  },
   // Storage: uploads succeed; every picture URL is a tiny inline PNG.
   storage: {
     from: () => ({

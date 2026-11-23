@@ -2,6 +2,16 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Worksheet to questions - `worksheet-import`
+
+- **From a worksheet** in the question builder: upload a PDF or picture, or paste text; Claude drafts up to 30
+  questions as rows that go through the spreadsheet import rules; the teacher sees what to check and what was
+  left out, then adds them to the set. Spec and deploy steps in [worksheet-import.md](worksheet-import.md).
+- Edge function `draft-questions` (Deno, Claude `claude-opus-5-5`, JSON-schema output, server-side fallback).
+- Migration `20261123000000_worksheet_drafts`: `worksheet_drafts` and `claim_worksheet_draft()` (teachers
+  only, 20 a day), with behavior tests. Not applied to the hosted project.
+- The e2e mock answers `functions.invoke('draft-questions')`; a smoke step drafts two questions.
+
 ## Reading options - `reading-options`
 
 - A **Reading** menu in the student header with two switches, remembered per device (`src/lib/display.ts`):

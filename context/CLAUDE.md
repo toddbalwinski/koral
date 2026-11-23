@@ -55,6 +55,7 @@ Server grades answers (RPCs in supabase/migrations); scenes only emit `answer` e
 - Practice plays (`play_sessions.practice_ids`) are excluded from teacher results and leaderboards (`listPlaySessions` filters them; `{ practice: true }` returns only them, for the student profile).
 - Unit-test pure logic in `src/lib/*.test.ts`; mock `@/lib/supabase` when importing modules that use it.
 - Migrations can be checked locally against a throwaway Postgres with a stubbed `auth` schema (`auth.uid()`, `auth.users`, roles `anon`/`authenticated`).
+- Edge functions live in `supabase/functions/` (Deno, not linted or type-checked by CI; run `npx deno check --node-modules-dir=none index.ts` in the function's folder and delete the `deno.lock` it leaves). `draft-questions` must call `claim_worksheet_draft()` before spending API credit.
 - Never put secrets in `VITE_*`. Any AI provider key (e.g. MOONSHOT_API_KEY or an Anthropic key) belongs in a Supabase edge function secret.
 
 Start with [README.md](README.md) in this folder: it indexes status, changelog, architecture, roadmap, backlog, and known issues, and says how to keep them current.

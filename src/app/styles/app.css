@@ -3209,6 +3209,16 @@ body:has(dialog.builder[open]) {
   resize: vertical;
 }
 
+.field--inline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.field--inline input {
+  width: 80px;
+}
+
 .import-summary {
   padding: 10px 14px;
   border-radius: var(--radius-inner);

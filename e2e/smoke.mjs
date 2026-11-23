@@ -586,6 +586,20 @@ try {
         3,
       'pasted spreadsheet rows become questions in the builder',
     )
+    // Draft questions from a worksheet (the mock's draft-questions function answers with two).
+    await page.getByRole('button', { name: 'From a worksheet' }).click()
+    await page.getByLabel(/Worksheet file/).setInputFiles({
+      name: 'sheet.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF'),
+    })
+    await page.getByRole('button', { name: 'Draft questions' }).click()
+    await page.getByRole('button', { name: 'Add 2 questions' }).click()
+    check(
+      (await page.getByRole('navigation', { name: 'Questions' }).getByRole('listitem').count()) ===
+        5,
+      'a worksheet becomes draft questions in the builder',
+    )
     await page.getByRole('button', { name: 'Done' }).click()
     check(errors.length === 0, `no page errors (${errors.join('; ')})`)
     await context.close()
