@@ -95,7 +95,7 @@ students without a teacher saving it.
       handwritten key) with expected questions; a script that runs them and reports valid / correct-answer /
       needs-edit rates. Re-run when the prompt or model changes.
 - [ ] **6.8 Docs** [Sonnet]: deploy steps (`supabase functions deploy draft-questions`, `supabase secrets set
-  ANTHROPIC_API_KEY=...`), architecture, status, changelog.
+ANTHROPIC_API_KEY=...`), architecture, status, changelog.
 
 Blocker to settle first: **P2, who may be a teacher.** Any account can pick the teacher role, and with this
 tool that means any Google account can spend the project's API credit. The daily limit caps the damage; an
