@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import logoUrl from '@/app/assets/koral-logo.svg'
+import { Link } from '@/app/components/Link'
 import { OceanBackground } from '@/app/components/OceanBackground'
 import { rememberPathForSignIn } from '@/app/router'
 import '@/app/pages/SignInPage.css'
@@ -47,6 +48,19 @@ export function SignInPage() {
   return (
     <main className="sign-in">
       <OceanBackground />
+      <Link to="/" className="sign-in-back">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+          <path
+            d="M10 3 5 8l5 5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+        About Koral
+      </Link>
       <section className="sign-in-card">
         <h1 className="sign-in-logo">
           <img src={logoUrl} alt="Koral" width={1156} height={410} />

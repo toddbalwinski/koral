@@ -53,6 +53,23 @@ async function open(as) {
 }
 
 try {
+  // Signed out: the landing page, then Sign in (top right) opens the sign-in card, and back.
+  {
+    const { context, page, errors } = await open('signed-out')
+    await page.getByRole('heading', { level: 1, name: /Turn the worksheets/ }).waitFor()
+    check(true, 'a signed-out visitor lands on the front page')
+    await page.getByRole('banner').getByRole('link', { name: 'Sign in' }).click()
+    await page.getByRole('button', { name: 'Sign in with Google' }).waitFor()
+    check(new URL(page.url()).pathname === '/sign-in', 'Sign in in the top bar opens /sign-in')
+    await page.getByRole('link', { name: /About Koral/ }).click()
+    await page.getByRole('heading', { level: 1, name: /Turn the worksheets/ }).waitFor()
+    check(
+      errors.length === 0,
+      `the front page and sign-in have no page errors (${errors.join('; ')})`,
+    )
+    await context.close()
+  }
+
   // Student: home, play with the keyboard, end screen, back home.
   {
     const { context, page, errors } = await open('student')

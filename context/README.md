@@ -4,6 +4,8 @@ Living notes for Koral. Read these before starting work; update them when you fi
 
 | Doc                                          | Read it to...                                                                                                                   |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| [../PRODUCT.md](../PRODUCT.md)               | Know who Koral is for, its position, and its product principles (Impeccable reads it)                                           |
+| [../DESIGN.md](../DESIGN.md)                 | Follow the visual system: colours, type, shapes, components, named rules ("The Calm Harbour")                                   |
 | [CLAUDE.md](CLAUDE.md)                       | Learn the rules, commands, and recipes for changing the code (written for AI assistants, useful for everyone)                   |
 | [status.md](status.md)                       | See what the product does today, by role                                                                                        |
 | [changelog.md](changelog.md)                 | See what has been built, in order, with branches and commits                                                                    |

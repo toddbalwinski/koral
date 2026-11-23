@@ -2,6 +2,23 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Landing page - `landing-page`
+
+- Signed-out visitors at `/` get a front page; **Sign in** (top right) opens the existing sign-in card at
+  `/sign-in`, which links back. Other signed-out paths still go to sign-in and return after.
+- Real Koral screens only (`scripts/landing-shots.mjs` photographs the `?demo` class at 2x, plus phone-width
+  captures served below 860px), labelled as an example class. No quotes, logos or numbers we can't back.
+- Reviewed by Impeccable's finish reviewer (fix round applied: first-viewport, phone captures, clean states,
+  motion, claims, tokens). New tokens `--on-navy-text`, `--on-navy-muted`, `--selection`; landing type sizes in
+  DESIGN.md. Smoke test covers landing -> sign in -> back.
+
+## Product and design records - `design-docs`
+
+- `PRODUCT.md` (who Koral is for, positioning, principles; from a short interview) and `DESIGN.md` ("The Calm
+  Harbour": tokens, type, shapes, components, named rules, documented from the existing CSS) at the repo root,
+  plus `.impeccable/design.json` for Impeccable's design panel.
+- The sign-in tagline uses the app font (it had its own rounded system font, outside the type system).
+
 ## Worksheet to questions - `worksheet-import`
 
 - **From a worksheet** in the question builder: upload a PDF or picture, or paste text; Claude drafts up to 30
