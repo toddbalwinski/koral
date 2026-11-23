@@ -5,7 +5,7 @@ import { LeaderboardDialog } from '@/app/components/LeaderboardDialog'
 import { ClassReef } from '@/app/components/ClassReef'
 import { GameCover, GameShelf } from '@/app/components/GameCover'
 import { streak } from '@/lib/badges'
-import { REVIEW_COINS, REVIEW_COINS_PER_DAY, todaysReview } from '@/lib/review'
+import { REVIEW_COINS, todaysReview } from '@/lib/review'
 import { LazyGamePlayer } from '@/app/components/LazyGamePlayer'
 import { Link } from '@/app/components/Link'
 import { ShopDialog } from '@/app/components/ShopDialog'
@@ -327,10 +327,8 @@ export function StudentHome({ profile }: { profile: Profile }) {
               Today's review
             </h2>
             <p className="muted">
-              Questions you missed before are back. Getting them right now helps you remember
-              {rewardsOn
-                ? `, and each one earns ${REVIEW_COINS} coins (up to ${REVIEW_COINS_PER_DAY} a day).`
-                : '.'}
+              Questions you missed are back for another try.
+              {rewardsOn && ` Each right answer earns ${REVIEW_COINS} coins.`}
             </p>
             <ul className="review-games">
               {review.data!.map((group) => {

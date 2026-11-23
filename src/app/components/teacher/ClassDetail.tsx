@@ -203,9 +203,10 @@ export function ClassDetail({
       </dl>
 
       <div className="setting-row">
-        <label className="checkbox-field">
+        <label className="switch-field">
           <input
             type="checkbox"
+            role="switch"
             checked={leaderboard}
             onChange={(e) => void toggleLeaderboard(e.target.checked)}
           />
@@ -214,9 +215,10 @@ export function ClassDetail({
             <small> Students see first names and last initials only.</small>
           </span>
         </label>
-        <label className="checkbox-field">
+        <label className="switch-field">
           <input
             type="checkbox"
+            role="switch"
             checked={rewards}
             onChange={(e) => void toggleRewards(e.target.checked)}
           />
@@ -229,9 +231,10 @@ export function ClassDetail({
             </small>
           </span>
         </label>
-        <label className="checkbox-field">
+        <label className="switch-field">
           <input
             type="checkbox"
+            role="switch"
             checked={reef}
             onChange={(e) => void toggleReef(e.target.checked)}
           />

@@ -146,7 +146,7 @@ respected, and anything that changes points or coins goes through `submit_answer
 The `cleanup-and-polish` pass removed emoji, gradients and the violet accent and left 10 taste-skill WARNs. The
 next step is to look at every screen as a student (age 8-10, often a Chromebook) and as a busy teacher.
 
-- [ ] **8.1 Screenshot audit** [Sonnet]: run the app with `?demo` (teacher, Ana, newcomer), screenshot every
+- [ ] **8.1 Screenshot audit** [Sonnet] (started in `ui-upgrade`: student home, teacher class page, Quiz): run the app with `?demo` (teacher, Ana, newcomer), screenshot every
       screen at 1366x768 (Chromebook) and 390x844 (phone), and list problems per screen in
       `context/ui-audit.md`: crowded layouts, small tap targets, too much text for kids, missing empty and loading
       states, inconsistent buttons.

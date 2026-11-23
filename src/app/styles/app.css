@@ -37,7 +37,6 @@
   --gap: 16px;
   --control-height: 36px;
   --font: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --serif: 'Instrument Serif', Georgia, serif;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 
   /* Old names kept for the sign-in page and any stragglers. */
@@ -103,13 +102,13 @@ p {
 
 /* ---------- Type roles ---------- */
 
-/* App screens keep titles at app size (18-32px), not display size: the serif is the face, not the scale. */
+/* App screens keep titles at app size (18-32px), not display size. Bold sans: easier for young readers
+   than the thin serif it replaced. */
 .greeting {
-  font-family: var(--serif);
   font-size: 32px;
-  font-weight: 400;
-  letter-spacing: -0.01em;
-  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
 }
 
 .page-title {
@@ -131,6 +130,7 @@ p {
 /* ---------- Buttons, pills, forms ---------- */
 
 .button {
+  text-decoration: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -319,6 +319,60 @@ p {
   margin: 0;
   flex: none;
   accent-color: var(--primary);
+}
+
+/* An on/off setting: a native checkbox (role="switch") drawn as a track and thumb. */
+.switch-field {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.switch-field input {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 24px;
+  margin: 0;
+  border-radius: 12px;
+  background: var(--control);
+  cursor: pointer;
+  transition: background-color 160ms var(--ease);
+}
+
+.switch-field input::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--surface);
+  transition: transform 160ms var(--ease);
+}
+
+.switch-field input:checked {
+  background: var(--primary);
+}
+
+.switch-field input:checked::before {
+  transform: translateX(16px);
+}
+
+.switch-field > span {
+  display: grid;
+  gap: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch-field input,
+  .switch-field input::before {
+    transition: none;
+  }
 }
 
 .form-error {
@@ -784,13 +838,22 @@ p {
 
 .setting-row {
   display: grid;
-  gap: 10px;
-  padding: 12px 20px;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.setting-row .switch-field {
+  padding: 14px 16px;
   border-radius: var(--radius-card);
   background: var(--surface);
   border: 1px solid var(--border);
-  font-size: 14px;
-  font-weight: 500;
+  transition: border-color 160ms var(--ease);
+}
+
+.setting-row .switch-field:has(input:checked) {
+  border-color: var(--accent);
 }
 
 .setting-row small {
@@ -2707,6 +2770,34 @@ body:has(dialog.builder[open]) {
   color: var(--text);
 }
 
+.quiz-progress {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quiz-progress-step {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--raised);
+  transition: background-color 200ms var(--ease);
+}
+
+.quiz-progress-step--now {
+  background: var(--accent);
+}
+
+.quiz-progress-step--right {
+  background: var(--positive);
+}
+
+.quiz-progress-step--wrong {
+  background: var(--negative);
+}
+
 .quiz-top {
   display: flex;
   justify-content: space-between;
@@ -2805,13 +2896,13 @@ body:has(dialog.builder[open]) {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 56px;
-  padding: 10px 14px;
+  min-height: 64px;
+  padding: 12px 16px;
   border: 2px solid var(--border);
   border-radius: 14px;
   background: var(--surface);
   font: inherit;
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 500;
   color: var(--text);
   text-align: left;
@@ -3270,9 +3361,9 @@ fieldset.field legend {
 
 .end-screen h2 {
   margin: 0;
-  font-family: var(--serif);
-  font-weight: 400;
+  font-weight: 700;
   font-size: 32px;
+  letter-spacing: -0.02em;
 }
 
 .end-screen .button-row {
