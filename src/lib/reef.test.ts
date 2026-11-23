@@ -6,6 +6,7 @@ import {
   reefCatalogItem,
   reefItemsFor,
   reefWater,
+  shopLabel,
   upgradeCost,
 } from '@/lib/reef'
 import type { ReefPlacement } from '@/lib/reef'
@@ -43,6 +44,8 @@ describe('class reef', () => {
       spent: 0,
       plotId: null,
       changedAt: '',
+      cheers: 0,
+      cheeredToday: false,
     })
     expect(reefWater([])).toBe('deep')
     expect(reefWater([row('sunlit', null), row('kelp', 3), row('twilight', null)])).toBe('twilight')
@@ -89,5 +92,19 @@ describe('class reef', () => {
       district,
     }))
     expect([...old, ...added]).toEqual(REEF_CATALOG)
+  })
+
+  it("labels a shop item's button by what stops it being bought, first reason first", () => {
+    const fish = reefCatalogItem('clownfish')! // 25 coins, unlock 3
+    const base = { unlocked: 3, water: 'deep', coins: 100, full: false, paused: false }
+    expect(shopLabel(fish, base)).toEqual({ label: 'Buy', canBuy: true })
+    expect(shopLabel(fish, { ...base, paused: true }).label).toBe('Paused')
+    expect(shopLabel(fish, { ...base, unlocked: 2 }).label).toBe('Class needs 1.5 stars')
+    expect(shopLabel(reefCatalogItem('seagrass')!, { ...base, unlocked: 0 }).label).toBe(
+      'Class needs 0.5 stars',
+    )
+    expect(shopLabel(fish, { ...base, full: true }).label).toBe('Reef limit reached')
+    expect(shopLabel(fish, { ...base, coins: 20 })).toEqual({ label: 'Need 5 more', canBuy: false })
+    expect(shopLabel(reefCatalogItem('sunlit')!, { ...base, water: 'sunlit' }).label).toBe('In use')
   })
 })

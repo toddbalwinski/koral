@@ -1408,6 +1408,109 @@ begin
 end $$;
 reset role;
 
+-- Learning that earns (chunk 3) -------------------------------------------------------------
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('99999999-9999-9999-9999-999999999999', 'ria@test', '{"full_name":"Ria Reviewer"}');
+update public.profiles set role = 'student' where id = '99999999-9999-9999-9999-999999999999';
+insert into public.class_members (class_id, student_id)
+  values ('c0000000-0000-0000-0000-000000000001', '99999999-9999-9999-9999-999999999999');
+create temp table review_play (session uuid);
+grant all on review_play to authenticated;
+
+-- Ria misses q1 and q3 in a scored play: they come back tomorrow, not today.
+select pg_temp.act_as('99999999-9999-9999-9999-999999999999') \g /dev/null
+set role authenticated;
+do $$
+declare s uuid := public.start_play('9a000000-0000-0000-0000-000000000002');
+begin
+  perform public.submit_answer(s, 'q1', 1);
+  perform public.submit_answer(s, 'q2', 1);
+  perform public.submit_answer(s, 'q3', 0);
+  perform public.finish_play(s);
+  assert not exists (select 1 from public.todays_review()), 'nothing to review the same day';
+  assert (select count(*) from public.review_items) = 2, 'both misses are in the review';
+  perform pg_temp.expect_error(format('select public.finish_review(%L)', s), 'practice round');
+end $$;
+reset role;
+-- A day later.
+update public.review_items set due_on = current_date
+  where student_id = '99999999-9999-9999-9999-999999999999';
+select pg_temp.act_as('99999999-9999-9999-9999-999999999999') \g /dev/null
+set role authenticated;
+do $$
+declare s uuid;
+declare before integer := public.my_coin_balance();
+begin
+  assert (select string_agg(question_id, ',' order by question_id) from public.todays_review()) = 'q1,q3',
+    'the two missed questions are due';
+  s := public.start_play('9a000000-0000-0000-0000-000000000002', array['q1', 'q3']);
+  insert into review_play values (s);
+  perform public.submit_answer(s, 'q1', 0);
+  perform public.submit_answer(s, 'q3', 0);
+  perform public.finish_play(s);
+  assert public.finish_review(s) = 5, 'one right review pays 5 coins';
+  assert public.finish_review(s) = 0, 'finishing the same review again pays nothing';
+  assert public.my_coin_balance() = before + 5;
+  assert (select step = 1 and due_on = current_date + 3 from public.review_items where question_id = 'q1'),
+    'a right review comes back in 3 days';
+  assert (select step = 0 and due_on = current_date + 1 from public.review_items where question_id = 'q3'),
+    'a wrong review comes back tomorrow';
+end $$;
+reset role;
+-- The daily cap: 25 review coins already paid today, so another right review pays nothing.
+insert into public.coin_ledger (student_id, amount, reason)
+  values ('99999999-9999-9999-9999-999999999999', 20, 'review');
+update public.review_items set due_on = current_date
+  where student_id = '99999999-9999-9999-9999-999999999999' and question_id = 'q3';
+select pg_temp.act_as('99999999-9999-9999-9999-999999999999') \g /dev/null
+set role authenticated;
+do $$
+declare s uuid := public.start_play('9a000000-0000-0000-0000-000000000002', array['q3']);
+begin
+  perform public.submit_answer(s, 'q3', 2);
+  perform public.finish_play(s);
+  assert public.finish_review(s) = 0, 'no more than 25 review coins a day';
+  assert (select step = 1 from public.review_items where question_id = 'q3'), 'but the question still moves on';
+end $$;
+reset role;
+
+-- Cheers: once a day per item, never your own, only your class's.
+select pg_temp.act_as('22222222-2222-2222-2222-222222222222') \g /dev/null
+set role authenticated;
+do $$
+declare bens uuid := (select id from public.class_reef_items('c0000000-0000-0000-0000-0000000000ef')
+  where added_by = 'Ben' limit 1);
+declare anas uuid := (select id from public.class_reef_items('c0000000-0000-0000-0000-0000000000ef')
+  where mine limit 1);
+begin
+  assert public.cheer_reef_item(bens) = 1, 'a classmate cheers';
+  assert public.cheer_reef_item(bens) = 1, 'once a day';
+  assert (select cheers = 1 and cheered_today from public.class_reef_items('c0000000-0000-0000-0000-0000000000ef')
+    where id = bens), 'the reef shows the cheer';
+  perform pg_temp.expect_error(format('select public.cheer_reef_item(%L)', anas), 'own');
+end $$;
+reset role;
+create temp table cheer_target as
+  select id from public.reef_items where class_id = 'c0000000-0000-0000-0000-0000000000ef' limit 1;
+grant all on cheer_target to authenticated;
+select pg_temp.act_as('99999999-9999-9999-9999-999999999999') \g /dev/null
+set role authenticated;
+do $$ begin
+  perform pg_temp.expect_error(format('select public.cheer_reef_item(%L)', (select id from cheer_target)), 'your class');
+end $$;
+reset role;
+
+-- The class reef goal: the teacher sets it; out-of-range goals are refused.
+select pg_temp.act_as('11111111-1111-1111-1111-111111111111') \g /dev/null
+set role authenticated;
+do $$ begin
+  update public.classes set reef_goal_stars = 2.5, reef_goal_reward = 'Extra recess', reef_goal_by = current_date + 7
+    where id = 'c0000000-0000-0000-0000-000000000001';
+  perform pg_temp.expect_error($q$ update public.classes set reef_goal_stars = 40
+    where id = 'c0000000-0000-0000-0000-000000000001' $q$, 'violates check');
+end $$;
+reset role;
+
 -- Study cards: only answered questions, only when answers are shown ------------------------
 select pg_temp.act_as('33333333-3333-3333-3333-333333333333') \g /dev/null
 set role authenticated;

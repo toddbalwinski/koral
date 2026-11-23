@@ -211,44 +211,14 @@ const DRAWINGS: Record<string, Drawing> = {
 }
 
 /** A single item drawn on its own (for the shop's cards). */
-/** Shop icons for the world's buildings (their real art is Phaser-only). */
-const BUILDING_ICONS: Record<string, string> = {
-  bench: '🪑',
-  'bubble-fountain': '⛲',
-  library: '📚',
-  arcade: '🕹️',
-  'beach-ball': '🏐',
-  'swim-lanes': '🏊',
-  'skate-ramp': '🛹',
-  'basketball-court': '🏀',
-  lantern: '🏮',
-  'meditation-garden': '🪷',
-  'bubble-spa': '🫧',
-  'yoga-studio': '🧘',
-  'painting-studio': '🎨',
-  gallery: '🖼️',
-  'concert-stage': '🎤',
-  'ice-cream-cart': '🍦',
-  bakery: '🥐',
-  'coffee-reef-cafe': '☕',
-  lighthouse: '🗼',
-  'treasure-vault': '💰',
-  hammock: '🌴',
-  'kelp-treehouse': '🛖',
-  observatory: '🔭',
-}
-
 export function ReefItemIcon({ itemId }: { itemId: string }) {
   const drawing = DRAWINGS[itemId]
   if (!drawing) {
     const item = reefCatalogItem(itemId)
-    // Buildings are drawn in the world scene, not here: the shop shows an emoji on a tile.
+    // Buildings are drawn in the world scene: the shop shows a picture of that same art
+    // (public/reef/<id>.png, made by scripts/reef-icons.mjs).
     if (item && item.kind !== 'water') {
-      return (
-        <span className="reef-icon reef-icon--building" aria-hidden="true">
-          {BUILDING_ICONS[item.id] ?? item.name[0]}
-        </span>
-      )
+      return <img className="reef-icon reef-icon--building" src={`/reef/${item.id}.png`} alt="" />
     }
     return <WaterSwatch itemId={itemId} />
   }

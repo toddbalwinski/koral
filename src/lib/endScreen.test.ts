@@ -114,4 +114,13 @@ describe('endScreenModel with points (speed bonus, Reef Runner)', () => {
   it('hides points for games scored by right answers', () => {
     expect(endScreenModel(result(), null, 0).points).toBeNull()
   })
+
+  it('a review shows its coins, but a plain practice round never does', () => {
+    const review = endScreenModel(result({ practice: true, review: true, stars: null }), null, 10)
+    expect(review.headline).toBe('Review done! You got 8 of 10 right')
+    expect(review.coins).toEqual({ amount: 10, reason: 'for reviewing' })
+    expect(review.stars).toBeNull()
+    const practice = endScreenModel(result({ practice: true, stars: null }), null, 10)
+    expect(practice.coins).toBeNull()
+  })
 })

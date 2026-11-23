@@ -21,7 +21,7 @@ export type Intent = { dx: number; dy: number; dash: boolean }
 /** World units per second. */
 export const MAX_SPEED = 420
 export const DASH_MS = 400
-export const DASH_COOLDOWN_MS = 1200
+const DASH_COOLDOWN_MS = 1200
 const DASH_BOOST = 2
 /** How quickly velocity follows the wanted velocity (per second); lower = more drift. */
 const STEER = 6

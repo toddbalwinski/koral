@@ -236,6 +236,7 @@ export function GamePlayer({
         questions: total,
         endless,
         practice: play.practice === true,
+        review: play.review === true,
         saved: play.saves,
         stars: final.stars,
         missedPrompts: missed.map(

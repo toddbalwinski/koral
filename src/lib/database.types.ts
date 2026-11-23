@@ -150,6 +150,9 @@ export type Database = {
           name: string
           join_locked: boolean
           reef_enabled: boolean
+          reef_goal_by: string | null
+          reef_goal_reward: string | null
+          reef_goal_stars: number | null
           reef_name_tags: boolean
           reef_paused: boolean
           reef_unlocked: number
@@ -165,6 +168,9 @@ export type Database = {
           name: string
           join_locked?: boolean
           reef_enabled?: boolean
+          reef_goal_by?: string | null
+          reef_goal_reward?: string | null
+          reef_goal_stars?: number | null
           reef_name_tags?: boolean
           reef_paused?: boolean
           reef_unlocked?: number
@@ -180,6 +186,9 @@ export type Database = {
           join_locked?: boolean
           name?: string
           reef_enabled?: boolean
+          reef_goal_by?: string | null
+          reef_goal_reward?: string | null
+          reef_goal_stars?: number | null
           reef_name_tags?: boolean
           reef_paused?: boolean
           reef_unlocked?: number
@@ -652,6 +661,8 @@ export type Database = {
           spent: number
           plot_id: string | null
           changed_at: string
+          cheers: number
+          cheered_today: boolean
           x: number | null
           y: number | null
         }[]
@@ -678,6 +689,12 @@ export type Database = {
         Returns: number
       }
       upgrade_reef_item: { Args: { reef_item: string }; Returns: number }
+      todays_review: {
+        Args: never
+        Returns: { game_id: string; game_title: string; question_id: string; step: number }[]
+      }
+      finish_review: { Args: { session_id: string }; Returns: number }
+      cheer_reef_item: { Args: { reef_item: string }; Returns: number }
       set_student_supports: {
         Args: {
           target_class: string
@@ -765,6 +782,9 @@ export type Database = {
           leaderboard_enabled: boolean
           name: string
           reef_enabled: boolean
+          reef_goal_by: string | null
+          reef_goal_reward: string | null
+          reef_goal_stars: number | null
           reef_name_tags: boolean
           reef_paused: boolean
           reef_unlocked: number
@@ -810,7 +830,13 @@ export type Database = {
       teaches_class: { Args: { target_class: string }; Returns: boolean }
     }
     Enums: {
-      coin_reason: 'first_correct' | 'star_milestone' | 'purchase' | 'reef_purchase' | 'reef_refund'
+      coin_reason:
+        | 'first_correct'
+        | 'star_milestone'
+        | 'purchase'
+        | 'reef_purchase'
+        | 'reef_refund'
+        | 'review'
       game_template: 'target-shoot' | 'fish-catch' | 'boat-race' | 'reef-runner' | 'quiz' | 'bubble-pop'
       user_role: 'teacher' | 'student'
     }
@@ -830,7 +856,7 @@ export type Enums<T extends keyof DefaultSchema['Enums']> = DefaultSchema['Enums
 export const Constants = {
   public: {
     Enums: {
-      coin_reason: ['first_correct', 'star_milestone', 'purchase', 'reef_purchase', 'reef_refund'],
+      coin_reason: ['first_correct', 'star_milestone', 'purchase', 'reef_purchase', 'reef_refund', 'review'],
       game_template: ['target-shoot', 'fish-catch', 'boat-race', 'reef-runner', 'quiz', 'bubble-pop'],
       user_role: ['teacher', 'student'],
     },
