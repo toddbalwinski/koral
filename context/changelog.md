@@ -2,6 +2,31 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Worksheet to questions - `worksheet-import`
+
+- **From a worksheet** in the question builder: upload a PDF or picture, or paste text; Claude drafts up to 30
+  questions as rows that go through the spreadsheet import rules; the teacher sees what to check and what was
+  left out, then adds them to the set. Spec and deploy steps in [worksheet-import.md](worksheet-import.md).
+- Edge function `draft-questions` (Deno, Claude `claude-opus-5-5`, JSON-schema output, server-side fallback).
+- Migration `20261123000000_worksheet_drafts`: `worksheet_drafts` and `claim_worksheet_draft()` (teachers
+  only, 20 a day), with behavior tests. Not applied to the hosted project.
+- The e2e mock answers `functions.invoke('draft-questions')`; a smoke step drafts two questions.
+
+## Reading options - `reading-options`
+
+- A **Reading** menu in the student header with two switches, remembered per device (`src/lib/display.ts`):
+  **Easy-to-read letters** (Lexend, loaded only when turned on, with a little more letter, word and line space)
+  and **Strong colours** (darker text, muted text and lines through the CSS variables). Applied before the first
+  render from `main.tsx`. Not in the Phaser games or the teacher screens yet.
+
+## Answers survive flaky Wi-Fi - `offline-answers`
+
+- A failed answer is retried automatically (1 s, 2 s, 4 s ... about 2 minutes) when the failure is a network one
+  (`src/lib/retry.ts`, tested); other errors still fail at once. Safe because `submit_answer()` returns the stored
+  answer for a question it already has. The game shows "No internet right now. Your answer will send as soon as
+  you're back online." meanwhile. The e2e mock fails `submit_answer` while the browser is offline, like the real
+  client.
+
 ## Reef World keeps running when your fish changes - `reef-fish-live`
 
 - The student's fish moved from the world's boot data into the `world-live` update: saving a new look swaps the

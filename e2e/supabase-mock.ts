@@ -688,6 +688,8 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
     chosen_indexes,
     answer_list,
   }) => {
+    // Like supabase-js when the device is offline: the request never reaches the server.
+    if (!navigator.onLine) return fail('TypeError: Failed to fetch')
     const previous = db.play_answers.find(
       (a) =>
         a.session_id === session_id &&
@@ -1056,6 +1058,36 @@ const session = {
 export const supabase = {
   from: (table: string) => new Query(table),
   rpc: (name: string, args: Row = {}) => (rpcs[name] ?? (() => fail(`No RPC ${name}`)))(args),
+  // Edge functions: draft-questions answers as Claude would for a short worksheet.
+  functions: {
+    async invoke(name: string) {
+      if (name !== 'draft-questions')
+        return { data: null, error: { message: `No function ${name}` } }
+      return {
+        data: {
+          questions: [
+            {
+              prompt: '3 x 4?',
+              answer: '12',
+              wrong: ['7', '14'],
+              explanation: '3 fours make 12.',
+              check: '',
+            },
+            {
+              prompt: 'Roots take in ___.',
+              answer: 'water',
+              wrong: [],
+              explanation: 'Plants drink through roots.',
+              check: 'two answers could be right',
+            },
+          ],
+          notes: '',
+          leftToday: 19,
+        },
+        error: null,
+      }
+    },
+  },
   // Storage: uploads succeed; every picture URL is a tiny inline PNG.
   storage: {
     from: () => ({

@@ -59,6 +59,10 @@ Each task below is tagged **[Opus]** or **[Sonnet]**.
 
 ## Chunk 6: worksheet (PDF / photo) to quiz (replaces chunk 5; the headline promise, #3)
 
+Built in `worksheet-import` (not deployed); what changed from the plan below is in
+[worksheet-import.md](worksheet-import.md): no Storage bucket, and the browser reuses `importQuestions()`
+instead of a shared validator. 6.7 (the prompt eval) is left.
+
 Today nothing exists beyond the unused `worksheets` table (`title`, `storage_path`) and
 `game_content.worksheet_id`. `supabase/functions/` is empty. The import entry point teachers already know is
 **Import from a spreadsheet** in the question builder (`QuestionImport.tsx`); the new source goes next to it.
@@ -70,31 +74,31 @@ it validates the reply with the same rules as `parseQuestionSet()` and returns d
 builder as unsaved questions, flagged "Check this one", and the teacher edits and saves as usual. Nothing goes to
 students without a teacher saving it.
 
-- [ ] **6.1 Decide and spec** [Opus]: question types to ask for (start with multiple choice, true/false,
+- [x] **6.1 Decide and spec** [Opus]: question types to ask for (start with multiple choice, true/false,
       word-bank blank, typed number; skip order/match), grade-level prompt, how many questions (default 10, max
       30), what to do with answer keys on the page (use them when present, otherwise solve and flag for review),
       limits (10 MB, 20 pages, 20 drafts per teacher per day), model (`claude-opus-5-5`, structured output via
       `output_config.format`, refusal handled as "We couldn't read this worksheet"). Write it in
       `context/worksheet-import.md`.
-- [ ] **6.2 Storage and table** [Opus]: migration for a private `worksheets` bucket (teacher writes only to
+- [x] **6.2 Storage and table** [Opus]: migration for a private `worksheets` bucket (teacher writes only to
       their own folder, PDF/PNG/JPEG/WebP), a `worksheet_drafts` usage row per call (teacher, worksheet, model,
       tokens, created_at) for the daily limit and cost tracking, RLS, behavior tests.
-- [ ] **6.3 Edge function `draft-questions`** [Opus]: Deno, `npm:@anthropic-ai/sdk`, key from the
+- [x] **6.3 Edge function `draft-questions`** [Opus]: Deno, `npm:@anthropic-ai/sdk`, key from the
       `ANTHROPIC_API_KEY` function secret (never `VITE_*`). Verify the JWT and the teacher role, enforce the
       daily limit, download the file with the service role, call Claude, validate and drop invalid questions,
       return `{ questions, skipped, notes }`. Record usage. Handle `stop_reason: refusal` and `max_tokens`.
-- [ ] **6.4 Shared validator** [Sonnet]: make the `QuestionSet` checks importable from the edge function (pure
+- [x] **6.4 Shared validator** [Sonnet]: make the `QuestionSet` checks importable from the edge function (pure
       module, no Supabase import) and add unit tests with a few hand-written model replies (good, partly bad, empty).
-- [ ] **6.5 Builder UI** [Sonnet]: "From a worksheet" beside "Import from a spreadsheet": file picker plus drag
+- [x] **6.5 Builder UI** [Sonnet]: "From a worksheet" beside "Import from a spreadsheet": file picker plus drag
       and drop, page count and size check before upload, a progress state ("Reading your worksheet... about 20
       seconds"), errors in plain words, the drafts land in the sidebar with a "Check" badge until opened. Paste
       text uses the same function without a file.
-- [ ] **6.6 Mock and e2e** [Sonnet]: teach `e2e/supabase-mock.ts` the function (canned reply) and add a smoke
+- [x] **6.6 Mock and e2e** [Sonnet]: teach `e2e/supabase-mock.ts` the function (canned reply) and add a smoke
       step: upload a sample PDF, see drafts, save.
 - [ ] **6.7 Prompt eval** [Opus]: 10 real grade 3-5 worksheets (math, reading, science; clean PDF, phone photo,
       handwritten key) with expected questions; a script that runs them and reports valid / correct-answer /
       needs-edit rates. Re-run when the prompt or model changes.
-- [ ] **6.8 Docs** [Sonnet]: deploy steps (`supabase functions deploy draft-questions`, `supabase secrets set
+- [x] **6.8 Docs** [Sonnet]: deploy steps (`supabase functions deploy draft-questions`, `supabase secrets set
 ANTHROPIC_API_KEY=...`), architecture, status, changelog.
 
 Blocker to settle first: **P2, who may be a teacher.** Any account can pick the teacher role, and with this
@@ -155,7 +159,7 @@ next step is to look at every screen as a student (age 8-10, often a Chromebook)
       end-of-level card celebrates first and lists what to practice second.
 - [ ] **8.3 Teacher class page and question builder** [Sonnet]: fix what 8.1 finds; the builder
       (`QuestionBuilder.tsx`, 865 lines) should be split into smaller components while doing it.
-- [ ] **8.4 Reading and contrast options** (was chunk 4) [Sonnet]: dyslexia-friendly font and high-contrast
+- [x] **8.4 Reading and contrast options** (was chunk 4) [Sonnet]: dyslexia-friendly font and high-contrast
       mode, remembered per device, applied through the CSS variables in `app.css :root`.
 - [ ] **8.5 Split `app.css`** [Sonnet]: 4,093 lines in one file; split by area (teacher, student, reef,
       builder) with the tokens kept in one place. No visual change; compare screenshots before and after.
@@ -174,7 +178,7 @@ Checks are green on `cleanup-and-polish` (typecheck, lint, 303 unit tests). Thes
       Quiz template doesn't pull the Phaser chunk.
 - [x] **Reef World restarts too easily** [Opus]: any change to `ReefWorldData` other than `live` restarts the
       world (changing your fish sends you back to Home). Move the fish into the live channel.
-- [ ] **Flaky Wi-Fi** (was chunk 4) [Opus]: answers wait in a queue on the device and retry until the server
+- [x] **Flaky Wi-Fi** (was chunk 4) [Opus]: answers wait in a queue on the device and retry until the server
       has them, instead of "Oops, tap again". Touches the answer protocol and must not double-submit.
 - [x] **`CLAUDE.md` is not auto-loaded** [Sonnet]: it lives in `context/`; add a root `CLAUDE.md` symlink so
       Claude Code reads the rules every session.
