@@ -59,9 +59,8 @@ export function LandingPage() {
             Turn the worksheets you already teach with into games your class wants to play.
           </h1>
           <p className="lp-lede">
-            Koral is a classroom game platform for grades 3–5. Bring your questions, pick a game,
-            and see exactly who needs help, while every right answer helps your class build a shared
-            reef.
+            Classroom games for grades 3–5, made from your own questions, with results that show who
+            needs help.
           </p>
           <div className="lp-actions">
             <Link to="/sign-in" className="button button--primary lp-cta lp-cta-hero">
