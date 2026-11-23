@@ -15,7 +15,7 @@ export type Shape =
   | { t: 'poly'; pts: [number, number][]; fill: string; alpha?: number }
 
 /** Mixes a #rrggbb colour toward black (amount < 0) or white (amount > 0). */
-export function shade(hex: string, amount: number): string {
+function shade(hex: string, amount: number): string {
   const target = amount < 0 ? 0 : 255
   const t = Math.abs(amount)
   const channel = (i: number) => {

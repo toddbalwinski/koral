@@ -16,6 +16,9 @@ import { goalDescription, goalFromGame } from '@/lib/gamePresets'
 import { wrongAnswers } from '@/lib/insights'
 import type { QuestionSet } from '@/lib/types'
 
+/** Right/wrong marks, so results never rely on colour alone. */
+const MARK = { right: '✓', wrong: '✗' } // taste-skill-ignore: text marks, not emoji
+
 type ResultsViewProps = {
   game: ClassGame
   questionSet: QuestionSet
@@ -38,7 +41,7 @@ function Mark({ correct }: { correct: boolean | undefined }) {
   }
   return (
     <span className={correct ? 'result-mark result-mark--right' : 'result-mark result-mark--wrong'}>
-      <span aria-hidden="true">{correct ? '✓' : '✗'}</span>
+      <span aria-hidden="true">{correct ? MARK.right : MARK.wrong}</span>
       <span className="visually-hidden">{correct ? 'Right' : 'Wrong'}</span>
     </span>
   )
@@ -48,7 +51,7 @@ function GoalMark({ met, loading }: { met: boolean | undefined; loading: boolean
   if (met === undefined) return <span className="muted">{loading ? '…' : '—'}</span>
   return met ? (
     <span className="result-mark result-mark--right">
-      <span aria-hidden="true">✓</span> Met
+      <span aria-hidden="true">{MARK.right}</span> Met
     </span>
   ) : (
     <span className="muted">Not yet</span>
@@ -175,8 +178,8 @@ export function ResultsView({
               <caption className="table-caption">
                 Each student's most recent play
                 <span className="table-sub">
-                  ✓ right, ✗ wrong, — not answered (or the question changed since they played).
-                  Goal: {goalDescription(goal, game.lives !== null)}.
+                  {MARK.right} right, {MARK.wrong} wrong, — not answered (or the question changed
+                  since they played). Goal: {goalDescription(goal, game.lives !== null)}.
                   {goals.data &&
                     ` ${metCount} of ${students.length} ${students.length === 1 ? 'student' : 'students'} met it on any play.`}
                   {goals.error

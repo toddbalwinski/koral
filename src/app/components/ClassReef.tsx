@@ -93,35 +93,53 @@ export function ClassReef({
     }
   }
 
+  const selectedCard = teacher && selected && (
+    <div className="reef-selected" role="status">
+      <p>
+        <strong>{reefCatalogItem(selected.itemId)?.name}</strong>, level {selected.level}, added by{' '}
+        {selected.addedBy ?? 'a student who left'}
+        {selected.spent > 0 && ` (${selected.spent} coins)`}.
+        {selected.cheers > 0 &&
+          ` ${selected.cheers} ${selected.cheers === 1 ? 'cheer' : 'cheers'} from classmates.`}
+      </p>
+      <button
+        type="button"
+        className="button button--secondary button--small"
+        onClick={() => void remove(selected)}
+      >
+        Remove{selected.spent > 0 ? ' and refund' : ''}
+      </button>
+    </div>
+  )
+
   return (
-    <section
-      className={exploring ? 'reef reef--world' : 'reef'}
-      aria-label={`${className}'s reef`}
-      ref={section}
-    >
-      {exploring ? (
-        <div className="reef-world-panel">
-          <ReefWorldStage
-            items={items}
-            water={reefWater(items)}
-            avatar={null}
-            classmates={mates.data ?? []}
-            selectedId={selected?.id ?? null}
-            label={`${className}'s reef world`}
-            mode="teacher"
-            nameTags={nameTags}
-            onItem={(id) => setSelected(items.find((i) => i.id === id) ?? null)}
-          />
-        </div>
-      ) : (
-        <ReefScene
+    <section className="reef" aria-label={`${className}'s reef`} ref={section}>
+      {exploring && (
+        <ReefWorldStage
           items={items}
           water={reefWater(items)}
-          label={`${className}'s reef with ${placed.length} ${placed.length === 1 ? 'thing' : 'things'} on it`}
-          selectedId={selected?.id}
-          onItemClick={teacher && !full ? setSelected : undefined}
+          avatar={null}
+          classmates={mates.data ?? []}
+          selectedId={selected?.id ?? null}
+          label={`${className}'s reef world`}
+          title={`${className}'s reef`}
+          onExit={() => {
+            setSelected(null)
+            setExploring(false)
+          }}
+          mode="teacher"
+          nameTags={nameTags}
+          onItem={(id) => setSelected(items.find((i) => i.id === id) ?? null)}
+          bottom={selectedCard}
         />
       )}
+      <ReefScene
+        items={items}
+        water={reefWater(items)}
+        label={`${className}'s reef with ${placed.length} ${placed.length === 1 ? 'thing' : 'things'} on it`}
+        selectedId={selected?.id}
+        onItemClick={teacher && !full ? setSelected : undefined}
+      />
       <div className="reef-text">
         <p className="reef-title">
           {className}'s reef{' '}
@@ -145,7 +163,7 @@ export function ClassReef({
               {classGoal.by && ` by ${formatShortDate(`${classGoal.by}T12:00:00`)}`}
               {classGoal.reward && ` for ${classGoal.reward}`}.{' '}
               {average >= classGoal.stars
-                ? 'Reached! 🎉'
+                ? 'Reached!'
                 : `Now ${average}, ${Math.round((classGoal.stars - average) * 10) / 10} to go.`}
             </p>
             <span className="reef-goal-bar" aria-hidden="true">
@@ -216,24 +234,7 @@ export function ClassReef({
             </button>
           </form>
         )}
-        {teacher && selected && !full && (
-          <div className="reef-selected" role="status">
-            <p>
-              <strong>{reefCatalogItem(selected.itemId)?.name}</strong>, level {selected.level},
-              added by {selected.addedBy ?? 'a student who left'}
-              {selected.spent > 0 && ` (${selected.spent} coins)`}.
-              {selected.cheers > 0 &&
-                ` ${selected.cheers} ${selected.cheers === 1 ? 'cheer' : 'cheers'} from classmates.`}
-            </p>
-            <button
-              type="button"
-              className="button button--secondary button--small"
-              onClick={() => void remove(selected)}
-            >
-              Remove{selected.spent > 0 ? ' and refund' : ''}
-            </button>
-          </div>
-        )}
+        {!exploring && !full && selectedCard}
         {teacher && !selected && placed.length > 0 && !full && (
           <p className="muted reef-hint">Select anything on the reef to see who added it.</p>
         )}
@@ -299,10 +300,10 @@ export function ClassReef({
               className="button button--secondary button--small"
               onClick={() => {
                 setSelected(null)
-                setExploring((e) => !e)
+                setExploring(true)
               }}
             >
-              {exploring ? 'Back to the reef picture' : 'Explore the reef world'}
+              Explore the reef world
             </button>
           )}
           {teacher && document.fullscreenEnabled && (

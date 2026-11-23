@@ -5,7 +5,7 @@ import { LeaderboardDialog } from '@/app/components/LeaderboardDialog'
 import { ClassReef } from '@/app/components/ClassReef'
 import { GameCover, GameShelf } from '@/app/components/GameCover'
 import { streak } from '@/lib/badges'
-import { todaysReview } from '@/lib/review'
+import { REVIEW_COINS, todaysReview } from '@/lib/review'
 import { LazyGamePlayer } from '@/app/components/LazyGamePlayer'
 import { Link } from '@/app/components/Link'
 import { ShopDialog } from '@/app/components/ShopDialog'
@@ -26,12 +26,14 @@ import { listPlayAnswers } from '@/lib/results'
 import type { Profile } from '@/lib/profiles'
 import { buyCosmetic, equipCosmetic, loadMyCosmetics } from '@/lib/shop'
 
+const CLASS_KEY = 'koral:student-class'
+
 function JoinClassForm({
   first,
   onJoined,
 }: {
   first: boolean
-  onJoined: (className: string) => void
+  onJoined: (className: string, classId: string) => void
 }) {
   const [code, setCode] = useState('')
   const [pending, setPending] = useState(false)
@@ -44,7 +46,7 @@ function JoinClassForm({
     try {
       const joined = await joinClass(code)
       setCode('')
-      onJoined(joined.name)
+      onJoined(joined.name, joined.id)
     } catch (err) {
       setError(errorMessage(err))
     } finally {
@@ -126,6 +128,22 @@ export function StudentHome({ profile }: { profile: Profile }) {
   }
 
   const [joinedMessage, setJoinedMessage] = useState<string | null>(null)
+  // With several classes, one shows at a time; the choice is remembered on this device.
+  const [pickedClass, setPickedClass] = useState(() => {
+    try {
+      return localStorage.getItem(CLASS_KEY)
+    } catch {
+      return null
+    }
+  })
+  function pickClass(id: string) {
+    setPickedClass(id)
+    try {
+      localStorage.setItem(CLASS_KEY, id)
+    } catch {
+      // Private windows can refuse storage; the pick still holds for this visit.
+    }
+  }
   const [playing, setPlaying] = useState<{
     gameId: string
     game: PlayableGame
@@ -213,6 +231,9 @@ export function StudentHome({ profile }: { profile: Profile }) {
   const classList = classes.data ?? []
   const allGames = [...(games.data ?? [])].sort(byDueDate)
   const nextGame = allGames.find((g) => !bestScore(g.id))
+  const shownClass = classList.find((c) => c.id === pickedClass) ?? classList[0]
+  const toPlay = (classId: string) =>
+    allGames.filter((g) => g.class_id === classId && !bestScore(g.id)).length
   const firstName = profile.display_name.split(' ')[0] || 'there'
   const lede = classes.loading
     ? 'Loading your games…'
@@ -282,11 +303,7 @@ export function StudentHome({ profile }: { profile: Profile }) {
         <header className="title-row">
           <h1 className="greeting">Hi, {firstName}</h1>
           <p className="lede">{lede}</p>
-          {days.current >= 2 && (
-            <p className="streak-chip">
-              <span aria-hidden="true">🔥</span> {days.current} days in a row
-            </p>
-          )}
+          {days.current >= 2 && <p className="streak-chip">{days.current} days in a row</p>}
         </header>
         {joinedMessage && (
           <p className="success" role="status">
@@ -310,8 +327,8 @@ export function StudentHome({ profile }: { profile: Profile }) {
               Today's review
             </h2>
             <p className="muted">
-              Questions you missed before are back. Getting them right now helps you remember
-              {rewardsOn ? ', and each one earns 5 coins (up to 25 a day).' : '.'}
+              Questions you missed are back for another try.
+              {rewardsOn && ` Each right answer earns ${REVIEW_COINS} coins.`}
             </p>
             <ul className="review-games">
               {review.data!.map((group) => {
@@ -353,11 +370,34 @@ export function StudentHome({ profile }: { profile: Profile }) {
                 <GameShelf />
               </section>
             )}
-            {classList.map((c) => {
+            {classList.length > 1 && (
+              <nav className="class-tabs" aria-label="Your classes">
+                {classList.map((c) => {
+                  const left = toPlay(c.id)
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      className="class-tab"
+                      aria-pressed={c.id === shownClass?.id}
+                      onClick={() => pickClass(c.id)}
+                    >
+                      <span className="class-tab-name">{c.name}</span>
+                      <span className="class-tab-meta">
+                        {left === 0 ? 'All played' : `${left} to play`}
+                      </span>
+                    </button>
+                  )
+                })}
+              </nav>
+            )}
+            {(shownClass ? [shownClass] : []).map((c) => {
               const classGames = allGames.filter((g) => g.class_id === c.id)
               return (
                 <section key={c.id} className="student-class">
-                  <h2 className="section-title">{c.name}</h2>
+                  <h2 className={classList.length > 1 ? 'visually-hidden' : 'section-title'}>
+                    {c.name}
+                  </h2>
                   {c.reef_enabled && (
                     <ClassReef
                       classId={c.id}
@@ -397,18 +437,20 @@ export function StudentHome({ profile }: { profile: Profile }) {
                                     !overdue &&
                                     ` · Due ${formatShortDate(game.due_at)}`}
                                 </span>
-                                {overdue && (
-                                  <span className="play-card-due">
-                                    Was due {formatShortDate(game.due_at!)}. You can still play!
-                                  </span>
-                                )}
+                                {/* Every card has the same parts, so a row of cards ends level. */}
                                 <span className="play-card-foot">
                                   <span className="play-card-best">
-                                    {!best
-                                      ? 'Not played yet'
-                                      : GAME_TEMPLATES[game.template].scoring === 'points'
-                                        ? `Best: ${bestPoints(game.id).toLocaleString()} points`
-                                        : `Best: ${best.score} of ${best.total}`}
+                                    {overdue ? (
+                                      <span className="play-card-due">
+                                        Was due {formatShortDate(game.due_at!)}
+                                      </span>
+                                    ) : !best ? (
+                                      'Not played yet'
+                                    ) : GAME_TEMPLATES[game.template].scoring === 'points' ? (
+                                      `Best: ${bestPoints(game.id).toLocaleString()} points`
+                                    ) : (
+                                      `Best: ${best.score} of ${best.total}`
+                                    )}
                                   </span>
                                   <span className="button button--primary button--small">
                                     {opening === game.id
@@ -473,7 +515,8 @@ export function StudentHome({ profile }: { profile: Profile }) {
             )}
             <JoinClassForm
               first={!classes.loading && classList.length === 0}
-              onJoined={(name) => {
+              onJoined={(name, id) => {
+                pickClass(id)
                 setJoinedMessage(`You joined ${name}!`)
                 classes.reload()
               }}

@@ -43,7 +43,7 @@ function sameSet(a: readonly number[], b: readonly number[]): boolean {
 }
 
 /** The right list for an 'order' or 'match' question: the items in order, or each left's right. */
-export function correctList(question: Question): string[] | null {
+function correctList(question: Question): string[] | null {
   if (question.type === 'order') return question.items
   if (question.type === 'match') return question.pairs.map((p) => p.right)
   return null

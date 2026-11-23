@@ -66,7 +66,7 @@ export function vertexColors(water: string): number[][] {
 const SHAFT_FACTOR = 0.6
 
 /** Where ridges and sand sit inside each district row. */
-export const GROUND_BAND = 90
+const GROUND_BAND = 90
 
 export type Layers = {
   /** Call every frame with the camera's scroll and the time in ms. */

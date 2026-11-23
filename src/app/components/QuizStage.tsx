@@ -78,6 +78,8 @@ export function QuizStage({
   const [hint, setHint] = useState<string | null>(null)
   const [result, setResult] = useState<AnswerResult | null>(null)
   const [score, setScore] = useState(0)
+  // Right or wrong per answered question, for the progress bar.
+  const [marks, setMarks] = useState<boolean[]>([])
   const [secondsLeft, setSecondsLeft] = useState(timeLimitSeconds)
   const shownAt = useRef(0) // set when each question appears
   const cardRef = useRef<HTMLDivElement>(null)
@@ -104,6 +106,7 @@ export function QuizStage({
           const nextScore = score + (graded.isCorrect ? 1 : 0)
           setResult(graded)
           setScore(nextScore)
+          setMarks((m) => [...m, graded.isCorrect])
           setPhase('result')
           playSound(graded.isCorrect ? 'correct' : 'wrong')
           onScoreChange?.({ score: nextScore, answered: index + 1, total })
@@ -242,6 +245,22 @@ export function QuizStage({
 
   return (
     <div className="quiz" ref={cardRef}>
+      <ol className="quiz-progress" aria-hidden="true">
+        {questions.map((q, i) => (
+          <li
+            key={q.id}
+            className={
+              i < marks.length
+                ? marks[i]
+                  ? 'quiz-progress-step quiz-progress-step--right'
+                  : 'quiz-progress-step quiz-progress-step--wrong'
+                : i === index
+                  ? 'quiz-progress-step quiz-progress-step--now'
+                  : 'quiz-progress-step'
+            }
+          />
+        ))}
+      </ol>
       <div className="quiz-top">
         <span className="num">
           Question {index + 1} of {total}
