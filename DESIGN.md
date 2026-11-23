@@ -26,6 +26,9 @@ colors:
   pill-warning-ink: '#7a4300'
   pill-neutral-bg: '#edf1f4'
   pill-neutral-ink: '#3f5061'
+  on-navy-text: '#cfe0ee'
+  on-navy-muted: '#9fc0d6'
+  selection: '#cfeaf3'
   cover-coral: '#ff7f6e'
   cover-cyan: '#1fb5c9'
 typography:
@@ -213,7 +216,8 @@ chrome stays navy, teal and neutrals.
 
 ### Named Rules
 
-**The App-Size Title Rule.** Titles stay between 16px and 32px on app screens. Big type belongs to the games.
+**The App-Size Title Rule.** Titles stay between 16px and 32px on app screens. Big type belongs to the games and the
+signed-out landing page (headline 38-64px fluid, section titles 30-44px, row titles 26px, lede 17-19px).
 
 **The Grade 3 Rule.** Student-facing copy is one or two short sentences; a heading never needs a sub-paragraph to
 make sense.

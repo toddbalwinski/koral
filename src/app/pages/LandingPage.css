@@ -1,0 +1,453 @@
+/* Landing page for signed-out visitors ("The Calm Harbour", DESIGN.md). Real screens carry the page; the only
+   colour field is the navy reef band. Persuade surface, so headlines run larger than app titles. */
+
+.lp {
+  min-height: 100vh;
+  background: var(--ground);
+  color: var(--text);
+}
+
+.lp ::selection {
+  background: var(--selection);
+  color: var(--text);
+}
+
+/* ---------- Top bar ---------- */
+
+.lp-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 16px 40px;
+  background: var(--ground);
+}
+
+.lp-brand {
+  display: inline-flex;
+  line-height: 0;
+}
+
+.lp-links {
+  display: flex;
+  gap: 28px;
+  margin-left: auto;
+}
+
+.lp-links a {
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.lp-links a:hover {
+  color: var(--text);
+}
+
+.lp-signin {
+  min-height: 40px;
+  padding: 0 20px;
+  font-size: 15px;
+}
+
+.lp a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* ---------- Hero ---------- */
+
+.lp-hero {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 48px 40px 0;
+  text-align: center;
+}
+
+.lp-title {
+  max-width: 22ch;
+  margin: 0 auto;
+  font-size: clamp(38px, 5vw, 64px);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.lp-lede {
+  max-width: 60ch;
+  margin: 24px auto 0;
+  color: var(--muted);
+  font-size: 19px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.lp-actions {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  margin-top: 32px;
+}
+
+.lp-cta {
+  min-height: 48px;
+  padding: 0 28px;
+  font-size: 16px;
+}
+
+.lp-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+/* The teacher's class page with the student's game overlapping it: one class, both sides. */
+.lp-stage {
+  position: relative;
+  max-width: 1040px;
+  margin: 40px auto 0;
+}
+
+.lp-screen {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.lp-stage-main {
+  box-shadow: 0 24px 60px rgb(6 44 85 / 0.14); /* floats: the product window */
+  animation: lp-rise 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.lp-stage-side {
+  position: absolute;
+  right: -48px;
+  top: 34%;
+  width: 42%;
+  border-color: rgb(255 255 255 / 0.4);
+  box-shadow: 0 24px 60px rgb(6 44 85 / 0.28); /* floats over the class page */
+  animation: lp-rise 700ms 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.lp-caption {
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* Starts visible: only the position settles, so the product shows at once. */
+@keyframes lp-rise {
+  from {
+    transform: translateY(24px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-stage-main,
+  .lp-stage-side {
+    animation: none;
+  }
+}
+
+/* ---------- Sections ---------- */
+
+.lp-section {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 120px 40px 0;
+}
+
+.lp-section-title {
+  max-width: 22ch;
+  font-size: clamp(30px, 3.4vw, 44px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.lp-row {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 64px;
+  align-items: center;
+  margin-top: 72px;
+}
+
+.lp-row--flip {
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+}
+
+.lp-row--flip .lp-copy {
+  order: 2;
+}
+
+.lp-copy h3 {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.lp-copy p {
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+.lp-copy ul {
+  display: grid;
+  gap: 10px;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lp-copy li {
+  position: relative;
+  padding-left: 22px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.lp-copy li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 0.62em;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.lp-figure {
+  margin: 0;
+}
+
+.lp-figure .lp-screen {
+  box-shadow: 0 18px 48px rgb(6 44 85 / 0.1); /* floats: a product window */
+}
+
+/* ---------- The reef band ---------- */
+
+.lp-band {
+  margin-top: 140px;
+  background: var(--primary);
+  color: #fff;
+}
+
+.lp-band-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  gap: 64px;
+  align-items: center;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 96px 40px;
+}
+
+.lp-band-copy h2 {
+  font-size: clamp(30px, 3.4vw, 44px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  color: #fff;
+  text-wrap: balance;
+}
+
+.lp-band-copy p {
+  margin: 18px 0 0;
+  color: var(--on-navy-text);
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+.lp-figure--dark .lp-screen {
+  border-color: rgb(255 255 255 / 0.18);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.35); /* floats over the band */
+}
+
+.lp-figure--dark figcaption {
+  margin-top: 12px;
+  color: var(--on-navy-muted);
+  font-size: 13px;
+}
+
+/* ---------- Facts ---------- */
+
+.lp-facts dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 64px;
+  margin: 48px 0 0;
+}
+
+.lp-facts dl > div {
+  padding: 24px 0;
+  border-top: 1px solid var(--border);
+}
+
+.lp-facts dt {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.lp-facts dd {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+/* ---------- Close ---------- */
+
+.lp-close {
+  padding-bottom: 120px;
+}
+
+.lp-close-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 40px 48px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.lp-close-card h2 {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.lp-close-card p {
+  max-width: 52ch;
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 1.55;
+}
+
+.lp-close-actions {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  flex: none;
+}
+
+.lp-close-actions span {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.lp-foot {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 28px 40px 40px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.lp-foot p {
+  margin: 0 auto 0 0;
+}
+
+.lp-foot a {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* ---------- Smaller screens ---------- */
+
+@media (max-width: 860px) {
+  .lp-bar {
+    padding: 12px 20px;
+  }
+
+  .lp-links {
+    display: none;
+  }
+
+  .lp-signin {
+    margin-left: auto;
+  }
+
+  .lp-hero {
+    padding: 48px 20px 0;
+  }
+
+  .lp-lede {
+    font-size: 17px;
+  }
+
+  .lp-stage {
+    margin-top: 40px;
+    padding-bottom: 40px;
+  }
+
+  .lp-stage-side {
+    right: -8px;
+    width: 52%;
+  }
+
+  .lp-section {
+    padding: 80px 20px 0;
+  }
+
+  .lp-row,
+  .lp-row--flip,
+  .lp-band-inner {
+    grid-template-columns: 1fr;
+    gap: 32px;
+    margin-top: 48px;
+  }
+
+  .lp-row--flip .lp-copy {
+    order: 0;
+  }
+
+  .lp-band {
+    margin-top: 96px;
+  }
+
+  .lp-band-inner {
+    margin-top: 0;
+    padding: 64px 20px;
+  }
+
+  .lp-facts dl {
+    grid-template-columns: 1fr;
+  }
+
+  .lp-close-card {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 28px 24px;
+  }
+
+  .lp-close-actions {
+    justify-items: start;
+  }
+
+  .lp-foot {
+    flex-wrap: wrap;
+    padding: 24px 20px 32px;
+  }
+}

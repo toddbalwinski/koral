@@ -50,7 +50,9 @@ const AFTER_SIGN_IN = 'koral:after-sign-in'
 /** Remembers where a signed-out visitor was going, so sign-in can bring them back. */
 export function rememberPathForSignIn(): void {
   try {
-    if (location.pathname !== '/') sessionStorage.setItem(AFTER_SIGN_IN, location.pathname)
+    if (location.pathname !== '/' && location.pathname !== '/sign-in') {
+      sessionStorage.setItem(AFTER_SIGN_IN, location.pathname)
+    }
   } catch {
     // Storage can be blocked; they land on the home screen instead.
   }
