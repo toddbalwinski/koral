@@ -52,8 +52,7 @@
 - **Reef World, next steps:** migrations are applied (2026-11-12), but the world hasn't been clicked through on the
   live project yet (`supabase/seed/fake-class.sql` fills a class with 25 fake students for that). Caps (8 per student, 5 per enrolled student, 40-200 per class) and the 23
   building prices are guesses to check with a real class. Frame rates were measured only on this machine's
-  SwiftShader (56 fps at 4x throttle); check a real Chromebook. Changing your fish restarts the world (you land
-  back at Home). The world opens from a button; the 400 x 200 picture is still the default view and the no-WebGL
+  SwiftShader (56 fps at 4x throttle); check a real Chromebook. The world opens from a button; the 400 x 200 picture is still the default view and the no-WebGL
   fallback (`pictureToWorld`/`worldToPicture` in `reef.ts` convert, delete them with the picture). Name tags and
   pause reach students on their next page load. The perf harness can photograph the world:
   `?game=reef-world&show=id:level@plot&go=x,y&water=sunlit`.

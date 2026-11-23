@@ -80,7 +80,8 @@ export function ReefPage({
   const session = useSession()
   const [avatarRev, setAvatarRev] = useState(0)
   const avatar = useAsync(getMyAvatar, [avatarRev])
-  const mates = useAsync(() => listClassAvatars(classId), [classId, avatarRev])
+  // Not reloaded when your own fish changes: it is filtered out below, and a new list would restart the world.
+  const mates = useAsync(() => listClassAvatars(classId), [classId])
   const [editing, setEditing] = useState(false)
   const [savingFish, setSavingFish] = useState(false)
   const firstLook = useMemo(() => randomAvatar(), [])

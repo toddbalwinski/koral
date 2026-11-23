@@ -172,7 +172,7 @@ Checks are green on `cleanup-and-polish` (typecheck, lint, 303 unit tests). Thes
       with chunk 6 it can also spend API credit. Needed before the worksheet tool goes live.
 - [x] **Quiz downloads Phaser** [Sonnet]: `GamePlayer.tsx` imports `PhaserGame` directly; lazy-load it so the
       Quiz template doesn't pull the Phaser chunk.
-- [ ] **Reef World restarts too easily** [Opus]: any change to `ReefWorldData` other than `live` restarts the
+- [x] **Reef World restarts too easily** [Opus]: any change to `ReefWorldData` other than `live` restarts the
       world (changing your fish sends you back to Home). Move the fish into the live channel.
 - [ ] **Flaky Wi-Fi** (was chunk 4) [Opus]: answers wait in a queue on the device and retry until the server
       has them, instead of "Oops, tap again". Touches the answer protocol and must not double-submit.

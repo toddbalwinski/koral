@@ -11,16 +11,7 @@ type Props = Omit<ReefWorldData, 'live'> & {
  * The explorable reef. Phaser is imported on demand (it's large) and destroyed on unmount.
  * Changing `live` updates the open world; changing anything else restarts it.
  */
-export function ReefWorld({
-  live,
-  avatar,
-  classmates,
-  water,
-  lowDetail,
-  mode,
-  nameTags,
-  label,
-}: Props) {
+export function ReefWorld({ live, classmates, water, lowDetail, mode, nameTags, label }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const latest = useRef(live)
 
@@ -38,7 +29,6 @@ export function ReefWorld({
       if (cancelled) return
       const game = startReefWorld(parent, {
         live: latest.current,
-        avatar,
         classmates,
         water,
         lowDetail,
@@ -56,7 +46,7 @@ export function ReefWorld({
       cancelled = true
       stop()
     }
-  }, [avatar, classmates, water, lowDetail, mode, nameTags])
+  }, [classmates, water, lowDetail, mode, nameTags])
 
   return <div ref={ref} className="reef-world" role="img" aria-label={label} />
 }

@@ -2,6 +2,13 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Reef World keeps running when your fish changes - `reef-fish-live`
+
+- The student's fish moved from the world's boot data into the `world-live` update: saving a new look swaps the
+  swimmer's texture in place instead of restarting the world (you used to land back at Home).
+- Two more restarts removed: the reef page reloaded the classmates list after you saved your own fish, and the
+  teacher's class reef passed a new empty list on every render while classmates loaded.
+
 ## Code fixes - `code-fixes`
 
 - **Phaser out of the main bundle**: `EventBus.ts` imported Phaser for its event emitter, and the reef page
