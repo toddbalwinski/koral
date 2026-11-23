@@ -2,6 +2,13 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Reading options - `reading-options`
+
+- A **Reading** menu in the student header with two switches, remembered per device (`src/lib/display.ts`):
+  **Easy-to-read letters** (Lexend, loaded only when turned on, with a little more letter, word and line space)
+  and **Strong colours** (darker text, muted text and lines through the CSS variables). Applied before the first
+  render from `main.tsx`. Not in the Phaser games or the teacher screens yet.
+
 ## Answers survive flaky Wi-Fi - `offline-answers`
 
 - A failed answer is retried automatically (1 s, 2 s, 4 s ... about 2 minutes) when the failure is a network one

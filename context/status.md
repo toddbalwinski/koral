@@ -69,6 +69,7 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
   **Cheer** a classmate's reef item once a day, and see the class's **reef goal** and how close it is.
 - Replay, or **practice just the questions they missed** (unscored and hidden from teachers), from the end screen or
   straight from their home screen.
+- Turn on **easy-to-read letters** or **strong colours** from the Reading menu (remembered on that device).
 - Turn on **Read aloud** to hear each question and its choices; after a wrong answer, see the teacher's
   **explanation** of why the right answer is right (when the teacher shows answers).
 - Open a top-10 leaderboard ("First L." names) when the teacher enabled it; ranked by points for speed-bonus and Reef Runner games.
