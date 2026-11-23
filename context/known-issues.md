@@ -22,7 +22,10 @@
   `supabase db push`, run `node scripts/baseline-migrations.mjs 20261111000011` and paste its SQL so a later push
   doesn't try to apply them again.
 - Fish Catch with 4 choices on small phone screens.
-- Behavior on slow or offline networks beyond the retry path ("Oops, tap again").
+- Offline answers (`offline-answers`) retry for about 2 minutes, then fall back to "Oops, tap again". Checked
+  with the mock and Playwright's offline mode, not on real school Wi-Fi. With a timer on, an answer that arrives
+  more than 5 s past the limit still counts as timed out (the server's timing check can't tell a slow network
+  from a slow student).
 - Every game on a real school Chromebook. With 4x CPU throttling in headless Chrome all four hold 60 fps on the
   Canvas renderer, but on software WebGL (SwiftShader) Reef Runner averages about 47 fps (the others about 59).
   See [perf-baseline.md](perf-baseline.md). After A2, Target Shoot is closest to its 5% limit on WebGL.
@@ -52,8 +55,7 @@
 - **Reef World, next steps:** migrations are applied (2026-11-12), but the world hasn't been clicked through on the
   live project yet (`supabase/seed/fake-class.sql` fills a class with 25 fake students for that). Caps (8 per student, 5 per enrolled student, 40-200 per class) and the 23
   building prices are guesses to check with a real class. Frame rates were measured only on this machine's
-  SwiftShader (56 fps at 4x throttle); check a real Chromebook. Changing your fish restarts the world (you land
-  back at Home). The world opens from a button; the 400 x 200 picture is still the default view and the no-WebGL
+  SwiftShader (56 fps at 4x throttle); check a real Chromebook. The world opens from a button; the 400 x 200 picture is still the default view and the no-WebGL
   fallback (`pictureToWorld`/`worldToPicture` in `reef.ts` convert, delete them with the picture). Name tags and
   pause reach students on their next page load. The perf harness can photograph the world:
   `?game=reef-world&show=id:level@plot&go=x,y&water=sunlit`.

@@ -114,9 +114,8 @@ function boot() {
     const go = params.get('go')?.split(',').map(Number)
     if (go) setTimeout(() => emitGameEvent('swim-to', { x: go[0], y: go[1] }), 600)
     game = startReefWorld(document.getElementById('game')!, {
-      live: { items: show, highlightPlots: [], pickSpot: false, selectedId: null },
+      live: { items: show, highlightPlots: [], pickSpot: false, selectedId: null, avatar: null },
       water: params.get('water') ?? 'deep',
-      avatar: null,
       classmates: [],
       lowDetail: params.get('low') === '1',
       // mode=teacher hides the swimmer (scripts/reef-icons.mjs photographs buildings alone).

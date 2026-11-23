@@ -6,7 +6,6 @@ export type ReefWorldData = {
   /** Where things start; later changes arrive as `world-live` events. */
   live: WorldLive
   water: string
-  avatar: Avatar | null
   classmates: ClassAvatar[]
   /** Fewer layers and effects, for slow devices. */
   lowDetail: boolean
@@ -24,4 +23,6 @@ export type WorldLive = {
   /** True while a free decor or creature is being placed: the next tap on the sea picks the spot. */
   pickSpot: boolean
   selectedId: string | null
+  /** The student's own fish; a new look swaps the swimmer's texture in place. */
+  avatar: Avatar | null
 }

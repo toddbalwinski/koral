@@ -4,6 +4,7 @@ import { ReefScene } from '@/app/components/ReefScene'
 import { ReefWorldStage } from '@/app/components/ReefWorldStage'
 import { useAsync } from '@/app/hooks/useAsync'
 import { useClassReef } from '@/app/hooks/useClassReef'
+import type { ClassAvatar } from '@/lib/avatars'
 import { listClassAvatars } from '@/lib/avatarsApi'
 import { webglAvailable } from '@/lib/capabilities'
 import { removeReefItem, setReefGoal, setReefNameTags, setReefPaused } from '@/lib/classes'
@@ -12,6 +13,9 @@ import { formatShortDate } from '@/lib/dates'
 import { errorMessage } from '@/lib/errors'
 import { nextUnlockText, reefCatalogItem, reefWater } from '@/lib/reef'
 import type { ReefPlacement } from '@/lib/reef'
+
+// A stable empty list: a new [] each render would restart the reef world while classmates load.
+const NO_CLASSMATES: ClassAvatar[] = []
 
 /**
  * The reef panel for a class page. Students see it and, with rewards on, a link to the reef shop.
@@ -119,7 +123,7 @@ export function ClassReef({
           items={items}
           water={reefWater(items)}
           avatar={null}
-          classmates={mates.data ?? []}
+          classmates={mates.data ?? NO_CLASSMATES}
           selectedId={selected?.id ?? null}
           label={`${className}'s reef world`}
           title={`${className}'s reef`}
