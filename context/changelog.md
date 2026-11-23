@@ -2,6 +2,20 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## UI upgrade, first pass - `ui-upgrade`
+
+Screens checked in a real browser (Playwright MCP, `?demo` mock, 1366x768); the progress bar and switches follow
+21st.dev references, rebuilt in plain CSS on native elements (no Tailwind or Radix added).
+
+- **Quiz**: a progress bar with one step per question (green right, red wrong, accent for the current one) and
+  bigger answer buttons (64px, 20px text).
+- **Class settings**: the leaderboard, coins and reef checkboxes are now switches (`role="switch"`) in cards that
+  highlight when on, side by side.
+- **Headings**: page greetings and the end-screen title use bold Instrument Sans instead of the thin Instrument
+  Serif (easier for young readers; one less font to download).
+- **Fixes**: link-styled buttons ("Add to the reef") no longer show an underline; the review card says what it
+  means in one short line.
+
 ## Cleanup and polish - `cleanup-and-polish`
 
 - **UI pass** (taste skill, app-screen rules, measured with its inspector and linter before and after): page titles
