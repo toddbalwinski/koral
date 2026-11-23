@@ -688,6 +688,8 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
     chosen_indexes,
     answer_list,
   }) => {
+    // Like supabase-js when the device is offline: the request never reaches the server.
+    if (!navigator.onLine) return fail('TypeError: Failed to fetch')
     const previous = db.play_answers.find(
       (a) =>
         a.session_id === session_id &&
