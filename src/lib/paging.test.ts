@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { allPages, PAGE_SIZE } from '@/lib/paging'
+import { allPages, idBatches, IN_BATCH, PAGE_SIZE } from '@/lib/paging'
 
 describe('allPages', () => {
   it('keeps reading until a page comes back short', async () => {
@@ -36,5 +36,21 @@ describe('allPages', () => {
     await expect(allPages(async () => ({ data: null, error: new Error('nope') }))).rejects.toThrow(
       'nope',
     )
+  })
+})
+
+describe('idBatches', () => {
+  it('splits ids into sorted, unique batches of at most IN_BATCH', () => {
+    const ids = Array.from(
+      { length: IN_BATCH * 2 + 3 },
+      (_, i) => `id-${String(i).padStart(4, '0')}`,
+    )
+    const batches = idBatches([...ids].reverse().concat(ids[0]))
+    expect(batches.map((b) => b.length)).toEqual([IN_BATCH, IN_BATCH, 3])
+    expect(batches.flat()).toEqual(ids)
+  })
+
+  it('gives no batches for no ids', () => {
+    expect(idBatches([])).toEqual([])
   })
 })

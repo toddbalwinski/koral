@@ -439,6 +439,21 @@ try {
     await page.getByRole('button', { name: 'Back' }).click()
     check((await page.locator('dialog.builder').count()) === 0, 'Back closes the builder')
 
+    // Editing saves through save_question_set() and the change is there when reopened.
+    await timesTables.getByText('More').click()
+    await timesTables.getByRole('button', { name: 'Edit questions' }).click()
+    await toc.getByRole('button', { name: /What is 7 x 4/ }).click()
+    await page.getByRole('textbox', { name: 'Question 5', exact: true }).fill('What is 4 x 7?')
+    await page.getByRole('button', { name: 'Save questions' }).click()
+    await page.locator('dialog.builder').waitFor({ state: 'detached' })
+    await timesTables.getByText('More').click()
+    await timesTables.getByRole('button', { name: 'Edit questions' }).click()
+    check(
+      (await toc.getByRole('button', { name: /What is 4 x 7/ }).count()) === 1,
+      'edited questions are saved',
+    )
+    await page.getByRole('button', { name: 'Back' }).click()
+
     // URLs: the tab and an open results view survive a reload; Back goes back.
     await page.getByRole('tab', { name: /Students/ }).click()
     check(

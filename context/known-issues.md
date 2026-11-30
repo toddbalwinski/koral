@@ -69,8 +69,9 @@
   `public/_redirects` do this; another host needs its own rule, or a refresh on `/classes/...` is a 404.
 - Classroom errors are in `client_errors`; check it after a class uses the app:
   `select created_at, user_id, message, url from public.client_errors order by created_at desc limit 50;`
-- `play_answers` and `play_sessions` queries pass id lists in the URL (`.in(...)`); very large classes may hit URL
-  length limits. Move per-class summaries into RPCs if that happens (planned with teacher insights).
+- `play_answers` is read in batches of 100 play ids (`idBatches()`), so the URL stays short. `play_sessions` and
+  `game_instances` still pass all game / class ids in one URL; fine for a class's games, but a teacher with
+  hundreds of games in one class would need the same batching (or an RPC).
 
 - Typed answers are lowercased by JavaScript (previews) and Postgres (real grading); they can differ for some
   non-ASCII letters. The server's grade is the one that counts.

@@ -2,6 +2,17 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Audit fixes - `code-fixes`
+
+- Teacher insights, student profiles and the student home read answers in batches of 100 plays
+  (`idBatches()` in `paging.ts`); one request with every play id outgrew the URL limit after a few hundred plays.
+- Games and Reef World re-measure their canvas on any layout change (ResizeObserver), not only twice after start,
+  so taps can't land off target after something above the game moves (backlog #52).
+- Reef World shows the Reload screen if its code fails to download, instead of an empty box.
+- `draft-questions`: the grade sent to Claude is kept to 1-8, and a missing `ANTHROPIC_API_KEY` is reported
+  before the teacher's daily allowance is used.
+- The e2e mock answers `save_question_set` and the smoke test edits and saves a question.
+
 ## Landing page - `landing-page`
 
 - Signed-out visitors at `/` get a front page; **Sign in** (top right) opens the existing sign-in card at

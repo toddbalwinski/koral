@@ -1,6 +1,6 @@
 import type { Tables } from '@/lib/database.types'
 import type { FinishedPlay, GameInstance } from '@/lib/games'
-import { allPages } from '@/lib/paging'
+import { allPages, idBatches } from '@/lib/paging'
 import { supabase } from '@/lib/supabase'
 import type { Question, QuestionSet } from '@/lib/types'
 
@@ -22,19 +22,24 @@ export type PlayAnswer = Pick<
  * Later rounds of endless games repeat the questions, so they're left out of accuracy.
  */
 export async function listPlayAnswers(sessionIds: string[]): Promise<PlayAnswer[]> {
-  if (sessionIds.length === 0) return []
-  return allPages((from, to) =>
-    supabase
-      .from('play_answers')
-      .select(
-        'session_id, question_id, is_correct, chosen_index, answer_text, chosen_indexes, answer_list',
-      )
-      .in('session_id', sessionIds)
-      .eq('round', 0)
-      .order('session_id')
-      .order('question_id')
-      .range(from, to),
+  // In batches: a semester of plays puts too many ids in one request URL.
+  const batches = await Promise.all(
+    idBatches(sessionIds).map((ids) =>
+      allPages((from, to) =>
+        supabase
+          .from('play_answers')
+          .select(
+            'session_id, question_id, is_correct, chosen_index, answer_text, chosen_indexes, answer_list',
+          )
+          .in('session_id', ids)
+          .eq('round', 0)
+          .order('session_id')
+          .order('question_id')
+          .range(from, to),
+      ),
+    ),
   )
+  return batches.flat()
 }
 
 /**
