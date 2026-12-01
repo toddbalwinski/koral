@@ -1,0 +1,295 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-23T04:05:53.910303+00:00",
+  "title": "Design System: Koral",
+  "extensions": {
+    "colorMeta": {
+      "harbour-navy": {
+        "role": "primary",
+        "displayName": "Deep Harbour Navy",
+        "canonical": "#062c55",
+        "tonalRamp": [
+          "#020d1a",
+          "#03162a",
+          "#041f3b",
+          "#05274b",
+          "#385677",
+          "#768ba2",
+          "#b4c0cc",
+          "#e6eaee"
+        ]
+      },
+      "lagoon-teal": {
+        "role": "secondary",
+        "displayName": "Lagoon Teal",
+        "canonical": "#0e7fa6",
+        "tonalRamp": [
+          "#042632",
+          "#074053",
+          "#0a5974",
+          "#0c7092",
+          "#3e99b8",
+          "#7ab9ce",
+          "#b7d9e4",
+          "#e7f2f6"
+        ]
+      },
+      "cover-coral": {
+        "role": "tertiary",
+        "displayName": "Cover Coral",
+        "canonical": "#ff7f6e",
+        "tonalRamp": [
+          "#4d2621",
+          "#804037",
+          "#b2594d",
+          "#e07061",
+          "#ff998b",
+          "#ffb9af",
+          "#ffd9d4",
+          "#fff2f0"
+        ]
+      },
+      "cover-cyan": {
+        "role": "tertiary",
+        "displayName": "Cover Cyan",
+        "canonical": "#1fb5c9",
+        "tonalRamp": [
+          "#09363c",
+          "#105a64",
+          "#167f8d",
+          "#1b9fb1",
+          "#4cc4d4",
+          "#84d6e1",
+          "#bce9ef",
+          "#e9f8fa"
+        ]
+      },
+      "seafoam-mist": {
+        "role": "neutral",
+        "displayName": "Seafoam Mist",
+        "canonical": "#f3f7f9",
+        "tonalRamp": [
+          "#161c21",
+          "#252e37",
+          "#34414d",
+          "#415261",
+          "#6e7d8b",
+          "#9ba6af",
+          "#c9ced4",
+          "#edeff0"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Harbour Ink",
+        "canonical": "#0b2440",
+        "tonalRamp": [
+          "#030b13",
+          "#061220",
+          "#08192d",
+          "#0a2038",
+          "#3c5066",
+          "#798796",
+          "#b6bdc6",
+          "#e7e9ec"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page greetings and the end-screen title."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Secondary page titles."
+      },
+      "section": {
+        "displayName": "Section",
+        "purpose": "Card and section headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "All running copy; ledes 16px muted."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Buttons, tabs and field labels."
+      },
+      "pill": {
+        "displayName": "Pill",
+        "purpose": "Status and count chips."
+      },
+      "quiz-prompt": {
+        "displayName": "Quiz prompt",
+        "purpose": "The question in the Quiz game."
+      }
+    },
+    "shadows": [
+      {
+        "name": "menu-float",
+        "value": "0 8px 24px rgb(6 44 85 / 0.14)",
+        "purpose": "Dropdown menus."
+      },
+      {
+        "name": "dialog-float",
+        "value": "0 16px 40px rgb(6 44 85 / 0.2)",
+        "purpose": "Dialogs and the shop."
+      },
+      {
+        "name": "over-game-float",
+        "value": "0 20px 50px rgb(0 0 0 / 0.35)",
+        "purpose": "Cards shown on top of a running game."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.2, 0.7, 0.2, 1)",
+        "purpose": "Every app transition (140-200ms); off under reduced motion."
+      },
+      {
+        "name": "press",
+        "value": "scale(0.97) over 140ms",
+        "purpose": "Button press-down."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "560px"
+      },
+      {
+        "name": "tablet",
+        "value": "860px"
+      },
+      {
+        "name": "column",
+        "value": "1100px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one filled action in an area.",
+      "html": "<button class=\"ds-btn-primary\">Play</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;min-height:36px;padding:0 16px;border:1px solid transparent;border-radius:999px;background:var(--primary,#062c55);color:#fff;font:600 14px/1.2 'Instrument Sans',system-ui,sans-serif;cursor:pointer;transition:background-color 140ms cubic-bezier(0.2,0.7,0.2,1),transform 140ms cubic-bezier(0.2,0.7,0.2,1)}.ds-btn-primary:hover{background:var(--primary-hover,#0b4f8a)}.ds-btn-primary:active{transform:scale(0.97)}.ds-btn-primary:focus-visible{outline:2px solid var(--accent,#0e7fa6);outline-offset:2px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Every other action beside a primary.",
+      "html": "<button class=\"ds-btn-secondary\">Preview</button>",
+      "css": ".ds-btn-secondary{display:inline-flex;align-items:center;min-height:36px;padding:0 16px;border:1px solid var(--control,#a9bcc7);border-radius:999px;background:var(--surface,#fff);color:var(--text,#0b2440);font:600 14px/1.2 'Instrument Sans',system-ui,sans-serif;cursor:pointer;transition:border-color 140ms cubic-bezier(0.2,0.7,0.2,1)}.ds-btn-secondary:hover{border-color:var(--text,#0b2440)}.ds-btn-secondary:focus-visible{outline:2px solid var(--accent,#0e7fa6);outline-offset:2px}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Low-emphasis actions (Sign out, Close).",
+      "html": "<button class=\"ds-btn-ghost\">Sign out</button>",
+      "css": ".ds-btn-ghost{display:inline-flex;align-items:center;min-height:36px;padding:0 16px;border:1px solid transparent;border-radius:999px;background:transparent;color:var(--text,#0b2440);font:600 14px/1.2 'Instrument Sans',system-ui,sans-serif;cursor:pointer}.ds-btn-ghost:hover{background:var(--active,#dce7ed)}.ds-btn-ghost:focus-visible{outline:2px solid var(--accent,#0e7fa6);outline-offset:2px}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Label above, teal focus.",
+      "html": "<label class=\"ds-field\"><span>Class code from your teacher</span><input placeholder=\"ABC123\"></label>",
+      "css": ".ds-field{display:grid;gap:8px;font:500 14px 'Instrument Sans',system-ui,sans-serif;color:var(--text,#0b2440)}.ds-field input{min-height:40px;padding:8px 12px;border:1px solid var(--control,#a9bcc7);border-radius:10px;background:#fff;font:400 15px 'Instrument Sans',system-ui,sans-serif;color:var(--text,#0b2440)}.ds-field input:focus{outline:2px solid var(--accent,#0e7fa6);outline-offset:0;border-color:var(--accent,#0e7fa6)}"
+    },
+    {
+      "name": "Status Pill",
+      "kind": "chip",
+      "refersTo": "pill",
+      "description": "Small status note on a card.",
+      "html": "<span class=\"ds-pill ds-pill--warn\">Was due Nov 3</span>",
+      "css": ".ds-pill{display:inline-block;padding:2px 10px;border-radius:999px;background:#edf1f4;color:#3f5061;font:600 12px 'Instrument Sans',system-ui,sans-serif}.ds-pill--warn{background:#fff6dc;color:#7a4300}"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "White card with a hairline border, flat.",
+      "html": "<section class=\"ds-card\"><h3>Today's review</h3><p>Questions you missed are back for another try.</p></section>",
+      "css": ".ds-card{padding:16px 20px;border:1px solid var(--border,#d9e4ea);border-radius:16px;background:#fff;color:var(--text,#0b2440);font:400 15px/1.5 'Instrument Sans',system-ui,sans-serif}.ds-card h3{margin:0 0 4px;font-size:16px;font-weight:600}.ds-card p{margin:0;color:var(--muted,#4a5d6e)}"
+    },
+    {
+      "name": "Setting Switch",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Native checkbox as a switch, in a card that turns teal when on.",
+      "html": "<label class=\"ds-switch\"><input type=\"checkbox\" role=\"switch\" checked><span>Coins and the shop<small>Students earn coins for first-time right answers.</small></span></label>",
+      "css": ".ds-switch{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border:1px solid var(--border,#d9e4ea);border-radius:16px;background:#fff;font:600 14px 'Instrument Sans',system-ui,sans-serif;color:var(--text,#0b2440);cursor:pointer}.ds-switch:has(input:checked){border-color:var(--accent,#0e7fa6)}.ds-switch span{display:grid;gap:2px}.ds-switch small{font-weight:400;color:var(--muted,#4a5d6e)}.ds-switch input{appearance:none;position:relative;flex:none;width:40px;height:24px;margin:0;border-radius:12px;background:var(--control,#a9bcc7);cursor:pointer;transition:background-color 160ms}.ds-switch input::before{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform 160ms}.ds-switch input:checked{background:var(--primary,#062c55)}.ds-switch input:checked::before{transform:translateX(16px)}.ds-switch input:focus-visible{outline:2px solid var(--accent,#0e7fa6);outline-offset:2px}"
+    },
+    {
+      "name": "Quiz Answer",
+      "kind": "button",
+      "refersTo": "quiz-choice",
+      "description": "64px answer button with a key badge on the navy game stage.",
+      "html": "<button class=\"ds-quiz-choice\"><span class=\"ds-key\">1</span>sat</button>",
+      "css": ".ds-quiz-choice{display:flex;align-items:center;gap:12px;min-height:64px;width:280px;padding:12px 16px;border:2px solid var(--border,#d9e4ea);border-radius:14px;background:#fff;color:var(--text,#0b2440);font:500 20px 'Instrument Sans',system-ui,sans-serif;text-align:left;cursor:pointer;transition:border-color 140ms}.ds-quiz-choice:hover{border-color:var(--control,#a9bcc7)}.ds-quiz-choice:focus-visible{outline:2px solid var(--accent,#0e7fa6);outline-offset:2px}.ds-key{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--raised,#e8f0f4);font-size:14px;font-weight:600}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Calm Harbour",
+    "overview": "Koral's app pages are the harbour: quiet, clear water where teachers and students tie up, read what's next\nand set off. Colour and play live out at sea, in the games, the game covers and the class reef. The pages stay\ncalm so the sea can be loud: an off-white ground, white cards with hairline borders, one deep navy filled action\nper area, and teal reserved for data and focus.\n\nDensity follows the reader. Teacher screens (class page, builder, results, insights) are scannable working\nsurfaces on a centred 1,100px column; student screens use the same calm materials with bigger targets, fewer\nwords and the ocean art doing the welcoming. When a student steps into a game, the whole screen turns harbour\nnavy and the white question card becomes the only light in the room.",
+    "keyCharacteristics": [
+      "Calm off-white ground, white cards, hairline borders, almost no shadow.",
+      "One filled navy button per area; everything else is outline, ghost or text.",
+      "Teal marks data, progress and focus, never decoration.",
+      "Coral, cyan and sunshine yellow belong to the game covers and reef art, not to app chrome.",
+      "Pill-shaped controls and softly rounded (16px) cards throughout.",
+      "Bold sans headings; short, plain copy a grade 3 reader can follow."
+    ],
+    "rules": [
+      {
+        "name": "The One Filled Button Rule",
+        "body": "Each area of a screen has at most one Harbour Navy filled button. Every other action is secondary (outline), ghost or text.",
+        "section": "colors"
+      },
+      {
+        "name": "The Sea Stays at Sea Rule",
+        "body": "Coral, cyan and yellow appear in game covers, the reef and inside games. App chrome stays navy, teal and neutrals.",
+        "section": "colors"
+      },
+      {
+        "name": "The Strong Colours Rule",
+        "body": "The high-contrast reading option overrides only the neutral and status variables (`:root[data-contrast='high']`); new colours must be variables so they follow it.",
+        "section": "colors"
+      },
+      {
+        "name": "The App-Size Title Rule",
+        "body": "Titles stay between 16px and 32px on app screens. Big type belongs to the games.",
+        "section": "typography"
+      },
+      {
+        "name": "The Grade 3 Rule",
+        "body": "Student-facing copy is one or two short sentences; a heading never needs a sub-paragraph to make sense.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Harbour Rule",
+        "body": "Anything that sits in the page is flat. Only what floats above the page casts a shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep one Deep Harbour Navy filled button per area (The One Filled Button Rule).",
+      "Do use Lagoon Teal for progress, data and focus only.",
+      "Do put new colours in `:root` variables so the high-contrast option reaches them.",
+      "Do keep page titles between 16px and 32px and student copy to one or two short sentences.",
+      "Do keep shadows for floating layers only (menu, dialog, over-game card)."
+    ],
+    "donts": [
+      "Don't use coral, cyan or yellow in app chrome; they belong to game covers, the reef and the games.",
+      "Don't add a coloured bar down one side of a rounded card to mark it; use a full border, a tint or a label.",
+      "Don't add emoji, gradients or a violet accent to app screens (removed in the cleanup pass).",
+      "Don't bring back the thin serif for headings; headings are bold Instrument Sans."
+    ]
+  }
+}

@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { StatusScreen } from '@/app/components/StatusScreen'
 import { useAsync } from '@/app/hooks/useAsync'
 import { useSession } from '@/app/hooks/useSession'
-import { navigate, takePathAfterSignIn } from '@/app/router'
+import { navigate, takePathAfterSignIn, usePath } from '@/app/router'
+import { LandingPage } from '@/app/pages/LandingPage'
 import { RoleChoicePage } from '@/app/pages/RoleChoicePage'
 import { SignInPage } from '@/app/pages/SignInPage'
 import { StudentHome } from '@/app/pages/StudentHome'
@@ -18,6 +19,7 @@ function SignedInApp({ userId }: { userId: string }) {
   useEffect(() => {
     const path = takePathAfterSignIn()
     if (path) navigate(path, { replace: true })
+    else if (location.pathname === '/sign-in') navigate('/', { replace: true })
   }, [])
 
   const loaded = useAsync(() => getProfile(userId), [userId])
@@ -54,9 +56,11 @@ function SignedInApp({ userId }: { userId: string }) {
 
 export function App() {
   const session = useSession()
+  const path = usePath()
 
   if (session === undefined) return <StatusScreen message="Loading…" />
-  if (!session) return <SignInPage />
+  // Signed out: the front page at /, the sign-in card everywhere else (deep links come back after).
+  if (!session) return path === '/' ? <LandingPage /> : <SignInPage />
   // Keyed so switching accounts resets all signed-in state.
   return <SignedInApp key={session.user.id} userId={session.user.id} />
 }

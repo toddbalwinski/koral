@@ -68,7 +68,7 @@ export class ReefWorldScene extends Scene {
     this.scale.on('resize', fit)
 
     // The swimmer wears the student's own look (a plain default until they make one).
-    const swimmerKey = drawFishTexture(this, this.world.avatar ?? DEFAULT_AVATAR)
+    const swimmerKey = drawFishTexture(this, this.world.live.avatar ?? DEFAULT_AVATAR)
     drawFishTexture(this, DEFAULT_AVATAR) // the plain fish that drift by
     this.fish = startFish(WORLD_WIDTH / 2, WORLD_HEIGHT / 2 - 100)
     // The teacher has no fish of their own: the same steering moves an invisible camera point.
@@ -97,6 +97,7 @@ export class ReefWorldScene extends Scene {
     const stopLive = onGameEvent('world-live', (live) => {
       this.live = live
       this.placed.apply(live)
+      this.fishSprite.setTexture(drawFishTexture(this, live.avatar ?? DEFAULT_AVATAR))
     })
     // While picking a spot, a tap on the open sea chooses it instead of steering the fish.
     this.input_ = createInput(this, (spot) => {

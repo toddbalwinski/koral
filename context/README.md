@@ -4,6 +4,8 @@ Living notes for Koral. Read these before starting work; update them when you fi
 
 | Doc                                          | Read it to...                                                                                                                   |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| [../PRODUCT.md](../PRODUCT.md)               | Know who Koral is for, its position, and its product principles (Impeccable reads it)                                           |
+| [../DESIGN.md](../DESIGN.md)                 | Follow the visual system: colours, type, shapes, components, named rules ("The Calm Harbour")                                   |
 | [CLAUDE.md](CLAUDE.md)                       | Learn the rules, commands, and recipes for changing the code (written for AI assistants, useful for everyone)                   |
 | [status.md](status.md)                       | See what the product does today, by role                                                                                        |
 | [changelog.md](changelog.md)                 | See what has been built, in order, with branches and commits                                                                    |
@@ -18,6 +20,7 @@ Living notes for Koral. Read these before starting work; update them when you fi
 | [authoring-script.md](authoring-script.md)   | Run the timed teacher usability test (10-question game in under 5 minutes)                                                      |
 | [game-design.md](game-design.md)             | Build game feel, stars, coins, goals, presets, the class reef, or cosmetics (the spec; cite its sections)                       |
 | [upgrade-plan.md](upgrade-plan.md)           | See the chunked plan (worksheet import, games, UI, code fixes), each task tagged Opus or Sonnet                                 |
+| [worksheet-import.md](worksheet-import.md)   | Understand and deploy the worksheet-to-questions tool (edge function + Claude)                                                  |
 | [reef-world-design.md](reef-world-design.md) | Understand the explorable reef world: districts, plots, buildings, avatars, the tour (and its build plan in reef-world-plan.md) |
 
 ## Keeping these up to date
@@ -30,5 +33,5 @@ When you finish a branch:
 4. Mark finished items in `backlog.md` (strike through and say which branch) and adjust `roadmap.md`.
 5. Add anything you learned the hard way to `known-issues.md` or the rules in `CLAUDE.md`.
 
-`CLAUDE.md` is only loaded automatically by Claude Code when it sits in the repo root. It lives here
-so the notes stay together; copy or symlink it to the root if you want that behavior.
+`CLAUDE.md` lives here so the notes stay together; the repo root has a symlink to it, so Claude Code loads it
+automatically.

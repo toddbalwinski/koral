@@ -53,6 +53,23 @@ async function open(as) {
 }
 
 try {
+  // Signed out: the landing page, then Sign in (top right) opens the sign-in card, and back.
+  {
+    const { context, page, errors } = await open('signed-out')
+    await page.getByRole('heading', { level: 1, name: /Turn the worksheets/ }).waitFor()
+    check(true, 'a signed-out visitor lands on the front page')
+    await page.getByRole('banner').getByRole('link', { name: 'Sign in' }).click()
+    await page.getByRole('button', { name: 'Sign in with Google' }).waitFor()
+    check(new URL(page.url()).pathname === '/sign-in', 'Sign in in the top bar opens /sign-in')
+    await page.getByRole('link', { name: /About Koral/ }).click()
+    await page.getByRole('heading', { level: 1, name: /Turn the worksheets/ }).waitFor()
+    check(
+      errors.length === 0,
+      `the front page and sign-in have no page errors (${errors.join('; ')})`,
+    )
+    await context.close()
+  }
+
   // Student: home, play with the keyboard, end screen, back home.
   {
     const { context, page, errors } = await open('student')
@@ -422,6 +439,21 @@ try {
     await page.getByRole('button', { name: 'Back' }).click()
     check((await page.locator('dialog.builder').count()) === 0, 'Back closes the builder')
 
+    // Editing saves through save_question_set() and the change is there when reopened.
+    await timesTables.getByText('More').click()
+    await timesTables.getByRole('button', { name: 'Edit questions' }).click()
+    await toc.getByRole('button', { name: /What is 7 x 4/ }).click()
+    await page.getByRole('textbox', { name: 'Question 5', exact: true }).fill('What is 4 x 7?')
+    await page.getByRole('button', { name: 'Save questions' }).click()
+    await page.locator('dialog.builder').waitFor({ state: 'detached' })
+    await timesTables.getByText('More').click()
+    await timesTables.getByRole('button', { name: 'Edit questions' }).click()
+    check(
+      (await toc.getByRole('button', { name: /What is 4 x 7/ }).count()) === 1,
+      'edited questions are saved',
+    )
+    await page.getByRole('button', { name: 'Back' }).click()
+
     // URLs: the tab and an open results view survive a reload; Back goes back.
     await page.getByRole('tab', { name: /Students/ }).click()
     check(
@@ -585,6 +617,20 @@ try {
       (await page.getByRole('navigation', { name: 'Questions' }).getByRole('listitem').count()) ===
         3,
       'pasted spreadsheet rows become questions in the builder',
+    )
+    // Draft questions from a worksheet (the mock's draft-questions function answers with two).
+    await page.getByRole('button', { name: 'From a worksheet' }).click()
+    await page.getByLabel(/Worksheet file/).setInputFiles({
+      name: 'sheet.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF'),
+    })
+    await page.getByRole('button', { name: 'Draft questions' }).click()
+    await page.getByRole('button', { name: 'Add 2 questions' }).click()
+    check(
+      (await page.getByRole('navigation', { name: 'Questions' }).getByRole('listitem').count()) ===
+        5,
+      'a worksheet becomes draft questions in the builder',
     )
     await page.getByRole('button', { name: 'Done' }).click()
     check(errors.length === 0, `no page errors (${errors.join('; ')})`)

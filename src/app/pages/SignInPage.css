@@ -36,7 +36,6 @@
 
 .sign-in-tagline {
   margin: 0;
-  font-family: ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
   font-size: 1.3rem;
   font-weight: 700;
   line-height: 1.3;
@@ -286,4 +285,32 @@
 /* Space above the button when no subtitle sits between it and the tagline. */
 .sign-in-tagline + .google-button {
   margin-top: 1.75rem;
+}
+
+/* Back to the front page, top-left over the sea. */
+.sign-in-back {
+  position: absolute;
+  top: 20px;
+  left: 24px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 18px 0 14px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.92);
+  color: #062c55;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.sign-in-back:hover {
+  background: #fff;
+}
+
+.sign-in-back:focus-visible {
+  outline: 2px solid #062c55;
+  outline-offset: 2px;
 }

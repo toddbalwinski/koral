@@ -592,6 +592,12 @@ export type Database = {
         }
         Relationships: []
       }
+      worksheet_drafts: {
+        Row: { created_at: string; id: string; teacher_id: string }
+        Insert: { created_at?: string; id?: string; teacher_id?: string }
+        Update: { created_at?: string; id?: string; teacher_id?: string }
+        Relationships: []
+      }
       worksheets: {
         Row: {
           created_at: string
@@ -629,6 +635,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      claim_worksheet_draft: { Args: never; Returns: number }
       equip_cosmetic: { Args: { slot: string; item_id: string | null }; Returns: undefined }
       finish_play: {
         Args: { session_id: string }

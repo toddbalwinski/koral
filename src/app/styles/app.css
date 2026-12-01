@@ -31,6 +31,9 @@
   --pill-warning-ink: #7a4300;
   --pill-neutral-bg: #edf1f4;
   --pill-neutral-ink: #3f5061;
+  --on-navy-text: #cfe0ee;
+  --on-navy-muted: #9fc0d6;
+  --selection: #cfeaf3;
 
   --radius-card: 16px;
   --radius-inner: 10px;
@@ -527,6 +530,68 @@ p {
 .study-hint {
   color: var(--muted);
   font-size: 13px;
+}
+
+/* Reading options (student header): a native <details> popover with two switches. */
+.reading-menu {
+  position: relative;
+}
+
+.reading-menu summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.reading-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.reading-menu-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 20;
+  display: grid;
+  gap: 14px;
+  width: 260px;
+  padding: 16px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.reading-menu-panel small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+/* Easy-to-read letters: Lexend, a little more space between letters and lines. */
+:root[data-font='easy'] {
+  --font: 'Lexend', 'Instrument Sans', system-ui, sans-serif;
+  letter-spacing: 0.01em;
+  word-spacing: 0.08em;
+}
+
+:root[data-font='easy'] body {
+  line-height: 1.6;
+}
+
+/* Strong colours: darker text, muted text and lines; same hues. */
+:root[data-contrast='high'] {
+  --ground: #ffffff;
+  --raised: #e3ebf0;
+  --border: #6b7f8e;
+  --rule: #8a9ba8;
+  --control: #4b5d6b;
+  --text: #000d1a;
+  --muted: #1f3445;
+  --accent: #075f80;
+  --accent-ink: #054a63;
+  --positive: #0f5a3a;
+  --negative: #8f1a14;
 }
 
 .app-header-user {
@@ -3147,6 +3212,16 @@ body:has(dialog.builder[open]) {
   resize: vertical;
 }
 
+.field--inline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.field--inline input {
+  width: 80px;
+}
+
 .import-summary {
   padding: 10px 14px;
   border-radius: var(--radius-inner);
@@ -3821,10 +3896,9 @@ fieldset.field legend {
   display: grid;
   gap: 8px;
   padding: 16px;
-  border: 1px solid var(--border);
-  border-left: 4px solid var(--accent);
+  border: 1px solid var(--accent);
   border-radius: var(--radius-card);
-  background: var(--surface);
+  background: var(--aqua);
 }
 
 .review-card .section-title,
