@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "lexend",
+        "createdAt": "2026-12-01T02:55:24.337Z",
+        "reason": "Claude: DESIGN.md line 203 documents Lexend as the opt-in easy-to-read reading option (src/lib/display.ts)"
+      }
+    ]
+  }
+}
