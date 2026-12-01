@@ -17,10 +17,12 @@
   the full flows were verified against a mock API and the SQL in a local Postgres. Not yet tried on the hosted
   project at all: the UI pass, the question builder, the new question types, the Quiz game, teacher insights and
   student profiles, CSV import/export, read-aloud, explanations, and practice from home.
-- Hosted migrations are applied through `20261111000011_reef_name_tags` (2026-11-12). The history table was last
-  recorded through `20261110000003`; if the newer ones were pasted in the SQL editor rather than pushed with
-  `supabase db push`, run `node scripts/baseline-migrations.mjs 20261111000011` and paste its SQL so a later push
-  doesn't try to apply them again.
+- Hosted database (checked 2026-11-30 with the Supabase MCP): migrations through `20261112000002_review_coin_reason`
+  are applied and recorded in the history table. **Not applied yet:** `20261112000003_learning_rewards` (daily
+  review, reef goal, cheers: the student home's review card and reef cheers fail until it is),
+  `20261123000000_worksheet_drafts` and `20261201000000_helper_grants`. Apply them in order with
+  `supabase db push`. The `draft-questions` edge function is not deployed and `ANTHROPIC_API_KEY` is not set as a
+  function secret.
 - Fish Catch with 4 choices on small phone screens.
 - Offline answers (`offline-answers`) retry for about 2 minutes, then fall back to "Oops, tap again". Checked
   with the mock and Playwright's offline mode, not on real school Wi-Fi. With a timer on, an answer that arrives

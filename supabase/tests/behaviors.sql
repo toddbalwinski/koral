@@ -1565,4 +1565,16 @@ do $$ begin
 end $$;
 reset role;
 
+-- RLS helpers are for signed-in users only (security advisor) -----------------------------------
+do $$ begin
+  assert not has_function_privilege('anon', 'public.in_class(uuid)', 'execute')
+    and not has_function_privilege('anon', 'public.is_my_student(uuid)', 'execute')
+    and not has_function_privilege('anon', 'public.is_teacher()', 'execute')
+    and not has_function_privilege('anon', 'public.teaches_class(uuid)', 'execute'),
+    'signed-out users must not call the RLS helpers';
+  assert has_function_privilege('authenticated', 'public.in_class(uuid)', 'execute')
+    and has_function_privilege('authenticated', 'public.is_teacher()', 'execute'),
+    'signed-in users still need the RLS helpers for policies';
+end $$;
+
 \echo All database checks passed.

@@ -2,6 +2,13 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Database advisor fixes - `db-advisor-fixes`
+
+- The RLS helpers (`in_class`, `is_my_student`, `is_teacher`, `teaches_class`) can no longer be called signed out
+  (Supabase security advisor); every policy that uses them is `to authenticated`. Behavior test added.
+- Index on `coin_ledger (reef_item_id)`: `class_reef_items()` sums each item's spend on every reef load.
+- Hosted history table now records the migrations pasted in the SQL editor (through `review_coin_reason`).
+
 ## Audit fixes - `code-fixes`
 
 - Teacher insights, student profiles and the student home read answers in batches of 100 plays
