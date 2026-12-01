@@ -688,6 +688,8 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
     chosen_indexes,
     answer_list,
   }) => {
+    // Like supabase-js when the device is offline: the request never reaches the server.
+    if (!navigator.onLine) return fail('TypeError: Failed to fetch')
     const previous = db.play_answers.find(
       (a) =>
         a.session_id === session_id &&
@@ -863,6 +865,32 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
     return reply(klass.join_code)
   },
   start_question: () => reply(null),
+  // Like save_question_set(): edits in place until someone has played it, then saves a new
+  // version, moves the games onto it and archives the old one (earlier results keep theirs).
+  save_question_set: ({ content_id, new_title, new_question_set }) => {
+    const existing = db.game_content.find((c) => c.id === content_id && c.teacher_id === me)
+    if (!existing) return fail('Question set not found.')
+    if (existing.archived_at) {
+      return fail('These questions were changed somewhere else. Reload and try again.')
+    }
+    if (!db.play_sessions.some((s) => s.content_id === existing.id)) {
+      Object.assign(existing, { title: new_title, question_set: new_question_set })
+      return reply(existing.id)
+    }
+    const id = `c${nextId++}`
+    db.game_content.push({
+      ...existing,
+      id,
+      title: new_title,
+      question_set: new_question_set,
+      created_at: new Date().toISOString(),
+    })
+    db.game_instances
+      .filter((g) => g.content_id === existing.id)
+      .forEach((g) => (g.content_id = id))
+    existing.archived_at = new Date().toISOString()
+    return reply(id)
+  },
   // Like set_student_supports(): the teacher's accommodations for one student.
   set_student_supports: ({ target_class, target_student, extra, aloud, fewer }) => {
     if (role !== 'teacher') return fail("Only the class's teacher can change a student's supports.")
@@ -1056,6 +1084,36 @@ const session = {
 export const supabase = {
   from: (table: string) => new Query(table),
   rpc: (name: string, args: Row = {}) => (rpcs[name] ?? (() => fail(`No RPC ${name}`)))(args),
+  // Edge functions: draft-questions answers as Claude would for a short worksheet.
+  functions: {
+    async invoke(name: string) {
+      if (name !== 'draft-questions')
+        return { data: null, error: { message: `No function ${name}` } }
+      return {
+        data: {
+          questions: [
+            {
+              prompt: '3 x 4?',
+              answer: '12',
+              wrong: ['7', '14'],
+              explanation: '3 fours make 12.',
+              check: '',
+            },
+            {
+              prompt: 'Roots take in ___.',
+              answer: 'water',
+              wrong: [],
+              explanation: 'Plants drink through roots.',
+              check: 'two answers could be right',
+            },
+          ],
+          notes: '',
+          leftToday: 19,
+        },
+        error: null,
+      }
+    },
+  },
   // Storage: uploads succeed; every picture URL is a tiny inline PNG.
   storage: {
     from: () => ({

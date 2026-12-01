@@ -12,7 +12,7 @@ Sizes: S = under a day, M = 1-3 days, L = a week or more. "Needs DB" = new migra
 2. ~~**Images in questions**~~ DONE (`question-images`; pictures on questions, shown in the Quiz). Left: pictures as answer choices, pictures in the arcade games. Was: **Images in questions and answers** (L, needs DB + Storage). Bucket with RLS (teacher write, class read), optional `imagePath` per question/choice (bump `QuestionSet.version`), upload in the editor, load via signed URL in Phaser scenes. Critical for grades 3-5.
 3. **Worksheet upload -> AI draft** (L, needs API key; planned task by task in upgrade-plan chunk 6). Supabase edge function (key as secret, never `VITE_*`); `worksheets` table + `game_content.worksheet_id` already exist. Teacher always reviews in the editor. Works with any provider; Claude API is a fine choice.
 4. **More question types** (M each): ~~true/false~~, ~~fill in the blank (word bank and typed)~~, ~~number answer~~, ~~pick all that apply~~, ~~ordering~~, ~~matching~~ DONE (they play in the Quiz game). Left: typed answers inside the arcade games, question-bank rows of the new types.
-5. ~~Question bank~~ DONE for built-in content (588 questions, `question_bank` table, editor picker). Follow-ups: more topics (especially reading passages, science/social studies depth, Virginia SOL / standards tags), difficulty levels, a "save my question to my own bank" button, teacher-to-teacher sharing and a public library, flagging wrong questions, whole-topic one-click game creation.
+5. ~~Question bank~~ DONE for built-in content (651 questions, `question_bank` table, editor picker). Follow-ups: more topics (especially reading passages, science/social studies depth, Virginia SOL / standards tags), difficulty levels, a "save my question to my own bank" button, teacher-to-teacher sharing and a public library, flagging wrong questions, whole-topic one-click game creation.
 6. **Tags and subjects on teachers' own question sets** (S, needs DB): the bank already has grade/subject/topic labels; teachers' sets do not yet. Unblocks per-topic strengths on the student profile.
 7. **Question explanations** (S, needs DB-free JSON field): optional "why" text shown after a wrong answer.
 8. **Per-question points / difficulty** (S): weight questions; feeds scoring and results.
@@ -85,7 +85,7 @@ Sizes: S = under a day, M = 1-3 days, L = a week or more. "Needs DB" = new migra
 49. ~~Teacher Results with points~~ DONE.
 50. ~~Shared scene base~~ DONE (`QuestionScene`). Follow-up: share the background/prompt-box drawing helpers if a third game needs them.
 51. **Server-side question timing** (M, needs DB): store when each question was served; reject late answers; makes the timer and speed bonus trustworthy.
-52. **Phaser canvas robustness** (S): consider a ResizeObserver so the game re-measures on any layout change.
+52. ~~**Phaser canvas robustness**~~ DONE (`code-fixes`): a ResizeObserver re-measures games and Reef World on any layout change.
 53. **Regenerate `database.types.ts` from the schema** (S): replace hand edits with `supabase gen types` in CI or a script.
 54. **Continuous deployment** (M, blocked on choosing hosting): deploy the built app on merge to `main` and apply
     new migrations with the Supabase CLI from CI (project ref and access token as repository secrets). Today

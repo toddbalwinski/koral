@@ -1542,4 +1542,27 @@ do $$ begin
 end $$;
 reset role;
 
+-- Worksheet drafts: teachers only, 20 a day ------------------------------------------------
+select pg_temp.act_as(:teacher) \g /dev/null
+set role authenticated;
+do $$
+declare left_today integer;
+begin
+  left_today := public.claim_worksheet_draft();
+  assert left_today = 19, 'the first draft leaves 19, got ' || left_today;
+  for i in 1..19 loop perform public.claim_worksheet_draft(); end loop;
+  perform pg_temp.expect_error('select public.claim_worksheet_draft()', 'daily worksheet limit');
+  assert (select count(*) from public.worksheet_drafts) = 20, 'a teacher sees their own drafts';
+  perform pg_temp.expect_error($q$ insert into public.worksheet_drafts default values $q$, 'row-level security');
+end $$;
+reset role;
+
+select pg_temp.act_as(:ana) \g /dev/null
+set role authenticated;
+do $$ begin
+  perform pg_temp.expect_error('select public.claim_worksheet_draft()', 'only teachers');
+  assert (select count(*) from public.worksheet_drafts) = 0, 'a student sees no worksheet drafts';
+end $$;
+reset role;
+
 \echo All database checks passed.
