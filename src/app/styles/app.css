@@ -3896,10 +3896,9 @@ fieldset.field legend {
   display: grid;
   gap: 8px;
   padding: 16px;
-  border: 1px solid var(--border);
-  border-left: 4px solid var(--accent);
+  border: 1px solid var(--accent);
   border-radius: var(--radius-card);
-  background: var(--surface);
+  background: var(--aqua);
 }
 
 .review-card .section-title,
