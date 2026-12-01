@@ -2,6 +2,75 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Audit fixes - `code-fixes`
+
+- Teacher insights, student profiles and the student home read answers in batches of 100 plays
+  (`idBatches()` in `paging.ts`); one request with every play id outgrew the URL limit after a few hundred plays.
+- Games and Reef World re-measure their canvas on any layout change (ResizeObserver), not only twice after start,
+  so taps can't land off target after something above the game moves (backlog #52).
+- Reef World shows the Reload screen if its code fails to download, instead of an empty box.
+- `draft-questions`: the grade sent to Claude is kept to 1-8, and a missing `ANTHROPIC_API_KEY` is reported
+  before the teacher's daily allowance is used.
+- The e2e mock answers `save_question_set` and the smoke test edits and saves a question.
+
+## Landing page - `landing-page`
+
+- Signed-out visitors at `/` get a front page; **Sign in** (top right) opens the existing sign-in card at
+  `/sign-in`, which links back. Other signed-out paths still go to sign-in and return after.
+- Real Koral screens only (`scripts/landing-shots.mjs` photographs the `?demo` class at 2x, plus phone-width
+  captures served below 860px), labelled as an example class. No quotes, logos or numbers we can't back.
+- Reviewed by Impeccable's finish reviewer (fix round applied: first-viewport, phone captures, clean states,
+  motion, claims, tokens). New tokens `--on-navy-text`, `--on-navy-muted`, `--selection`; landing type sizes in
+  DESIGN.md. Smoke test covers landing -> sign in -> back.
+
+## Product and design records - `design-docs`
+
+- `PRODUCT.md` (who Koral is for, positioning, principles; from a short interview) and `DESIGN.md` ("The Calm
+  Harbour": tokens, type, shapes, components, named rules, documented from the existing CSS) at the repo root,
+  plus `.impeccable/design.json` for Impeccable's design panel.
+- The sign-in tagline uses the app font (it had its own rounded system font, outside the type system).
+
+## Worksheet to questions - `worksheet-import`
+
+- **From a worksheet** in the question builder: upload a PDF or picture, or paste text; Claude drafts up to 30
+  questions as rows that go through the spreadsheet import rules; the teacher sees what to check and what was
+  left out, then adds them to the set. Spec and deploy steps in [worksheet-import.md](worksheet-import.md).
+- Edge function `draft-questions` (Deno, Claude `claude-opus-5-5`, JSON-schema output, server-side fallback).
+- Migration `20261123000000_worksheet_drafts`: `worksheet_drafts` and `claim_worksheet_draft()` (teachers
+  only, 20 a day), with behavior tests. Not applied to the hosted project.
+- The e2e mock answers `functions.invoke('draft-questions')`; a smoke step drafts two questions.
+
+## Reading options - `reading-options`
+
+- A **Reading** menu in the student header with two switches, remembered per device (`src/lib/display.ts`):
+  **Easy-to-read letters** (Lexend, loaded only when turned on, with a little more letter, word and line space)
+  and **Strong colours** (darker text, muted text and lines through the CSS variables). Applied before the first
+  render from `main.tsx`. Not in the Phaser games or the teacher screens yet.
+
+## Answers survive flaky Wi-Fi - `offline-answers`
+
+- A failed answer is retried automatically (1 s, 2 s, 4 s ... about 2 minutes) when the failure is a network one
+  (`src/lib/retry.ts`, tested); other errors still fail at once. Safe because `submit_answer()` returns the stored
+  answer for a question it already has. The game shows "No internet right now. Your answer will send as soon as
+  you're back online." meanwhile. The e2e mock fails `submit_answer` while the browser is offline, like the real
+  client.
+
+## Reef World keeps running when your fish changes - `reef-fish-live`
+
+- The student's fish moved from the world's boot data into the `world-live` update: saving a new look swaps the
+  swimmer's texture in place instead of restarting the world (you used to land back at Home).
+- Two more restarts removed: the reef page reloaded the classmates list after you saved your own fish, and the
+  teacher's class reef passed a new empty list on every render while classmates loaded.
+
+## Code fixes - `code-fixes`
+
+- **Phaser out of the main bundle**: `EventBus.ts` imported Phaser for its event emitter, and the reef page
+  imports `EventBus` eagerly, so all of Phaser (1.4 MB) was in `index-*.js`. It is now a small typed emitter
+  (`EventBus.test.ts`); the main bundle went from 2.0 MB to 648 KB (183 KB gzipped).
+- **Quiz no longer loads the arcade player**: `GamePlayer` lazy-loads `PhaserGame` (its chunk went from 61 KB to
+  18 KB).
+- Root `CLAUDE.md` symlink to `context/CLAUDE.md`; docs drift fixed (status date, bank count).
+
 ## UI upgrade, first pass - `ui-upgrade`
 
 Screens checked in a real browser (Playwright MCP, `?demo` mock, 1366x768); the progress bar and switches follow

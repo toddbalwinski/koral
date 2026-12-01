@@ -84,8 +84,9 @@ export function ReefWorldStage({
       highlightPlots: placeItem ? freePlotsFor(placeItem, items).map((p) => p.id) : [],
       pickSpot: placeItem !== null && !placeItem.size,
       selectedId,
+      avatar,
     }),
-    [items, placeItem, selectedId],
+    [items, placeItem, selectedId, avatar],
   )
   const [you, setYou] = useState<{ x: number; y: number } | null>(null)
   const [touring, setTouring] = useState(false)
@@ -158,7 +159,6 @@ export function ReefWorldStage({
           <ReefWorld
             live={live}
             water={water}
-            avatar={avatar}
             classmates={classmates}
             lowDetail={false}
             mode={mode}

@@ -22,7 +22,10 @@
   `supabase db push`, run `node scripts/baseline-migrations.mjs 20261111000011` and paste its SQL so a later push
   doesn't try to apply them again.
 - Fish Catch with 4 choices on small phone screens.
-- Behavior on slow or offline networks beyond the retry path ("Oops, tap again").
+- Offline answers (`offline-answers`) retry for about 2 minutes, then fall back to "Oops, tap again". Checked
+  with the mock and Playwright's offline mode, not on real school Wi-Fi. With a timer on, an answer that arrives
+  more than 5 s past the limit still counts as timed out (the server's timing check can't tell a slow network
+  from a slow student).
 - Every game on a real school Chromebook. With 4x CPU throttling in headless Chrome all four hold 60 fps on the
   Canvas renderer, but on software WebGL (SwiftShader) Reef Runner averages about 47 fps (the others about 59).
   See [perf-baseline.md](perf-baseline.md). After A2, Target Shoot is closest to its 5% limit on WebGL.
@@ -52,8 +55,7 @@
 - **Reef World, next steps:** migrations are applied (2026-11-12), but the world hasn't been clicked through on the
   live project yet (`supabase/seed/fake-class.sql` fills a class with 25 fake students for that). Caps (8 per student, 5 per enrolled student, 40-200 per class) and the 23
   building prices are guesses to check with a real class. Frame rates were measured only on this machine's
-  SwiftShader (56 fps at 4x throttle); check a real Chromebook. Changing your fish restarts the world (you land
-  back at Home). The world opens from a button; the 400 x 200 picture is still the default view and the no-WebGL
+  SwiftShader (56 fps at 4x throttle); check a real Chromebook. The world opens from a button; the 400 x 200 picture is still the default view and the no-WebGL
   fallback (`pictureToWorld`/`worldToPicture` in `reef.ts` convert, delete them with the picture). Name tags and
   pause reach students on their next page load. The perf harness can photograph the world:
   `?game=reef-world&show=id:level@plot&go=x,y&water=sunlit`.
@@ -67,11 +69,10 @@
   `public/_redirects` do this; another host needs its own rule, or a refresh on `/classes/...` is a 404.
 - Classroom errors are in `client_errors`; check it after a class uses the app:
   `select created_at, user_id, message, url from public.client_errors order by created_at desc limit 50;`
-- `play_answers` and `play_sessions` queries pass id lists in the URL (`.in(...)`); very large classes may hit URL
-  length limits. Move per-class summaries into RPCs if that happens (planned with teacher insights).
+- `play_answers` is read in batches of 100 play ids (`idBatches()`), so the URL stays short. `play_sessions` and
+  `game_instances` still pass all game / class ids in one URL; fine for a class's games, but a teacher with
+  hundreds of games in one class would need the same batching (or an RPC).
 
-- The Quiz game still downloads Phaser, because `GamePlayer` imports `PhaserGame` directly. Lazy-load
-  `PhaserGame` inside `GamePlayer` if Quiz load time matters.
 - Typed answers are lowercased by JavaScript (previews) and Postgres (real grading); they can differ for some
   non-ASCII letters. The server's grade is the one that counts.
 - Typed answers earn a smaller speed bonus than taps, because typing is slower.
@@ -80,7 +81,6 @@
   movement and risk. See upgrade-plan chunk 7.
 - `app.css` is 4,093 lines in one file and `QuestionBuilder.tsx` 865 lines; split them while doing the UI work
   (chunk 8).
-- `context/CLAUDE.md` is not loaded automatically by Claude Code (no root `CLAUDE.md`); add a symlink.
 - Game scenes extend `QuestionScene` (`src/games/shared`); a new game only supplies visuals and hooks.
   Tie-break rule differs slightly: Results prefer the most recent play on ties, the leaderboard the earliest.
 - `database.types.ts` is edited by hand to match migrations; regenerate with the Supabase CLI if it drifts.
@@ -97,6 +97,8 @@
 
 ## Lessons learned (avoid repeating)
 
+- A runtime `import` of `phaser` in any module the app imports eagerly puts the whole engine (1.4 MB) in the
+  main bundle. `EventBus.ts` did this until `code-fixes`; check `npm run build` for an `index-*.js` near 2 MB.
 - Phaser removes a destroyed game's canvas one frame late; a replacement game can mis-measure input.
 - plpgsql cannot parse `CASE ... THEN` inside an `IF` condition; compute into a variable first.
 - A new enum value needs its own migration file.

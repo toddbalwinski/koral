@@ -19,3 +19,17 @@ export async function allPages<T>(
     if (!data || data.length < PAGE_SIZE) return rows
   }
 }
+
+/**
+ * Ids for `.in(...)`, in batches small enough for the request URL (a UUID is about 37
+ * characters there, and the gateway refuses URLs much past 8 KB). Sorted, so batches read in
+ * order of the id give the same order as one query would.
+ */
+export const IN_BATCH = 100
+
+export function idBatches(ids: readonly string[]): string[][] {
+  const sorted = [...new Set(ids)].sort()
+  const batches: string[][] = []
+  for (let i = 0; i < sorted.length; i += IN_BATCH) batches.push(sorted.slice(i, i + IN_BATCH))
+  return batches
+}

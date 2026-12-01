@@ -3,6 +3,7 @@ import type { KeyboardEvent, ReactNode } from 'react'
 import { QuestionBankPicker } from '@/app/components/teacher/QuestionBankPicker'
 import { QuestionPicture } from '@/app/components/teacher/QuestionPicture'
 import { QuestionImport } from '@/app/components/teacher/QuestionImport'
+import { WorksheetImport } from '@/app/components/teacher/WorksheetImport'
 import { isTrueFalse, issueKey, LIMITS } from '@/lib/questionSet'
 import {
   addBankQuestions,
@@ -160,6 +161,7 @@ export function QuestionBuilder({
   const pendingFocus = useRef<{ id: string; card?: string } | null>(null)
   const [bankOpen, setBankOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
+  const [worksheetOpen, setWorksheetOpen] = useState(false)
   const [open, setOpen] = useState<Set<string>>(
     () => new Set(draft.questions[0] ? [draft.questions[0].key] : []),
   )
@@ -221,6 +223,13 @@ export function QuestionBuilder({
     setOpen(new Set([question.key]))
     setCurrent(question.key)
     focusLater(ids.prompt(question), ids.card(question))
+  }
+
+  /** Adds imported questions (spreadsheet or worksheet), replacing an untouched starter question. */
+  function addImported(imported: DraftQuestion[]) {
+    const kept = draft.questions.filter((q) => questionNeeds(q) !== 'Not started')
+    onChange({ ...draft, questions: [...kept, ...imported] })
+    if (imported[0]) select(imported[0])
   }
 
   function toggle(question: DraftQuestion) {
@@ -462,6 +471,14 @@ export function QuestionBuilder({
             >
               Import from a spreadsheet
             </button>
+            <button
+              type="button"
+              className="button button--ghost button--small"
+              onClick={() => setWorksheetOpen(true)}
+              aria-expanded={worksheetOpen}
+            >
+              From a worksheet
+            </button>
           </div>
         </nav>
 
@@ -510,14 +527,13 @@ export function QuestionBuilder({
             </p>
 
             {importOpen && (
-              <QuestionImport
-                onClose={() => setImportOpen(false)}
-                onAdd={(imported) => {
-                  // Replace an untouched starter question rather than keeping it.
-                  const kept = draft.questions.filter((q) => questionNeeds(q) !== 'Not started')
-                  onChange({ ...draft, questions: [...kept, ...imported] })
-                  if (imported[0]) select(imported[0])
-                }}
+              <QuestionImport onClose={() => setImportOpen(false)} onAdd={addImported} />
+            )}
+            {worksheetOpen && (
+              <WorksheetImport
+                gradeLevel={draft.gradeLevel}
+                onClose={() => setWorksheetOpen(false)}
+                onAdd={addImported}
               />
             )}
             {bankOpen && (

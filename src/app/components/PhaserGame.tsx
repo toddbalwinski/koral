@@ -72,8 +72,14 @@ export function PhaserGame({
     // there and then read taps at the wrong position, because Phaser only re-measures when
     // the size changes, not the position. Re-measure once the old canvas is gone.
     const remeasure = [100, 600].map((ms) => window.setTimeout(() => game.scale.refresh(), ms))
+    // The same for any later layout change that moves or resizes the canvas (a bar above it
+    // appearing, a font loading, a toolbar wrapping): watching the page catches those too.
+    const resized = new ResizeObserver(() => game.scale.refresh())
+    resized.observe(parent)
+    resized.observe(document.body)
     return () => {
       remeasure.forEach(window.clearTimeout)
+      resized.disconnect()
       game.destroy(true)
     }
   }, [template, questionSet, timeLimitSeconds, speedBonus, lives, endless, bestPoints, cosmetics])

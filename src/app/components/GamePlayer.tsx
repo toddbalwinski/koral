@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { EndScreen } from '@/app/components/EndScreen'
-import { PhaserGame } from '@/app/components/PhaserGame'
 import { QuizStage } from '@/app/components/QuizStage'
 import { isMuted, setMuted } from '@/games/sound'
 import { GAME_TEMPLATES } from '@/games/templates'
 import { errorMessage } from '@/lib/errors'
 import { reportError } from '@/lib/errorReporting'
+import { retrying } from '@/lib/retry'
 import type { EquippedCosmetics } from '@/lib/cosmetics'
 import { endScreenModel } from '@/lib/endScreen'
 import type { FinishedRound, PlayRound } from '@/lib/play'
@@ -26,6 +26,11 @@ import type {
   PlayableQuestionSet,
   ScoreUpdate,
 } from '@/lib/types'
+
+// Phaser is large: only the arcade games load it, so the Quiz never downloads it.
+const PhaserGame = lazy(() =>
+  import('@/app/components/PhaserGame').then((m) => ({ default: m.PhaserGame })),
+)
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -117,6 +122,7 @@ export function GamePlayer({
   const [missed, setMissed] = useState<string[]>([])
   // question id -> why the right answer is right, for the end screen's practice list.
   const [explanations, setExplanations] = useState<Record<string, string>>({})
+  const [offline, setOffline] = useState(false)
   const [streak, setStreak] = useState(0)
   const [points, setPoints] = useState(0)
   const [muted, setMutedState] = useState(isMuted)
@@ -187,7 +193,10 @@ export function GamePlayer({
   const onAnswer = useMemo(() => {
     const grade = shuffle.wrapGrade(play.grade)
     return async (answer: AnswerSubmission) => {
-      const result = await withTimeout(grade(answer), 15_000).catch((error: unknown) => {
+      // On a dropped connection the answer keeps retrying (safe: the server keeps one per question).
+      const result = await retrying(() => withTimeout(grade(answer), 15_000), {
+        onWaiting: setOffline,
+      }).catch((error: unknown) => {
         reportError(error, 'Answer failed')
         throw error
       })
@@ -311,21 +320,23 @@ export function GamePlayer({
             onQuestionTimed={onQuestionTimed}
           />
         ) : (
-          <PhaserGame
-            key={round}
-            template={template}
-            questionSet={shuffle.questionSet}
-            timeLimitSeconds={timeLimitSeconds}
-            speedBonus={speedBonus}
-            lives={lives}
-            endless={endless}
-            bestPoints={play.practice ? null : roundBest}
-            cosmetics={cosmetics}
-            onAnswer={onAnswer}
-            onScoreChange={setProgress}
-            onComplete={handleComplete}
-            onQuestionTimed={onQuestionTimed}
-          />
+          <Suspense fallback={<p className="game-player-loading">Loading the game…</p>}>
+            <PhaserGame
+              key={round}
+              template={template}
+              questionSet={shuffle.questionSet}
+              timeLimitSeconds={timeLimitSeconds}
+              speedBonus={speedBonus}
+              lives={lives}
+              endless={endless}
+              bestPoints={play.practice ? null : roundBest}
+              cosmetics={cosmetics}
+              onAnswer={onAnswer}
+              onScoreChange={setProgress}
+              onComplete={handleComplete}
+              onQuestionTimed={onQuestionTimed}
+            />
+          </Suspense>
         )}
         {result && showEnd && (
           <EndScreen
@@ -347,7 +358,13 @@ export function GamePlayer({
       </div>
 
       <footer className="game-player-footer" aria-live="polite">
-        <span>{result ? '' : info.howToPlay}</span>
+        <span>
+          {offline
+            ? "No internet right now. Your answer will send as soon as you're back online."
+            : result
+              ? ''
+              : info.howToPlay}
+        </span>
       </footer>
     </div>
   )
