@@ -93,7 +93,10 @@ Deno.serve(async (req) => {
   } catch {
     return reply({ error: 'That request could not be read.' }, 400)
   }
-  const gradeLevel = Number.isInteger(body.gradeLevel) ? body.gradeLevel! : 4
+  // Koral's grades (3-5) with room to grow; anything else would go into the prompt as written.
+  const gradeLevel = Number.isInteger(body.gradeLevel)
+    ? Math.min(Math.max(body.gradeLevel!, 1), 8)
+    : 4
   const count = Math.min(Math.max(Number(body.count) || 10, 1), MAX_QUESTIONS)
   const text = typeof body.text === 'string' ? body.text.trim().slice(0, MAX_TEXT) : ''
   const file = body.file
@@ -106,6 +109,13 @@ Deno.serve(async (req) => {
     }
   } else if (!text) {
     return reply({ error: 'Add a worksheet file or paste its text.' }, 400)
+  }
+
+  // Before the claim, so a missing secret doesn't use up a teacher's daily allowance.
+  const apiKey = Deno.env.get('ANTHROPIC_API_KEY')
+  if (!apiKey) {
+    console.error('draft-questions: ANTHROPIC_API_KEY is not set')
+    return reply({ error: 'Drafting from worksheets is not set up yet.' }, 503)
   }
 
   const claim = await supabase.rpc('claim_worksheet_draft')
@@ -130,7 +140,7 @@ Deno.serve(async (req) => {
       ]
     : [{ type: 'text', text: `<worksheet>\n${text}\n</worksheet>` }]
 
-  const anthropic = new Anthropic({ apiKey: Deno.env.get('ANTHROPIC_API_KEY') })
+  const anthropic = new Anthropic({ apiKey })
   let response: Anthropic.Beta.BetaMessage
   try {
     response = await anthropic.beta.messages.create({

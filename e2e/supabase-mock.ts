@@ -865,6 +865,32 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
     return reply(klass.join_code)
   },
   start_question: () => reply(null),
+  // Like save_question_set(): edits in place until someone has played it, then saves a new
+  // version, moves the games onto it and archives the old one (earlier results keep theirs).
+  save_question_set: ({ content_id, new_title, new_question_set }) => {
+    const existing = db.game_content.find((c) => c.id === content_id && c.teacher_id === me)
+    if (!existing) return fail('Question set not found.')
+    if (existing.archived_at) {
+      return fail('These questions were changed somewhere else. Reload and try again.')
+    }
+    if (!db.play_sessions.some((s) => s.content_id === existing.id)) {
+      Object.assign(existing, { title: new_title, question_set: new_question_set })
+      return reply(existing.id)
+    }
+    const id = `c${nextId++}`
+    db.game_content.push({
+      ...existing,
+      id,
+      title: new_title,
+      question_set: new_question_set,
+      created_at: new Date().toISOString(),
+    })
+    db.game_instances
+      .filter((g) => g.content_id === existing.id)
+      .forEach((g) => (g.content_id = id))
+    existing.archived_at = new Date().toISOString()
+    return reply(id)
+  },
   // Like set_student_supports(): the teacher's accommodations for one student.
   set_student_supports: ({ target_class, target_student, extra, aloud, fewer }) => {
     if (role !== 'teacher') return fail("Only the class's teacher can change a student's supports.")
