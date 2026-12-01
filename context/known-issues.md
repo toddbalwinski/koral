@@ -17,12 +17,10 @@
   the full flows were verified against a mock API and the SQL in a local Postgres. Not yet tried on the hosted
   project at all: the UI pass, the question builder, the new question types, the Quiz game, teacher insights and
   student profiles, CSV import/export, read-aloud, explanations, and practice from home.
-- Hosted database (checked 2026-11-30 with the Supabase MCP): migrations through `20261112000002_review_coin_reason`
-  are applied and recorded in the history table. **Not applied yet:** `20261112000003_learning_rewards` (daily
-  review, reef goal, cheers: the student home's review card and reef cheers fail until it is),
-  `20261123000000_worksheet_drafts` and `20261201000000_helper_grants`. Apply them in order with
-  `supabase db push`. The `draft-questions` edge function is not deployed and `ANTHROPIC_API_KEY` is not set as a
-  function secret.
+- Hosted database (2026-11-30, Supabase MCP): all 38 migrations through `20261201000000_helper_grants` are applied
+  and recorded in the history table, so `supabase db push` only sends new ones. The `draft-questions` edge function
+  is deployed; it answers "not set up yet" until `ANTHROPIC_API_KEY` is set as a function secret
+  (`supabase secrets set ANTHROPIC_API_KEY=...`).
 - Fish Catch with 4 choices on small phone screens.
 - Offline answers (`offline-answers`) retry for about 2 minutes, then fall back to "Oops, tap again". Checked
   with the mock and Playwright's offline mode, not on real school Wi-Fi. With a timer on, an answer that arrives
