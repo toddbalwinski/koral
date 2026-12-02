@@ -13,7 +13,7 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
   played, the average, Preview, Results, and a More menu.
 - See each student's status per game on the roster, profile and gradebook: **Completed** (met the game's goal by the
   due date), **Late** (met it after), **Goal not met yet** (played without meeting it), or **Not started**.
-- See a roster, remove students, and turn a class leaderboard on or off, and coins and the shop on or off
+- See a roster, rename or flag a student's name, remove students or delete their data, and turn a class leaderboard on or off, and coins and the shop on or off
   (on by default; coins still accrue when off).
 - Build question sets in a full-screen **question builder**: a sidebar lists every question with what it still needs
   and jumps to it; each question folds to one line. Question types: multiple choice, true/false, fill in the blank
@@ -21,7 +21,7 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
   all that apply, put in order, and matching. Start from a sample, or add from the **question bank** (651 labelled questions, including
   typed-number arithmetic, grades 3-5; filter by grade, subject, topic, or search). Added questions are editable copies.
 - Create games from a set in a short form: question set, game (cards with cover art, description, and question
-  types; the five arcade games are greyed out for sets with typed or pick-all questions, which play in **Quiz**), due date, difficulty preset (Relaxed / Standard / Challenge; Standard by default, a 30 s timer), and a
+  types; the seven arcade games are greyed out for sets with typed or pick-all questions, which play in **Quiz**), due date, difficulty preset (Relaxed / Standard / Challenge; Standard by default, a 30 s timer), and a
   goal (finish the game, or at least 50-100% correct), with a sentence summarizing what students will get.
   "More options" (collapsed) holds the game name, reveal-answers, shuffles, the timer (10-60 s), the speed
   bonus, and Reef Runner's lives, endless mode, and endless 3-star target; changing one shows "Custom". Edit settings or questions later (changes are versioned
@@ -73,7 +73,8 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
   **Cheer** a classmate's reef item once a day, and see the class's **reef goal** and how close it is.
 - Replay, or **practice just the questions they missed** (unscored and hidden from teachers), from the end screen or
   straight from their home screen.
-- Turn on **easy-to-read letters** or **strong colours** from the Reading menu (remembered on that device).
+- Choose **easy-to-read letters** (Lexend) or **OpenDyslexic**, and **strong colours**, from the Reading menu
+  (remembered on that device; the games use them too).
 - Turn on **Read aloud** to hear each question and its choices; after a wrong answer, see the teacher's
   **explanation** of why the right answer is right (when the teacher shows answers).
 - Open a top-10 leaderboard ("First L." names) when the teacher enabled it; ranked by points for speed-bonus and Reef Runner games.

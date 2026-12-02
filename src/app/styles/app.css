@@ -39,7 +39,8 @@
   --radius-inner: 10px;
   --gap: 16px;
   --control-height: 36px;
-  --font: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font:
+    'Instrument Sans Variable', 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 
   /* Old names kept for the sign-in page and any stragglers. */
@@ -240,6 +241,16 @@ p {
   white-space: nowrap;
 }
 
+.pill--warning {
+  background: var(--pill-warning-bg);
+  color: var(--pill-warning-ink);
+}
+
+/* A roster note beside a student's name (flagged, set by the teacher). */
+.person + .pill {
+  margin-left: 8px;
+}
+
 .pill--light {
   margin-left: 8px;
   background: rgb(255 255 255 / 0.18);
@@ -392,7 +403,6 @@ p {
 /* ---------- Status screen ---------- */
 
 .status-screen {
-  min-height: 100vh;
   min-height: 100dvh;
   display: grid;
   place-content: center;
@@ -416,7 +426,6 @@ p {
 /* ---------- Shells ---------- */
 
 .app-shell {
-  min-height: 100vh;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -532,7 +541,7 @@ p {
   font-size: 13px;
 }
 
-/* Reading options (student header): a native <details> popover with two switches. */
+/* Reading options (student header): a native <details> popover: a font choice and a switch. */
 .reading-menu {
   position: relative;
 }
@@ -568,14 +577,64 @@ p {
   font-weight: 400;
 }
 
-/* Easy-to-read letters: Lexend, a little more space between letters and lines. */
+.reading-fonts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.reading-fonts legend {
+  margin-bottom: 4px;
+  padding: 0;
+}
+
+.reading-font {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  cursor: pointer;
+}
+
+.reading-font span {
+  display: grid;
+}
+
+.reading-font input {
+  width: 18px;
+  height: 18px;
+  margin: 3px 0 0;
+  accent-color: var(--accent);
+}
+
+/* Each choice shows its own letters, so a student can see before choosing. */
+.reading-font--standard span {
+  font-family: 'Instrument Sans Variable', 'Instrument Sans', system-ui, sans-serif;
+}
+
+.reading-font--easy span {
+  font-family: 'Lexend Variable', 'Lexend', system-ui, sans-serif;
+}
+
+.reading-font--dyslexic span {
+  font-family: 'OpenDyslexic', system-ui, sans-serif;
+}
+
+/* Reading fonts: a little more space between letters, words and lines. Stacks match FONT_STACKS. */
 :root[data-font='easy'] {
-  --font: 'Lexend', 'Instrument Sans', system-ui, sans-serif;
+  --font: 'Lexend Variable', 'Lexend', system-ui, sans-serif;
   letter-spacing: 0.01em;
   word-spacing: 0.08em;
 }
 
-:root[data-font='easy'] body {
+/* OpenDyslexic has heavy, wide letters: no extra letter spacing, a bit more between words. */
+:root[data-font='dyslexic'] {
+  --font: 'OpenDyslexic', 'Lexend Variable', system-ui, sans-serif;
+  word-spacing: 0.12em;
+}
+
+:root[data-font] body {
   line-height: 1.6;
 }
 
@@ -604,7 +663,6 @@ p {
 
 /* Teacher: an open-plane sidebar on the page ground, one hairline to the canvas. */
 .shell {
-  min-height: 100vh;
   min-height: 100dvh;
   display: grid;
   grid-template-columns: 248px minmax(0, 1fr);
@@ -613,7 +671,6 @@ p {
 .sidebar {
   position: sticky;
   top: 0;
-  height: 100vh;
   height: 100dvh;
   box-sizing: border-box;
   display: flex;
@@ -742,7 +799,7 @@ p {
   font-size: 12px;
 }
 
-.sidebar-user .button {
+.sidebar-user > .menu {
   grid-row: 1 / 3;
   grid-column: 2;
 }
@@ -1105,6 +1162,12 @@ p {
   border-radius: 12px;
   background: var(--surface);
   box-shadow: 0 8px 24px rgb(6 44 85 / 0.14); /* taste-skill-ignore: menu floats */
+}
+
+/* A menu at the bottom of the page (the sidebar's account menu) opens upward. */
+.menu--up .menu-list {
+  top: auto;
+  bottom: calc(100% + 6px);
 }
 
 .menu-list button {
@@ -1591,7 +1654,7 @@ a.person:hover {
   width: min(26%, 220px);
   border: 2px solid rgb(255 255 255 / 0.85);
   border-radius: var(--radius-inner);
-  box-shadow: 0 4px 14px rgb(0 0 0 / 0.25);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.25); /* taste-skill-ignore: floats over the reef world canvas */
   cursor: crosshair;
 }
 
@@ -4046,7 +4109,7 @@ fieldset.field legend {
   background: var(--surface);
   color: var(--text);
   font: 600 14px var(--font);
-  box-shadow: 0 2px 8px rgb(3 20 40 / 0.3);
+  box-shadow: 0 2px 8px rgb(3 20 40 / 0.3); /* taste-skill-ignore: floats over the reef world canvas */
   cursor: pointer;
   list-style: none;
 }
@@ -4079,7 +4142,7 @@ fieldset.field legend {
   background: var(--primary);
   color: #fff;
   font-size: 18px;
-  box-shadow: 0 2px 8px rgb(3 20 40 / 0.3);
+  box-shadow: 0 2px 8px rgb(3 20 40 / 0.3); /* taste-skill-ignore: floats over the reef world canvas */
 }
 
 .world-title .num {
@@ -4100,7 +4163,7 @@ fieldset.field legend {
   padding: 12px 16px;
   border-radius: var(--radius-card);
   background: var(--surface);
-  box-shadow: 0 8px 24px rgb(3 20 40 / 0.35);
+  box-shadow: 0 8px 24px rgb(3 20 40 / 0.35); /* taste-skill-ignore: overlay above the reef world */
 }
 
 .world-popover ul {
@@ -4152,7 +4215,7 @@ fieldset.field legend {
   padding: 14px 16px;
   border-radius: var(--radius-card);
   background: var(--surface);
-  box-shadow: 0 8px 24px rgb(3 20 40 / 0.35);
+  box-shadow: 0 8px 24px rgb(3 20 40 / 0.35); /* taste-skill-ignore: overlay above the reef world */
 }
 
 .world-bottom .reef-controls p,
@@ -4164,7 +4227,7 @@ fieldset.field legend {
   padding: 14px 16px;
   border-radius: var(--radius-card);
   background: var(--surface);
-  box-shadow: 0 8px 24px rgb(3 20 40 / 0.35);
+  box-shadow: 0 8px 24px rgb(3 20 40 / 0.35); /* taste-skill-ignore: overlay above the reef world */
 }
 
 /* The Build drawer: the shop and everything on the reef, sliding over the right side. */
@@ -4183,7 +4246,7 @@ fieldset.field legend {
   padding: 16px;
   overflow-y: auto;
   background: var(--ground);
-  box-shadow: -8px 0 24px rgb(3 20 40 / 0.35);
+  box-shadow: -8px 0 24px rgb(3 20 40 / 0.35); /* taste-skill-ignore: side sheet above the reef world */
   animation: world-drawer-in 0.2s var(--ease);
 }
 
@@ -4219,7 +4282,7 @@ fieldset.field legend {
 .world-modal .avatar-panel {
   width: min(560px, 100%);
   background: var(--surface);
-  box-shadow: 0 8px 24px rgb(3 20 40 / 0.35);
+  box-shadow: 0 8px 24px rgb(3 20 40 / 0.35); /* taste-skill-ignore: overlay above the reef world */
 }
 
 @media (max-width: 720px) {

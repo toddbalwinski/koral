@@ -2,7 +2,6 @@
 
 .sign-in {
   position: relative;
-  min-height: 100vh;
   min-height: 100dvh;
   display: grid;
   place-items: center;
@@ -69,7 +68,7 @@
 
 .google-button:hover:not(:disabled) {
   background: #f8fbff;
-  box-shadow: 0 6px 18px rgb(11 79 138 / 0.18);
+  box-shadow: 0 6px 18px rgb(11 79 138 / 0.18); /* taste-skill-ignore: hover lift only */
   transform: translateY(-1px);
 }
 
@@ -159,7 +158,9 @@
   display: block;
   width: 100%;
   height: auto;
-  filter: drop-shadow(0 4px 6px rgb(6 44 85 / 0.25));
+  filter: drop-shadow(
+    0 4px 6px rgb(6 44 85 / 0.25)
+  ); /* taste-skill-ignore: illustration (the mascot fish), not a box */
 }
 
 @keyframes swim-right {

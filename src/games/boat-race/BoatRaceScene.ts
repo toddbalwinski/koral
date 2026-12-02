@@ -1,9 +1,5 @@
 import type { GameObjects } from 'phaser'
-import {
-  GAME_FONT as FONT,
-  GAME_HEIGHT as HEIGHT,
-  GAME_WIDTH as WIDTH,
-} from '@/games/shared/constants'
+import { gameFont, GAME_HEIGHT as HEIGHT, GAME_WIDTH as WIDTH } from '@/games/shared/constants'
 import { computerGain, playerGain, playerPlace } from '@/games/boat-race/race'
 import type { EffectPlan } from '@/games/shared/juice'
 import { cosmeticLook } from '@/lib/cosmetics'
@@ -102,7 +98,7 @@ export class BoatRaceScene extends QuestionScene<Buoy> {
       .setDepth(7)
     this.promptText = this.add
       .text(WIDTH / 2, 62, '', {
-        fontFamily: FONT,
+        fontFamily: gameFont(),
         fontSize: '36px',
         fontStyle: 'bold',
         color: '#062c55',
@@ -113,7 +109,7 @@ export class BoatRaceScene extends QuestionScene<Buoy> {
       .setDepth(7)
     this.hudText = this.add
       .text(WIDTH / 2, HEIGHT - 26, '', {
-        fontFamily: FONT,
+        fontFamily: gameFont(),
         fontSize: '26px',
         fontStyle: 'bold',
         color: '#ffffff',
@@ -255,7 +251,7 @@ export class BoatRaceScene extends QuestionScene<Buoy> {
       parts.push(
         this.add
           .text(0, 38, '▲ YOU', {
-            fontFamily: FONT,
+            fontFamily: gameFont(),
             fontSize: '15px',
             fontStyle: 'bold',
             color: '#ffffff',
@@ -354,7 +350,7 @@ export class BoatRaceScene extends QuestionScene<Buoy> {
       .setStrokeStyle(5, 0xffffff)
     const text = this.add
       .text(0, 0, label, {
-        fontFamily: FONT,
+        fontFamily: gameFont(),
         fontSize: '32px',
         fontStyle: 'bold',
         color: '#062c55',
@@ -459,12 +455,7 @@ export class BoatRaceScene extends QuestionScene<Buoy> {
       player.progress,
       computer.map((boat) => boat.progress),
     )
-    const titles = [
-      'You won! 🏆',
-      'Second place! 🥈',
-      'Third place! 🥉',
-      'Fourth place. Try again!',
-    ]
+    const titles = ['You won!', 'Second place!', 'Third place!', 'Fourth place. Try again!']
     this.time.delayedCall(1500, () => this.showBanner(titles[place]))
   }
 
@@ -474,7 +465,7 @@ export class BoatRaceScene extends QuestionScene<Buoy> {
       this.add.rectangle(0, 0, 520, 84, 0xffffff).setRounded(30).setStrokeStyle(5, 0x1fb5c9),
       this.add
         .text(0, 0, title, {
-          fontFamily: FONT,
+          fontFamily: gameFont(),
           fontSize: '42px',
           fontStyle: 'bold',
           color: '#062c55',

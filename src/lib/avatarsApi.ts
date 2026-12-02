@@ -31,9 +31,7 @@ export async function listClassAvatars(classId: string): Promise<ClassAvatar[]> 
   if (error) throw error
   return data.flatMap((r) => {
     const a = { species: r.species, colour: r.colour, pattern: r.pattern, accessory: r.accessory }
-    return validAvatar(a)
-      ? [{ ...a, studentId: r.student_id, firstName: r.display_name.split(' ')[0] }]
-      : []
+    return validAvatar(a) ? [{ ...a, studentId: r.student_id, firstName: r.display_name }] : []
   })
 }
 

@@ -1,18 +1,29 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { StatusScreen } from '@/app/components/StatusScreen'
 import { useAsync } from '@/app/hooks/useAsync'
 import { useSession } from '@/app/hooks/useSession'
 import { navigate, takePathAfterSignIn, usePath } from '@/app/router'
-import { LandingPage } from '@/app/pages/LandingPage'
 import { RoleChoicePage } from '@/app/pages/RoleChoicePage'
-import { SignInPage } from '@/app/pages/SignInPage'
-import { StudentHome } from '@/app/pages/StudentHome'
-import { TeacherDashboard } from '@/app/pages/TeacherDashboard'
 import '@/app/styles/app.css'
 import { signOut } from '@/lib/auth'
 import { errorMessage } from '@/lib/errors'
 import { getProfile } from '@/lib/profiles'
 import type { Profile } from '@/lib/profiles'
+
+// Each kind of visitor downloads only their own pages: a student never loads the teacher tools
+// (question builder, insights), and nobody signed in loads the landing page.
+const LandingPage = lazy(() =>
+  import('@/app/pages/LandingPage').then((m) => ({ default: m.LandingPage })),
+)
+const SignInPage = lazy(() =>
+  import('@/app/pages/SignInPage').then((m) => ({ default: m.SignInPage })),
+)
+const StudentHome = lazy(() =>
+  import('@/app/pages/StudentHome').then((m) => ({ default: m.StudentHome })),
+)
+const TeacherDashboard = lazy(() =>
+  import('@/app/pages/TeacherDashboard').then((m) => ({ default: m.TeacherDashboard })),
+)
 
 function SignedInApp({ userId }: { userId: string }) {
   // Back to the link a signed-out visitor opened, once they've signed in.
@@ -50,8 +61,15 @@ function SignedInApp({ userId }: { userId: string }) {
   }
 
   if (!profile.role) return <RoleChoicePage onChosen={setChosen} />
-  if (profile.role === 'teacher') return <TeacherDashboard profile={profile} />
-  return <StudentHome profile={profile} />
+  return (
+    <Suspense fallback={<StatusScreen message="Loading…" />}>
+      {profile.role === 'teacher' ? (
+        <TeacherDashboard profile={profile} />
+      ) : (
+        <StudentHome profile={profile} onProfileChange={setChosen} />
+      )}
+    </Suspense>
+  )
 }
 
 export function App() {
@@ -60,7 +78,13 @@ export function App() {
 
   if (session === undefined) return <StatusScreen message="Loading…" />
   // Signed out: the front page at /, the sign-in card everywhere else (deep links come back after).
-  if (!session) return path === '/' ? <LandingPage /> : <SignInPage />
+  if (!session) {
+    return (
+      <Suspense fallback={<StatusScreen message="Loading…" />}>
+        {path === '/' ? <LandingPage /> : <SignInPage />}
+      </Suspense>
+    )
+  }
   // Keyed so switching accounts resets all signed-in state.
   return <SignedInApp key={session.user.id} userId={session.user.id} />
 }

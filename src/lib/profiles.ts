@@ -16,3 +16,21 @@ export async function setMyRole(role: UserRole): Promise<Profile> {
   if (error) throw error
   return data
 }
+
+/** Changes the signed-in student's own name (not allowed once the teacher has set it). */
+export async function setMyName(userId: string, name: string): Promise<Profile> {
+  const { data, error } = await supabase
+    .from('profiles')
+    .update({ display_name: name })
+    .eq('id', userId)
+    .select()
+    .single()
+  if (error) throw error
+  return data
+}
+
+/** Deletes the signed-in user's account and everything that belongs to it. */
+export async function deleteMyAccount(): Promise<void> {
+  const { error } = await supabase.rpc('delete_my_account')
+  if (error) throw error
+}
