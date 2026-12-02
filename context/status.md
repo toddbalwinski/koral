@@ -11,6 +11,8 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
   classes; a class page leads with one fact from its data ("1 of 4 students hasn't played Fractions, which was due
   Nov 3"), then the class code, students, plays, and class average. Games are rows with cover art, due date, who has
   played, the average, Preview, Results, and a More menu.
+- See each student's status per game on the roster, profile and gradebook: **Completed** (met the game's goal by the
+  due date), **Late** (met it after), **Goal not met yet** (played without meeting it), or **Not started**.
 - See a roster, remove students, and turn a class leaderboard on or off, and coins and the shop on or off
   (on by default; coins still accrue when off).
 - Build question sets in a full-screen **question builder**: a sidebar lists every question with what it still needs

@@ -1,3 +1,4 @@
+import { goalProgressKey } from '@/lib/assignments'
 import type { Tables } from '@/lib/database.types'
 import type { FinishedPlay, GameInstance } from '@/lib/games'
 import { allPages, idBatches } from '@/lib/paging'
@@ -50,6 +51,16 @@ export async function listGoalStatus(gameId: string): Promise<Map<string, boolea
   const { data, error } = await supabase.rpc('game_goal_status', { game_id: gameId })
   if (error) throw error
   return new Map(data.map((row) => [row.student_id, row.goal_met]))
+}
+
+/**
+ * When each student first met each game's goal in a class (class_goal_progress()), keyed by
+ * `goalProgressKey(game, student)`. Students who haven't met a goal are missing.
+ */
+export async function listGoalProgress(classId: string): Promise<Map<string, string>> {
+  const { data, error } = await supabase.rpc('class_goal_progress', { class_id: classId })
+  if (error) throw error
+  return new Map(data.map((row) => [goalProgressKey(row.game_id, row.student_id), row.met_at]))
 }
 
 /** Average score across plays as a whole percent, or null when there are none. */

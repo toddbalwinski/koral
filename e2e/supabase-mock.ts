@@ -6,6 +6,7 @@
 // ?as=new-student (no classes yet), ?as=no-role (role not picked), or ?as=signed-out.
 import { playCoins } from '@/lib/coins'
 import { COSMETICS } from '@/lib/cosmetics'
+import { goalMet } from '@/lib/gamePresets'
 import { correctAnswerText, gradeAnswer, revealFor } from '@/lib/grading'
 import { REEF_PER_STUDENT, STARTER_ITEMS, reefCatalogItem, reefItemsFor } from '@/lib/reef'
 import { PLOTS, classCap } from '@/lib/reefWorld'
@@ -330,6 +331,8 @@ const me = as === 'teacher' ? TEACHER : as === 'student' ? ANA : NEWCOMER
 // unlocked everything, classmates have built across the reef world, and the student has coins.
 if (new URLSearchParams(location.search).has('demo')) {
   coins = 640
+  // An 80% goal on Fractions, so the roster shows Completed next to "Goal not met yet".
+  db.game_instances.find((g) => g.id === GAME2)!.goal_percent = 80
   const klass = db.classes.find((c) => c.id === CLASS)!
   Object.assign(klass, {
     reef_unlocked: 12,
@@ -812,6 +815,33 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
     return reply(found)
   },
   game_goal_status: () => reply([]),
+  // Like class_goal_progress(): when each student's first scored play that met the game's goal
+  // finished (the client's goalMet() is the same rule as the server's play_meets_goal()).
+  class_goal_progress: ({ class_id }) => {
+    const rows: Row[] = []
+    for (const game of db.game_instances.filter((g) => g.class_id === class_id)) {
+      const content = db.game_content.find((c) => c.id === game.content_id)
+      const questions = (content?.question_set as { questions: unknown[] } | undefined)?.questions
+        .length
+      const met = new Map<string, string>()
+      for (const play of db.play_sessions) {
+        if (play.game_instance_id !== game.id || !play.completed_at || play.practice_ids) continue
+        const answered = db.play_answers.filter((a) => a.session_id === play.id).length
+        const ok = goalMet(
+          {
+            percent: (game.goal_percent as number | null) ?? null,
+            finishPercent: Number(game.goal_finish_percent ?? 50),
+          },
+          { correct: Number(play.score), answered, questions: questions ?? 0 },
+        )
+        const student = String(play.student_id)
+        const at = String(play.completed_at)
+        if (ok && (!met.has(student) || at < met.get(student)!)) met.set(student, at)
+      }
+      for (const [student_id, met_at] of met) rows.push({ game_id: game.id, student_id, met_at })
+    }
+    return reply(rows)
+  },
   // Like study_cards(): the questions this student has answered in the game, with their right
   // answers, when the game shows answers.
   study_cards: ({ game_id }) => {

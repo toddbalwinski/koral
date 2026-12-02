@@ -1883,6 +1883,11 @@ a.person:hover {
   color: var(--pill-warning-ink);
 }
 
+.status--not-met {
+  background: var(--pill-warning-bg);
+  color: var(--pill-warning-ink);
+}
+
 .status--not-started {
   background: var(--pill-neutral-bg);
   color: var(--pill-neutral-ink);

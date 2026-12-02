@@ -2,6 +2,20 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Completed means the goal was met - `goal-completion`
+
+- Migration `20261203000000_goal_progress.sql`: `play_meets_goal(play, game)` holds the goal rule (game-design §9)
+  once, `game_goal_status()` uses it and now lists only the students a group game is for, and
+  `class_goal_progress(class)` returns when each student's first play that met each game's goal finished
+  (teachers see their class, students themselves).
+- The roster's Assignments table, the gradebook CSV, and student profiles show **Completed** only when the goal was
+  met by the due date, **Late** when it was first met after it, and the new **Goal not met yet** when the student
+  played without meeting it (before, any finished play counted as Completed). Statuses wait for the progress to
+  load instead of flashing "not met"; the gradebook download waits too.
+- Tests: DB behaviors (first play that met the goal, practice never counts, late, group games, privacy,
+  agreement with `game_goal_status`; two deliberate breaks caught), `assignments.test.ts` for the new rule. The e2e
+  mock answers `class_goal_progress`; `?demo` gives Fractions an 80% goal so the roster shows the statuses.
+
 ## Database advisor fixes - `db-advisor-fixes`
 
 - The RLS helpers (`in_class`, `is_my_student`, `is_teacher`, `teaches_class`) can no longer be called signed out
