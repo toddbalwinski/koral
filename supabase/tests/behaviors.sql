@@ -759,6 +759,108 @@ begin
 end $$;
 reset role;
 
+-- Goal progress: when each student first met each game's goal (Completed / Late / Not met yet) ------
+-- Its own question set (q1 -> 0, q2 -> 1, q3 -> 2) and three 60%-goal games: due far ahead, due long ago,
+-- and one for Ana only.
+\set progset '''c1000000-0000-0000-0000-0000000000c1'''
+\set progsoon '''9a000000-0000-0000-0000-0000000000c1'''
+\set proglate '''9a000000-0000-0000-0000-0000000000c2'''
+\set progana '''9a000000-0000-0000-0000-0000000000c3'''
+insert into public.game_content (id, teacher_id, title, question_set) values (:progset, :teacher, 'Progress',
+  '{"version":1,"title":"Progress","gradeLevel":3,"questions":[
+    {"id":"q1","prompt":"a","choices":["True","False"],"answerIndex":0},
+    {"id":"q2","prompt":"b","choices":["True","False"],"answerIndex":1},
+    {"id":"q3","prompt":"c","choices":["x","y","z"],"answerIndex":2}]}');
+insert into public.game_instances (id, class_id, content_id, template, title, goal_percent, due_at) values
+  (:progsoon, :klass, :progset, 'target-shoot', 'Due later', 60, '2099-01-01T00:00:00Z'),
+  (:proglate, :klass, :progset, 'target-shoot', 'Due long ago', 60, '2000-01-01T00:00:00Z');
+insert into public.game_instances (id, class_id, content_id, template, title, goal_percent, student_ids)
+  values (:progana, :klass, :progset, 'target-shoot', 'Ana only', 60, array[:ana]::uuid[]);
+
+-- Ana: a perfect practice play (never counts), then 1 of 3 (not met), then 3 of 3 (met), then 3 of 3 again.
+select pg_temp.act_as(:ana) \g /dev/null
+set role authenticated;
+do $$
+declare
+  game constant uuid := '9a000000-0000-0000-0000-0000000000c1';
+  s uuid;
+  met uuid;
+begin
+  s := public.start_play(game, array['q1', 'q2', 'q3']);
+  perform public.submit_answer(s, 'q1', 0);
+  perform public.submit_answer(s, 'q2', 1);
+  perform public.submit_answer(s, 'q3', 2);
+  perform public.finish_play(s);
+  assert not exists (
+    select 1 from public.class_goal_progress('c0000000-0000-0000-0000-000000000001') where game_id = game
+  ), 'a practice play must not meet a goal';
+
+  s := public.start_play(game);
+  perform public.submit_answer(s, 'q1', 0);
+  perform public.submit_answer(s, 'q2', 0);
+  perform public.submit_answer(s, 'q3', 0);
+  perform public.finish_play(s);
+  assert not exists (
+    select 1 from public.class_goal_progress('c0000000-0000-0000-0000-000000000001') where game_id = game
+  ), '1 of 3 must not meet a 60% goal';
+
+  for i in 1..2 loop
+    s := public.start_play(game);
+    perform public.submit_answer(s, 'q1', 0);
+    perform public.submit_answer(s, 'q2', 1);
+    perform public.submit_answer(s, 'q3', 2);
+    perform public.finish_play(s);
+    if i = 1 then
+      met := s;
+    end if;
+  end loop;
+  assert (select met_at from public.class_goal_progress('c0000000-0000-0000-0000-000000000001') where game_id = game)
+       = (select completed_at from public.play_sessions where id = met),
+    'met_at should be when the goal was first met, not the latest play';
+  -- A student sees only their own progress.
+  assert not exists (
+    select 1 from public.class_goal_progress('c0000000-0000-0000-0000-000000000001')
+    where student_id <> '22222222-2222-2222-2222-222222222222'
+  ), 'a student must see only their own goal progress';
+end $$;
+reset role;
+
+-- Ben meets the goal on the game that was due long ago (Late, worked out from met_at), and plays the
+-- Ana-only game's questions nowhere (he can't start it).
+select pg_temp.act_as(:ben) \g /dev/null
+set role authenticated;
+do $$
+declare
+  s uuid := public.start_play('9a000000-0000-0000-0000-0000000000c2');
+begin
+  perform public.submit_answer(s, 'q1', 0);
+  perform public.submit_answer(s, 'q2', 1);
+  perform public.submit_answer(s, 'q3', 0);
+  perform public.finish_play(s);
+  assert (select met_at > '2000-01-01T00:00:00Z' from public.class_goal_progress('c0000000-0000-0000-0000-000000000001')
+          where game_id = '9a000000-0000-0000-0000-0000000000c2'),
+    '2 of 3 should meet a 60% goal, after the due date';
+end $$;
+reset role;
+
+-- The teacher sees everyone; a game for some students lists only them.
+select pg_temp.act_as(:teacher) \g /dev/null
+set role authenticated;
+do $$ begin
+  assert (select count(*) from public.class_goal_progress('c0000000-0000-0000-0000-000000000001')
+          where game_id in ('9a000000-0000-0000-0000-0000000000c1', '9a000000-0000-0000-0000-0000000000c2')) = 2,
+    'the teacher should see Ana''s and Ben''s progress';
+  assert (select count(*) from public.game_goal_status('9a000000-0000-0000-0000-0000000000c3')) = 1,
+    'goal status for a game for some students lists only them';
+  -- class_goal_progress and game_goal_status agree on who met the goal.
+  assert (select bool_and(g.goal_met = exists (
+            select 1 from public.class_goal_progress('c0000000-0000-0000-0000-000000000001') p
+            where p.game_id = '9a000000-0000-0000-0000-0000000000c1' and p.student_id = g.student_id))
+          from public.game_goal_status('9a000000-0000-0000-0000-0000000000c1') g),
+    'goal progress and goal status disagree';
+end $$;
+reset role;
+
 -- Classes: students cannot read other classes' games ---------------------------------------
 select pg_temp.act_as('44444444-4444-4444-4444-444444444444') \g /dev/null
 set role authenticated;
@@ -766,6 +868,8 @@ do $$ begin
   assert (select count(*) from public.game_instances) = 0, 'a stranger must not see any games';
   assert (select count(*) from public.get_game_for_play('9a000000-0000-0000-0000-000000000001')) = 0, 'a stranger must not load a game';
   assert (select count(*) from public.game_goal_status('9a000000-0000-0000-0000-000000000004')) = 0, 'a stranger must not see goal status';
+  assert (select count(*) from public.class_goal_progress('c0000000-0000-0000-0000-000000000001')) = 0,
+    'a stranger must not see goal progress';
   assert (select count(*) from public.coin_ledger) = 0, 'a stranger must not see any coins';
   assert public.my_coin_balance() = 0, 'a stranger has no coins';
 end $$;
