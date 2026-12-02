@@ -13,7 +13,7 @@ Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
   any more, since some Chromebooks lack emoji fonts. Reef Runner's lives are small drawn turtles, Boat Race's places
   are plain words, and the combo badge reads "3 in a row!". Full-height screens use `100dvh`, not `100vh`, so mobile
   toolbars don't cut them off. Deliberate shadows, the ocean gradient and the student fish colours are marked as
-  intentional, and `.taste-skill/direction.json` sets app mode.
+  intentional. Run the taste lint with `--app` (Koral is an app, not a marketing page).
 - Enum migrations `20261202000002` and `20261202000003`. Both measured at 59.9 fps (WebGL, 4x throttle).
 
 ## Security headers and reading options - `csp-reading`
