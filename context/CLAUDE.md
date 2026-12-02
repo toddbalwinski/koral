@@ -7,8 +7,9 @@ Server grades answers (RPCs in supabase/migrations); scenes only emit `answer` e
 
 ## Workflow
 
-- `main` is protected. Never push to it: create a branch, push it, and open a pull request. Both CI jobs
-  (`Typecheck, lint, test, build` and `Database migrations and behavior tests`) must pass before merging.
+- `main` is protected. Never push to it: create a branch, push it, and open a pull request. All three CI jobs
+  (`Typecheck, lint, test, build`, `Database migrations and behavior tests` and `Browser smoke test`) are required
+  checks and must pass before merging.
 - Keep the PR small, fill in the template checklist, and update `context/` in the same PR.
 
 ## Commands

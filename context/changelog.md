@@ -2,6 +2,12 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Hosted database and CI checks - 2026-12-02
+
+- Applied to the hosted project: `abuse_limits`, `student_privacy`, `pearl_drop_template`, `angler_light_template`
+  (recorded under their repo versions); `draft-questions` redeployed. The purge job is scheduled.
+- The `main` ruleset now requires all three CI jobs, including the browser smoke test.
+
 ## Completed means the goal was met - `goal-completion`
 
 - Migration `20261203000000_goal_progress.sql`: `play_meets_goal(play, game)` holds the goal rule (game-design §9)
