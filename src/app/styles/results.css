@@ -1,0 +1,153 @@
+/* Tables and results. Part of app.css: keep the import order there. */
+
+/* ---------- Tables ---------- */
+
+.table-card {
+  position: relative; /* keeps visually-hidden header labels inside the scroll frame */
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.table th,
+.table td {
+  padding: 10px 16px;
+  text-align: left;
+  border-bottom: 1px solid var(--rule);
+  white-space: nowrap;
+}
+
+.table thead th {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 400;
+  vertical-align: bottom;
+}
+
+.table th.num,
+.table td.num {
+  text-align: right;
+}
+
+.table tbody tr:last-child td,
+.table tbody tr:last-child th {
+  border-bottom: 0;
+}
+
+.table-actions {
+  text-align: right;
+}
+
+.table-caption {
+  padding: 16px 16px 4px;
+  text-align: left;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.table tbody th {
+  font-size: inherit;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.table-sub {
+  display: block;
+  font-weight: 400;
+  font-size: 12px;
+}
+
+.status {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.status--completed {
+  background: var(--pill-positive-bg);
+  color: var(--pill-positive-ink);
+}
+
+.status--late {
+  background: var(--pill-warning-bg);
+  color: var(--pill-warning-ink);
+}
+
+.status--not-started {
+  background: var(--pill-neutral-bg);
+  color: var(--pill-neutral-ink);
+}
+
+/* ---------- Results ---------- */
+
+.results {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+}
+
+.results .table-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-inner);
+}
+
+.results-prompt {
+  white-space: normal;
+  min-width: 12rem;
+  font-weight: 500;
+}
+
+.results-percent {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.results-bar {
+  display: inline-block;
+  width: 80px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--pill-neutral-bg);
+  overflow: hidden;
+}
+
+.results-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.results-grid td,
+.results-grid thead th {
+  text-align: center;
+}
+
+.results-grid td:nth-child(2) {
+  text-align: left;
+}
+
+.result-mark {
+  font-weight: 700;
+}
+
+.result-mark--right {
+  color: var(--positive);
+}
+
+.result-mark--wrong {
+  color: var(--negative);
+}
+
+.result-mark--none {
+  color: var(--muted);
+}

@@ -2,6 +2,12 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## app.css split by screen - `split-css`
+
+- `src/app/styles/app.css` (4,321 lines) is now an ordered list of `@import`s: `base`, `shells`, `teacher`, `reef`,
+  `results`, `question-builder`, `student`, `play`, `game-setup`, `level-end`, `responsive`. The built CSS is
+  byte-identical to before, so nothing looks different.
+
 ## Two new games: Pearl Drop and Angler Light - `new-games`
 
 - **Pearl Drop**: answers sink as pearls in their own columns; slide the clam under the right one (← →, drag or tap a

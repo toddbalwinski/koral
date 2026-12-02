@@ -1,0 +1,424 @@
+/*
+ * Signed-in app: teacher dashboard, student home, forms, game player.
+ * Style: "editorial greeting" (taste-skill app sheet, seed 1536597764) with Koral's own colours.
+ * The canvas is a centred 1100px column on 12 columns: 12 x 77 + 11 x 16 = 1100, so four
+ * tiles are 4 x 263 + 3 x 16 and the student home splits 9 + 3 on the same lines.
+ * Colour: brand navy is the one filled action; teal marks data; coral only in game covers.
+ */
+
+:root {
+  --ground: #f3f7f9;
+  --surface: #ffffff;
+  --raised: #e8f0f4;
+  --active: #dce7ed;
+  --border: #d9e4ea;
+  --rule: #e6eef2;
+  --control: #a9bcc7;
+  --text: #0b2440;
+  --muted: #4a5d6e;
+  --primary: #062c55;
+  --primary-hover: #0b4f8a;
+  --accent: #0e7fa6;
+  --accent-ink: #0b6a8c;
+  --aqua: #e6f8fb;
+  --positive: #1d7350;
+  --pill-positive-bg: #dcfae5;
+  --pill-positive-ink: #04250e;
+  --negative: #b4261f;
+  --pill-negative-bg: #ffedea;
+  --pill-negative-ink: #831c1e;
+  --pill-warning-bg: #fff6dc;
+  --pill-warning-ink: #7a4300;
+  --pill-neutral-bg: #edf1f4;
+  --pill-neutral-ink: #3f5061;
+  --on-navy-text: #cfe0ee;
+  --on-navy-muted: #9fc0d6;
+  --selection: #cfeaf3;
+
+  --radius-card: 16px;
+  --radius-inner: 10px;
+  --gap: 16px;
+  --control-height: 36px;
+  --font:
+    'Instrument Sans Variable', 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* Old names kept for the sign-in page and any stragglers. */
+  --navy: var(--primary);
+  --ink: var(--text);
+  --danger: var(--negative);
+  --success: var(--positive);
+  --teal: var(--accent);
+  --teal-dark: var(--accent);
+  --sea: #0b4f8a;
+  --bg: var(--ground);
+  --radius: var(--radius-card);
+}
+
+body {
+  background: var(--ground);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+p {
+  margin: 0;
+}
+
+.muted {
+  color: var(--muted);
+  margin: 0;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.dash {
+  color: var(--muted);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------- Type roles ---------- */
+
+/* App screens keep titles at app size (18-32px), not display size. Bold sans: easier for young readers
+   than the thin serif it replaced. */
+.greeting {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.page-title {
+  font-size: 24px;
+}
+
+.lede {
+  margin-top: 8px;
+  max-width: 62ch;
+  color: var(--muted);
+  font-size: 16px;
+}
+
+.section-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* ---------- Buttons, pills, forms ---------- */
+
+.button {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--control-height);
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 140ms var(--ease),
+    border-color 140ms var(--ease),
+    transform 140ms var(--ease);
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.button--primary {
+  background: var(--primary);
+  color: #fff;
+}
+
+.button--primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+.button--secondary {
+  background: var(--surface);
+  border-color: var(--control);
+  color: var(--text);
+}
+
+.button--secondary:hover:not(:disabled) {
+  border-color: var(--text);
+}
+
+.button--ghost {
+  background: transparent;
+  color: var(--text);
+}
+
+.button--ghost:hover:not(:disabled) {
+  background: var(--active);
+}
+
+.button--danger {
+  background: transparent;
+  color: var(--negative);
+}
+
+.button--danger:hover:not(:disabled) {
+  background: var(--pill-negative-bg);
+}
+
+.button--ghost-light {
+  background: transparent;
+  border-color: rgb(255 255 255 / 0.45);
+  color: #fff;
+}
+
+.button--ghost-light:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+
+.button--ghost-light[aria-pressed='true'],
+.button--ghost-light[aria-pressed='true']:hover {
+  background: #fff;
+  color: var(--primary);
+}
+
+.button--small {
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.pill {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--pill-neutral-bg);
+  color: var(--pill-neutral-ink);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pill--warning {
+  background: var(--pill-warning-bg);
+  color: var(--pill-warning-ink);
+}
+
+/* A roster note beside a student's name (flagged, set by the teacher). */
+.person + .pill {
+  margin-left: 8px;
+}
+
+.pill--light {
+  margin-left: 8px;
+  background: rgb(255 255 255 / 0.18);
+  color: #fff;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.panel-tonal {
+  background: var(--raised);
+  border-radius: var(--radius-card);
+}
+
+.form {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+}
+
+.field {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.field small {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--control);
+  border-radius: var(--radius-inner);
+  background: var(--surface);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--text);
+}
+
+.field input::placeholder {
+  color: #64778a;
+}
+
+.field .field-date {
+  width: auto;
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+  border-color: var(--accent);
+}
+
+.checkbox-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.checkbox-field input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--primary);
+}
+
+/* An on/off setting: a native checkbox (role="switch") drawn as a track and thumb. */
+.switch-field {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.switch-field input {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 24px;
+  margin: 0;
+  border-radius: 12px;
+  background: var(--control);
+  cursor: pointer;
+  transition: background-color 160ms var(--ease);
+}
+
+.switch-field input::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--surface);
+  transition: transform 160ms var(--ease);
+}
+
+.switch-field input:checked {
+  background: var(--primary);
+}
+
+.switch-field input:checked::before {
+  transform: translateX(16px);
+}
+
+.switch-field > span {
+  display: grid;
+  gap: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch-field input,
+  .switch-field input::before {
+    transition: none;
+  }
+}
+
+.form-error {
+  margin: 0;
+  color: var(--negative);
+}
+
+.success {
+  margin: 0;
+  color: var(--positive);
+  font-weight: 600;
+}
+
+/* ---------- Status screen ---------- */
+
+.status-screen {
+  min-height: 100dvh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  padding: 16px;
+  text-align: center;
+  background: var(--ground);
+}
+
+.status-screen img {
+  width: min(200px, 60vw);
+  height: auto;
+}
+
+.status-screen p {
+  max-width: 36rem;
+  color: var(--muted);
+}
