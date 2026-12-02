@@ -86,8 +86,8 @@
 
 - **Four of five arcade games share one loop** (tap the object with the right answer); only Reef Runner adds
   movement and risk. See upgrade-plan chunk 7.
-- `app.css` is 4,093 lines in one file and `QuestionBuilder.tsx` 865 lines; split them while doing the UI work
-  (chunk 8).
+- `app.css` is about 4,250 lines in one file; split it (contiguous ranges, imported in the same order, so the
+  cascade can't change) once the open PRs that edit it have merged. `QuestionBuilder.tsx` is 831 lines.
 - Game scenes extend `QuestionScene` (`src/games/shared`); a new game only supplies visuals and hooks.
   Tie-break rule differs slightly: Results prefer the most recent play on ties, the leaderboard the earliest.
 - `database.types.ts` is edited by hand to match migrations; regenerate with the Supabase CLI if it drifts.
