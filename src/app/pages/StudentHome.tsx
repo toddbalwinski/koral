@@ -23,6 +23,8 @@ import type { GameInstance, PlayableGame } from '@/lib/games'
 import type { EquippedCosmetics } from '@/lib/cosmetics'
 import { studentRound } from '@/lib/play'
 import { listPlayAnswers } from '@/lib/results'
+import { cleanName } from '@/lib/names'
+import { setMyName } from '@/lib/profiles'
 import type { Profile } from '@/lib/profiles'
 import { buyCosmetic, equipCosmetic, loadMyCosmetics } from '@/lib/shop'
 
@@ -87,7 +89,62 @@ function JoinClassForm({
   )
 }
 
-export function StudentHome({ profile }: { profile: Profile }) {
+/** The teacher flagged the student's name: it's hidden from classmates until they choose another. */
+function NewNameCard({
+  profile,
+  onChanged,
+}: {
+  profile: Profile
+  onChanged: (profile: Profile) => void
+}) {
+  const [name, setName] = useState('')
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const clean = cleanName(name)
+  return (
+    <form
+      className="panel-tonal join-form"
+      aria-labelledby="new-name-title"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (!clean) return
+        setPending(true)
+        setError(null)
+        setMyName(profile.id, clean)
+          .then(onChanged)
+          .catch((err: unknown) => setError(errorMessage(err)))
+          .finally(() => setPending(false))
+      }}
+    >
+      <h2 className="section-title" id="new-name-title">
+        Choose a new name
+      </h2>
+      <p className="muted">
+        Your teacher asked you to pick a different name. Until you do, classmates see "A classmate".
+      </p>
+      <label className="field">
+        <span>Your name</span>
+        <input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
+      </label>
+      <button type="submit" className="button button--primary" disabled={pending || !clean}>
+        {pending ? 'Saving…' : 'Save my name'}
+      </button>
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+    </form>
+  )
+}
+
+export function StudentHome({
+  profile,
+  onProfileChange,
+}: {
+  profile: Profile
+  onProfileChange: (profile: Profile) => void
+}) {
   const path = usePath()
   const classes = useAsync(listClasses, [])
   const classIds = (classes.data ?? []).map((c) => c.id)
@@ -305,6 +362,7 @@ export function StudentHome({ profile }: { profile: Profile }) {
           <p className="lede">{lede}</p>
           {days.current >= 2 && <p className="streak-chip">{days.current} days in a row</p>}
         </header>
+        {profile.name_flagged && <NewNameCard profile={profile} onChanged={onProfileChange} />}
         {joinedMessage && (
           <p className="success" role="status">
             {joinedMessage}

@@ -30,7 +30,7 @@ src/games/               Phaser code (must not import from src/app)
   shared/                QuestionScene (base class for games), constants, questionClock (timer + elapsed time),
                          juice.ts + juiceRunner.ts (effect plans and their Phaser runner), motion.ts (reduced motion)
   sound.ts               synthesized sound effects + mute state
-  target-shoot/, fish-catch/, boat-race/, reef-runner/, bubble-pop/   the five scenes (boat-race also has race.ts, its pacing rules)
+  target-shoot/, fish-catch/, boat-race/, reef-runner/, bubble-pop/, pearl-drop/, angler-light/   the seven scenes (pearl-drop and angler-light have their rules in pearls.ts / angler.ts) (boat-race also has race.ts, its pacing rules)
   reef-world/            the explorable class reef (not a game template): ReefWorldScene + startReefWorld (lazy),
                          layers (sea, ridges, shafts, water themes), swim + input (movement, keys/touch/tap),
                          ambient (pooled life) + frameGuard (auto low detail), plots (pure placement rules),
@@ -112,7 +112,8 @@ Students never read answer keys. All of these are `security definer`; each check
 | `my_coin_balance()`                                                                                    | student | The caller's total coins                                                                                                                                   |
 | `buy_cosmetic(item)`                                                                                   | student | Buys an item if the balance covers it (locked per student); returns the coins left                                                                         |
 | `equip_cosmetic(slot, item)`                                                                           | student | Wears an owned item in its slot; null for the classic look                                                                                                 |
-| `game_goal_status(game)`                                                                               | both    | Per student, whether any finished non-practice play meets the goal; teachers see the class, students themselves                                            |
+| `game_goal_status(game)`                                                                               | both    | Per student, whether any finished non-practice play meets the goal (`play_meets_goal`); a game for some students lists only them                           |
+| `class_goal_progress(class)`                                                                           | both    | Per game and student, when their first play that met the goal finished; drives Completed / Late / Goal not met yet                                         |
 | `class_leaderboard(game)`                                                                              | both    | Top 10, "First L." names; only when the class turned it on; by points for speed-bonus and Reef Runner games                                                |
 | `buy_reef_item(class, item, x?, y?, plot?)`, `move_reef_item(item, x?, y?, plot?)`                     | student | Buildings go on a free plot of their size, decor on a spot in a district; 8 per student, 40-200 per class; refused while `reef_paused`                     |
 | `todays_review()`, `finish_review(session)`                                                            | student | Up to 5 due review questions (adds new misses first); counts a finished practice round as a review and pays its coins                                      |
@@ -127,46 +128,49 @@ Helper predicates for RLS: `is_teacher()`, `teaches_class()`, `in_class()`, `is_
 
 ## Migrations (apply in order)
 
-| File                                                | Adds                                                                                      |
-| --------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `20261013000000_init_schema`                        | Tables, RLS, profile trigger, role and join RPCs                                          |
-| `20261021000000_secure_grading`                     | Server-side grading RPCs, `play_answers`, `reveal_answers`                                |
-| `20261022000000_question_set_versions`              | `save_question_set`, `archived_at`                                                        |
-| `20261023000000_game_due_dates`                     | `due_at`                                                                                  |
-| `20261024000000_fish_catch_template`                | `fish-catch` enum value                                                                   |
-| `20261025000000_game_settings_practice_leaderboard` | Shuffle flags, practice plays, class leaderboard                                          |
-| `20261026000000_speed_bonus_and_timer`              | `speed_bonus`, `time_limit_seconds`, points, timeouts                                     |
-| `20261027000000_question_bank`                      | `question_bank` table + RLS                                                               |
-| `20261027000001_seed_question_bank`                 | 588 questions (generated)                                                                 |
-| `20261028000000_boat_race_template`                 | `boat-race` enum value                                                                    |
-| `20261029000000_reef_runner_template`               | `reef-runner` enum value                                                                  |
-| `20261029000001_reef_runner_lives_endless_streak`   | `lives`, `endless`, `play_answers.round`, streak bonus                                    |
-| `20261105000000_game_goals`                         | Goal columns, `endless_star_rounds`, `game_goal_status()`                                 |
-| `20261105000001_coins_ledger`                       | `play_sessions.stars`, `coin_ledger`, rewards RPCs                                        |
-| `20261105000002_coin_reason_purchase`               | `purchase` enum value                                                                     |
-| `20261105000003_cosmetics_shop`                     | Shop catalogue, owned and equipped items, buy/equip RPCs, `rewards_enabled`               |
-| `20261110000000_quiz_template`                      | `quiz` enum value                                                                         |
-| `20261110000001_question_types`                     | Typed and pick-all answers, grading by type, allow-list for students                      |
-| `20261110000002_client_errors`                      | `client_errors` table for error reports                                                   |
-| `20261110000003_question_explanations`              | `submit_answer` returns a question's explanation after a wrong answer                     |
-| `20261111000003_question_bank_numbers`              | Bank rows can be typed numbers (`answer`, `question_bank_shape`)                          |
-| `20261111000004_question_bank_update`               | Generated bank upsert (651 questions, 63 typed numbers)                                   |
-| `20261123000000_worksheet_drafts`                   | `worksheet_drafts`, `claim_worksheet_draft()` (worksheet import: teachers only, 20 a day) |
-| `20261112000003_learning_rewards`                   | Daily review (schedule + coins), class reef goal, cheers                                  |
-| `20261112000002_review_coin_reason`                 | coin reason `review`                                                                      |
-| `20261112000001_teaching_loop`                      | Games for some students, per-student supports, skills stay teacher-side                   |
-| `20261112000000_class_safety`                       | Join code refresh/lock, server-side question timing, active-student reef average          |
-| `20261111000011_reef_name_tags`                     | `classes.reef_name_tags` (teacher can hide names over fish)                               |
-| `20261111000010_reef_starter`                       | `claim_reef_starter`, `reef_starter_claims`                                               |
-| `20261111000009_reef_world`                         | Districts, plots, 23 buildings, plot-aware buy/move, caps, pause, avatars                 |
-| `20261111000008_reef_shop`                          | reef shop: catalogue, placed items, buy/upgrade/move/remove RPCs                          |
-| `20261111000007_reef_coin_reasons`                  | coin reasons `reef_purchase`, `reef_refund`                                               |
-| `20261111000006_bubble_pop_template`                | `bubble-pop` added to the `game_template` enum                                            |
-| `20261111000005_question_images`                    | `question-images` bucket + Storage policies; `image`/`imageAlt` allow-listed              |
-| `20261111000002_study_cards`                        | `study_cards(game)`: flashcards of answered questions when answers are shown              |
-| `20261111000001_order_match`                        | Put-in-order and matching: `answer_list`, server shuffles, grading                        |
-| `20261111000000_class_reef`                         | `reef_enabled`, `reef_unlocked`, reef functions, `finish_play` raises the reef            |
-| `20261203000001_attempt_details`                    | `play_answers.elapsed_ms`, `speed_points`, `streak_points`; `submit_answer` records them  |
+| File                                                | Adds                                                                                                               |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `20261013000000_init_schema`                        | Tables, RLS, profile trigger, role and join RPCs                                                                   |
+| `20261021000000_secure_grading`                     | Server-side grading RPCs, `play_answers`, `reveal_answers`                                                         |
+| `20261022000000_question_set_versions`              | `save_question_set`, `archived_at`                                                                                 |
+| `20261023000000_game_due_dates`                     | `due_at`                                                                                                           |
+| `20261024000000_fish_catch_template`                | `fish-catch` enum value                                                                                            |
+| `20261025000000_game_settings_practice_leaderboard` | Shuffle flags, practice plays, class leaderboard                                                                   |
+| `20261026000000_speed_bonus_and_timer`              | `speed_bonus`, `time_limit_seconds`, points, timeouts                                                              |
+| `20261027000000_question_bank`                      | `question_bank` table + RLS                                                                                        |
+| `20261027000001_seed_question_bank`                 | 588 questions (generated)                                                                                          |
+| `20261028000000_boat_race_template`                 | `boat-race` enum value                                                                                             |
+| `20261029000000_reef_runner_template`               | `reef-runner` enum value                                                                                           |
+| `20261029000001_reef_runner_lives_endless_streak`   | `lives`, `endless`, `play_answers.round`, streak bonus                                                             |
+| `20261105000000_game_goals`                         | Goal columns, `endless_star_rounds`, `game_goal_status()`                                                          |
+| `20261105000001_coins_ledger`                       | `play_sessions.stars`, `coin_ledger`, rewards RPCs                                                                 |
+| `20261105000002_coin_reason_purchase`               | `purchase` enum value                                                                                              |
+| `20261105000003_cosmetics_shop`                     | Shop catalogue, owned and equipped items, buy/equip RPCs, `rewards_enabled`                                        |
+| `20261110000000_quiz_template`                      | `quiz` enum value                                                                                                  |
+| `20261110000001_question_types`                     | Typed and pick-all answers, grading by type, allow-list for students                                               |
+| `20261110000002_client_errors`                      | `client_errors` table for error reports                                                                            |
+| `20261110000003_question_explanations`              | `submit_answer` returns a question's explanation after a wrong answer                                              |
+| `20261111000003_question_bank_numbers`              | Bank rows can be typed numbers (`answer`, `question_bank_shape`)                                                   |
+| `20261111000004_question_bank_update`               | Generated bank upsert (651 questions, 63 typed numbers)                                                            |
+| `20261123000000_worksheet_drafts`                   | `worksheet_drafts`, `claim_worksheet_draft()` (worksheet import: teachers only, 20 a day)                          |
+| `20261112000003_learning_rewards`                   | Daily review (schedule + coins), class reef goal, cheers                                                           |
+| `20261112000002_review_coin_reason`                 | coin reason `review`                                                                                               |
+| `20261112000001_teaching_loop`                      | Games for some students, per-student supports, skills stay teacher-side                                            |
+| `20261112000000_class_safety`                       | Join code refresh/lock, server-side question timing, active-student reef average                                   |
+| `20261111000011_reef_name_tags`                     | `classes.reef_name_tags` (teacher can hide names over fish)                                                        |
+| `20261111000010_reef_starter`                       | `claim_reef_starter`, `reef_starter_claims`                                                                        |
+| `20261111000009_reef_world`                         | Districts, plots, 23 buildings, plot-aware buy/move, caps, pause, avatars                                          |
+| `20261111000008_reef_shop`                          | reef shop: catalogue, placed items, buy/upgrade/move/remove RPCs                                                   |
+| `20261111000007_reef_coin_reasons`                  | coin reasons `reef_purchase`, `reef_refund`                                                                        |
+| `20261111000006_bubble_pop_template`                | `bubble-pop` added to the `game_template` enum                                                                     |
+| `20261202000002_pearl_drop_template `               | `pearl-drop` added to the `game_template` enum                                                                     |
+| `20261202000003_angler_light_template`              | `angler-light` added to the `game_template` enum                                                                   |
+| `20261111000005_question_images`                    | `question-images` bucket + Storage policies; `image`/`imageAlt` allow-listed                                       |
+| `20261111000002_study_cards`                        | `study_cards(game)`: flashcards of answered questions when answers are shown                                       |
+| `20261111000001_order_match`                        | Put-in-order and matching: `answer_list`, server shuffles, grading                                                 |
+| `20261111000000_class_reef`                         | `reef_enabled`, `reef_unlocked`, reef functions, `finish_play` raises the reef                                     |
+| `20261203000000_goal_progress`                      | `play_meets_goal()` (the goal rule in one place), `class_goal_progress()`, `game_goal_status()` on the shared rule |
+| `20261203000001_attempt_details`                    | `play_answers.elapsed_ms`, `speed_points`, `streak_points`; `submit_answer` records them                           |
 
 Never edit an applied migration; add a new one and update `database.types.ts`.
 

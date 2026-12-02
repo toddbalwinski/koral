@@ -5,7 +5,12 @@ import { AttemptHistory } from '@/app/components/teacher/AttemptHistory'
 import { ColumnChart } from '@/app/components/teacher/ColumnChart'
 import { SkillsTable } from '@/app/components/teacher/SkillsTable'
 import { useAsync } from '@/app/hooks/useAsync'
-import { ASSIGNMENT_STATUS_LABEL, assignmentStatus, isForStudent } from '@/lib/assignments'
+import {
+  ASSIGNMENT_STATUS_LABEL,
+  assignmentStatus,
+  goalProgressKey,
+  isForStudent,
+} from '@/lib/assignments'
 import type { ClassStudent } from '@/lib/classes'
 import { formatShortDate } from '@/lib/dates'
 import { errorMessage } from '@/lib/errors'
@@ -15,7 +20,13 @@ import { attemptRows } from '@/lib/attempts'
 import { skillAccuracy, studentQuestions } from '@/lib/insights'
 import { tryParseQuestionSet } from '@/lib/questionSet'
 import { getQuestionSetVersion } from '@/lib/questionSets'
-import { averagePercent, listAttemptAnswers, listPlayAnswers, rankByFor } from '@/lib/results'
+import {
+  averagePercent,
+  listAttemptAnswers,
+  listGoalProgress,
+  listPlayAnswers,
+  rankByFor,
+} from '@/lib/results'
 
 type StudentProfileProps = {
   classId: string
@@ -41,6 +52,8 @@ export function StudentProfile({
     .sort((a, b) => new Date(a.completed_at).getTime() - new Date(b.completed_at).getTime())
   const sessionIds = own.map((p) => p.id)
   const answers = useAsync(() => listPlayAnswers(sessionIds), [sessionIds.join(',')])
+  // Completed means the goal was met (game-design §9).
+  const progress = useAsync(() => listGoalProgress(classId), [classId, plays.length])
   // The game whose attempts are open, if any.
   const [historyGame, setHistoryGame] = useState<string | null>(null)
   const gameIds = games.map((g) => g.id)
@@ -152,7 +165,11 @@ export function StudentProfile({
                   (top, p) => (!top || percent(p) > percent(top) ? p : top),
                   null,
                 )
-                const status = assignmentStatus(game.due_at, gamePlays)
+                const status = assignmentStatus(
+                  game.due_at,
+                  gamePlays,
+                  progress.data?.get(goalProgressKey(game.id, student.studentId)) ?? null,
+                )
                 return (
                   <tr key={game.id}>
                     <td>{game.title}</td>
@@ -177,9 +194,18 @@ export function StudentProfile({
                       {gamePlays.length ? formatShortDate(gamePlays.at(-1)!.completed_at) : '—'}
                     </td>
                     <td>
-                      <span className={`status status--${status}`}>
-                        {ASSIGNMENT_STATUS_LABEL[status]}
-                      </span>
+                      {progress.data || status === 'not-started' ? (
+                        <span className={`status status--${status}`}>
+                          {ASSIGNMENT_STATUS_LABEL[status]}
+                        </span>
+                      ) : (
+                        <span
+                          className="dash"
+                          title={progress.error ? errorMessage(progress.error) : undefined}
+                        >
+                          …
+                        </span>
+                      )}
                     </td>
                   </tr>
                 )

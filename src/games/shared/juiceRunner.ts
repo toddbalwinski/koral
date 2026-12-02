@@ -1,5 +1,5 @@
 import type { GameObjects, Scene } from 'phaser'
-import { GAME_FONT } from '@/games/shared/constants'
+import { gameFont } from '@/games/shared/constants'
 import { POOL_SIZE } from '@/games/shared/juice'
 import type { ComboTier, EffectPlan } from '@/games/shared/juice'
 
@@ -80,7 +80,7 @@ export function createJuice(
 
   const combo = scene.add
     .text(options.comboAt?.x ?? 0, options.comboAt?.y ?? 0, '', {
-      fontFamily: GAME_FONT,
+      fontFamily: gameFont(),
       fontSize: '22px',
       fontStyle: 'bold',
       color: '#062c55',
@@ -103,9 +103,10 @@ export function createJuice(
   }
 
   function badge(container: GameObjects.Container, at: { x: number; y: number }, ok: boolean) {
+    const glyph = ok ? '✓' : '✗' // taste-skill-ignore: text marks in the game font
     const mark = scene.add
-      .text(at.x, at.y, ok ? '✓' : '✗', {
-        fontFamily: GAME_FONT,
+      .text(at.x, at.y, glyph, {
+        fontFamily: gameFont(),
         fontSize: '28px',
         fontStyle: 'bold',
         color: '#ffffff',
@@ -166,7 +167,7 @@ export function createJuice(
         const at = o.popupAt ?? { x: o.x, y: o.y }
         const text = scene.add
           .text(at.x, at.y, o.popup, {
-            fontFamily: GAME_FONT,
+            fontFamily: gameFont(),
             fontSize: '42px',
             fontStyle: 'bold',
             color: '#2ecc71',
@@ -201,7 +202,7 @@ export function createJuice(
     setCombo(tier, streak, plan) {
       if (!options.comboAt) return
       scene.tweens.killTweensOf(combo)
-      if (tier > 0) combo.setText(`🔥 ${streak} in a row`)
+      if (tier > 0) combo.setText(`${streak} in a row!`)
       // Bigger badge for higher tiers.
       const size = tier === 0 ? 0 : 0.85 + tier * 0.15
       if (!plan?.combo) {

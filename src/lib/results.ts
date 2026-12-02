@@ -1,3 +1,4 @@
+import { goalProgressKey } from '@/lib/assignments'
 import type { AttemptAnswer } from '@/lib/attempts'
 import type { Tables } from '@/lib/database.types'
 import type { FinishedPlay, GameInstance } from '@/lib/games'
@@ -64,6 +65,16 @@ export async function listAttemptAnswers(sessionId: string): Promise<AttemptAnsw
     .order('answered_at')
   if (error) throw error
   return data
+}
+
+/**
+ * When each student first met each game's goal in a class (class_goal_progress()), keyed by
+ * `goalProgressKey(game, student)`. Students who haven't met a goal are missing.
+ */
+export async function listGoalProgress(classId: string): Promise<Map<string, string>> {
+  const { data, error } = await supabase.rpc('class_goal_progress', { class_id: classId })
+  if (error) throw error
+  return new Map(data.map((row) => [goalProgressKey(row.game_id, row.student_id), row.met_at]))
 }
 
 /** Average score across plays as a whole percent, or null when there are none. */

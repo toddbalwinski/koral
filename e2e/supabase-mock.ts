@@ -6,7 +6,9 @@
 // ?as=new-student (no classes yet), ?as=no-role (role not picked), or ?as=signed-out.
 import { playCoins } from '@/lib/coins'
 import { COSMETICS } from '@/lib/cosmetics'
+import { goalMet } from '@/lib/gamePresets'
 import { correctAnswerText, gradeAnswer, revealFor } from '@/lib/grading'
+import { classmateName } from '@/lib/names'
 import { REEF_PER_STUDENT, STARTER_ITEMS, reefCatalogItem, reefItemsFor } from '@/lib/reef'
 import { PLOTS, classCap } from '@/lib/reefWorld'
 import { playStars } from '@/lib/stars'
@@ -296,7 +298,7 @@ const db: Record<string, Row[]> = {
     {
       student_id: CALEB,
       species: 'angelfish',
-      colour: '#8b5cf6',
+      colour: '#8b5cf6', // taste-skill-ignore: test data, a student's fish colour
       pattern: 'plain',
       accessory: null,
     },
@@ -330,11 +332,20 @@ const as = new URLSearchParams(location.search).get('as') ?? 'student'
 const role = as.endsWith('teacher') ? 'teacher' : 'student'
 const NEWCOMER = '66666666-6666-6666-6666-666666666666'
 const me = as === 'teacher' ? TEACHER : as === 'student' ? ANA : NEWCOMER
+// ?flagged: the teacher flagged the student's name, so home asks them to choose another.
+if (new URLSearchParams(location.search).has('flagged')) {
+  Object.assign(
+    db.profiles.find((p) => p.id === me)!,
+    { name_flagged: true },
+  )
+}
 
 // ?demo: a lively class for showing the app off (the smoke test never sets it). The class has
 // unlocked everything, classmates have built across the reef world, and the student has coins.
 if (new URLSearchParams(location.search).has('demo')) {
   coins = 640
+  // An 80% goal on Fractions, so the roster shows Completed next to "Goal not met yet".
+  db.game_instances.find((g) => g.id === GAME2)!.goal_percent = 80
   const klass = db.classes.find((c) => c.id === CLASS)!
   Object.assign(klass, {
     reef_unlocked: 12,
@@ -571,7 +582,13 @@ class Query implements PromiseLike<Result> {
             db.class_members.some((m) => m.class_id === r.id && m.student_id === me),
         )
       }
-      if (this.mode === 'update') rows.forEach((r) => Object.assign(r, this.payload))
+      if (this.mode === 'update') {
+        rows.forEach((r) => Object.assign(r, this.payload))
+        // Like guard_profile_name(): a student choosing a new name clears the teacher's flag.
+        if (this.table === 'profiles' && 'display_name' in (this.payload as Row)) {
+          rows.forEach((r) => Object.assign(r, { name_flagged: false }))
+        }
+      }
       if (this.mode === 'delete') db[this.table] = table.filter((r) => !rows.includes(r))
     }
     for (const { column, ascending } of [...this.sort].reverse()) {
@@ -812,7 +829,8 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
   },
   join_class: ({ code }) => {
     const found = db.classes.find((c) => c.join_code === String(code).trim().toUpperCase())
-    if (!found) return fail('No class has that code. Check it with your teacher.')
+    // Like the server: a wrong code returns no class, and the app says so.
+    if (!found) return reply(null)
     const member = db.class_members.some((m) => m.class_id === found.id && m.student_id === me)
     if (found.join_locked && !member)
       return fail("This class isn't taking new students right now. Ask your teacher.")
@@ -822,6 +840,33 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
     return reply(found)
   },
   game_goal_status: () => reply([]),
+  // Like class_goal_progress(): when each student's first scored play that met the game's goal
+  // finished (the client's goalMet() is the same rule as the server's play_meets_goal()).
+  class_goal_progress: ({ class_id }) => {
+    const rows: Row[] = []
+    for (const game of db.game_instances.filter((g) => g.class_id === class_id)) {
+      const content = db.game_content.find((c) => c.id === game.content_id)
+      const questions = (content?.question_set as { questions: unknown[] } | undefined)?.questions
+        .length
+      const met = new Map<string, string>()
+      for (const play of db.play_sessions) {
+        if (play.game_instance_id !== game.id || !play.completed_at || play.practice_ids) continue
+        const answered = db.play_answers.filter((a) => a.session_id === play.id).length
+        const ok = goalMet(
+          {
+            percent: (game.goal_percent as number | null) ?? null,
+            finishPercent: Number(game.goal_finish_percent ?? 50),
+          },
+          { correct: Number(play.score), answered, questions: questions ?? 0 },
+        )
+        const student = String(play.student_id)
+        const at = String(play.completed_at)
+        if (ok && (!met.has(student) || at < met.get(student)!)) met.set(student, at)
+      }
+      for (const [student_id, met_at] of met) rows.push({ game_id: game.id, student_id, met_at })
+    }
+    return reply(rows)
+  },
   // Like study_cards(): the questions this student has answered in the game, with their right
   // answers, when the game shows answers.
   study_cards: ({ game_id }) => {
@@ -901,6 +946,31 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
     existing.archived_at = new Date().toISOString()
     return reply(id)
   },
+  // Like rename_student() / flag_student_name() / delete_student_data() (student_privacy).
+  rename_student: ({ student, new_name }) => {
+    const p = db.profiles.find((p) => p.id === student)
+    if (role !== 'teacher' || !p) return fail("Only this student's teacher can change their name.")
+    Object.assign(p, { display_name: new_name, name_locked: true, name_flagged: false })
+    return reply(null)
+  },
+  flag_student_name: ({ student, flagged }) => {
+    const p = db.profiles.find((p) => p.id === student)
+    if (role !== 'teacher' || !p) return fail("Only this student's teacher can flag their name.")
+    Object.assign(p, { name_flagged: flagged, name_locked: p.name_locked === true && !flagged })
+    return reply(null)
+  },
+  delete_student_data: ({ target_class, student }) => {
+    if (role !== 'teacher') return fail("Only the class's teacher can delete a student's data.")
+    const games = db.game_instances.filter((g) => g.class_id === target_class).map((g) => g.id)
+    db.play_sessions = db.play_sessions.filter(
+      (s) => !(s.student_id === student && games.includes(s.game_instance_id)),
+    )
+    db.class_members = db.class_members.filter(
+      (m) => !(m.class_id === target_class && m.student_id === student),
+    )
+    return reply(!db.class_members.some((m) => m.student_id === student))
+  },
+  delete_my_account: () => reply(null),
   // Like set_student_supports(): the teacher's accommodations for one student.
   set_student_supports: ({ target_class, target_student, extra, aloud, fewer }) => {
     if (role !== 'teacher') return fail("Only the class's teacher can change a student's supports.")
@@ -922,7 +992,12 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
           x: r.x,
           y: r.y,
           level: r.level,
-          added_by: db.profiles.find((p) => p.id === r.owner_id)?.display_name ?? null,
+          added_by: (() => {
+            const owner = db.profiles.find((p) => p.id === r.owner_id)
+            return owner
+              ? classmateName(String(owner.display_name), owner.name_flagged === true)
+              : null
+          })(),
           mine: r.owner_id === me,
           spent: r.spent,
           plot_id: r.plot_id ?? null,
@@ -975,7 +1050,10 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
         )
         .map((a) => ({
           ...a,
-          display_name: db.profiles.find((p) => p.id === a.student_id)?.display_name ?? '',
+          display_name: (() => {
+            const p = db.profiles.find((p) => p.id === a.student_id)
+            return classmateName(String(p?.display_name ?? ''), p?.name_flagged === true)
+          })(),
         })),
     ),
   buy_reef_item: ({ target_class, item_id, at_x, at_y, on_plot }) => {

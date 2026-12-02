@@ -1,10 +1,6 @@
 import { Math as PMath } from 'phaser'
 import type { GameObjects, Input, Time } from 'phaser'
-import {
-  GAME_FONT as FONT,
-  GAME_HEIGHT as HEIGHT,
-  GAME_WIDTH as WIDTH,
-} from '@/games/shared/constants'
+import { gameFont, GAME_HEIGHT as HEIGHT, GAME_WIDTH as WIDTH } from '@/games/shared/constants'
 import type { EffectPlan } from '@/games/shared/juice'
 import { cosmeticLook } from '@/lib/cosmetics'
 import { GO_MS, readingMs } from '@/games/shared/pacing'
@@ -120,7 +116,7 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
   private banner!: GameObjects.Text
   private swirl: GameObjects.Arc[] = []
   private streakBubbles: GameObjects.Arc[] = []
-  private lifeIcons: GameObjects.Text[] = []
+  private lifeIcons: GameObjects.Container[] = []
 
   constructor() {
     super(ReefRunnerScene.KEY)
@@ -363,7 +359,7 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
       .setDepth(6)
     this.promptText = this.add
       .text(WIDTH / 2, 0, '', {
-        fontFamily: FONT,
+        fontFamily: gameFont(),
         fontSize: '34px',
         fontStyle: 'bold',
         color: '#062c55',
@@ -374,7 +370,12 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
       .setDepth(6)
 
     this.add.rectangle(0, FIELD_BOTTOM, WIDTH, HUD_HEIGHT, COLOR.navy).setOrigin(0).setDepth(6)
-    const hudStyle = { fontFamily: FONT, fontSize: '28px', fontStyle: 'bold', color: '#ffffff' }
+    const hudStyle = {
+      fontFamily: gameFont(),
+      fontSize: '28px',
+      fontStyle: 'bold',
+      color: '#ffffff',
+    }
     this.progressText = this.add
       .text(24, HEIGHT - HUD_HEIGHT / 2, '', hudStyle)
       .setOrigin(0, 0.5)
@@ -396,17 +397,22 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
 
     // One little turtle per life, just left of the points.
     for (let i = 0; i < (this.options.lives ?? 0); i++) {
+      // Drawn, not an emoji: emoji fonts are missing on some Chromebooks.
       this.lifeIcons.push(
         this.add
-          .text(WIDTH - 230 - i * 34, HEIGHT - HUD_HEIGHT / 2, '🐢', { fontSize: '28px' })
-          .setOrigin(0.5)
+          .container(WIDTH - 230 - i * 34, HEIGHT - HUD_HEIGHT / 2, [
+            this.add.ellipse(-8, -7, 9, 5, COLOR.flipper).setAngle(-30),
+            this.add.ellipse(8, -7, 9, 5, COLOR.flipper).setAngle(30),
+            this.add.circle(0, -11, 4, COLOR.skin),
+            this.add.ellipse(0, 1, 16, 19, COLOR.shell).setStrokeStyle(2, COLOR.shellEdge),
+          ])
           .setDepth(6),
       )
     }
 
     this.banner = this.add
       .text(WIDTH / 2, TURTLE_Y, '', {
-        fontFamily: FONT,
+        fontFamily: gameFont(),
         fontSize: '48px',
         fontStyle: 'bold',
         color: '#ffffff',
@@ -420,7 +426,7 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
     // Our own notice rather than createNotice(): text here stays at least 28px.
     this.noticeText = this.add
       .text(WIDTH / 2, TURTLE_Y - 110, '', {
-        fontFamily: FONT,
+        fontFamily: gameFont(),
         fontSize: '28px',
         fontStyle: 'bold',
         color: '#062c55',
@@ -529,7 +535,7 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
     const texts = question.choices.map((choice) =>
       this.add
         .text(0, 0, choice, {
-          fontFamily: FONT,
+          fontFamily: gameFont(),
           fontSize: '30px',
           fontStyle: 'bold',
           color: '#062c55',
@@ -563,7 +569,7 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
       const badge = this.add.circle(badgeX, badgeY, 19, COLOR.navy).setStrokeStyle(3, COLOR.white)
       const digit = this.add
         .text(badgeX, badgeY, String(index + 1), {
-          fontFamily: FONT,
+          fontFamily: gameFont(),
           fontSize: '28px',
           fontStyle: 'bold',
           color: '#ffffff',
@@ -775,7 +781,8 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
     lane.frame.setFillStyle(color).setStrokeStyle(5, COLOR.white)
     lane.text.setColor('#ffffff')
     lane.badge.setFillStyle(COLOR.white).setStrokeStyle(3, color)
-    lane.digit.setText(right ? '✓' : '✗').setColor(right ? '#1e8449' : '#c0392b')
+    const mark = right ? '✓' : '✗' // taste-skill-ignore: text marks in the game font
+    lane.digit.setText(mark).setColor(right ? '#1e8449' : '#c0392b')
   }
 
   private fadeLife(index: number) {

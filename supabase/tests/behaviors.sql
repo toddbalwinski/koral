@@ -55,7 +55,7 @@ insert into public.game_instances (id, class_id, content_id, template, title, li
 
 -- Templates and seed data ------------------------------------------------------------------
 do $$ begin
-  assert enum_range(null::public.game_template)::text = '{target-shoot,fish-catch,boat-race,reef-runner,quiz,bubble-pop}',
+  assert enum_range(null::public.game_template)::text = '{target-shoot,fish-catch,boat-race,reef-runner,quiz,bubble-pop,pearl-drop,angler-light}',
     'game_template values changed: ' || enum_range(null::public.game_template)::text;
   assert (select count(*) from public.question_bank) >= 500, 'question bank is not seeded';
   assert (select count(*) from public.question_bank where answer is not null and choices = '[]'::jsonb
@@ -580,7 +580,8 @@ reset role;
 select pg_temp.act_as(:cara) \g /dev/null
 set role authenticated;
 do $$ begin
-  perform pg_temp.expect_error($q$ select public.join_class('NOPE22') $q$, 'no class has that code');
+  -- A wrong code returns no class (not an error), so the attempt is recorded.
+  assert (select id from public.join_class('NOPE22')) is null, 'a wrong code joins nothing';
   -- Codes are matched ignoring case and spaces.
   assert (select name from public.join_class(' ' || lower(current_setting('test.room6')) || ' ')) = 'Room 6',
     'a student should join with a valid code';
@@ -759,6 +760,108 @@ begin
 end $$;
 reset role;
 
+-- Goal progress: when each student first met each game's goal (Completed / Late / Not met yet) ------
+-- Its own question set (q1 -> 0, q2 -> 1, q3 -> 2) and three 60%-goal games: due far ahead, due long ago,
+-- and one for Ana only.
+\set progset '''c1000000-0000-0000-0000-0000000000c1'''
+\set progsoon '''9a000000-0000-0000-0000-0000000000c1'''
+\set proglate '''9a000000-0000-0000-0000-0000000000c2'''
+\set progana '''9a000000-0000-0000-0000-0000000000c3'''
+insert into public.game_content (id, teacher_id, title, question_set) values (:progset, :teacher, 'Progress',
+  '{"version":1,"title":"Progress","gradeLevel":3,"questions":[
+    {"id":"q1","prompt":"a","choices":["True","False"],"answerIndex":0},
+    {"id":"q2","prompt":"b","choices":["True","False"],"answerIndex":1},
+    {"id":"q3","prompt":"c","choices":["x","y","z"],"answerIndex":2}]}');
+insert into public.game_instances (id, class_id, content_id, template, title, goal_percent, due_at) values
+  (:progsoon, :klass, :progset, 'target-shoot', 'Due later', 60, '2099-01-01T00:00:00Z'),
+  (:proglate, :klass, :progset, 'target-shoot', 'Due long ago', 60, '2000-01-01T00:00:00Z');
+insert into public.game_instances (id, class_id, content_id, template, title, goal_percent, student_ids)
+  values (:progana, :klass, :progset, 'target-shoot', 'Ana only', 60, array[:ana]::uuid[]);
+
+-- Ana: a perfect practice play (never counts), then 1 of 3 (not met), then 3 of 3 (met), then 3 of 3 again.
+select pg_temp.act_as(:ana) \g /dev/null
+set role authenticated;
+do $$
+declare
+  game constant uuid := '9a000000-0000-0000-0000-0000000000c1';
+  s uuid;
+  met uuid;
+begin
+  s := public.start_play(game, array['q1', 'q2', 'q3']);
+  perform public.submit_answer(s, 'q1', 0);
+  perform public.submit_answer(s, 'q2', 1);
+  perform public.submit_answer(s, 'q3', 2);
+  perform public.finish_play(s);
+  assert not exists (
+    select 1 from public.class_goal_progress('c0000000-0000-0000-0000-000000000001') where game_id = game
+  ), 'a practice play must not meet a goal';
+
+  s := public.start_play(game);
+  perform public.submit_answer(s, 'q1', 0);
+  perform public.submit_answer(s, 'q2', 0);
+  perform public.submit_answer(s, 'q3', 0);
+  perform public.finish_play(s);
+  assert not exists (
+    select 1 from public.class_goal_progress('c0000000-0000-0000-0000-000000000001') where game_id = game
+  ), '1 of 3 must not meet a 60% goal';
+
+  for i in 1..2 loop
+    s := public.start_play(game);
+    perform public.submit_answer(s, 'q1', 0);
+    perform public.submit_answer(s, 'q2', 1);
+    perform public.submit_answer(s, 'q3', 2);
+    perform public.finish_play(s);
+    if i = 1 then
+      met := s;
+    end if;
+  end loop;
+  assert (select met_at from public.class_goal_progress('c0000000-0000-0000-0000-000000000001') where game_id = game)
+       = (select completed_at from public.play_sessions where id = met),
+    'met_at should be when the goal was first met, not the latest play';
+  -- A student sees only their own progress.
+  assert not exists (
+    select 1 from public.class_goal_progress('c0000000-0000-0000-0000-000000000001')
+    where student_id <> '22222222-2222-2222-2222-222222222222'
+  ), 'a student must see only their own goal progress';
+end $$;
+reset role;
+
+-- Ben meets the goal on the game that was due long ago (Late, worked out from met_at), and plays the
+-- Ana-only game's questions nowhere (he can't start it).
+select pg_temp.act_as(:ben) \g /dev/null
+set role authenticated;
+do $$
+declare
+  s uuid := public.start_play('9a000000-0000-0000-0000-0000000000c2');
+begin
+  perform public.submit_answer(s, 'q1', 0);
+  perform public.submit_answer(s, 'q2', 1);
+  perform public.submit_answer(s, 'q3', 0);
+  perform public.finish_play(s);
+  assert (select met_at > '2000-01-01T00:00:00Z' from public.class_goal_progress('c0000000-0000-0000-0000-000000000001')
+          where game_id = '9a000000-0000-0000-0000-0000000000c2'),
+    '2 of 3 should meet a 60% goal, after the due date';
+end $$;
+reset role;
+
+-- The teacher sees everyone; a game for some students lists only them.
+select pg_temp.act_as(:teacher) \g /dev/null
+set role authenticated;
+do $$ begin
+  assert (select count(*) from public.class_goal_progress('c0000000-0000-0000-0000-000000000001')
+          where game_id in ('9a000000-0000-0000-0000-0000000000c1', '9a000000-0000-0000-0000-0000000000c2')) = 2,
+    'the teacher should see Ana''s and Ben''s progress';
+  assert (select count(*) from public.game_goal_status('9a000000-0000-0000-0000-0000000000c3')) = 1,
+    'goal status for a game for some students lists only them';
+  -- class_goal_progress and game_goal_status agree on who met the goal.
+  assert (select bool_and(g.goal_met = exists (
+            select 1 from public.class_goal_progress('c0000000-0000-0000-0000-000000000001') p
+            where p.game_id = '9a000000-0000-0000-0000-0000000000c1' and p.student_id = g.student_id))
+          from public.game_goal_status('9a000000-0000-0000-0000-0000000000c1') g),
+    'goal progress and goal status disagree';
+end $$;
+reset role;
+
 -- Attempt details: each answer keeps its time and how its points split (base, speed, streak) -----
 select pg_temp.act_as(:ben) \g /dev/null
 set role authenticated;
@@ -810,6 +913,8 @@ do $$ begin
   assert (select count(*) from public.game_instances) = 0, 'a stranger must not see any games';
   assert (select count(*) from public.get_game_for_play('9a000000-0000-0000-0000-000000000001')) = 0, 'a stranger must not load a game';
   assert (select count(*) from public.game_goal_status('9a000000-0000-0000-0000-000000000004')) = 0, 'a stranger must not see goal status';
+  assert (select count(*) from public.class_goal_progress('c0000000-0000-0000-0000-000000000001')) = 0,
+    'a stranger must not see goal progress';
   assert (select count(*) from public.coin_ledger) = 0, 'a stranger must not see any coins';
   assert public.my_coin_balance() = 0, 'a stranger has no coins';
 end $$;
@@ -1317,7 +1422,7 @@ reset role;
 select pg_temp.act_as('88888888-8888-8888-8888-888888888888') \g /dev/null
 set role authenticated;
 do $$ begin
-  perform pg_temp.expect_error(format('select public.join_class(%L)', (select old from codes)), 'no class has that code');
+  assert (select id from public.join_class((select old from codes))) is null, 'an old code joins nothing';
   perform pg_temp.expect_error(format('select public.join_class(%L)', (select fresh from codes)), 'isn''t taking new students');
 end $$;
 reset role;
@@ -1608,6 +1713,173 @@ do $$ begin
   assert (select count(*) from public.worksheet_drafts) = 0, 'a student sees no worksheet drafts';
 end $$;
 reset role;
+
+-- Student names and data (student_privacy) ---------------------------------------------------
+-- Zed and Yara are in Room 5; Yara has also left a play, an avatar and a second class.
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('e1000000-0000-0000-0000-000000000001', 'z@test', '{"full_name":"Zed Rock"}'),
+  ('e1000000-0000-0000-0000-000000000002', 'y@test', '{"full_name":"Yara   Long"}');
+update public.profiles set role = 'student'
+  where id in ('e1000000-0000-0000-0000-000000000001', 'e1000000-0000-0000-0000-000000000002');
+insert into public.classes (id, teacher_id, name, grade_level)
+  values ('c0000000-0000-0000-0000-0000000000e1', :teacher, 'Room 9', 4);
+insert into public.class_members (class_id, student_id) values
+  (:klass, 'e1000000-0000-0000-0000-000000000001'),
+  (:klass, 'e1000000-0000-0000-0000-000000000002'),
+  ('c0000000-0000-0000-0000-0000000000e1', 'e1000000-0000-0000-0000-000000000002');
+insert into public.student_avatars (student_id, species, colour, pattern)
+  values ('e1000000-0000-0000-0000-000000000002', 'tang', '#112233', 'plain');
+insert into public.play_sessions (game_instance_id, student_id, total)
+  values (:untimed, 'e1000000-0000-0000-0000-000000000002', 3);
+
+do $$ begin
+  assert public.classmate_name('Yara   Long', false) = 'Yara L.', 'classmates see a first name and an initial';
+  assert public.classmate_name('Ben', false) = 'Ben', 'a single name stays as it is';
+  assert public.classmate_name(' ', false) = 'A classmate', 'an empty name shows as a classmate';
+  assert public.classmate_name('Zed Rock', true) = 'A classmate', 'a flagged name is hidden';
+end $$;
+
+select pg_temp.act_as('e1000000-0000-0000-0000-000000000001') \g /dev/null
+set role authenticated;
+do $$ begin
+  update public.profiles set display_name = '  Zed   R  ' where id = 'e1000000-0000-0000-0000-000000000001';
+  assert (select display_name from public.profiles where id = 'e1000000-0000-0000-0000-000000000001') = 'Zed R',
+    'a new name has its spaces tidied';
+  perform pg_temp.expect_error($q$ update public.profiles set display_name = ' ' where id = 'e1000000-0000-0000-0000-000000000001' $q$, '1 to 40');
+  perform pg_temp.expect_error($q$ update public.profiles set name_locked = false where id = 'e1000000-0000-0000-0000-000000000001' $q$, 'permission denied');
+  perform pg_temp.expect_error($q$ select public.rename_student('e1000000-0000-0000-0000-000000000002', 'Bob') $q$, 'only this student');
+  perform pg_temp.expect_error($q$ select public.delete_student_data('c0000000-0000-0000-0000-000000000001', 'e1000000-0000-0000-0000-000000000002') $q$, 'only the class');
+end $$;
+reset role;
+
+select pg_temp.act_as(:teacher) \g /dev/null
+set role authenticated;
+do $$ begin
+  perform public.rename_student('e1000000-0000-0000-0000-000000000001', 'Zed');
+  perform public.flag_student_name('e1000000-0000-0000-0000-000000000002', true);
+  assert (select name_locked from public.profiles where id = 'e1000000-0000-0000-0000-000000000001'),
+    'a name the teacher set is locked';
+  assert (select name_flagged from public.profiles where id = 'e1000000-0000-0000-0000-000000000002'),
+    'the teacher sees the flag on their roster';
+  assert (select display_name from public.class_avatars('c0000000-0000-0000-0000-000000000001')
+    where student_id = 'e1000000-0000-0000-0000-000000000002') = 'A classmate',
+    'a flagged name is hidden in the reef world';
+  perform pg_temp.expect_error($q$ select public.rename_student('e1000000-0000-0000-0000-000000000001', repeat('x', 41)) $q$, '1 to 40');
+end $$;
+reset role;
+
+select pg_temp.act_as('e1000000-0000-0000-0000-000000000001') \g /dev/null
+set role authenticated;
+do $$ begin
+  perform pg_temp.expect_error($q$ update public.profiles set display_name = 'Zeddy' where id = 'e1000000-0000-0000-0000-000000000001' $q$, 'your teacher has set');
+end $$;
+reset role;
+
+select pg_temp.act_as('e1000000-0000-0000-0000-000000000002') \g /dev/null
+set role authenticated;
+do $$ begin
+  update public.profiles set display_name = 'Yara' where id = 'e1000000-0000-0000-0000-000000000002';
+  assert not (select name_flagged from public.profiles where id = 'e1000000-0000-0000-0000-000000000002'),
+    'choosing a new name clears the flag';
+end $$;
+reset role;
+
+-- Deleting a student's data: from one class first, then the whole account once they're in no class.
+select pg_temp.act_as(:teacher) \g /dev/null
+set role authenticated;
+do $$ begin
+  assert not public.delete_student_data('c0000000-0000-0000-0000-000000000001', 'e1000000-0000-0000-0000-000000000002'),
+    'a student still in another class keeps their account';
+end $$;
+reset role;
+do $$ begin
+  assert not exists (select 1 from public.play_sessions where student_id = 'e1000000-0000-0000-0000-000000000002'),
+    'their plays in the class are deleted';
+  assert exists (select 1 from public.profiles where id = 'e1000000-0000-0000-0000-000000000002'),
+    'their account stays while they are in another class';
+end $$;
+select pg_temp.act_as(:teacher) \g /dev/null
+set role authenticated;
+do $$ begin
+  assert public.delete_student_data('c0000000-0000-0000-0000-0000000000e1', 'e1000000-0000-0000-0000-000000000002'),
+    'removing them from their last class deletes the account';
+end $$;
+reset role;
+do $$ begin
+  assert not exists (select 1 from auth.users where id = 'e1000000-0000-0000-0000-000000000002')
+    and not exists (select 1 from public.student_avatars where student_id = 'e1000000-0000-0000-0000-000000000002'),
+    'the account and everything in it are gone';
+end $$;
+
+-- Deleting your own account; retention.
+select pg_temp.act_as('e1000000-0000-0000-0000-000000000001') \g /dev/null
+set role authenticated;
+select public.delete_my_account() \g /dev/null
+reset role;
+do $$ begin
+  assert not exists (select 1 from public.profiles where id = 'e1000000-0000-0000-0000-000000000001'),
+    'a deleted account has no profile left';
+  assert not has_function_privilege('authenticated', 'public.purge_old_data()', 'execute'),
+    'only the scheduler purges old data';
+  insert into public.client_errors (user_id, message, created_at) values (null, 'old', now() - interval '91 days');
+  perform public.purge_old_data();
+  assert not exists (select 1 from public.client_errors where message = 'old'), 'old error reports are purged';
+end $$;
+
+-- Limits on repeated attempts (abuse_limits) ---------------------------------------------------
+-- Ten wrong class codes in 15 minutes, then even a right code is refused for a while.
+select pg_temp.act_as(:ana) \g /dev/null
+set role authenticated;
+do $$ begin
+  for i in 1..10 loop
+    assert (select id from public.join_class('WRONG' || i)) is null, 'a wrong code joins nothing';
+  end loop;
+  perform pg_temp.expect_error(format('select public.join_class(%L)', current_setting('test.room6')), 'too many tries');
+  perform pg_temp.expect_error('select count(*) from public.join_attempts', 'permission denied');
+end $$;
+reset role;
+do $$ begin
+  assert (select count(*) from public.join_attempts where student_id = '22222222-2222-2222-2222-222222222222') = 10,
+    'each wrong code is recorded, got ' || (select count(*) from public.join_attempts);
+  -- Attempts older than 15 minutes stop counting.
+  update public.join_attempts set tried_at = now() - interval '20 minutes';
+end $$;
+select pg_temp.act_as(:ana) \g /dev/null
+set role authenticated;
+do $$ begin
+  assert (select name from public.join_class(current_setting('test.room6'))) = 'Room 6',
+    'joining works again once the wrong tries are old';
+end $$;
+reset role;
+
+-- Error reports: 30 an hour per user; more are dropped without an error.
+select pg_temp.act_as(:ana) \g /dev/null
+set role authenticated;
+do $$ begin
+  for i in 1..35 loop insert into public.client_errors (message) values ('Spam ' || i); end loop;
+end $$;
+reset role;
+do $$ begin
+  -- Ana's earlier report counts too.
+  assert (select count(*) from public.client_errors where user_id = '22222222-2222-2222-2222-222222222222') = 30,
+    'only 30 reports an hour are kept, got '
+      || (select count(*) from public.client_errors where user_id = '22222222-2222-2222-2222-222222222222');
+end $$;
+
+-- A failed worksheet draft is given back by the edge function (service role), never by the teacher.
+select pg_temp.act_as(:teacher) \g /dev/null
+set role authenticated;
+do $$ begin
+  perform pg_temp.expect_error($q$ select public.release_worksheet_draft('11111111-1111-1111-1111-111111111111') $q$, 'permission denied');
+end $$;
+reset role;
+set role service_role;
+select public.release_worksheet_draft(:teacher) \g /dev/null
+reset role;
+do $$ begin
+  assert (select count(*) from public.worksheet_drafts where teacher_id = '11111111-1111-1111-1111-111111111111') = 19,
+    'a released draft no longer counts toward the day';
+end $$;
 
 -- RLS helpers are for signed-in users only (security advisor) -----------------------------------
 do $$ begin

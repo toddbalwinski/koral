@@ -1,13 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { questionSetIssues } from '@/lib/questionSet'
 import {
+  draftAnswer,
   draftFrom,
   draftToCandidate,
   dropBlankQuestions,
   emptyDraft,
   emptyQuestion,
+  emptyTrueFalseQuestion,
+  kindOf,
   questionNeeds,
   questionsWithIssues,
+  rowLimits,
+  withoutChoice,
   withType,
 } from '@/lib/questionSetDraft'
 import type { QuestionSet } from '@/lib/types'
@@ -101,5 +106,37 @@ describe('question types in the editor', () => {
     expect(withType(multi, 'choice').answerIndex).toBe(1)
     expect(withType(choice, 'number').choices).toEqual(['1'])
     expect(questionNeeds(withType(choice, 'text'))).toBe('Add ___ for the blank')
+  })
+})
+
+describe('builder helpers', () => {
+  const q = (over: Partial<ReturnType<typeof emptyQuestion>>) => ({ ...emptyQuestion(), ...over })
+
+  it('removes an answer row and keeps the right answers lined up', () => {
+    const multi = q({ type: 'multi', choices: ['a', 'b', 'c', 'd'], answerIndexes: [1, 3] })
+    expect(withoutChoice(multi, 0)).toMatchObject({
+      choices: ['b', 'c', 'd'],
+      answerIndexes: [0, 2],
+    })
+    const choice = q({ choices: ['a', 'b', 'c'], answerIndex: 1 })
+    expect(withoutChoice(choice, 1).answerIndex).toBeNull()
+    expect(withoutChoice(choice, 0).answerIndex).toBe(0)
+    const match = q({ type: 'match', choices: ['x', 'y', 'z'], matches: ['1', '2', '3'] })
+    expect(withoutChoice(match, 1).matches).toEqual(['1', '3'])
+  })
+
+  it('treats True/False choices as their own kind, with exactly two rows', () => {
+    expect(kindOf(emptyTrueFalseQuestion())).toBe('tf')
+    expect(rowLimits(emptyTrueFalseQuestion())).toEqual({ min: 2, max: 2 })
+    expect(rowLimits(q({ type: 'number' }))).toEqual({ min: 1, max: 1 })
+  })
+
+  it('shows the answer typed so far on a folded card', () => {
+    expect(draftAnswer(q({ choices: ['3', ' 4 '], answerIndex: 1 }))).toBe('4')
+    expect(draftAnswer(q({ type: 'text', choices: ['cat', '', 'kitten'] }))).toBe('cat or kitten')
+    expect(draftAnswer(q({ type: 'order', choices: ['a', 'b'] }))).toBe('a → b')
+    expect(draftAnswer(q({ type: 'match', choices: ['dog', ''], matches: ['bark', 'x'] }))).toBe(
+      'dog → bark',
+    )
   })
 })
