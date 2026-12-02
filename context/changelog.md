@@ -2,14 +2,14 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
-## Two new games: Pearl Drop and Angler Light - `new-games` (in progress)
+## Two new games: Pearl Drop and Angler Light - `new-games`
 
 - **Pearl Drop**: answers sink as pearls in their own columns; slide the clam under the right one (← →, drag or tap a
   column; ↑ or a tap on the clam catches it now). Rules in `pearl-drop/pearls.ts`, tested.
 - **Angler Light**: answers are fish in the dark deep; the angler's lure lights the nearby ones. Tap a fish, or steer
   and press Space. Rules in `angler-light/angler.ts`, tested.
-- Enum migrations `20261202000002` and `20261202000003`. Not yet played in a browser or perf-measured; see
-  `context/continue.md`.
+- Every fish stays readable; the light only adds a glowing outline. Reduced motion: pearls hang still, fish don't bob.
+- Enum migrations `20261202000002` and `20261202000003`. Both measured at 59.9 fps (WebGL, 4x throttle).
 
 ## Security headers and reading options - `csp-reading`
 

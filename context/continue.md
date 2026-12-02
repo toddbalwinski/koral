@@ -4,13 +4,13 @@ Work from the "level up the platform" request. Delete this file once everything 
 
 ## Open PRs (each off `main` unless noted)
 
-| PR         | Branch                                                    | What                                                                                                               | Before merging                                                                                                                                |
-| ---------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| #70        | `csp-reading`                                             | CSP header (vercel.json + public/_headers), bundled fonts, OpenDyslexic + strong colours in games                  | —                                                                                                                                             |
-| #71        | `abuse-limits`                                            | join_class wrong-code limit, client_errors cap, draft-questions error handling + refund                            | Apply migration `20261202000000` to hosted Supabase; redeploy `draft-questions` (it uses the built-in `SUPABASE_SERVICE_ROLE_KEY`) |
-| #72        | `student-privacy`                                         | Teachers rename/flag/remove/delete student data; short classmate names; account deletion; data retention (pg_cron) | Apply migration `20261202000001` to hosted Supabase                                                                                           |
-| #73        | `perf-health`                                             | Lazy pages per visitor (main bundle 664 → 451 kB); builder helpers moved to lib with tests                         | —                                                                                                                                             |
-| not opened | `new-games` (stacked on `csp-reading`, uses `gameFont()`) | Two new games: **Pearl Drop** and **Angler Light**                                                                 | See below                                                                                                                                     |
+| PR        | Branch                                                    | What                                                                                                               | Before merging                                                                                                                     |
+| --------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| #70       | `csp-reading`                                             | CSP header (vercel.json + public/_headers), bundled fonts, OpenDyslexic + strong colours in games                  | —                                                                                                                                  |
+| #71       | `abuse-limits`                                            | join_class wrong-code limit, client_errors cap, draft-questions error handling + refund                            | Apply migration `20261202000000` to hosted Supabase; redeploy `draft-questions` (it uses the built-in `SUPABASE_SERVICE_ROLE_KEY`) |
+| #72       | `student-privacy`                                         | Teachers rename/flag/remove/delete student data; short classmate names; account deletion; data retention (pg_cron) | Apply migration `20261202000001` to hosted Supabase                                                                                |
+| #73       | `perf-health`                                             | Lazy pages per visitor (main bundle 664 → 451 kB); builder helpers moved to lib with tests                         | —                                                                                                                                  |
+| see below | `new-games` (stacked on `csp-reading`, uses `gameFont()`) | Two new games: **Pearl Drop** and **Angler Light**                                                                 | See below                                                                                                                          |
 
 Merge order: #70 first (new-games depends on it), then the rest; each must be up to date with main (ruleset).
 Migration timestamps: #71 = …000000, #72 = …000001, new-games = …000002 and …000003.
@@ -28,16 +28,8 @@ Done (committed, pushed, all checks green: typecheck, lint, format, 342 unit tes
   `GameCover.tsx` covers, perf `GAMES`, behaviors.sql enum assert, juice/gamePresets/GameSetupFields tests,
   landing copy "seven arcade games", status.md.
 
-Still to do:
-
-1. **Play both in a browser** (not yet seen running). Perf harness can boot one: `npm run perf -- pearl-drop`
-   (`scripts/perf/main.ts`, `?game=pearl-drop&manual=1` for hand checks). Check: layout, the clam/lure input,
-   timeout path (chosenIndex -1), retry after failed save, reduced motion (`REDUCED=1`), OpenDyslexic + strong colours.
-   Note: the perf auto-answerer emits answers itself; Pearl Drop/Angler Light only submit on player input, so check
-   `answered` in the perf output is non-zero, or the harness may need to answer via keys 1–4.
-2. Run `npm run perf` for both and add rows to `context/perf-baseline.md`.
-3. Update `context/changelog.md`, `architecture.md` (games list + migrations table), `roadmap.md`/`backlog.md`.
-4. Open the PR (template checklist); after merge, apply the two enum migrations to hosted Supabase.
+Done since: played both in headless Chrome (taps, keys, wrong-answer reveal, reduced motion, strong colours),
+perf 59.9 fps each (perf-baseline.md), docs updated, PR opened. After merge: apply the two enum migrations to hosted Supabase.
 
 ## Other leftovers from the request
 

@@ -13,15 +13,16 @@ const LIGHT_R = 150
 const SPEED = 7
 const KEY_STEP = 90
 const WATER = { left: 60, right: WIDTH - 60, top: 200, bottom: HEIGHT - 70 }
-/** Unlit fish stay readable: dimmed, never hidden. */
-const DIM = 0.55
+/** Unlit fish stay fully readable; the lit one gets a glowing outline and grows a little. */
+const LIT_STROKE = 0xfff2b0
+const UNLIT_STROKE = 0x6b7fa6
 
 type Fish = Choice & { body: GameObjects.Ellipse }
 
 /**
  * Multiple-choice "angler light": in the deep, dark sea the answers are sleepy fish. Steer the angler
  * (drag, arrow keys) and its lure lights up the fish nearby; tap a fish, or press Space when one is
- * lit, to answer. Unlit fish are dimmed but always readable, so the light guides rather than hides.
+ * lit, to answer. Every fish stays fully readable; the light guides rather than hides.
  */
 export class AnglerLightScene extends QuestionScene<Fish> {
   static readonly KEY = 'AnglerLightScene'
@@ -169,19 +170,28 @@ export class AnglerLightScene extends QuestionScene<Fish> {
     this.glow.setPosition(light.x, light.y)
     if (this.locked) return
     const lit = this.litFish()
-    for (const f of this.choices) f.container.setAlpha(f === lit ? 1 : DIM)
+    if (lit === this.lit) return
+    this.lit = lit
+    for (const f of this.choices) {
+      f.body.setStrokeStyle(f === lit ? 8 : 5, f === lit ? LIT_STROKE : UNLIT_STROKE)
+      f.container.setScale(f === lit ? 1.08 : 1)
+    }
   }
+
+  /** The fish in the light now (changes only redraw outlines). */
+  private lit: Fish | undefined
 
   protected renderQuestion(question: PlayableQuestion): Fish[] {
     this.promptText.setText(question.prompt)
     this.updateHud()
+    this.lit = undefined
     const slots = slotsFor(question.choices.length, this.seed++)
     return question.choices.map((choice, index) => this.createFish(choice, index, slots[index]))
   }
 
   private createFish(label: string, index: number, at: { x: number; y: number }): Fish {
     const color = COLORS[index % COLORS.length]
-    const body = this.add.ellipse(0, 0, 190, 96, color).setStrokeStyle(5, 0xffffff)
+    const body = this.add.ellipse(0, 0, 190, 96, color).setStrokeStyle(5, UNLIT_STROKE)
     const tail = this.add.triangle(-104, 0, 0, -30, 0, 30, 34, 0, color)
     const eye = this.add.circle(64, -16, 7, 0x062c55)
     const text = this.add
@@ -197,7 +207,6 @@ export class AnglerLightScene extends QuestionScene<Fish> {
     const container = this.add
       .container(at.x, at.y, [tail, body, eye, text, ...this.numberBadge(-66, -40, index)])
       .setDepth(2)
-      .setAlpha(DIM)
     const fish: Fish = { index, container, body }
     body.setInteractive({ useHandCursor: true })
     body.on('pointerdown', () => {
@@ -225,7 +234,7 @@ export class AnglerLightScene extends QuestionScene<Fish> {
   private play(fish: Fish, plan: EffectPlan, popup?: string) {
     const { container } = fish
     this.tweens.killTweensOf(container)
-    container.setAlpha(1)
+    container.setAlpha(1).setScale(1)
     this.juice.play(plan, {
       x: container.x,
       y: container.y,

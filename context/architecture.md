@@ -30,7 +30,7 @@ src/games/               Phaser code (must not import from src/app)
   shared/                QuestionScene (base class for games), constants, questionClock (timer + elapsed time),
                          juice.ts + juiceRunner.ts (effect plans and their Phaser runner), motion.ts (reduced motion)
   sound.ts               synthesized sound effects + mute state
-  target-shoot/, fish-catch/, boat-race/, reef-runner/, bubble-pop/   the five scenes (boat-race also has race.ts, its pacing rules)
+  target-shoot/, fish-catch/, boat-race/, reef-runner/, bubble-pop/, pearl-drop/, angler-light/   the seven scenes (pearl-drop and angler-light have their rules in pearls.ts / angler.ts) (boat-race also has race.ts, its pacing rules)
   reef-world/            the explorable class reef (not a game template): ReefWorldScene + startReefWorld (lazy),
                          layers (sea, ridges, shafts, water themes), swim + input (movement, keys/touch/tap),
                          ambient (pooled life) + frameGuard (auto low detail), plots (pure placement rules),
@@ -162,6 +162,8 @@ Helper predicates for RLS: `is_teacher()`, `teaches_class()`, `in_class()`, `is_
 | `20261111000008_reef_shop`                          | reef shop: catalogue, placed items, buy/upgrade/move/remove RPCs                          |
 | `20261111000007_reef_coin_reasons`                  | coin reasons `reef_purchase`, `reef_refund`                                               |
 | `20261111000006_bubble_pop_template`                | `bubble-pop` added to the `game_template` enum                                            |
+| `20261202000002_pearl_drop_template `               | `pearl-drop` added to the `game_template` enum                                            |
+| `20261202000003_angler_light_template`              | `angler-light` added to the `game_template` enum                                          |
 | `20261111000005_question_images`                    | `question-images` bucket + Storage policies; `image`/`imageAlt` allow-listed              |
 | `20261111000002_study_cards`                        | `study_cards(game)`: flashcards of answered questions when answers are shown              |
 | `20261111000001_order_match`                        | Put-in-order and matching: `answer_list`, server shuffles, grading                        |

@@ -1,5 +1,5 @@
 // Measures frame times for each game in headless Chrome with CPU throttling.
-//   npm run perf                    all five games, WebGL (SwiftShader), 4x throttle, 60 s each
+//   npm run perf                    all seven games, WebGL (SwiftShader), 4x throttle, 60 s each
 //   npm run perf -- reef-runner     one game
 //   npm run perf -- reef-world      the explorable reef (not in the default list; the mouse is held
 //                                   down and moved in circles so the fish swims and the camera follows)
