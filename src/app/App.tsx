@@ -51,7 +51,7 @@ function SignedInApp({ userId }: { userId: string }) {
 
   if (!profile.role) return <RoleChoicePage onChosen={setChosen} />
   if (profile.role === 'teacher') return <TeacherDashboard profile={profile} />
-  return <StudentHome profile={profile} />
+  return <StudentHome profile={profile} onProfileChange={setChosen} />
 }
 
 export function App() {

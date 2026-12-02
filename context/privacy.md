@@ -1,0 +1,37 @@
+# Student data: what Koral keeps, for how long, and how it's deleted
+
+Groundwork for the privacy / COPPA review (known-issues, Open decisions). Not legal advice: a school or district
+still needs to review it, and parental consent is still an open question.
+
+## What is stored
+
+| Data                                                  | Where                                                                              | Who can see it                                                                                                                                                     |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Name (from the Google account, or set by the teacher) | `profiles.display_name`                                                            | The student and their teachers. Classmates see only "First L." (or "A classmate" when flagged), through `classmate_name()` in the leaderboard, reef and reef world |
+| Classes joined, supports (extra time, read-aloud)     | `class_members`                                                                    | The student's teacher                                                                                                                                              |
+| Plays, answers, timing, reviews                       | `play_sessions`, `play_answers`, `play_question_starts`, `review_items`            | The student and their teacher                                                                                                                                      |
+| Coins, shop items, fish, reef builds and cheers       | `coin_ledger`, `student_cosmetics`, `student_avatars`, `reef_items`, `reef_cheers` | The student; the class sees reef builds with the short name                                                                                                        |
+| Error reports (message, page, browser)                | `client_errors`                                                                    | Nobody through the app; project owners in the SQL editor                                                                                                           |
+
+No third-party analytics, ads or font servers: fonts are bundled, and the Content-Security-Policy allows only the
+app itself and Supabase.
+
+## How long
+
+`purge_old_data()` runs daily (pg_cron on Supabase): error reports after 90 days, question timings 30 days after a
+play ends, worksheet draft records after 30 days. Wrong join codes are kept for a day. Plays and scores are kept
+while the account exists, because they are the teacher's gradebook.
+
+## Deleting
+
+- **A teacher, for one student** (roster, More -> Delete their data): removes the student from the class and
+  deletes their plays, answers and reviews in it; their reef builds stay without a name. If the student is in no
+  other class, the whole account is deleted (`delete_student_data()`).
+- **A teacher, their own account** (sidebar, Account -> Delete my account): deletes their classes, games, question
+  sets and every result in them (`delete_my_account()`). Students keep their accounts.
+- Deleting an account deletes the `auth.users` row; every table cascades from it.
+
+## Names
+
+Teachers can rename a student (the student can't change it back) or flag a name (hidden from classmates; the
+student is asked to choose another). A name is 1-40 letters after a change.

@@ -8,7 +8,7 @@ const at = (iso: string, over: Partial<ReefPlacement> = {}): ReefPlacement => ({
   x: 1,
   y: 1,
   level: 1,
-  addedBy: 'Maya Chen',
+  addedBy: 'Maya C.', // as class_reef_items() gives it
   mine: false,
   spent: 180,
   plotId: 'wellness-grotto-1',
@@ -38,8 +38,9 @@ describe('newSince', () => {
 })
 
 describe('feedLine', () => {
-  it('says who added what, by first name only', () => {
-    expect(feedLine(at('x'))).toBe('Maya added a yoga studio')
+  it("says who added what, by the server's short name", () => {
+    expect(feedLine(at('x'))).toBe('Maya C. added a yoga studio')
+    expect(feedLine(at('x', { addedBy: 'A classmate' }))).toBe('A classmate added a yoga studio')
   })
   it('says "a classmate" when the student has left', () => {
     expect(feedLine(at('x', { addedBy: null }))).toBe('A classmate added a yoga studio')
@@ -48,6 +49,6 @@ describe('feedLine', () => {
     expect(feedLine(at('x', { level: 3 }))).toBe('The yoga studio grew to level 3')
   })
   it('uses "an" before a vowel', () => {
-    expect(feedLine(at('x', { itemId: 'octopus' }))).toBe('Maya added an octopus')
+    expect(feedLine(at('x', { itemId: 'octopus' }))).toBe('Maya C. added an octopus')
   })
 })
