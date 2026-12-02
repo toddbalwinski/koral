@@ -1,8 +1,14 @@
 import { useState } from 'react'
 import { Avatar } from '@/app/components/GameCover'
 import { Link } from '@/app/components/Link'
-import { ASSIGNMENT_STATUS_LABEL, assignmentStatus, isForStudent } from '@/lib/assignments'
+import { useAsync } from '@/app/hooks/useAsync'
 import { closeMenu, useMenuDismiss } from '@/app/hooks/useMenuDismiss'
+import {
+  ASSIGNMENT_STATUS_LABEL,
+  assignmentStatus,
+  goalProgressKey,
+  isForStudent,
+} from '@/lib/assignments'
 import {
   deleteStudentData,
   flagStudentName,
@@ -18,7 +24,7 @@ import { formatShortDate } from '@/lib/dates'
 import type { FinishedPlay, GameInstance } from '@/lib/games'
 import { studentsNeedingHelp } from '@/lib/insights'
 import { cleanName } from '@/lib/names'
-import { averagePercent } from '@/lib/results'
+import { averagePercent, listGoalProgress } from '@/lib/results'
 
 type StudentsPanelProps = {
   classId: string
@@ -41,6 +47,8 @@ function gradebookRows(
   students: readonly ClassStudent[],
   games: readonly GameInstance[],
   sessions: readonly FinishedPlay[],
+  /** When each student first met each game's goal (`listGoalProgress`). */
+  goalMet: ReadonlyMap<string, string>,
 ) {
   const reasons = new Map(
     studentsNeedingHelp(students, games, sessions).map((f) => [f.student.studentId, f.reasons]),
@@ -73,7 +81,13 @@ function gradebookRows(
           if (!isForStudent(game, student.studentId)) return ['', 'Not assigned']
           return [
             best ? `${best.score}/${best.total}` : '',
-            ASSIGNMENT_STATUS_LABEL[assignmentStatus(game.due_at, plays)],
+            ASSIGNMENT_STATUS_LABEL[
+              assignmentStatus(
+                game.due_at,
+                plays,
+                goalMet.get(goalProgressKey(game.id, student.studentId)) ?? null,
+              )
+            ],
           ]
         }),
       ]
@@ -203,6 +217,11 @@ export function StudentsPanel({
   // The student whose supports or name is open for editing, in a row under theirs.
   const [editing, setEditing] = useState<{ id: string; kind: 'supports' | 'name' } | null>(null)
   useMenuDismiss()
+  // Completed means the goal was met (game-design §9); reloaded when plays change.
+  const progress = useAsync(() => listGoalProgress(classId), [classId, sessions.length])
+  const goalMet = progress.data ?? new Map<string, string>()
+  // Until goal progress loads, a played game's status isn't known (it would look "not met").
+  const statusReady = progress.data !== undefined
 
   async function act(work: () => Promise<void>) {
     setError(null)
@@ -250,6 +269,11 @@ export function StudentsPanel({
 
   return (
     <div className="panel">
+      {progress.error ? (
+        <p className="form-error" role="alert">
+          Couldn't load who met each game's goal: {errorMessage(progress.error)}
+        </p>
+      ) : null}
       {error && (
         <p className="form-error" role="alert">
           {error}
@@ -265,8 +289,12 @@ export function StudentsPanel({
         <button
           type="button"
           className="button button--secondary button--small"
+          disabled={!statusReady}
           onClick={() =>
-            downloadCsv(`${className} gradebook.csv`, gradebookRows(students, games, sessions))
+            downloadCsv(
+              `${className} gradebook.csv`,
+              gradebookRows(students, games, sessions, goalMet),
+            )
           }
         >
           Download gradebook (CSV)
@@ -488,12 +516,17 @@ export function StudentsPanel({
                       sessions.filter(
                         (s) => s.game_instance_id === game.id && s.student_id === student.studentId,
                       ),
+                      goalMet.get(goalProgressKey(game.id, student.studentId)) ?? null,
                     )
                     return (
                       <td key={game.id}>
-                        <span className={`status status--${status}`}>
-                          {ASSIGNMENT_STATUS_LABEL[status]}
-                        </span>
+                        {statusReady || status === 'not-started' ? (
+                          <span className={`status status--${status}`}>
+                            {ASSIGNMENT_STATUS_LABEL[status]}
+                          </span>
+                        ) : (
+                          <span className="dash">…</span>
+                        )}
                       </td>
                     )
                   })}

@@ -761,6 +761,14 @@ export type Database = {
         Args: { game_id: string }
         Returns: { answer: string; prompt: string; question_id: string }[]
       }
+      class_goal_progress: {
+        Args: { class_id: string }
+        Returns: {
+          game_id: string
+          met_at: string
+          student_id: string
+        }[]
+      }
       game_goal_status: {
         Args: { game_id: string }
         Returns: {
