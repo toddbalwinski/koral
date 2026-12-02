@@ -2,6 +2,19 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Attempt history - `attempt-history`
+
+- Migration `20261203000001_attempt_details.sql`: `play_answers.elapsed_ms` (the time the points were worked out
+  from), `speed_points`, and `streak_points` (the base is the rest); `submit_answer` records them. Its body is the
+  teaching-loop definition with only those lines changed. Answers saved earlier have none of the three.
+- Student profile: the Games table's play count opens **Attempts** for that game: every play, newest first; open
+  one to see each question with their answer, the right answer, right / wrong / time ran out, the points and their
+  split ("750 (500 + 250 speed)"), and the time taken. Each play loads the question set version it was played
+  with. `src/lib/attempts.ts` (`attemptRows`, `formatSeconds`), `listAttemptAnswers()`, `getQuestionSetVersion()`.
+- Tests: DB behaviors (exact time and split for right, wrong, and timed-out answers; Reef Runner streak bonus;
+  base + speed + streak always adds up; a deliberately dropped streak split was caught), unit tests for attempt
+  rows, component tests for the history. The e2e mock records time and split; `?demo` profiles show them.
+
 ## Hosted database and CI checks - 2026-12-02
 
 - Applied to the hosted project: `abuse_limits`, `student_privacy`, `pearl_drop_template`, `angler_light_template`

@@ -275,6 +275,11 @@ const db: Record<string, Row[]> = {
         chosen_indexes: null,
         is_correct: !wrong,
         points: wrong ? 0 : 1000,
+        // In order, a few seconds each, for the attempt history.
+        answered_at: new Date(new Date(DUE_PAST).getTime() + i * 6000).toISOString(),
+        elapsed_ms: 3000 + i * 700,
+        speed_points: 0,
+        streak_points: 0,
       }
     }),
   ),
@@ -704,6 +709,7 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
     answer_text,
     chosen_indexes,
     answer_list,
+    elapsed_ms,
   }) => {
     // Like supabase-js when the device is offline: the request never reaches the server.
     if (!navigator.onLine) return fail('TypeError: Failed to fetch')
@@ -734,6 +740,10 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
       answer_list: answer_list ?? null,
       is_correct: right,
       points: right ? 1000 : 0,
+      answered_at: new Date().toISOString(),
+      elapsed_ms: (elapsed_ms as number | undefined) ?? null,
+      speed_points: 0,
+      streak_points: 0,
     }
     if (!previous) db.play_answers.push(row)
     const reveal = revealFor(question)

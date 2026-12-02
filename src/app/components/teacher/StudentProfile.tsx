@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { Avatar } from '@/app/components/GameCover'
 import { Link } from '@/app/components/Link'
+import { AttemptHistory } from '@/app/components/teacher/AttemptHistory'
 import { ColumnChart } from '@/app/components/teacher/ColumnChart'
 import { SkillsTable } from '@/app/components/teacher/SkillsTable'
 import { useAsync } from '@/app/hooks/useAsync'
@@ -14,9 +16,17 @@ import { formatShortDate } from '@/lib/dates'
 import { errorMessage } from '@/lib/errors'
 import { listPlaySessions } from '@/lib/games'
 import type { ClassGame, FinishedPlay } from '@/lib/games'
+import { attemptRows } from '@/lib/attempts'
 import { skillAccuracy, studentQuestions } from '@/lib/insights'
 import { tryParseQuestionSet } from '@/lib/questionSet'
-import { averagePercent, listGoalProgress, listPlayAnswers } from '@/lib/results'
+import { getQuestionSetVersion } from '@/lib/questionSets'
+import {
+  averagePercent,
+  listAttemptAnswers,
+  listGoalProgress,
+  listPlayAnswers,
+  rankByFor,
+} from '@/lib/results'
 
 type StudentProfileProps = {
   classId: string
@@ -44,6 +54,8 @@ export function StudentProfile({
   const answers = useAsync(() => listPlayAnswers(sessionIds), [sessionIds.join(',')])
   // Completed means the goal was met (game-design §9).
   const progress = useAsync(() => listGoalProgress(classId), [classId, plays.length])
+  // The game whose attempts are open, if any.
+  const [historyGame, setHistoryGame] = useState<string | null>(null)
   const gameIds = games.map((g) => g.id)
   // Practice rounds (missed questions, played from home) are kept out of scores; shown apart here.
   const practice = useAsync(
@@ -161,7 +173,20 @@ export function StudentProfile({
                 return (
                   <tr key={game.id}>
                     <td>{game.title}</td>
-                    <td className="num">{gamePlays.length}</td>
+                    <td className="num">
+                      {gamePlays.length > 0 ? (
+                        <button
+                          type="button"
+                          className="link-button"
+                          aria-expanded={historyGame === game.id}
+                          onClick={() => setHistoryGame(historyGame === game.id ? null : game.id)}
+                        >
+                          {gamePlays.length} {gamePlays.length === 1 ? 'play' : 'plays'}
+                        </button>
+                      ) : (
+                        0
+                      )}
+                    </td>
                     <td className="num">
                       {best ? `${best.score} of ${best.total}` : <span className="dash">—</span>}
                     </td>
@@ -188,6 +213,27 @@ export function StudentProfile({
             </tbody>
           </table>
         </div>
+        {(() => {
+          const game = games.find((g) => g.id === historyGame)
+          if (!game) return null
+          return (
+            <AttemptHistory
+              gameTitle={game.title}
+              showPoints={rankByFor(game) === 'points'}
+              plays={own.filter((p) => p.game_instance_id === game.id)}
+              loadAttempt={async (play) => {
+                if (!play.content_id) throw new Error('This play is too old to show by question.')
+                const contentId = play.content_id
+                const [set, answers] = await Promise.all([
+                  getQuestionSetVersion(contentId),
+                  listAttemptAnswers(play.id),
+                ])
+                return attemptRows(set, answers)
+              }}
+              onClose={() => setHistoryGame(null)}
+            />
+          )
+        })()}
       </section>
 
       <section className="insight-block" aria-labelledby="practice-title">

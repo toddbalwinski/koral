@@ -1,4 +1,4 @@
-import { tryParseQuestionSet } from '@/lib/questionSet'
+import { parseQuestionSet, tryParseQuestionSet } from '@/lib/questionSet'
 import { supabase } from '@/lib/supabase'
 import type { QuestionSet } from '@/lib/types'
 
@@ -54,4 +54,18 @@ export async function saveQuestionSet(
   })
   if (error) throw error
   return data
+}
+
+/**
+ * One version of a question set by id, archived or not: a play is graded against the version it
+ * started with (play_sessions.content_id). RLS lets teachers read their own sets only.
+ */
+export async function getQuestionSetVersion(contentId: string): Promise<QuestionSet> {
+  const { data, error } = await supabase
+    .from('game_content')
+    .select('question_set')
+    .eq('id', contentId)
+    .single()
+  if (error) throw error
+  return parseQuestionSet(data.question_set)
 }
