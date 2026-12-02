@@ -13,12 +13,10 @@
 
 ## Unverified
 
-- `student_privacy` must be applied to the hosted project. Then check that `delete_my_account()` and
-  `delete_student_data()` can delete from `auth.users` there (they run as the migration owner), and that the
-  `koral-purge-old-data` job exists: `select * from cron.job;`.
-
-- `abuse_limits` (join and error-report limits, `release_worksheet_draft`) must be applied to the hosted
-  project and `draft-questions` redeployed (`supabase functions deploy draft-questions`).
+- Hosted project (checked 2026-12-02): every migration through `20261202000003_angler_light_template` is applied
+  and recorded under its repo version; `koral-purge-old-data` runs daily at 03:15 UTC; the functions' owner
+  (`postgres`) may delete from `auth.users`; `draft-questions` v2 (draft refunds) is deployed. Not yet exercised
+  there with real accounts: renaming/flagging, deleting a student's data, and a failed draft being given back.
 
 - The teacher and student screens against the real Supabase project got only a partial manual pass;
   the full flows were verified against a mock API and the SQL in a local Postgres. Not yet tried on the hosted

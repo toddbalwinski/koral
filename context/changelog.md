@@ -2,6 +2,12 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Hosted database and CI checks - 2026-12-02
+
+- Applied to the hosted project: `abuse_limits`, `student_privacy`, `pearl_drop_template`, `angler_light_template`
+  (recorded under their repo versions); `draft-questions` redeployed. The purge job is scheduled.
+- The `main` ruleset now requires all three CI jobs, including the browser smoke test.
+
 ## app.css split by screen - `split-css`
 
 - `src/app/styles/app.css` (4,321 lines) is now an ordered list of `@import`s: `base`, `shells`, `teacher`, `reef`,
