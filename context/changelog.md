@@ -13,6 +13,17 @@ Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
   only the service role can call. Errors are told apart by type, the call gives up after 110 s (before the edge
   function limit), and token usage is logged per draft.
 
+## Security headers and reading options - `csp-reading`
+
+- **Content-Security-Policy** in `vercel.json` and `public/_headers`: scripts, fonts and styles only from the app,
+  images and API calls also from `*.supabase.co`, no framing. `npm run e2e` serves the app with `vercel.json`'s
+  headers, so anything the policy blocks fails the smoke test; a unit test keeps the Netlify copy identical.
+- Fonts are bundled (`@fontsource-variable/instrument-sans`, `@fontsource-variable/lexend`,
+  `@fontsource/opendyslexic`): no Google Fonts request, so no third party sees students' devices.
+- Reading menu: **Letters** is now Standard / Easy to read (Lexend) / **OpenDyslexic** (each shown in its own
+  letters); old "easy font" choices carry over. The Phaser games use the chosen font (`gameFont()`), and with
+  **Strong colours** every game text gets a contrasting outline (one hook in `QuestionScene`).
+
 ## Database advisor fixes - `db-advisor-fixes`
 
 - The RLS helpers (`in_class`, `is_my_student`, `is_teacher`, `teaches_class`) can no longer be called signed out

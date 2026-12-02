@@ -1,9 +1,5 @@
 import type { GameObjects } from 'phaser'
-import {
-  GAME_FONT as FONT,
-  GAME_HEIGHT as HEIGHT,
-  GAME_WIDTH as WIDTH,
-} from '@/games/shared/constants'
+import { gameFont, GAME_HEIGHT as HEIGHT, GAME_WIDTH as WIDTH } from '@/games/shared/constants'
 import type { EffectPlan } from '@/games/shared/juice'
 import { cosmeticLook } from '@/lib/cosmetics'
 import { QuestionScene } from '@/games/shared/QuestionScene'
@@ -41,7 +37,7 @@ export class FishCatchScene extends QuestionScene<Fish> {
       .setDepth(6)
     this.promptText = this.add
       .text(WIDTH / 2, 80, '', {
-        fontFamily: FONT,
+        fontFamily: gameFont(),
         fontSize: '42px',
         fontStyle: 'bold',
         color: '#062c55',
@@ -52,7 +48,7 @@ export class FishCatchScene extends QuestionScene<Fish> {
       .setDepth(6)
     this.hudText = this.add
       .text(WIDTH / 2, HEIGHT - 28, '', {
-        fontFamily: FONT,
+        fontFamily: gameFont(),
         fontSize: '26px',
         fontStyle: 'bold',
         color: '#ffffff',
@@ -83,7 +79,7 @@ export class FishCatchScene extends QuestionScene<Fish> {
     const eye = this.add.circle(52, -12, 7, 0x062c55)
     const text = this.add
       .text(0, 2, label, {
-        fontFamily: FONT,
+        fontFamily: gameFont(),
         fontSize: '32px',
         fontStyle: 'bold',
         color: '#062c55',

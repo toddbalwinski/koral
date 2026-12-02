@@ -1,0 +1,90 @@
+
+> koral@0.0.0 e2e
+> vite build --config e2e/vite.config.mjs && node e2e/smoke.mjs
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+ok   a signed-out visitor lands on the front page
+ok   Sign in in the top bar opens /sign-in
+ok   the front page and sign-in have no page errors ()
+ok   student lands on their class page
+ok   the class reef shows what classmates added and what unlocks next
+ok   student sees no teacher tools
+ok   a game has its own URL
+ok   end screen leads with what they got right
+ok   end screen shows 2 stars for 80%
+ok   end screen shows the coins earned
+ok   end screen lists the missed question to practice
+ok   practicing is the main button
+ok   Done returns home and the card shows the best score
+ok   the student's new stars unlock more of the reef shop
+ok   home shows the questions due for review today
+ok   a review round pays coins for right answers
+ok   the reviewed question leaves today’s review
+ok   my progress shows the stars earned in each game
+ok   my progress shows the badges earned and the ones still to get
+ok   study mode starts on a question
+ok   flipping a card shows the right answer
+ok   home offers practice for the question missed in the latest play
+ok   the practice round has just the missed question
+ok   home shows the coins earned
+ok   buying lowers the coins by the price
+ok   items that cost too much are disabled
+ok   a bought item can be worn
+ok   the word fills the blank
+ok   a typed word is graded without case or extra spaces
+ok   a question picture shows in the Quiz with its description
+ok   a typed number is graded by value (4.5 = 9/2)
+ok   a partial pick-all answer is wrong
+ok   putting items in order with the move buttons is graded right
+ok   matching each item is graded right
+ok   the quiz ends on the end screen with the score
+ok   the reef says what classmates added since the last visit
+ok   reef items the class has not unlocked yet say what unlocks them
+ok   a student buys a treasure chest and places it on the reef where they tap
+ok   a classmate's item can be made bigger for coins
+ok   a student cheers a classmate's reef item, once a day
+ok   the reef world opens on a canvas
+ok   a first visit asks the student to make their fish, and saves it
+ok   the fish swims when a key is held
+ok   "Take me to" swims to a district, and the minimap shows the world
+ok   a student claims the free starter once, without spending coins
+ok   a student buys a building onto a plot, is charged, and finds it in the list
+ok   the reef picture comes back and the world is gone
+ok   home shows the new reef items
+ok   no page errors ()
+ok   a paused reef shows a banner and nothing can be bought
+ok   no page errors on the paused reef ()
+ok   teacher lands on the teacher dashboard
+ok   teacher sees their class
+ok   the builder lists all 5 questions
+ok   picking a question in the list opens it
+ok   Back closes the builder
+ok   edited questions are saved
+ok   the Students tab has its own URL
+ok   a reload stays on the Students tab
+ok   Back returns to the Games tab
+ok   results have a URL that survives a reload
+ok   the teacher sees the class reef on Insights
+ok   the teacher sees who added a reef item and removes it
+ok   the teacher opens the reef world and starts and stops the class tour
+ok   Esc leaves the reef world
+ok   the teacher pauses building and hides name tags
+ok   the teacher sets a class reef goal with a reward
+ok   the teacher refreshes the class code and closes joining
+ok   insights flag a struggling student with the reason
+ok   insights show how the class does on each skill
+ok   a student's profile shows the questions they missed and what they answered
+ok   a student's profile shows their practice rounds apart from scores
+ok   results list the common wrong answers
+ok   a teacher turns missed questions into a review for the students who missed them
+ok   a teacher sets a student's supports (extra time, read-aloud)
+ok   the gradebook downloads as CSV with each student and game
+ok   a teacher can add a picture to a question
+ok   pasted spreadsheet rows become questions in the builder
+ok   a worksheet becomes draft questions in the builder
+ok   no page errors ()
+Smoke test passed.
