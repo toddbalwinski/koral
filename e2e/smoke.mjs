@@ -38,7 +38,7 @@ function check(ok, what) {
   if (!ok) failures++
 }
 
-async function open(as) {
+async function open(as, query = '') {
   const context = await browser.newContext({ viewport: { width: 1280, height: 860 } })
   await context.route(`${ORIGIN}/**`, async (route) => {
     const path = new URL(route.request().url()).pathname
@@ -61,7 +61,7 @@ async function open(as) {
     'console',
     (m) => m.type() === 'error' && !m.text().includes('ERR_NAME') && errors.push(m.text()),
   )
-  await page.goto(`${ORIGIN}/?as=${as}`)
+  await page.goto(`${ORIGIN}/?as=${as}${query}`)
   return { context, page, errors }
 }
 
@@ -97,6 +97,12 @@ try {
       (await page.getByRole('button', { name: /New game/ }).count()) === 0,
       'student sees no teacher tools',
     )
+    // A wrong class code joins nothing and says so (the server counts wrong tries).
+    await page.getByLabel('Class code from your teacher').fill('NOPE22')
+    await page.getByRole('button', { name: 'Join class' }).click()
+    await page.getByRole('alert').filter({ hasText: 'No class has that code' }).waitFor()
+    check(true, 'a wrong class code shows "No class has that code"')
+    await page.getByLabel('Class code from your teacher').fill('')
     // Reading options: the dyslexia font loads from the app itself (the CSP allows no font host).
     await page.getByText('Reading', { exact: true }).click()
     await page.getByRole('radio', { name: /OpenDyslexic/ }).check()
@@ -312,7 +318,7 @@ try {
     await page.getByRole('region', { name: 'New since your last visit' }).waitFor()
     check(
       (await page.getByRole('region', { name: 'New since your last visit' }).innerText()).includes(
-        'Maya added a clownfish',
+        'Maya C. added a clownfish',
       ),
       'the reef says what classmates added since the last visit',
     )
@@ -343,7 +349,7 @@ try {
           .count()) === 1,
       'a student buys a treasure chest and places it on the reef where they tap',
     )
-    await page.getByRole('button', { name: 'Clownfish, level 1, added by Maya Chen' }).click()
+    await page.getByRole('button', { name: 'Clownfish, level 1, added by Maya C.' }).click()
     check(
       (await page.getByRole('button', { name: /Make it bigger · 25 coins/ }).count()) === 1,
       "a classmate's item can be made bigger for coins",
@@ -424,6 +430,17 @@ try {
     await page.getByRole('heading', { name: 'Room 5' }).waitFor()
     check((await reef.innerText()).includes('4 things'), 'home shows the new reef items')
     check(errors.length === 0, `no page errors (${errors.join('; ')})`)
+    await context.close()
+  }
+
+  // A student whose name the teacher flagged chooses a new one.
+  {
+    const { context, page, errors } = await open('student', '&flagged')
+    const card = page.getByRole('form', { name: 'Choose a new name' })
+    await card.getByLabel('Your name').fill('Ana P')
+    await card.getByRole('button', { name: 'Save my name' }).click()
+    await card.waitFor({ state: 'detached' })
+    check(errors.length === 0, 'a student with a flagged name chooses a new one')
     await context.close()
   }
 
@@ -513,7 +530,7 @@ try {
       (await page.getByRole('region', { name: "Room 5's reef" }).count()) === 1,
       'the teacher sees the class reef on Insights',
     )
-    await page.getByRole('button', { name: 'Clownfish, level 1, added by Maya Chen' }).click()
+    await page.getByRole('button', { name: 'Clownfish, level 1, added by Maya C.' }).click()
     page.once('dialog', (d) => void d.accept())
     await page.getByRole('button', { name: 'Remove and refund' }).click()
     await page.getByText('Students fill it').waitFor()
@@ -628,6 +645,26 @@ try {
         csv.includes('Fractions of a set: best'),
       'the gradebook downloads as CSV with each student and game',
     )
+
+    // Names: a teacher renames one student (locked) and flags another (hidden from classmates).
+    const roster = page.locator('.table').first()
+    await page.getByText('More for Ben', { exact: false }).click()
+    await page.getByRole('button', { name: 'Change name' }).click()
+    const nameForm = page.getByRole('form', { name: 'New name for Ben' })
+    await nameForm.getByLabel('Name').fill('  Benji   ')
+    await nameForm.getByRole('button', { name: 'Save name' }).click()
+    await roster.getByText('Name set by you').waitFor()
+    check(
+      await roster.getByRole('link', { name: /Benji/ }).isVisible(),
+      'a teacher renames a student',
+    )
+    await page.getByText('More for Maya Chen', { exact: false }).click()
+    await page.getByRole('button', { name: 'Flag name' }).click()
+    await roster.getByText('Name flagged').waitFor()
+    check(true, "a teacher flags a student's name")
+    await page.getByText('More for Maya Chen', { exact: false }).click()
+    await page.getByRole('button', { name: 'Unflag name' }).click()
+    await roster.getByText('Name flagged').waitFor({ state: 'detached' })
 
     // Import questions from a spreadsheet paste into a new game's questions.
     await page.getByRole('tab', { name: /Games/ }).click()

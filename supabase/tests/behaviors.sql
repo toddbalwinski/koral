@@ -580,7 +580,8 @@ reset role;
 select pg_temp.act_as(:cara) \g /dev/null
 set role authenticated;
 do $$ begin
-  perform pg_temp.expect_error($q$ select public.join_class('NOPE22') $q$, 'no class has that code');
+  -- A wrong code returns no class (not an error), so the attempt is recorded.
+  assert (select id from public.join_class('NOPE22')) is null, 'a wrong code joins nothing';
   -- Codes are matched ignoring case and spaces.
   assert (select name from public.join_class(' ' || lower(current_setting('test.room6')) || ' ')) = 'Room 6',
     'a student should join with a valid code';
@@ -1273,7 +1274,7 @@ reset role;
 select pg_temp.act_as('88888888-8888-8888-8888-888888888888') \g /dev/null
 set role authenticated;
 do $$ begin
-  perform pg_temp.expect_error(format('select public.join_class(%L)', (select old from codes)), 'no class has that code');
+  assert (select id from public.join_class((select old from codes))) is null, 'an old code joins nothing';
   perform pg_temp.expect_error(format('select public.join_class(%L)', (select fresh from codes)), 'isn''t taking new students');
 end $$;
 reset role;
@@ -1564,6 +1565,173 @@ do $$ begin
   assert (select count(*) from public.worksheet_drafts) = 0, 'a student sees no worksheet drafts';
 end $$;
 reset role;
+
+-- Student names and data (student_privacy) ---------------------------------------------------
+-- Zed and Yara are in Room 5; Yara has also left a play, an avatar and a second class.
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('e1000000-0000-0000-0000-000000000001', 'z@test', '{"full_name":"Zed Rock"}'),
+  ('e1000000-0000-0000-0000-000000000002', 'y@test', '{"full_name":"Yara   Long"}');
+update public.profiles set role = 'student'
+  where id in ('e1000000-0000-0000-0000-000000000001', 'e1000000-0000-0000-0000-000000000002');
+insert into public.classes (id, teacher_id, name, grade_level)
+  values ('c0000000-0000-0000-0000-0000000000e1', :teacher, 'Room 9', 4);
+insert into public.class_members (class_id, student_id) values
+  (:klass, 'e1000000-0000-0000-0000-000000000001'),
+  (:klass, 'e1000000-0000-0000-0000-000000000002'),
+  ('c0000000-0000-0000-0000-0000000000e1', 'e1000000-0000-0000-0000-000000000002');
+insert into public.student_avatars (student_id, species, colour, pattern)
+  values ('e1000000-0000-0000-0000-000000000002', 'tang', '#112233', 'plain');
+insert into public.play_sessions (game_instance_id, student_id, total)
+  values (:untimed, 'e1000000-0000-0000-0000-000000000002', 3);
+
+do $$ begin
+  assert public.classmate_name('Yara   Long', false) = 'Yara L.', 'classmates see a first name and an initial';
+  assert public.classmate_name('Ben', false) = 'Ben', 'a single name stays as it is';
+  assert public.classmate_name(' ', false) = 'A classmate', 'an empty name shows as a classmate';
+  assert public.classmate_name('Zed Rock', true) = 'A classmate', 'a flagged name is hidden';
+end $$;
+
+select pg_temp.act_as('e1000000-0000-0000-0000-000000000001') \g /dev/null
+set role authenticated;
+do $$ begin
+  update public.profiles set display_name = '  Zed   R  ' where id = 'e1000000-0000-0000-0000-000000000001';
+  assert (select display_name from public.profiles where id = 'e1000000-0000-0000-0000-000000000001') = 'Zed R',
+    'a new name has its spaces tidied';
+  perform pg_temp.expect_error($q$ update public.profiles set display_name = ' ' where id = 'e1000000-0000-0000-0000-000000000001' $q$, '1 to 40');
+  perform pg_temp.expect_error($q$ update public.profiles set name_locked = false where id = 'e1000000-0000-0000-0000-000000000001' $q$, 'permission denied');
+  perform pg_temp.expect_error($q$ select public.rename_student('e1000000-0000-0000-0000-000000000002', 'Bob') $q$, 'only this student');
+  perform pg_temp.expect_error($q$ select public.delete_student_data('c0000000-0000-0000-0000-000000000001', 'e1000000-0000-0000-0000-000000000002') $q$, 'only the class');
+end $$;
+reset role;
+
+select pg_temp.act_as(:teacher) \g /dev/null
+set role authenticated;
+do $$ begin
+  perform public.rename_student('e1000000-0000-0000-0000-000000000001', 'Zed');
+  perform public.flag_student_name('e1000000-0000-0000-0000-000000000002', true);
+  assert (select name_locked from public.profiles where id = 'e1000000-0000-0000-0000-000000000001'),
+    'a name the teacher set is locked';
+  assert (select name_flagged from public.profiles where id = 'e1000000-0000-0000-0000-000000000002'),
+    'the teacher sees the flag on their roster';
+  assert (select display_name from public.class_avatars('c0000000-0000-0000-0000-000000000001')
+    where student_id = 'e1000000-0000-0000-0000-000000000002') = 'A classmate',
+    'a flagged name is hidden in the reef world';
+  perform pg_temp.expect_error($q$ select public.rename_student('e1000000-0000-0000-0000-000000000001', repeat('x', 41)) $q$, '1 to 40');
+end $$;
+reset role;
+
+select pg_temp.act_as('e1000000-0000-0000-0000-000000000001') \g /dev/null
+set role authenticated;
+do $$ begin
+  perform pg_temp.expect_error($q$ update public.profiles set display_name = 'Zeddy' where id = 'e1000000-0000-0000-0000-000000000001' $q$, 'your teacher has set');
+end $$;
+reset role;
+
+select pg_temp.act_as('e1000000-0000-0000-0000-000000000002') \g /dev/null
+set role authenticated;
+do $$ begin
+  update public.profiles set display_name = 'Yara' where id = 'e1000000-0000-0000-0000-000000000002';
+  assert not (select name_flagged from public.profiles where id = 'e1000000-0000-0000-0000-000000000002'),
+    'choosing a new name clears the flag';
+end $$;
+reset role;
+
+-- Deleting a student's data: from one class first, then the whole account once they're in no class.
+select pg_temp.act_as(:teacher) \g /dev/null
+set role authenticated;
+do $$ begin
+  assert not public.delete_student_data('c0000000-0000-0000-0000-000000000001', 'e1000000-0000-0000-0000-000000000002'),
+    'a student still in another class keeps their account';
+end $$;
+reset role;
+do $$ begin
+  assert not exists (select 1 from public.play_sessions where student_id = 'e1000000-0000-0000-0000-000000000002'),
+    'their plays in the class are deleted';
+  assert exists (select 1 from public.profiles where id = 'e1000000-0000-0000-0000-000000000002'),
+    'their account stays while they are in another class';
+end $$;
+select pg_temp.act_as(:teacher) \g /dev/null
+set role authenticated;
+do $$ begin
+  assert public.delete_student_data('c0000000-0000-0000-0000-0000000000e1', 'e1000000-0000-0000-0000-000000000002'),
+    'removing them from their last class deletes the account';
+end $$;
+reset role;
+do $$ begin
+  assert not exists (select 1 from auth.users where id = 'e1000000-0000-0000-0000-000000000002')
+    and not exists (select 1 from public.student_avatars where student_id = 'e1000000-0000-0000-0000-000000000002'),
+    'the account and everything in it are gone';
+end $$;
+
+-- Deleting your own account; retention.
+select pg_temp.act_as('e1000000-0000-0000-0000-000000000001') \g /dev/null
+set role authenticated;
+select public.delete_my_account() \g /dev/null
+reset role;
+do $$ begin
+  assert not exists (select 1 from public.profiles where id = 'e1000000-0000-0000-0000-000000000001'),
+    'a deleted account has no profile left';
+  assert not has_function_privilege('authenticated', 'public.purge_old_data()', 'execute'),
+    'only the scheduler purges old data';
+  insert into public.client_errors (user_id, message, created_at) values (null, 'old', now() - interval '91 days');
+  perform public.purge_old_data();
+  assert not exists (select 1 from public.client_errors where message = 'old'), 'old error reports are purged';
+end $$;
+
+-- Limits on repeated attempts (abuse_limits) ---------------------------------------------------
+-- Ten wrong class codes in 15 minutes, then even a right code is refused for a while.
+select pg_temp.act_as(:ana) \g /dev/null
+set role authenticated;
+do $$ begin
+  for i in 1..10 loop
+    assert (select id from public.join_class('WRONG' || i)) is null, 'a wrong code joins nothing';
+  end loop;
+  perform pg_temp.expect_error(format('select public.join_class(%L)', current_setting('test.room6')), 'too many tries');
+  perform pg_temp.expect_error('select count(*) from public.join_attempts', 'permission denied');
+end $$;
+reset role;
+do $$ begin
+  assert (select count(*) from public.join_attempts where student_id = '22222222-2222-2222-2222-222222222222') = 10,
+    'each wrong code is recorded, got ' || (select count(*) from public.join_attempts);
+  -- Attempts older than 15 minutes stop counting.
+  update public.join_attempts set tried_at = now() - interval '20 minutes';
+end $$;
+select pg_temp.act_as(:ana) \g /dev/null
+set role authenticated;
+do $$ begin
+  assert (select name from public.join_class(current_setting('test.room6'))) = 'Room 6',
+    'joining works again once the wrong tries are old';
+end $$;
+reset role;
+
+-- Error reports: 30 an hour per user; more are dropped without an error.
+select pg_temp.act_as(:ana) \g /dev/null
+set role authenticated;
+do $$ begin
+  for i in 1..35 loop insert into public.client_errors (message) values ('Spam ' || i); end loop;
+end $$;
+reset role;
+do $$ begin
+  -- Ana's earlier report counts too.
+  assert (select count(*) from public.client_errors where user_id = '22222222-2222-2222-2222-222222222222') = 30,
+    'only 30 reports an hour are kept, got '
+      || (select count(*) from public.client_errors where user_id = '22222222-2222-2222-2222-222222222222');
+end $$;
+
+-- A failed worksheet draft is given back by the edge function (service role), never by the teacher.
+select pg_temp.act_as(:teacher) \g /dev/null
+set role authenticated;
+do $$ begin
+  perform pg_temp.expect_error($q$ select public.release_worksheet_draft('11111111-1111-1111-1111-111111111111') $q$, 'permission denied');
+end $$;
+reset role;
+set role service_role;
+select public.release_worksheet_draft(:teacher) \g /dev/null
+reset role;
+do $$ begin
+  assert (select count(*) from public.worksheet_drafts where teacher_id = '11111111-1111-1111-1111-111111111111') = 19,
+    'a released draft no longer counts toward the day';
+end $$;
 
 -- RLS helpers are for signed-in users only (security advisor) -----------------------------------
 do $$ begin

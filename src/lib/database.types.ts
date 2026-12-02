@@ -349,6 +349,12 @@ export type Database = {
           },
         ]
       }
+      join_attempts: {
+        Row: { student_id: string; tried_at: string }
+        Insert: { student_id: string; tried_at?: string }
+        Update: { student_id?: string; tried_at?: string }
+        Relationships: []
+      }
       play_answers: {
         Row: {
           answer_text: string | null
@@ -465,18 +471,24 @@ export type Database = {
           created_at: string
           display_name: string
           id: string
+          name_flagged: boolean
+          name_locked: boolean
           role: Database['public']['Enums']['user_role'] | null
         }
         Insert: {
           created_at?: string
           display_name?: string
           id: string
+          name_flagged?: boolean
+          name_locked?: boolean
           role?: Database['public']['Enums']['user_role'] | null
         }
         Update: {
           created_at?: string
           display_name?: string
           id?: string
+          name_flagged?: boolean
+          name_locked?: boolean
           role?: Database['public']['Enums']['user_role'] | null
         }
         Relationships: []
@@ -636,6 +648,9 @@ export type Database = {
     }
     Functions: {
       claim_worksheet_draft: { Args: never; Returns: number }
+      classmate_name: { Args: { full_name: string; flagged: boolean }; Returns: string }
+      delete_my_account: { Args: never; Returns: undefined }
+      delete_student_data: { Args: { target_class: string; student: string }; Returns: boolean }
       equip_cosmetic: { Args: { slot: string; item_id: string | null }; Returns: undefined }
       finish_play: {
         Args: { session_id: string }
@@ -695,6 +710,10 @@ export type Database = {
         }
         Returns: number
       }
+      flag_student_name: { Args: { student: string; flagged: boolean }; Returns: undefined }
+      purge_old_data: { Args: never; Returns: undefined }
+      rename_student: { Args: { student: string; new_name: string }; Returns: undefined }
+      release_worksheet_draft: { Args: { teacher: string }; Returns: undefined }
       upgrade_reef_item: { Args: { reef_item: string }; Returns: number }
       todays_review: {
         Args: never
@@ -809,6 +828,8 @@ export type Database = {
           created_at: string
           display_name: string
           id: string
+          name_flagged: boolean
+          name_locked: boolean
           role: Database['public']['Enums']['user_role'] | null
         }
       }

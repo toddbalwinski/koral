@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react'
-import type { MouseEvent } from 'react'
+import { useState } from 'react'
 import { Avatar, GameCover } from '@/app/components/GameCover'
 import { LazyGamePlayer } from '@/app/components/LazyGamePlayer'
 import { DuplicateGameForm } from '@/app/components/teacher/DuplicateGameForm'
@@ -7,6 +6,7 @@ import { EditGameForm } from '@/app/components/teacher/EditGameForm'
 import { EditQuestionsForm } from '@/app/components/teacher/EditQuestionsForm'
 import { NewGameForm } from '@/app/components/teacher/NewGameForm'
 import { ResultsView } from '@/app/components/teacher/ResultsView'
+import { closeMenu, useMenuDismiss } from '@/app/hooks/useMenuDismiss'
 import { navigate } from '@/app/router'
 import type { ClassStudent } from '@/lib/classes'
 import { isForStudent } from '@/lib/assignments'
@@ -58,22 +58,7 @@ export function GamesPanel({
   } | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  // The row menus are native <details>: close an open one on an outside click or Escape.
-  useEffect(() => {
-    function close(event: Event) {
-      const inside = event.target instanceof Node ? event.target : null
-      if (event instanceof KeyboardEvent && event.key !== 'Escape') return
-      document.querySelectorAll('details.menu[open]').forEach((menu) => {
-        if (event instanceof KeyboardEvent || !menu.contains(inside)) menu.removeAttribute('open')
-      })
-    }
-    document.addEventListener('click', close)
-    document.addEventListener('keydown', close)
-    return () => {
-      document.removeEventListener('click', close)
-      document.removeEventListener('keydown', close)
-    }
-  }, [])
+  useMenuDismiss()
 
   async function handleDelete(game: ClassGame) {
     if (!window.confirm(`Delete "${game.title}"? Its scores will be deleted too.`)) return
@@ -170,8 +155,6 @@ export function GamesPanel({
             const played = new Set(plays.map((p) => p.student_id))
             // A game for a group only lists the students it's for.
             const forWhom = students.filter((s) => isForStudent(game, s.studentId))
-            const closeMenu = (e: MouseEvent<HTMLElement>) =>
-              e.currentTarget.closest('details')?.removeAttribute('open')
             return (
               <li key={game.id} className="game-row">
                 <GameCover template={game.template} className="game-row-cover" />

@@ -1,38 +1,24 @@
-# Continue here (handoff, 2026-12-02)
+# Continue here (handoff, updated 2026-12-02)
 
-Work from the "level up the platform" request. Delete this file once everything below is merged.
+Work from the "level up the platform" request. Delete this file once the hosted steps below are done.
 
-## Open PRs (each off `main` unless noted)
+## Merged
 
-| PR  | Branch                                                                         | What                                                                                                               | Before merging                                                                                                                     |
-| --- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| #70 | `csp-reading`                                                                  | CSP header (vercel.json + public/_headers), bundled fonts, OpenDyslexic + strong colours in games                  | —                                                                                                                                  |
-| #71 | `abuse-limits`                                                                 | join_class wrong-code limit, client_errors cap, draft-questions error handling + refund                            | Apply migration `20261202000000` to hosted Supabase; redeploy `draft-questions` (it uses the built-in `SUPABASE_SERVICE_ROLE_KEY`) |
-| #72 | `student-privacy`                                                              | Teachers rename/flag/remove/delete student data; short classmate names; account deletion; data retention (pg_cron) | Apply migration `20261202000001` to hosted Supabase                                                                                |
-| #73 | `perf-health`                                                                  | Lazy pages per visitor (main bundle 664 → 451 kB); builder helpers moved to lib with tests                         | —                                                                                                                                  |
-| #74 | `new-games` (base `csp-reading`) (stacked on `csp-reading`, uses `gameFont()`) | Two new games: **Pearl Drop** and **Angler Light**                                                                 | See below                                                                                                                          |
+#70 CSP + reading fonts, #71 attempt limits + draft-questions, #72 student privacy, #73 lazy pages,
+#74 Pearl Drop + Angler Light (and the design-check fixes).
 
-Merge order: #70 first (new-games depends on it), then the rest; each must be up to date with main (ruleset).
-Migration timestamps: #71 = …000000, #72 = …000001, new-games = …000002 and …000003.
+## Hosted Supabase (not yet done: needs a Supabase sign-in)
 
-## new-games: where it stopped
+1. Apply, in order: `20261202000000_abuse_limits`, `20261202000001_student_privacy`,
+   `20261202000002_pearl_drop_template`, `20261202000003_angler_light_template`.
+2. Redeploy `draft-questions` (it uses the built-in `SUPABASE_SERVICE_ROLE_KEY` to give a failed draft back).
+3. Check: `select * from cron.job;` lists `koral-purge-old-data`; `delete_student_data()` can delete from
+   `auth.users` there; run the security advisor.
+4. Update known-issues ("must be applied" lines) once done.
 
-Done (committed, pushed, all checks green: typecheck, lint, format, 342 unit tests, `npm run test:db`):
+## Other leftovers
 
-- `src/games/pearl-drop/` — `pearls.ts` (rules, tested) + `PearlDropScene.ts`. Pearls sink per column at staggered
-  speeds; slide the clam (←/→, drag, tap column) under the right one; ↑/Space/tap clam grabs now. An idle clam
-  never answers (`armed`). Missed pearls float back up. Reduced motion: pearls hang still mid-water.
-- `src/games/angler-light/` — `angler.ts` (rules, tested) + `AnglerLightScene.ts`. Dark sea; fish are dimmed (always
-  readable) until the angler's lure lights them; tap a fish, or steer (arrows/drag) and press Space.
-- Registered everywhere: enum migrations (one value per file), `database.types.ts`, `templates.ts`, `startGame.ts`,
-  `GameCover.tsx` covers, perf `GAMES`, behaviors.sql enum assert, juice/gamePresets/GameSetupFields tests,
-  landing copy "seven arcade games", status.md.
-
-Done since: played both in headless Chrome (taps, keys, wrong-answer reveal, reduced motion, strong colours),
-perf 59.9 fps each (perf-baseline.md), docs updated, PR opened. After merge: apply the two enum migrations to hosted Supabase.
-
-## Other leftovers from the request
-
-- Split `app.css` (~4,250 lines) after #70/#72 merge: contiguous section ranges, imported in the same order.
-- Make the e2e job a required check: repo Settings → Rules → Rulesets → main (admin, manual).
-- draft-questions still uses `claude-opus-5-5`; switching to a cheaper model is the user's call.
+- Split `app.css` (~4,250 lines) into contiguous section files imported in the same order (now unblocked).
+- Make the "Browser smoke test" CI job a required check on the main ruleset (admin).
+- draft-questions still uses `claude-opus-5-5`; a cheaper model is the user's call.
+- Older: hosted click-through with a test class, who may be a teacher, hosting (Vercel/Netlify).

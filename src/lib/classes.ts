@@ -26,6 +26,10 @@ export function supportsSummary(s: Supports): string | null {
 export type ClassStudent = {
   studentId: string
   displayName: string
+  /** Flagged by a teacher: hidden from classmates until the student chooses a new name. */
+  nameFlagged: boolean
+  /** Set by a teacher: the student can't change it. */
+  nameLocked: boolean
   joinedAt: string
   supports: Supports
 }
@@ -251,19 +255,25 @@ export async function removeReefItem(id: string): Promise<void> {
 export async function joinClass(code: string): Promise<ClassRow> {
   const { data, error } = await supabase.rpc('join_class', { code })
   if (error) throw error
+  // A wrong code returns no class (not an error), so the server can count wrong tries.
+  if (!data?.id) throw new Error('No class has that code. Check it with your teacher.')
   return data
 }
 
 export async function listClassStudents(classId: string): Promise<ClassStudent[]> {
   const { data, error } = await supabase
     .from('class_members')
-    .select('student_id, joined_at, extra_time, read_aloud, fewer_choices, profiles(display_name)')
+    .select(
+      'student_id, joined_at, extra_time, read_aloud, fewer_choices, profiles(display_name, name_flagged, name_locked)',
+    )
     .eq('class_id', classId)
     .order('joined_at')
   if (error) throw error
   return data.map((row) => ({
     studentId: row.student_id,
     displayName: row.profiles?.display_name || 'Student',
+    nameFlagged: row.profiles?.name_flagged ?? false,
+    nameLocked: row.profiles?.name_locked ?? false,
     joinedAt: row.joined_at,
     supports: {
       extraTime: Number(row.extra_time),
@@ -296,4 +306,29 @@ export async function removeStudent(classId: string, studentId: string): Promise
     .eq('class_id', classId)
     .eq('student_id', studentId)
   if (error) throw error
+}
+
+/** Teacher only: gives a student a new name, which they can't change afterwards. */
+export async function renameStudent(studentId: string, name: string): Promise<void> {
+  const { error } = await supabase.rpc('rename_student', { student: studentId, new_name: name })
+  if (error) throw error
+}
+
+/** Teacher only: hides a student's name from classmates and asks them to choose another (or undoes it). */
+export async function flagStudentName(studentId: string, flagged: boolean): Promise<void> {
+  const { error } = await supabase.rpc('flag_student_name', { student: studentId, flagged })
+  if (error) throw error
+}
+
+/**
+ * Teacher only: removes a student from the class and deletes what they did in it. Returns true when
+ * they were in no other class, so their whole account was deleted.
+ */
+export async function deleteStudentData(classId: string, studentId: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc('delete_student_data', {
+    target_class: classId,
+    student: studentId,
+  })
+  if (error) throw error
+  return data
 }

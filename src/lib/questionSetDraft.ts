@@ -1,5 +1,5 @@
 import { parseNumber } from '@/lib/grading'
-import { BLANK, LIMITS, TRUE_FALSE_CHOICES } from '@/lib/questionSet'
+import { BLANK, isTrueFalse, LIMITS, TRUE_FALSE_CHOICES } from '@/lib/questionSet'
 import type { BankQuestion } from '@/lib/questionBank'
 import type { GradeLevel, Question, QuestionSet, QuestionType } from '@/lib/types'
 
@@ -389,4 +389,61 @@ export function dropBlankQuestions(draft: QuestionSetDraft): QuestionSetDraft {
   return kept.length === draft.questions.length || kept.length === 0
     ? draft
     : { ...draft, questions: kept }
+}
+
+// Builder helpers (QuestionBuilder): pure, so they are tested in questionSetDraft.test.ts.
+
+/** Removes one answer row, keeping the right answer(s) and matches lined up. */
+export function withoutChoice(question: DraftQuestion, choice: number): DraftQuestion {
+  const answer = question.answerIndex
+  const shift = (i: number) => (i > choice ? i - 1 : i)
+  return {
+    ...question,
+    choices: question.choices.filter((_, c) => c !== choice),
+    answerIndex: answer === null || answer === choice ? null : shift(answer),
+    answerIndexes: question.answerIndexes.filter((i) => i !== choice).map(shift),
+    matches: question.matches.filter((_, c) => c !== choice),
+  }
+}
+
+/** What the type picker shows: true/false is a multiple-choice question with True, False. */
+export type Kind = DraftType | 'tf'
+
+export function kindOf(q: DraftQuestion): Kind {
+  return q.type === 'choice' && isTrueFalse(q.choices) ? 'tf' : q.type
+}
+
+/** How many answer rows a question can have. */
+export function rowLimits(q: DraftQuestion): { min: number; max: number } {
+  if (q.type === 'text') return { min: 1, max: LIMITS.maxAnswers }
+  if (q.type === 'number') return { min: 1, max: 1 }
+  if (q.type === 'order') return { min: 2, max: LIMITS.maxItems }
+  if (q.type === 'match') return { min: 2, max: LIMITS.maxPairs }
+  if (kindOf(q) === 'tf') return { min: 2, max: 2 }
+  return { min: LIMITS.minChoices, max: LIMITS.maxChoices }
+}
+
+/** The right answer as typed so far, for the folded card. */
+export function draftAnswer(q: DraftQuestion): string {
+  const rows = q.choices.map((c) => c.trim())
+  switch (q.type) {
+    case 'text':
+      return rows.filter(Boolean).join(' or ')
+    case 'number':
+      return rows[0] ?? ''
+    case 'order':
+      return rows.filter(Boolean).join(' → ')
+    case 'match':
+      return rows
+        .map((left, i) => (left ? `${left} → ${q.matches[i]?.trim() ?? ''}` : ''))
+        .filter(Boolean)
+        .join('; ')
+    case 'multi':
+      return q.answerIndexes
+        .map((i) => rows[i])
+        .filter(Boolean)
+        .join(', ')
+    default:
+      return q.answerIndex === null ? '' : (rows[q.answerIndex] ?? '')
+  }
 }

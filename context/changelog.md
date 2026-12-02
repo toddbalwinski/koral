@@ -16,6 +16,38 @@ Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
   intentional. Run the taste lint with `--app` (Koral is an app, not a marketing page).
 - Enum migrations `20261202000002` and `20261202000003`. Both measured at 59.9 fps (WebGL, 4x throttle).
 
+## Smaller first load - `perf-health`
+
+- The landing/sign-in pages, the student pages and the teacher dashboard are loaded on demand (`lazy()` in
+  `App.tsx`), so each visitor downloads only their own screens. Main bundle 664 kB -> 451 kB (188 -> 129 kB gzipped);
+  a student's first load is about 100 kB smaller, and the question builder and insights reach teachers only.
+- The question builder's pure helpers (`withoutChoice`, `kindOf`, `rowLimits`, `draftAnswer`) moved to
+  `questionSetDraft.ts` with tests.
+
+## Student names and data - `student-privacy`
+
+- Classmates see a short name, "First L.", in the leaderboard, reef and reef world (`classmate_name()`), never the
+  full account name; this includes the teacher's reef view, which may be on a projector.
+- Roster rows get a **More** menu: **Change name** (the student can't change it back), **Flag name** (hidden from
+  classmates as "A classmate"; the student's home asks them to choose a new name, which clears the flag),
+  **Remove from class**, and **Delete their data**. That last one deletes their plays, answers and reviews in the
+  class, and the whole account if they're in no other class.
+- A trigger tidies every name change (1-40 letters) and stops students changing a name the teacher set.
+- Teachers can delete their own account (sidebar, Account menu; type DELETE to confirm).
+- Retention: `purge_old_data()` runs daily on Supabase (pg_cron): error reports 90 days, question timings and
+  worksheet draft records 30 days. See [privacy.md](privacy.md).
+
+## Attempt limits and draft-questions hardening - `abuse-limits`
+
+- `join_class`: at most 10 wrong codes per student in 15 minutes (`join_attempts`), so class codes can't be guessed.
+  A wrong code now returns no class instead of raising (an exception would undo the record); the app shows the
+  same "No class has that code" message.
+- `client_errors`: at most 30 reports per user an hour; extra ones are dropped quietly by a trigger.
+- `draft-questions`: a call that produces nothing usable (rate limit, unreadable file, refusal, cut off at
+  `max_tokens`, bad JSON, timeout) gives the teacher's daily draft back through `release_worksheet_draft()`, which
+  only the service role can call. Errors are told apart by type, the call gives up after 110 s (before the edge
+  function limit), and token usage is logged per draft.
+
 ## Security headers and reading options - `csp-reading`
 
 - **Content-Security-Policy** in `vercel.json` and `public/_headers`: scripts, fonts and styles only from the app,
