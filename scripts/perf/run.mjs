@@ -14,7 +14,15 @@ import { chromium } from 'playwright-core'
 const DIST = fileURLToPath(new URL('../../node_modules/.tmp/perf-dist/', import.meta.url))
 const ORIGIN = 'http://perf.local'
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }
-const GAMES = ['target-shoot', 'fish-catch', 'boat-race', 'reef-runner', 'bubble-pop']
+const GAMES = [
+  'target-shoot',
+  'fish-catch',
+  'boat-race',
+  'reef-runner',
+  'bubble-pop',
+  'pearl-drop',
+  'angler-light',
+]
 const RENDERERS = {
   swiftshader: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   canvas: [],

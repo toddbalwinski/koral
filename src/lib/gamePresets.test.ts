@@ -26,8 +26,17 @@ const TEMPLATES: GameTemplateId[] = [
   'boat-race',
   'reef-runner',
   'bubble-pop',
+  'pearl-drop',
+  'angler-light',
 ]
-const TIMED: GameTemplateId[] = ['target-shoot', 'fish-catch', 'boat-race', 'bubble-pop']
+const TIMED: GameTemplateId[] = [
+  'target-shoot',
+  'fish-catch',
+  'boat-race',
+  'bubble-pop',
+  'pearl-drop',
+  'angler-light',
+]
 
 describe('presets (§8)', () => {
   it('lists Relaxed, Standard, Challenge, with Standard as the default', () => {

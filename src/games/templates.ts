@@ -60,6 +60,24 @@ export const GAME_TEMPLATES: Record<GameTemplateId, GameTemplateInfo> = {
     scoring: 'correct',
     worksWith: 'Multiple choice, true/false, fill in the blank (word bank)',
   },
+  'pearl-drop': {
+    id: 'pearl-drop',
+    name: 'Pearl Drop',
+    description: 'Slide the clam under the pearl with the right answer.',
+    howToPlay:
+      'Slide the clam under the right pearl: ← → (or A/D), drag, or tap a column. Press ↑ or tap the clam to catch it now.',
+    scoring: 'correct',
+    worksWith: 'Multiple choice, true/false, fill in the blank (word bank)',
+  },
+  'angler-light': {
+    id: 'angler-light',
+    name: 'Angler Light',
+    description: 'Light up the deep sea and pick the fish with the right answer.',
+    howToPlay:
+      'Tap the fish with the right answer, or steer the light (arrow keys or drag) and press Space.',
+    scoring: 'correct',
+    worksWith: 'Multiple choice, true/false, fill in the blank (word bank)',
+  },
   quiz: {
     id: 'quiz',
     name: 'Quiz',

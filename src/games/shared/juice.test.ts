@@ -176,7 +176,9 @@ describe('effects go through the kit', () => {
   it('has no scene-specific code', () => {
     for (const path of KIT) {
       expect(sources[path]).toBeDefined()
-      expect(sources[path]).not.toMatch(/target-shoot|fish-catch|boat-race|reef-runner|bubble-pop/)
+      expect(sources[path]).not.toMatch(
+        /target-shoot|fish-catch|boat-race|reef-runner|bubble-pop|pearl-drop|angler-light/,
+      )
     }
   })
 
