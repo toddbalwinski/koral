@@ -355,36 +355,45 @@ export type Database = {
           answered_at: string
           chosen_index: number | null
           chosen_indexes: number[] | null
+          elapsed_ms: number | null
           answer_list: string[] | null
           is_correct: boolean
           points: number
           question_id: string
           round: number
           session_id: string
+          speed_points: number | null
+          streak_points: number | null
         }
         Insert: {
           answer_text?: string | null
           answered_at?: string
           chosen_index?: number | null
           chosen_indexes?: number[] | null
+          elapsed_ms?: number | null
           answer_list?: string[] | null
           is_correct: boolean
           points?: number
           question_id: string
           round?: number
           session_id: string
+          speed_points?: number | null
+          streak_points?: number | null
         }
         Update: {
           answer_text?: string | null
           answered_at?: string
           chosen_index?: number | null
           chosen_indexes?: number[] | null
+          elapsed_ms?: number | null
           answer_list?: string[] | null
           is_correct?: boolean
           points?: number
           question_id?: string
           round?: number
           session_id?: string
+          speed_points?: number | null
+          streak_points?: number | null
         }
         Relationships: [
           {

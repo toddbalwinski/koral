@@ -1,3 +1,4 @@
+import type { AttemptAnswer } from '@/lib/attempts'
 import type { Tables } from '@/lib/database.types'
 import type { FinishedPlay, GameInstance } from '@/lib/games'
 import { allPages, idBatches } from '@/lib/paging'
@@ -50,6 +51,19 @@ export async function listGoalStatus(gameId: string): Promise<Map<string, boolea
   const { data, error } = await supabase.rpc('game_goal_status', { game_id: gameId })
   if (error) throw error
   return new Map(data.map((row) => [row.student_id, row.goal_met]))
+}
+
+/** Every answer in one play, all rounds, with its time and points split (the attempt history). */
+export async function listAttemptAnswers(sessionId: string): Promise<AttemptAnswer[]> {
+  const { data, error } = await supabase
+    .from('play_answers')
+    .select(
+      'question_id, round, answered_at, is_correct, points, chosen_index, chosen_indexes, answer_text, answer_list, elapsed_ms, speed_points, streak_points',
+    )
+    .eq('session_id', sessionId)
+    .order('answered_at')
+  if (error) throw error
+  return data
 }
 
 /** Average score across plays as a whole percent, or null when there are none. */

@@ -4256,3 +4256,52 @@ fieldset.field legend {
     animation: none;
   }
 }
+
+/* Attempt history (student profile): every play of a game, question by question. */
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent, var(--teal-dark));
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.link-button:hover {
+  text-decoration: underline;
+}
+
+.link-button:focus-visible {
+  outline: 2px solid var(--accent, var(--teal-dark));
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.attempt-history {
+  display: grid;
+  gap: 8px;
+}
+
+.attempt {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 14px;
+}
+
+.attempt summary {
+  cursor: pointer;
+}
+
+.attempt[open] summary {
+  margin-bottom: 10px;
+}
+
+.attempt-row--right td:nth-child(5) {
+  color: var(--pill-positive-ink);
+}
+
+.attempt-row--wrong td:nth-child(5),
+.attempt-row--timeout td:nth-child(5) {
+  color: var(--pill-negative-ink);
+}

@@ -5,6 +5,7 @@ import { AttemptHistory } from '@/app/components/teacher/AttemptHistory'
 import type { AttemptRow } from '@/lib/attempts'
 import type { FinishedPlay } from '@/lib/games'
 
+vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 afterEach(cleanup)
 
 const play = (id: string, completedAt: string, score: number, points: number) =>

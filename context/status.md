@@ -33,7 +33,9 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
   (Insights; questions can carry a skill).
 - See **insights** for a class: students who may need help and why (low averages, falling scores, due games not
   played), and class progress week by week. Open any student's **profile**: scores over time, every game, the
-  questions they get wrong and what they answer, their strengths, and their practice rounds from home.
+  questions they get wrong and what they answer, their strengths, and their practice rounds from home. Open any
+  game's **attempts** on a profile to see each play question by question: their answer, the right answer, the
+  result, the points and how they split (base, speed, streak), and how long they took.
 - See results per game: per-question accuracy with the most common wrong answers, a student-by-question grid, and who met the game's goal (finish the game
   set in the game form).
 

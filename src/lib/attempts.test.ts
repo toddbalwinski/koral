@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { attemptRows, formatSeconds } from '@/lib/attempts'
 import type { AttemptAnswer } from '@/lib/attempts'
 import type { QuestionSet } from '@/lib/types'
+
+vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 
 // One play, question by question, for the teacher's attempt history.
 const set: QuestionSet = {
