@@ -1,0 +1,443 @@
+/* Page shells: header, sidebar, layout. Part of app.css: keep the import order there. */
+
+/* ---------- Shells ---------- */
+
+.app-shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Student: a plain bar over a centred column. */
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 1100px;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 16px 0;
+}
+
+.app-header-logo {
+  height: 34px;
+  width: auto;
+  display: block;
+}
+
+.app-header-nav {
+  display: flex;
+  gap: 4px;
+  margin-right: auto;
+  margin-left: 24px;
+}
+
+.app-header-nav a {
+  white-space: nowrap;
+  padding: 6px 12px;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.app-header-nav a:hover {
+  color: var(--text);
+}
+
+.app-header-nav a[aria-current='page'] {
+  background: var(--active);
+  color: var(--text);
+}
+
+.star-glyph {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+}
+
+.stars .star {
+  color: var(--border);
+  font-size: 18px;
+}
+
+.stars .star--on {
+  color: #f5b82e;
+}
+
+.study-deck {
+  display: grid;
+  gap: 12px;
+  max-width: 640px;
+}
+
+.study-card {
+  min-height: 220px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 28px;
+  border: 2px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  font: inherit;
+  color: var(--text);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 140ms var(--ease);
+}
+
+.study-card:hover {
+  border-color: var(--control);
+}
+
+.study-card--back {
+  border-color: var(--positive);
+  background: var(--pill-positive-bg);
+}
+
+.study-side {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.study-text {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.study-hint {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* Reading options (student header): a native <details> popover: a font choice and a switch. */
+.reading-menu {
+  position: relative;
+}
+
+.reading-menu summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.reading-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.reading-menu-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 20;
+  display: grid;
+  gap: 14px;
+  width: 260px;
+  padding: 16px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.reading-menu-panel small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.reading-fonts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.reading-fonts legend {
+  margin-bottom: 4px;
+  padding: 0;
+}
+
+.reading-font {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  cursor: pointer;
+}
+
+.reading-font span {
+  display: grid;
+}
+
+.reading-font input {
+  width: 18px;
+  height: 18px;
+  margin: 3px 0 0;
+  accent-color: var(--accent);
+}
+
+/* Each choice shows its own letters, so a student can see before choosing. */
+.reading-font--standard span {
+  font-family: 'Instrument Sans Variable', 'Instrument Sans', system-ui, sans-serif;
+}
+
+.reading-font--easy span {
+  font-family: 'Lexend Variable', 'Lexend', system-ui, sans-serif;
+}
+
+.reading-font--dyslexic span {
+  font-family: 'OpenDyslexic', system-ui, sans-serif;
+}
+
+/* Reading fonts: a little more space between letters, words and lines. Stacks match FONT_STACKS. */
+:root[data-font='easy'] {
+  --font: 'Lexend Variable', 'Lexend', system-ui, sans-serif;
+  letter-spacing: 0.01em;
+  word-spacing: 0.08em;
+}
+
+/* OpenDyslexic has heavy, wide letters: no extra letter spacing, a bit more between words. */
+:root[data-font='dyslexic'] {
+  --font: 'OpenDyslexic', 'Lexend Variable', system-ui, sans-serif;
+  word-spacing: 0.12em;
+}
+
+:root[data-font] body {
+  line-height: 1.6;
+}
+
+/* Strong colours: darker text, muted text and lines; same hues. */
+:root[data-contrast='high'] {
+  --ground: #ffffff;
+  --raised: #e3ebf0;
+  --border: #6b7f8e;
+  --rule: #8a9ba8;
+  --control: #4b5d6b;
+  --text: #000d1a;
+  --muted: #1f3445;
+  --accent: #075f80;
+  --accent-ink: #054a63;
+  --positive: #0f5a3a;
+  --negative: #8f1a14;
+}
+
+.app-header-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* Teacher: an open-plane sidebar on the page ground, one hairline to the canvas. */
+.shell {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 12px;
+  border-right: 1px solid var(--border);
+}
+
+.sidebar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px;
+}
+
+.sidebar-logo {
+  height: 34px;
+  width: auto;
+  display: block;
+}
+
+.sidebar-menu {
+  display: none;
+}
+
+.sidebar-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.sidebar-label {
+  margin: 36px 8px 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.class-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+  overflow-y: auto;
+}
+
+.class-list-item {
+  box-sizing: border-box;
+  text-decoration: none;
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms var(--ease);
+}
+
+.class-list-item:hover {
+  background: var(--raised);
+}
+
+.class-list-item[aria-current] {
+  background: var(--active);
+  font-weight: 600;
+}
+
+.class-list-grade {
+  flex: none;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.sidebar-add {
+  align-self: flex-start;
+  margin-top: 8px;
+  color: var(--muted);
+}
+
+.sidebar .form {
+  margin-top: 8px;
+  padding: 14px;
+}
+
+.sidebar .form .button-row {
+  flex-wrap: nowrap;
+}
+
+.sidebar .form .button {
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.sidebar-user {
+  margin-top: auto;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 8px;
+  padding: 12px 8px 0;
+  border-top: 1px solid var(--rule);
+  font-size: 14px;
+}
+
+.sidebar-user-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-user .muted {
+  grid-row: 2;
+  font-size: 12px;
+}
+
+.sidebar-user > .menu {
+  grid-row: 1 / 3;
+  grid-column: 2;
+}
+
+.canvas {
+  min-width: 0;
+  padding: 40px 32px 80px;
+}
+
+.column {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-content: start;
+}
+
+/* First run: the one action on the left, what happens next on the right (6 + 6 columns). */
+.first-run {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+  align-items: start;
+}
+
+.first-run-steps {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+}
+
+.first-run-steps ol {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 8px;
+}
+
+.game-shelf {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.game-shelf li {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.game-shelf-cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  height: auto;
+  border-radius: var(--radius-inner);
+}

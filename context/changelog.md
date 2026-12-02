@@ -16,6 +16,12 @@ Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
   agreement with `game_goal_status`; two deliberate breaks caught), `assignments.test.ts` for the new rule. The e2e
   mock answers `class_goal_progress`; `?demo` gives Fractions an 80% goal so the roster shows the statuses.
 
+## app.css split by screen - `split-css`
+
+- `src/app/styles/app.css` (4,321 lines) is now an ordered list of `@import`s: `base`, `shells`, `teacher`, `reef`,
+  `results`, `question-builder`, `student`, `play`, `game-setup`, `level-end`, `responsive`. The built CSS is
+  byte-identical to before, so nothing looks different.
+
 ## Two new games: Pearl Drop and Angler Light - `new-games`
 
 - **Pearl Drop**: answers sink as pearls in their own columns; slide the clam under the right one (← →, drag or tap a

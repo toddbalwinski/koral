@@ -1,0 +1,567 @@
+/* Teacher class page, insights and student profile. Part of app.css: keep the import order there. */
+
+/* ---------- Teacher: class page ---------- */
+
+.title-row {
+  padding-top: 8px;
+}
+
+.tiles {
+  margin: 8px 0 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--gap);
+}
+
+.tile {
+  min-height: 128px;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 4px;
+  padding: 16px 20px;
+  border-radius: var(--radius-card);
+  background: var(--raised);
+}
+
+.tile dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.tile dd {
+  margin: 0;
+}
+
+.tile-value {
+  align-self: center;
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.tile-note {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.tile--code {
+  background: var(--primary);
+  color: #fff;
+}
+
+.tile--code dt {
+  color: #b8cde0;
+}
+
+.tile--code .button--secondary {
+  background: transparent;
+  border-color: rgb(255 255 255 / 0.5);
+  color: #fff;
+}
+
+.tile--code .button--secondary:hover:not(:disabled) {
+  border-color: #fff;
+}
+
+.join-code-value {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+}
+
+.tile--code .tile-value {
+  font-weight: 600;
+}
+
+.tile--code dd:last-child {
+  justify-self: start;
+}
+
+/* The code's other actions: light text on the dark tile (it was navy on navy). */
+.join-code-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.tile--code .button--ghost {
+  color: #fff;
+}
+
+.tile--code .button--ghost:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.12);
+}
+
+.setting-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.setting-row .switch-field {
+  padding: 14px 16px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  transition: border-color 160ms var(--ease);
+}
+
+.setting-row .switch-field:has(input:checked) {
+  border-color: var(--accent);
+}
+
+.setting-row small {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.tabs {
+  display: flex;
+  gap: 24px;
+  margin-top: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tab {
+  margin-bottom: -1px;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 140ms var(--ease);
+}
+
+.tab:hover {
+  color: var(--text);
+}
+
+.tab[aria-selected='true'] {
+  color: var(--text);
+  border-bottom-color: var(--text);
+}
+
+.tab-count {
+  margin-left: 4px;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+/* Game rows: cover, name, due, who played, average, actions. */
+.game-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.game-row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) 112px 200px 80px auto;
+  align-items: center;
+  gap: 20px;
+  padding: 12px 16px 12px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.game-row-cover {
+  display: block;
+  width: 96px;
+  height: 60px;
+  border-radius: var(--radius-inner);
+}
+
+.game-row-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.game-row-main h3 {
+  font-size: 16px;
+}
+
+.game-row-main .muted {
+  font-size: 13px;
+}
+
+.game-row-due {
+  font-size: 14px;
+}
+
+.game-row-roster {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.roster {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.roster-off .avatar {
+  background: transparent !important;
+  color: var(--muted) !important;
+  box-shadow: inset 0 0 0 1px var(--control); /* taste-skill-ignore: outline ring, not a shadow */
+}
+
+.game-row-average {
+  display: grid;
+  justify-items: end;
+  font-size: 20px;
+  line-height: 1.1;
+}
+
+.game-row-average small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.game-row-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.person {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* A native disclosure as a small menu: the one thing here that floats, so it has a shadow. */
+.menu {
+  position: relative;
+}
+
+.menu summary {
+  list-style: none;
+}
+
+.menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.menu[open] summary {
+  background: var(--active);
+}
+
+.menu-list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 10;
+  min-width: 180px;
+  display: grid;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgb(6 44 85 / 0.14); /* taste-skill-ignore: menu floats */
+}
+
+/* A menu at the bottom of the page (the sidebar's account menu) opens upward. */
+.menu--up .menu-list {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+
+.menu-list button {
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu-list button:hover:not(:disabled) {
+  background: var(--raised);
+}
+
+.menu-list button:disabled {
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.menu-list .menu-danger {
+  color: var(--negative);
+}
+
+/* ---------- Teacher insights and student profile ---------- */
+
+.insights,
+.profile {
+  gap: 32px;
+}
+
+.insight-block {
+  display: grid;
+  gap: 12px;
+}
+
+.insight-finding {
+  font-size: 16px;
+}
+
+.insight-note {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.help-list,
+.work-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.help-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.help-row .avatar {
+  width: 32px;
+  height: 32px;
+  font-size: 12px;
+}
+
+.help-main {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.help-name {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.help-reasons {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.help-reasons li {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--pill-warning-bg);
+  color: var(--pill-warning-ink);
+  font-size: 13px;
+}
+
+.help-average {
+  display: grid;
+  justify-items: end;
+  font-size: 20px;
+  line-height: 1.1;
+}
+
+.help-average small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.insight-block > .table-card {
+  max-width: 760px;
+}
+
+.column-chart {
+  display: block;
+  width: 100%;
+  max-width: 760px;
+  height: auto;
+}
+
+.column-chart-grid {
+  stroke: var(--rule);
+}
+
+.column-chart-base {
+  stroke: var(--control);
+}
+
+.column-chart-tick {
+  fill: var(--muted);
+  font-size: 12px;
+}
+
+.column-chart-value {
+  fill: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.column-chart-bar {
+  fill: var(--accent);
+}
+
+.column-chart-none {
+  stroke: var(--control);
+  stroke-width: 2;
+}
+
+.back-link {
+  justify-self: start;
+  color: var(--muted);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.back-link:hover {
+  color: var(--text);
+}
+
+.profile-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.profile-head .avatar {
+  width: 48px;
+  height: 48px;
+  font-size: 16px;
+}
+
+.profile-name {
+  font-size: 24px;
+}
+
+.tiles.tiles--three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.tile-of {
+  color: var(--muted);
+  font-size: 18px;
+}
+
+.work-row {
+  padding: 12px 16px;
+  border-radius: var(--radius-inner);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.work-prompt {
+  font-weight: 500;
+}
+
+.strength-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.strength-list li {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--pill-positive-bg);
+  color: var(--pill-positive-ink);
+  font-size: 13px;
+}
+
+.results-wrong {
+  white-space: normal !important;
+  min-width: 10rem;
+}
+
+.wrong-chip {
+  display: inline-block;
+  margin: 2px 6px 2px 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--pill-negative-bg);
+  color: var(--pill-negative-ink);
+  font-size: 13px;
+}
+
+a.person {
+  color: var(--text);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+a.person:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 560px) {
+  /* The chart scales down with the screen; larger text in chart units stays readable. */
+  .column-chart-tick,
+  .column-chart-value {
+    font-size: 21px;
+  }
+
+  .tiles.tiles--three {
+    grid-template-columns: 1fr;
+  }
+
+  .help-row {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .help-average {
+    grid-column: 2;
+    justify-items: start;
+  }
+}

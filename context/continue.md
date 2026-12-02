@@ -18,7 +18,5 @@ Work from the "level up the platform" request. Delete this file once the hosted 
 
 ## Other leftovers
 
-- Split `app.css` (~4,250 lines) into contiguous section files imported in the same order (now unblocked).
-- Make the "Browser smoke test" CI job a required check on the main ruleset (admin).
 - draft-questions still uses `claude-opus-5-5`; a cheaper model is the user's call.
 - Older: hosted click-through with a test class, who may be a teacher, hosting (Vercel/Netlify).
