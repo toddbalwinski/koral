@@ -4,36 +4,25 @@ import { QuestionBankPicker } from '@/app/components/teacher/QuestionBankPicker'
 import { QuestionPicture } from '@/app/components/teacher/QuestionPicture'
 import { QuestionImport } from '@/app/components/teacher/QuestionImport'
 import { WorksheetImport } from '@/app/components/teacher/WorksheetImport'
-import { isTrueFalse, issueKey, LIMITS } from '@/lib/questionSet'
+import { issueKey, LIMITS } from '@/lib/questionSet'
 import {
   addBankQuestions,
+  draftAnswer,
   emptyQuestion,
   emptyTrueFalseQuestion,
+  kindOf,
   questionNeeds,
   questionsWithIssues,
+  rowLimits,
   toTrueFalse,
+  withoutChoice,
   withType,
 } from '@/lib/questionSetDraft'
-import type { DraftQuestion, DraftType, QuestionSetDraft } from '@/lib/questionSetDraft'
+import type { DraftQuestion, Kind, QuestionSetDraft } from '@/lib/questionSetDraft'
 import type { GradeLevel } from '@/lib/types'
 
 /** The remove glyph on a row (the button carries an aria-label). */
 const REMOVE = '✕' // taste-skill-ignore: a text glyph, not emoji
-
-function withoutChoice(question: DraftQuestion, choice: number): DraftQuestion {
-  const answer = question.answerIndex
-  const shift = (i: number) => (i > choice ? i - 1 : i)
-  return {
-    ...question,
-    choices: question.choices.filter((_, c) => c !== choice),
-    answerIndex: answer === null || answer === choice ? null : shift(answer),
-    answerIndexes: question.answerIndexes.filter((i) => i !== choice).map(shift),
-    matches: question.matches.filter((_, c) => c !== choice),
-  }
-}
-
-/** What the type picker shows: true/false is a multiple-choice question with True, False. */
-type Kind = DraftType | 'tf'
 
 const KINDS: { value: Kind; label: string; note: string }[] = [
   {
@@ -73,45 +62,6 @@ const KINDS: { value: Kind; label: string; note: string }[] = [
     note: 'Type each item and what it matches with. Students see the matches shuffled. Plays in the Quiz game.',
   },
 ]
-
-function kindOf(q: DraftQuestion): Kind {
-  return q.type === 'choice' && isTrueFalse(q.choices) ? 'tf' : q.type
-}
-
-/** How many answer rows a question can have. */
-function rowLimits(q: DraftQuestion): { min: number; max: number } {
-  if (q.type === 'text') return { min: 1, max: LIMITS.maxAnswers }
-  if (q.type === 'number') return { min: 1, max: 1 }
-  if (q.type === 'order') return { min: 2, max: LIMITS.maxItems }
-  if (q.type === 'match') return { min: 2, max: LIMITS.maxPairs }
-  if (kindOf(q) === 'tf') return { min: 2, max: 2 }
-  return { min: LIMITS.minChoices, max: LIMITS.maxChoices }
-}
-
-/** The right answer as typed so far, for the folded card. */
-function draftAnswer(q: DraftQuestion): string {
-  const rows = q.choices.map((c) => c.trim())
-  switch (q.type) {
-    case 'text':
-      return rows.filter(Boolean).join(' or ')
-    case 'number':
-      return rows[0] ?? ''
-    case 'order':
-      return rows.filter(Boolean).join(' → ')
-    case 'match':
-      return rows
-        .map((left, i) => (left ? `${left} → ${q.matches[i]?.trim() ?? ''}` : ''))
-        .filter(Boolean)
-        .join('; ')
-    case 'multi':
-      return q.answerIndexes
-        .map((i) => rows[i])
-        .filter(Boolean)
-        .join(', ')
-    default:
-      return q.answerIndex === null ? '' : (rows[q.answerIndex] ?? '')
-  }
-}
 
 type QuestionBuilderProps = {
   /** Shown in the top bar: "Edit questions", "Write questions". */

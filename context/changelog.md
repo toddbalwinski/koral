@@ -2,6 +2,14 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Smaller first load - `perf-health`
+
+- The landing/sign-in pages, the student pages and the teacher dashboard are loaded on demand (`lazy()` in
+  `App.tsx`), so each visitor downloads only their own screens. Main bundle 664 kB -> 451 kB (188 -> 129 kB gzipped);
+  a student's first load is about 100 kB smaller, and the question builder and insights reach teachers only.
+- The question builder's pure helpers (`withoutChoice`, `kindOf`, `rowLimits`, `draftAnswer`) moved to
+  `questionSetDraft.ts` with tests.
+
 ## Database advisor fixes - `db-advisor-fixes`
 
 - The RLS helpers (`in_class`, `is_my_student`, `is_teacher`, `teaches_class`) can no longer be called signed out
