@@ -2,6 +2,7 @@
 -- on a plain Postgres. Run once on an empty database BEFORE the migrations.
 --   auth.users / auth.uid()   the login tables and "who is calling" function
 --   anon / authenticated      the API roles
+--   service_role              what edge functions use with the service key
 --   default privileges        Supabase grants these roles access to new objects; the migrations
 --                             then revoke what must stay private, and the tests check that.
 
@@ -19,6 +20,7 @@ do $$
 begin
   if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin; end if;
   if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated nologin; end if;
+  if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role nologin; end if;
 end $$;
 
 grant usage on schema public, auth to anon, authenticated;

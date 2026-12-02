@@ -39,7 +39,8 @@
   --radius-inner: 10px;
   --gap: 16px;
   --control-height: 36px;
-  --font: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font:
+    'Instrument Sans Variable', 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 
   /* Old names kept for the sign-in page and any stragglers. */
@@ -542,7 +543,7 @@ p {
   font-size: 13px;
 }
 
-/* Reading options (student header): a native <details> popover with two switches. */
+/* Reading options (student header): a native <details> popover: a font choice and a switch. */
 .reading-menu {
   position: relative;
 }
@@ -578,14 +579,64 @@ p {
   font-weight: 400;
 }
 
-/* Easy-to-read letters: Lexend, a little more space between letters and lines. */
+.reading-fonts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.reading-fonts legend {
+  margin-bottom: 4px;
+  padding: 0;
+}
+
+.reading-font {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  cursor: pointer;
+}
+
+.reading-font span {
+  display: grid;
+}
+
+.reading-font input {
+  width: 18px;
+  height: 18px;
+  margin: 3px 0 0;
+  accent-color: var(--accent);
+}
+
+/* Each choice shows its own letters, so a student can see before choosing. */
+.reading-font--standard span {
+  font-family: 'Instrument Sans Variable', 'Instrument Sans', system-ui, sans-serif;
+}
+
+.reading-font--easy span {
+  font-family: 'Lexend Variable', 'Lexend', system-ui, sans-serif;
+}
+
+.reading-font--dyslexic span {
+  font-family: 'OpenDyslexic', system-ui, sans-serif;
+}
+
+/* Reading fonts: a little more space between letters, words and lines. Stacks match FONT_STACKS. */
 :root[data-font='easy'] {
-  --font: 'Lexend', 'Instrument Sans', system-ui, sans-serif;
+  --font: 'Lexend Variable', 'Lexend', system-ui, sans-serif;
   letter-spacing: 0.01em;
   word-spacing: 0.08em;
 }
 
-:root[data-font='easy'] body {
+/* OpenDyslexic has heavy, wide letters: no extra letter spacing, a bit more between words. */
+:root[data-font='dyslexic'] {
+  --font: 'OpenDyslexic', 'Lexend Variable', system-ui, sans-serif;
+  word-spacing: 0.12em;
+}
+
+:root[data-font] body {
   line-height: 1.6;
 }
 

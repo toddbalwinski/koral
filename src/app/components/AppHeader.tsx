@@ -2,10 +2,16 @@ import logoUrl from '@/app/assets/koral-logo.svg'
 import { Link } from '@/app/components/Link'
 import { useState } from 'react'
 import { usePath } from '@/app/router'
-import { applyDisplay, readDisplay } from '@/lib/display'
-import type { DisplayPrefs } from '@/lib/display'
+import { applyDisplay, preloadReadingFonts, readDisplay } from '@/lib/display'
+import type { DisplayPrefs, ReadingFont } from '@/lib/display'
 import { signOut } from '@/lib/auth'
 import type { Profile } from '@/lib/profiles'
+
+const READING_FONTS: { value: ReadingFont; label: string; hint: string }[] = [
+  { value: 'standard', label: 'Standard', hint: 'The usual letters.' },
+  { value: 'easy', label: 'Easy to read', hint: 'Wider, clearer letters.' },
+  { value: 'dyslexic', label: 'OpenDyslexic', hint: 'Heavy bottoms keep letters from flipping.' },
+]
 
 /** The student's plain top bar: wordmark, Home and My progress, who is signed in, and sign out. */
 export function AppHeader({ profile }: { profile: Profile }) {
@@ -31,21 +37,30 @@ export function AppHeader({ profile }: { profile: Profile }) {
         </Link>
       </nav>
       <div className="app-header-user">
-        <details className="reading-menu">
+        <details
+          className="reading-menu"
+          onToggle={(e) => e.currentTarget.open && preloadReadingFonts()}
+        >
           <summary className="button button--ghost button--small">Reading</summary>
           <div className="reading-menu-panel">
-            <label className="switch-field">
-              <input
-                type="checkbox"
-                role="switch"
-                checked={display.easyFont}
-                onChange={(e) => change({ easyFont: e.target.checked })}
-              />
-              <span>
-                Easy-to-read letters
-                <small>Wider, clearer letters.</small>
-              </span>
-            </label>
+            <fieldset className="reading-fonts">
+              <legend>Letters</legend>
+              {READING_FONTS.map((option) => (
+                <label key={option.value} className={`reading-font reading-font--${option.value}`}>
+                  <input
+                    type="radio"
+                    name="reading-font"
+                    value={option.value}
+                    checked={display.font === option.value}
+                    onChange={() => change({ font: option.value })}
+                  />
+                  <span>
+                    {option.label}
+                    <small>{option.hint}</small>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
             <label className="switch-field">
               <input
                 type="checkbox"

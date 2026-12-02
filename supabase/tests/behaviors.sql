@@ -580,7 +580,8 @@ reset role;
 select pg_temp.act_as(:cara) \g /dev/null
 set role authenticated;
 do $$ begin
-  perform pg_temp.expect_error($q$ select public.join_class('NOPE22') $q$, 'no class has that code');
+  -- A wrong code returns no class (not an error), so the attempt is recorded.
+  assert (select id from public.join_class('NOPE22')) is null, 'a wrong code joins nothing';
   -- Codes are matched ignoring case and spaces.
   assert (select name from public.join_class(' ' || lower(current_setting('test.room6')) || ' ')) = 'Room 6',
     'a student should join with a valid code';
@@ -1273,7 +1274,7 @@ reset role;
 select pg_temp.act_as('88888888-8888-8888-8888-888888888888') \g /dev/null
 set role authenticated;
 do $$ begin
-  perform pg_temp.expect_error(format('select public.join_class(%L)', (select old from codes)), 'no class has that code');
+  assert (select id from public.join_class((select old from codes))) is null, 'an old code joins nothing';
   perform pg_temp.expect_error(format('select public.join_class(%L)', (select fresh from codes)), 'isn''t taking new students');
 end $$;
 reset role;
@@ -1675,6 +1676,61 @@ do $$ begin
   insert into public.client_errors (user_id, message, created_at) values (null, 'old', now() - interval '91 days');
   perform public.purge_old_data();
   assert not exists (select 1 from public.client_errors where message = 'old'), 'old error reports are purged';
+end $$;
+
+-- Limits on repeated attempts (abuse_limits) ---------------------------------------------------
+-- Ten wrong class codes in 15 minutes, then even a right code is refused for a while.
+select pg_temp.act_as(:ana) \g /dev/null
+set role authenticated;
+do $$ begin
+  for i in 1..10 loop
+    assert (select id from public.join_class('WRONG' || i)) is null, 'a wrong code joins nothing';
+  end loop;
+  perform pg_temp.expect_error(format('select public.join_class(%L)', current_setting('test.room6')), 'too many tries');
+  perform pg_temp.expect_error('select count(*) from public.join_attempts', 'permission denied');
+end $$;
+reset role;
+do $$ begin
+  assert (select count(*) from public.join_attempts where student_id = '22222222-2222-2222-2222-222222222222') = 10,
+    'each wrong code is recorded, got ' || (select count(*) from public.join_attempts);
+  -- Attempts older than 15 minutes stop counting.
+  update public.join_attempts set tried_at = now() - interval '20 minutes';
+end $$;
+select pg_temp.act_as(:ana) \g /dev/null
+set role authenticated;
+do $$ begin
+  assert (select name from public.join_class(current_setting('test.room6'))) = 'Room 6',
+    'joining works again once the wrong tries are old';
+end $$;
+reset role;
+
+-- Error reports: 30 an hour per user; more are dropped without an error.
+select pg_temp.act_as(:ana) \g /dev/null
+set role authenticated;
+do $$ begin
+  for i in 1..35 loop insert into public.client_errors (message) values ('Spam ' || i); end loop;
+end $$;
+reset role;
+do $$ begin
+  -- Ana's earlier report counts too.
+  assert (select count(*) from public.client_errors where user_id = '22222222-2222-2222-2222-222222222222') = 30,
+    'only 30 reports an hour are kept, got '
+      || (select count(*) from public.client_errors where user_id = '22222222-2222-2222-2222-222222222222');
+end $$;
+
+-- A failed worksheet draft is given back by the edge function (service role), never by the teacher.
+select pg_temp.act_as(:teacher) \g /dev/null
+set role authenticated;
+do $$ begin
+  perform pg_temp.expect_error($q$ select public.release_worksheet_draft('11111111-1111-1111-1111-111111111111') $q$, 'permission denied');
+end $$;
+reset role;
+set role service_role;
+select public.release_worksheet_draft(:teacher) \g /dev/null
+reset role;
+do $$ begin
+  assert (select count(*) from public.worksheet_drafts where teacher_id = '11111111-1111-1111-1111-111111111111') = 19,
+    'a released draft no longer counts toward the day';
 end $$;
 
 -- RLS helpers are for signed-in users only (security advisor) -----------------------------------

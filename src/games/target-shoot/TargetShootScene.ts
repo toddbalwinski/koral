@@ -1,10 +1,6 @@
 import { Geom } from 'phaser'
 import type { GameObjects, Input } from 'phaser'
-import {
-  GAME_FONT as FONT,
-  GAME_HEIGHT as HEIGHT,
-  GAME_WIDTH as WIDTH,
-} from '@/games/shared/constants'
+import { gameFont, GAME_HEIGHT as HEIGHT, GAME_WIDTH as WIDTH } from '@/games/shared/constants'
 import type { EffectPlan } from '@/games/shared/juice'
 import { cosmeticLook } from '@/lib/cosmetics'
 import { QuestionScene } from '@/games/shared/QuestionScene'
@@ -51,7 +47,7 @@ export class TargetShootScene extends QuestionScene<Target> {
       .setDepth(6)
     this.promptText = this.add
       .text(WIDTH / 2, 96, '', {
-        fontFamily: FONT,
+        fontFamily: gameFont(),
         fontSize: '46px',
         fontStyle: 'bold',
         color: '#062c55',
@@ -61,7 +57,12 @@ export class TargetShootScene extends QuestionScene<Target> {
       .setOrigin(0.5)
       .setDepth(6)
 
-    const hudStyle = { fontFamily: FONT, fontSize: '26px', fontStyle: 'bold', color: '#062c55' }
+    const hudStyle = {
+      fontFamily: gameFont(),
+      fontSize: '26px',
+      fontStyle: 'bold',
+      color: '#062c55',
+    }
     this.progressText = this.add.text(32, HEIGHT - 38, '', hudStyle).setOrigin(0, 0.5)
     this.scoreText = this.add.text(WIDTH - 32, HEIGHT - 38, '', hudStyle).setOrigin(1, 0.5)
     this.createNotice(196)
@@ -154,7 +155,7 @@ export class TargetShootScene extends QuestionScene<Target> {
     ]
     const text = this.add
       .text(0, 0, label, {
-        fontFamily: FONT,
+        fontFamily: gameFont(),
         fontSize: '34px',
         fontStyle: 'bold',
         color: '#062c55',

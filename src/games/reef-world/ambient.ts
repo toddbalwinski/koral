@@ -1,6 +1,6 @@
 import type { GameObjects, Scene } from 'phaser'
 import { DEFAULT_AVATAR, avatarKey } from '@/lib/avatars'
-import { GAME_FONT } from '@/games/shared/constants'
+import { gameFont } from '@/games/shared/constants'
 
 // Life in the water that nobody bought: bubbles, plankton and small fish. All of it is a fixed pool
 // of sprites kept inside the camera's view (plus a margin), so a huge world costs the same as a small one.
@@ -82,7 +82,7 @@ export function createAmbient(
         label: mate?.name
           ? scene.add
               .text(0, 0, mate.name, {
-                fontFamily: GAME_FONT,
+                fontFamily: gameFont(),
                 fontSize: '20px',
                 color: '#ffffff',
                 stroke: '#0b2a4a',

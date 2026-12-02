@@ -46,6 +46,9 @@ Server grades answers (RPCs in supabase/migrations); scenes only emit `answer` e
 - Game feel: scenes get effects from `effectPlan(event, comboTier(streak), reducedMotion())` and play them with
   `createJuice(scene)`. Only `juiceRunner.ts` may shake the camera or emit particles, and only `motion.ts` reads
   `prefers-reduced-motion` (a test enforces both). Numbers come from `context/game-design.md` §4.
+- Reading options: game text uses `fontFamily: gameFont()` (never a fixed font) so the player's reading font
+  applies; strong colours are handled by `QuestionScene`. Fonts are bundled; the CSP (`vercel.json`, mirrored in
+  `public/_headers`) allows no third-party scripts, fonts or styles, so add any new origin there.
 - Sound: `src/games/sound.ts` synthesizes effects with Web Audio (`playSound('correct')` etc.); mute state lives there and in localStorage.
 - True/false is a normal two-choice question with exactly `['True','False']` (`isTrueFalse()` in `questionSet.ts`); shuffling skips it.
 - A scene with a timer or answers must handle both `answer-result` for a normal tap and for a timeout (chosenIndex -1); see the fish-catch scene.
@@ -58,7 +61,8 @@ Server grades answers (RPCs in supabase/migrations); scenes only emit `answer` e
 - Practice plays (`play_sessions.practice_ids`) are excluded from teacher results and leaderboards (`listPlaySessions` filters them; `{ practice: true }` returns only them, for the student profile).
 - Unit-test pure logic in `src/lib/*.test.ts`; mock `@/lib/supabase` when importing modules that use it.
 - Migrations can be checked locally against a throwaway Postgres with a stubbed `auth` schema (`auth.uid()`, `auth.users`, roles `anon`/`authenticated`).
-- Edge functions live in `supabase/functions/` (Deno, not linted or type-checked by CI; run `npx deno check --node-modules-dir=none index.ts` in the function's folder and delete the `deno.lock` it leaves). `draft-questions` must call `claim_worksheet_draft()` before spending API credit.
+- Edge functions live in `supabase/functions/` (Deno, not linted or type-checked by CI; run `npx deno check --node-modules-dir=none index.ts` in the function's folder and delete the `deno.lock` it leaves). `draft-questions` must call `claim_worksheet_draft()` before spending API credit, and gives it back with
+  `release_worksheet_draft()` (service role only) when the call yields nothing.
 - Never put secrets in `VITE_*`. Any AI provider key (e.g. MOONSHOT_API_KEY or an Anthropic key) belongs in a Supabase edge function secret.
 
 Start with [README.md](README.md) in this folder: it indexes status, changelog, architecture, roadmap, backlog, and known issues, and says how to keep them current.

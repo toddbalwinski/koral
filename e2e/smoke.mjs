@@ -15,7 +15,16 @@ const TYPES = {
   '.js': 'text/javascript',
   '.css': 'text/css',
   '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.woff2': 'font/woff2',
+  '.woff': 'font/woff',
 }
+// The host's real security headers (Content-Security-Policy included), so a page that breaks
+// the policy fails here: Chrome logs each refused resource as a console error.
+const vercel = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'))
+const HEADERS = Object.fromEntries(
+  vercel.headers.find((h) => h.source === '/(.*)').headers.map((h) => [h.key, h.value]),
+)
 
 const browser = await chromium.launch({
   executablePath:
@@ -36,7 +45,11 @@ async function open(as, query = '') {
     // Like a real host: files by path, and the app for every other path (deep links).
     const file = join(DIST, extname(path) ? path : 'index.html')
     try {
-      await route.fulfill({ body: await readFile(file), contentType: TYPES[extname(file)] })
+      await route.fulfill({
+        body: await readFile(file),
+        contentType: TYPES[extname(file)],
+        headers: HEADERS,
+      })
     } catch {
       await route.fulfill({ status: 404, body: '' })
     }
@@ -84,6 +97,31 @@ try {
       (await page.getByRole('button', { name: /New game/ }).count()) === 0,
       'student sees no teacher tools',
     )
+    // A wrong class code joins nothing and says so (the server counts wrong tries).
+    await page.getByLabel('Class code from your teacher').fill('NOPE22')
+    await page.getByRole('button', { name: 'Join class' }).click()
+    await page.getByRole('alert').filter({ hasText: 'No class has that code' }).waitFor()
+    check(true, 'a wrong class code shows "No class has that code"')
+    await page.getByLabel('Class code from your teacher').fill('')
+    // Reading options: the dyslexia font loads from the app itself (the CSP allows no font host).
+    await page.getByText('Reading', { exact: true }).click()
+    await page.getByRole('radio', { name: /OpenDyslexic/ }).check()
+    await page.getByRole('switch', { name: /Strong colours/ }).check()
+    check(
+      await page.evaluate(async () => {
+        await document.fonts.load('16px OpenDyslexic')
+        const root = document.documentElement.dataset
+        return (
+          root.font === 'dyslexic' &&
+          root.contrast === 'high' &&
+          document.fonts.check('16px OpenDyslexic')
+        )
+      }),
+      'a student switches to the OpenDyslexic font and strong colours',
+    )
+    await page.getByRole('radio', { name: /Standard/ }).check()
+    await page.getByRole('switch', { name: /Strong colours/ }).uncheck()
+    await page.getByText('Reading', { exact: true }).click()
 
     await page
       .getByRole('button', { name: /Times tables/ })

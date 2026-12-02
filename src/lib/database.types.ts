@@ -349,6 +349,12 @@ export type Database = {
           },
         ]
       }
+      join_attempts: {
+        Row: { student_id: string; tried_at: string }
+        Insert: { student_id: string; tried_at?: string }
+        Update: { student_id?: string; tried_at?: string }
+        Relationships: []
+      }
       play_answers: {
         Row: {
           answer_text: string | null
@@ -707,6 +713,7 @@ export type Database = {
       flag_student_name: { Args: { student: string; flagged: boolean }; Returns: undefined }
       purge_old_data: { Args: never; Returns: undefined }
       rename_student: { Args: { student: string; new_name: string }; Returns: undefined }
+      release_worksheet_draft: { Args: { teacher: string }; Returns: undefined }
       upgrade_reef_item: { Args: { reef_item: string }; Returns: number }
       todays_review: {
         Args: never

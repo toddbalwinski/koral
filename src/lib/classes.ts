@@ -255,6 +255,8 @@ export async function removeReefItem(id: string): Promise<void> {
 export async function joinClass(code: string): Promise<ClassRow> {
   const { data, error } = await supabase.rpc('join_class', { code })
   if (error) throw error
+  // A wrong code returns no class (not an error), so the server can count wrong tries.
+  if (!data?.id) throw new Error('No class has that code. Check it with your teacher.')
   return data
 }
 

@@ -1,7 +1,7 @@
 import type { GameObjects, Scene } from 'phaser'
 import { dot, shadow, sparkle, start } from '@/games/reef-world/buildings/kit'
 import type { BuildingArt } from '@/games/reef-world/buildings/kit'
-import { GAME_FONT } from '@/games/shared/constants'
+import { gameFont } from '@/games/shared/constants'
 import { fillPolygon } from '@/games/reef-world/textures'
 
 // Home Reef, Wreck Yard, Kelp Forest and Deep Trench buildings. Same drawing rules as sports.ts.
@@ -10,7 +10,7 @@ const label = (scene: Scene, c: GameObjects.Container, text: string, y: number, 
   c.add(
     scene.add
       .text(0, y, text, {
-        fontFamily: GAME_FONT,
+        fontFamily: gameFont(),
         fontSize: '15px',
         color: colour,
         fontStyle: 'bold',
