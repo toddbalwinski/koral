@@ -66,7 +66,7 @@ function SignedInApp({ userId }: { userId: string }) {
       {profile.role === 'teacher' ? (
         <TeacherDashboard profile={profile} />
       ) : (
-        <StudentHome profile={profile} />
+        <StudentHome profile={profile} onProfileChange={setChosen} />
       )}
     </Suspense>
   )

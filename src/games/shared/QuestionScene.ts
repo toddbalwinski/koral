@@ -1,7 +1,13 @@
 import { Scene, Scenes } from 'phaser'
 import type { GameObjects, Time } from 'phaser'
 import { emitGameEvent, onGameEvent } from '@/games/EventBus'
-import { GAME_FONT, GAME_HEIGHT, GAME_WIDTH } from '@/games/shared/constants'
+import {
+  contrastStroke,
+  gameFont,
+  GAME_HEIGHT,
+  GAME_WIDTH,
+  strongColours,
+} from '@/games/shared/constants'
 import { comboTier, effectPlan } from '@/games/shared/juice'
 import type { EffectPlan } from '@/games/shared/juice'
 import { createJuice } from '@/games/shared/juiceRunner'
@@ -98,6 +104,20 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
     this.readyPhase = false
     this.readyDone = false
     this.firstTimer = null
+    if (strongColours()) {
+      // Strong colours (high contrast): outline every text the scene adds, so each game,
+      // including its effects, gets it without its own code.
+      const outline = (object: GameObjects.GameObject) => {
+        if (object.type !== 'Text') return
+        const text = object as GameObjects.Text
+        const size = parseInt(String(text.style.fontSize), 10) || 24
+        text.setStroke(contrastStroke(String(text.style.color)), Math.max(3, Math.round(size / 8)))
+      }
+      this.events.on(Scenes.Events.ADDED_TO_SCENE, outline)
+      this.events.once(Scenes.Events.SHUTDOWN, () =>
+        this.events.off(Scenes.Events.ADDED_TO_SCENE, outline),
+      )
+    }
   }
 
   /** Draws the prompt, updates the HUD, and returns one choice per answer. */
@@ -212,7 +232,7 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
   protected createNotice(y: number) {
     this.noticeText = this.add
       .text(GAME_WIDTH / 2, y, '', {
-        fontFamily: GAME_FONT,
+        fontFamily: gameFont(),
         fontSize: '24px',
         fontStyle: 'bold',
         color: '#062c55',
@@ -360,7 +380,7 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
       this.add.circle(x, y, 17, 0x062c55).setStrokeStyle(3, 0xffffff),
       this.add
         .text(x, y, String(index + 1), {
-          fontFamily: GAME_FONT,
+          fontFamily: gameFont(),
           fontSize: '22px',
           fontStyle: 'bold',
           color: '#ffffff',
