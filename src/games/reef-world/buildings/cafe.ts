@@ -1,7 +1,7 @@
 import type { GameObjects, Scene } from 'phaser'
 import { dot, shadow, sparkle, start } from '@/games/reef-world/buildings/kit'
 import type { BuildingArt } from '@/games/reef-world/buildings/kit'
-import { GAME_FONT } from '@/games/shared/constants'
+import { gameFont } from '@/games/shared/constants'
 import { fillPolygon } from '@/games/reef-world/textures'
 
 // Café Row: warm colours, striped awnings. Same drawing rules as sports.ts.
@@ -112,7 +112,7 @@ const bakery: BuildingArt = {
     awning(g, -74, 74, -40, 0xef4444, 0xffffff)
     const sign = scene.add
       .text(0, -56, 'BAKERY', {
-        fontFamily: GAME_FONT,
+        fontFamily: gameFont(),
         fontSize: '15px',
         color: '#fef3c7',
         fontStyle: 'bold',

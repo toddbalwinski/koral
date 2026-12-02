@@ -1,7 +1,7 @@
 import type { GameObjects, Scene } from 'phaser'
 import { BUILDINGS } from '@/games/reef-world/buildings'
 import type { Level } from '@/games/reef-world/buildings'
-import { GAME_FONT } from '@/games/shared/constants'
+import { gameFont } from '@/games/shared/constants'
 import { reefCatalogItem } from '@/lib/reef'
 import type { ReefPlacement } from '@/lib/reef'
 import { PLOTS, PLOT_FOOTPRINT, districtById } from '@/lib/reefWorld'
@@ -26,7 +26,7 @@ export function buildArt(scene: Scene, p: ReefPlacement): GameObjects.Container 
     .strokeRoundedRect(-box / 2, -box / 2, box, box, plot ? 16 : box / 2)
   const label = scene.add
     .text(0, 0, item?.name ?? 'Something', {
-      fontFamily: GAME_FONT,
+      fontFamily: gameFont(),
       fontSize: plot ? '26px' : '18px',
       color: '#0b2a4a',
       align: 'center',

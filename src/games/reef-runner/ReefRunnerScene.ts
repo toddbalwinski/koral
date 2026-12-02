@@ -1,10 +1,6 @@
 import { Math as PMath } from 'phaser'
 import type { GameObjects, Input, Time } from 'phaser'
-import {
-  GAME_FONT as FONT,
-  GAME_HEIGHT as HEIGHT,
-  GAME_WIDTH as WIDTH,
-} from '@/games/shared/constants'
+import { gameFont, GAME_HEIGHT as HEIGHT, GAME_WIDTH as WIDTH } from '@/games/shared/constants'
 import type { EffectPlan } from '@/games/shared/juice'
 import { cosmeticLook } from '@/lib/cosmetics'
 import { GO_MS, readingMs } from '@/games/shared/pacing'
@@ -363,7 +359,7 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
       .setDepth(6)
     this.promptText = this.add
       .text(WIDTH / 2, 0, '', {
-        fontFamily: FONT,
+        fontFamily: gameFont(),
         fontSize: '34px',
         fontStyle: 'bold',
         color: '#062c55',
@@ -374,7 +370,12 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
       .setDepth(6)
 
     this.add.rectangle(0, FIELD_BOTTOM, WIDTH, HUD_HEIGHT, COLOR.navy).setOrigin(0).setDepth(6)
-    const hudStyle = { fontFamily: FONT, fontSize: '28px', fontStyle: 'bold', color: '#ffffff' }
+    const hudStyle = {
+      fontFamily: gameFont(),
+      fontSize: '28px',
+      fontStyle: 'bold',
+      color: '#ffffff',
+    }
     this.progressText = this.add
       .text(24, HEIGHT - HUD_HEIGHT / 2, '', hudStyle)
       .setOrigin(0, 0.5)
@@ -406,7 +407,7 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
 
     this.banner = this.add
       .text(WIDTH / 2, TURTLE_Y, '', {
-        fontFamily: FONT,
+        fontFamily: gameFont(),
         fontSize: '48px',
         fontStyle: 'bold',
         color: '#ffffff',
@@ -420,7 +421,7 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
     // Our own notice rather than createNotice(): text here stays at least 28px.
     this.noticeText = this.add
       .text(WIDTH / 2, TURTLE_Y - 110, '', {
-        fontFamily: FONT,
+        fontFamily: gameFont(),
         fontSize: '28px',
         fontStyle: 'bold',
         color: '#062c55',
@@ -529,7 +530,7 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
     const texts = question.choices.map((choice) =>
       this.add
         .text(0, 0, choice, {
-          fontFamily: FONT,
+          fontFamily: gameFont(),
           fontSize: '30px',
           fontStyle: 'bold',
           color: '#062c55',
@@ -563,7 +564,7 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
       const badge = this.add.circle(badgeX, badgeY, 19, COLOR.navy).setStrokeStyle(3, COLOR.white)
       const digit = this.add
         .text(badgeX, badgeY, String(index + 1), {
-          fontFamily: FONT,
+          fontFamily: gameFont(),
           fontSize: '28px',
           fontStyle: 'bold',
           color: '#ffffff',
