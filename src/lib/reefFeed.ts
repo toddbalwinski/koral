@@ -16,6 +16,7 @@ export function newSince(items: readonly ReefPlacement[], seenAt: Date | null): 
 export function feedLine(p: ReefPlacement): string {
   const name = (reefCatalogItem(p.itemId)?.name ?? 'something').toLowerCase()
   if (p.level > 1) return `The ${name} grew to level ${p.level}`
-  const who = p.addedBy?.split(' ')[0] ?? 'A classmate'
+  // The server already shortens classmates' names ("First L.").
+  const who = p.addedBy ?? 'A classmate'
   return `${who} added ${/^[aeiou]/.test(name) ? 'an' : 'a'} ${name}`
 }

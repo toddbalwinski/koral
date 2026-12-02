@@ -10,6 +10,7 @@ import { signOut } from '@/lib/auth'
 import { listClasses } from '@/lib/classes'
 import type { ClassRow } from '@/lib/classes'
 import { errorMessage } from '@/lib/errors'
+import { deleteMyAccount } from '@/lib/profiles'
 import type { Profile } from '@/lib/profiles'
 
 export function TeacherDashboard({ profile }: { profile: Profile }) {
@@ -19,6 +20,19 @@ export function TeacherDashboard({ profile }: { profile: Profile }) {
   const [creating, setCreating] = useState(false)
   // Phone only: the sidebar folds into a top bar whose menu opens it as a sheet.
   const [navOpen, setNavOpen] = useState(false)
+
+  function handleDeleteAccount() {
+    const typed = window.prompt(
+      'Deleting your account deletes your classes, games, question sets and every student result ' +
+        'in them. Students keep their own accounts. This cannot be undone.\n\nType DELETE to confirm.',
+    )
+    if (typed?.trim() !== 'DELETE') return
+    deleteMyAccount()
+      .then(() => signOut())
+      .catch((err: unknown) =>
+        window.alert(`We couldn't delete your account: ${errorMessage(err)}`),
+      )
+  }
 
   const list = classes.data ?? []
   const selected = (section === 'classes' && list.find((c) => c.id === routeClassId)) || list[0]
@@ -135,13 +149,17 @@ export function TeacherDashboard({ profile }: { profile: Profile }) {
           <div className="sidebar-user">
             <span className="sidebar-user-name">{profile.display_name}</span>
             <span className="muted">Teacher</span>
-            <button
-              type="button"
-              className="button button--ghost button--small"
-              onClick={() => void signOut()}
-            >
-              Sign out
-            </button>
+            <details className="menu menu--up">
+              <summary className="button button--ghost button--small">Account</summary>
+              <div className="menu-list">
+                <button type="button" onClick={() => void signOut()}>
+                  Sign out
+                </button>
+                <button type="button" className="menu-danger" onClick={handleDeleteAccount}>
+                  Delete my account
+                </button>
+              </div>
+            </details>
           </div>
         </div>
       </aside>

@@ -13,6 +13,10 @@
 
 ## Unverified
 
+- `student_privacy` must be applied to the hosted project. Then check that `delete_my_account()` and
+  `delete_student_data()` can delete from `auth.users` there (they run as the migration owner), and that the
+  `koral-purge-old-data` job exists: `select * from cron.job;`.
+
 - The teacher and student screens against the real Supabase project got only a partial manual pass;
   the full flows were verified against a mock API and the SQL in a local Postgres. Not yet tried on the hosted
   project at all: the UI pass, the question builder, the new question types, the Quiz game, teacher insights and
@@ -91,7 +95,8 @@
 
 - **Do students need accounts?** A code + nickname join (Supabase anonymous auth) would change profiles,
   RLS, and the leaderboard. Decide before live mode.
-- **Privacy / COPPA review** before real classroom use: data retention, parental consent, deletion.
+- **Privacy / COPPA review** before real classroom use. Retention and deletion are built (see
+  [privacy.md](privacy.md)); parental consent and a school's review are still open.
 - ~~**Which AI provider** for worksheet import~~ planned: Claude through a Supabase edge function, key as a
   function secret (upgrade-plan chunk 6). Limits and question types are decided in task 6.1.
 

@@ -2,6 +2,19 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Student names and data - `student-privacy`
+
+- Classmates see a short name, "First L.", in the leaderboard, reef and reef world (`classmate_name()`), never the
+  full account name; this includes the teacher's reef view, which may be on a projector.
+- Roster rows get a **More** menu: **Change name** (the student can't change it back), **Flag name** (hidden from
+  classmates as "A classmate"; the student's home asks them to choose a new name, which clears the flag),
+  **Remove from class**, and **Delete their data**. That last one deletes their plays, answers and reviews in the
+  class, and the whole account if they're in no other class.
+- A trigger tidies every name change (1-40 letters) and stops students changing a name the teacher set.
+- Teachers can delete their own account (sidebar, Account menu; type DELETE to confirm).
+- Retention: `purge_old_data()` runs daily on Supabase (pg_cron): error reports 90 days, question timings and
+  worksheet draft records 30 days. See [privacy.md](privacy.md).
+
 ## Database advisor fixes - `db-advisor-fixes`
 
 - The RLS helpers (`in_class`, `is_my_student`, `is_teacher`, `teaches_class`) can no longer be called signed out
