@@ -8,6 +8,30 @@
         "value": "lexend",
         "createdAt": "2026-12-01T02:55:24.337Z",
         "reason": "Claude: DESIGN.md line 203 documents Lexend as the opt-in easy-to-read reading option (src/lib/display.ts)"
+      },
+      {
+        "rule": "overused-font",
+        "value": "instrument sans",
+        "createdAt": "2026-12-02T20:32:16.547Z",
+        "reason": "Claude: brand font declared in DESIGN.md typography since the UI/UX pass (1682b87)"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "instrument sans variable",
+        "createdAt": "2026-12-02T20:32:16.559Z",
+        "reason": "Claude: bundled @fontsource name of DESIGN.md's Instrument Sans (fonts self-hosted for the CSP, PR #70)"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "lexend variable",
+        "createdAt": "2026-12-02T20:32:16.569Z",
+        "reason": "Claude: the 'Easy to read' reading option the user asked for (dyslexia-friendly font request), shown only in the Reading menu"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "opendyslexic",
+        "createdAt": "2026-12-02T20:32:16.580Z",
+        "reason": "Claude: the OpenDyslexic reading option the user explicitly requested, shown only in the Reading menu"
       }
     ]
   }
