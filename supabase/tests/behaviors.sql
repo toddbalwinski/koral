@@ -759,6 +759,50 @@ begin
 end $$;
 reset role;
 
+-- Attempt details: each answer keeps its time and how its points split (base, speed, streak) -----
+select pg_temp.act_as(:ben) \g /dev/null
+set role authenticated;
+do $$
+declare
+  s uuid := public.start_play('9a000000-0000-0000-0000-000000000001');
+  a public.play_answers;
+begin
+  -- Timed (10 s) speed-bonus game: right at 5 s, wrong at 3 s, and a timeout.
+  perform public.submit_answer(s, 'q1', 0, 5000);
+  perform public.submit_answer(s, 'q2', 0, 3000);
+  perform public.submit_answer(s, 'q3', -1, 10000);
+  select * into a from public.play_answers where session_id = s and question_id = 'q1';
+  assert a.points = 750 and a.elapsed_ms = 5000 and a.speed_points = 250 and a.streak_points = 0,
+    format('a right answer at 5 s should store 750 = 500 base + 250 speed, got %s', a);
+  select * into a from public.play_answers where session_id = s and question_id = 'q2';
+  assert a.points = 0 and a.elapsed_ms = 3000 and a.speed_points = 0 and a.streak_points = 0,
+    format('a wrong answer stores its time and no points, got %s', a);
+  select * into a from public.play_answers where session_id = s and question_id = 'q3';
+  assert a.chosen_index = -1 and a.elapsed_ms = 10000 and a.points = 0, format('a timeout keeps the limit as its time, got %s', a);
+end $$;
+reset role;
+
+do $$ begin
+  -- Reef Runner (no speed bonus): every right answer is 1000 plus its streak bonus.
+  assert not exists (
+    select 1 from public.play_answers pa
+    join public.play_sessions ps on ps.id = pa.session_id
+    join public.game_instances gi on gi.id = ps.game_instance_id
+    where gi.template::text = 'reef-runner' and pa.is_correct and pa.streak_points <> pa.points - 1000
+  ), 'Reef Runner streak bonus not stored';
+  assert exists (select 1 from public.play_answers where streak_points = 2000),
+    'the capped streak bonus (+2000) should be stored';
+  -- Everywhere: the rest of the points is the base, 1000 or 500 (speed bonus) when right, 0 when wrong.
+  assert not exists (
+    select 1 from public.play_answers
+    where speed_points is not null
+      and points - speed_points - streak_points not in (case when is_correct then 1000 else 0 end,
+                                                        case when is_correct then 500 else 0 end)
+  ), 'points must split into base + speed + streak';
+  assert not exists (select 1 from public.play_answers where speed_points is null or streak_points is null),
+    'new answers always store their points split';
+end $$;
+
 -- Classes: students cannot read other classes' games ---------------------------------------
 select pg_temp.act_as('44444444-4444-4444-4444-444444444444') \g /dev/null
 set role authenticated;
