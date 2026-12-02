@@ -160,8 +160,8 @@ next step is to look at every screen as a student (age 8-10, often a Chromebook)
 - [ ] **8.3 Teacher class page and question builder** [Sonnet]: fix what 8.1 finds; the builder
       (`QuestionBuilder.tsx`, 865 lines) should be split into smaller components while doing it.
 - [x] **8.4 Reading and contrast options** (was chunk 4) [Sonnet]: dyslexia-friendly font and high-contrast
-      mode, remembered per device, applied through the CSS variables in `app.css :root`.
-- [ ] **8.5 Split `app.css`** [Sonnet]: 4,093 lines in one file; split by area (teacher, student, reef,
+      mode, remembered per device, applied through the CSS variables in `base.css :root`.
+- [x] **8.5 Split `app.css`** [Sonnet]: 4,093 lines in one file; split by area (teacher, student, reef,
       builder) with the tokens kept in one place. No visual change; compare screenshots before and after.
 - [ ] **8.6 Mobile and tablet pass** [Sonnet]: backlog #46, Fish Catch with 4 choices on a small phone
       (known-issues).
