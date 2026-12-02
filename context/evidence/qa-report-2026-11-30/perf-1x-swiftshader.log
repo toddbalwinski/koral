@@ -1,0 +1,14 @@
+
+> koral@0.0.0 perf
+> vite build --config scripts/perf/vite.config.mjs && node scripts/perf/run.mjs
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+{"game":"target-shoot","renderer":"webgl","throttle":1,"reduced":false,"avgFps":40.6,"worstMs":66.7,"worstInPlayMs":66.7,"p95Ms":33.4,"p99Ms":33.5,"over20ms":1144,"frames":2439,"games":2,"answered":19,"errors":[]}
+{"game":"fish-catch","renderer":"webgl","throttle":1,"reduced":false,"avgFps":55.8,"worstMs":83.3,"worstInPlayMs":49.9,"p95Ms":33.3,"p99Ms":33.4,"over20ms":248,"frames":3350,"games":2,"answered":20,"errors":[]}
+{"game":"boat-race","renderer":"webgl","throttle":1,"reduced":false,"avgFps":40.2,"worstMs":83.3,"worstInPlayMs":50.1,"p95Ms":33.4,"p99Ms":33.4,"over20ms":1175,"frames":2416,"games":2,"answered":19,"errors":[]}
+{"game":"reef-runner","renderer":"webgl","throttle":1,"reduced":false,"avgFps":30.2,"worstMs":66.7,"worstInPlayMs":66.7,"p95Ms":50,"p99Ms":50.1,"over20ms":1637,"frames":1813,"games":1,"answered":5,"errors":[]}
+{"game":"bubble-pop","renderer":"webgl","throttle":1,"reduced":false,"avgFps":50.6,"worstMs":66.7,"worstInPlayMs":66.6,"p95Ms":33.4,"p99Ms":33.4,"over20ms":558,"frames":3036,"games":2,"answered":20,"errors":[]}

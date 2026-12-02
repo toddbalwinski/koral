@@ -1,0 +1,10 @@
+
+> koral@0.0.0 perf
+> vite build --config scripts/perf/vite.config.mjs && node scripts/perf/run.mjs reef-world
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+{"game":"reef-world","renderer":"webgl","throttle":4,"reduced":false,"avgFps":17.8,"worstMs":166.6,"worstInPlayMs":166.6,"p95Ms":83.4,"p99Ms":100,"over20ms":1073,"frames":1075,"games":1,"errors":[]}

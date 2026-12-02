@@ -46,6 +46,9 @@ Server grades answers (RPCs in supabase/migrations); scenes only emit `answer` e
 - Game feel: scenes get effects from `effectPlan(event, comboTier(streak), reducedMotion())` and play them with
   `createJuice(scene)`. Only `juiceRunner.ts` may shake the camera or emit particles, and only `motion.ts` reads
   `prefers-reduced-motion` (a test enforces both). Numbers come from `context/game-design.md` §4.
+- Reading options: game text uses `fontFamily: gameFont()` (never a fixed font) so the player's reading font
+  applies; strong colours are handled by `QuestionScene`. Fonts are bundled; the CSP (`vercel.json`, mirrored in
+  `public/_headers`) allows no third-party scripts, fonts or styles, so add any new origin there.
 - Sound: `src/games/sound.ts` synthesizes effects with Web Audio (`playSound('correct')` etc.); mute state lives there and in localStorage.
 - True/false is a normal two-choice question with exactly `['True','False']` (`isTrueFalse()` in `questionSet.ts`); shuffling skips it.
 - A scene with a timer or answers must handle both `answer-result` for a normal tap and for a timeout (chosenIndex -1); see the fish-catch scene.
