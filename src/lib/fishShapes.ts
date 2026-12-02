@@ -300,7 +300,7 @@ function drawFish(a: Avatar): Shape[] {
             [ex - 4, top - 18],
             [ex + 2, top + 1],
           ],
-          fill: '#a855f7',
+          fill: '#a855f7', // taste-skill-ignore: drawing colour (a fish part)
         },
         { t: 'circle', x: ex - 4, y: top - 18, r: 3, fill: '#fde047' },
         { t: 'circle', x: ex - 8, y: top - 7, r: 1.8, fill: '#fde047' },

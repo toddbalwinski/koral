@@ -103,8 +103,9 @@ export function createJuice(
   }
 
   function badge(container: GameObjects.Container, at: { x: number; y: number }, ok: boolean) {
+    const glyph = ok ? '✓' : '✗' // taste-skill-ignore: text marks in the game font
     const mark = scene.add
-      .text(at.x, at.y, ok ? '✓' : '✗', {
+      .text(at.x, at.y, glyph, {
         fontFamily: gameFont(),
         fontSize: '28px',
         fontStyle: 'bold',
@@ -201,7 +202,7 @@ export function createJuice(
     setCombo(tier, streak, plan) {
       if (!options.comboAt) return
       scene.tweens.killTweensOf(combo)
-      if (tier > 0) combo.setText(`🔥 ${streak} in a row`)
+      if (tier > 0) combo.setText(`${streak} in a row!`)
       // Bigger badge for higher tiers.
       const size = tier === 0 ? 0 : 0.85 + tier * 0.15
       if (!plan?.combo) {

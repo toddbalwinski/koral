@@ -9,6 +9,11 @@ Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 - **Angler Light**: answers are fish in the dark deep; the angler's lure lights the nearby ones. Tap a fish, or steer
   and press Space. Rules in `angler-light/angler.ts`, tested.
 - Every fish stays readable; the light only adds a glowing outline. Reduced motion: pearls hang still, fish don't bob.
+- Design checks (taste lint in app mode: 0 FAIL; impeccable source scan: 0 findings): no emoji on the game canvas
+  any more, since some Chromebooks lack emoji fonts. Reef Runner's lives are small drawn turtles, Boat Race's places
+  are plain words, and the combo badge reads "3 in a row!". Full-height screens use `100dvh`, not `100vh`, so mobile
+  toolbars don't cut them off. Deliberate shadows, the ocean gradient and the student fish colours are marked as
+  intentional, and `.taste-skill/direction.json` sets app mode.
 - Enum migrations `20261202000002` and `20261202000003`. Both measured at 59.9 fps (WebGL, 4x throttle).
 
 ## Security headers and reading options - `csp-reading`

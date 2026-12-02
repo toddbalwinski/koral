@@ -455,12 +455,7 @@ export class BoatRaceScene extends QuestionScene<Buoy> {
       player.progress,
       computer.map((boat) => boat.progress),
     )
-    const titles = [
-      'You won! 🏆',
-      'Second place! 🥈',
-      'Third place! 🥉',
-      'Fourth place. Try again!',
-    ]
+    const titles = ['You won!', 'Second place!', 'Third place!', 'Fourth place. Try again!']
     this.time.delayedCall(1500, () => this.showBanner(titles[place]))
   }
 

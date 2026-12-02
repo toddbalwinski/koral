@@ -116,7 +116,7 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
   private banner!: GameObjects.Text
   private swirl: GameObjects.Arc[] = []
   private streakBubbles: GameObjects.Arc[] = []
-  private lifeIcons: GameObjects.Text[] = []
+  private lifeIcons: GameObjects.Container[] = []
 
   constructor() {
     super(ReefRunnerScene.KEY)
@@ -397,10 +397,15 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
 
     // One little turtle per life, just left of the points.
     for (let i = 0; i < (this.options.lives ?? 0); i++) {
+      // Drawn, not an emoji: emoji fonts are missing on some Chromebooks.
       this.lifeIcons.push(
         this.add
-          .text(WIDTH - 230 - i * 34, HEIGHT - HUD_HEIGHT / 2, '🐢', { fontSize: '28px' })
-          .setOrigin(0.5)
+          .container(WIDTH - 230 - i * 34, HEIGHT - HUD_HEIGHT / 2, [
+            this.add.ellipse(-8, -7, 9, 5, COLOR.flipper).setAngle(-30),
+            this.add.ellipse(8, -7, 9, 5, COLOR.flipper).setAngle(30),
+            this.add.circle(0, -11, 4, COLOR.skin),
+            this.add.ellipse(0, 1, 16, 19, COLOR.shell).setStrokeStyle(2, COLOR.shellEdge),
+          ])
           .setDepth(6),
       )
     }
@@ -776,7 +781,8 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
     lane.frame.setFillStyle(color).setStrokeStyle(5, COLOR.white)
     lane.text.setColor('#ffffff')
     lane.badge.setFillStyle(COLOR.white).setStrokeStyle(3, color)
-    lane.digit.setText(right ? '✓' : '✗').setColor(right ? '#1e8449' : '#c0392b')
+    const mark = right ? '✓' : '✗' // taste-skill-ignore: text marks in the game font
+    lane.digit.setText(mark).setColor(right ? '#1e8449' : '#c0392b')
   }
 
   private fadeLife(index: number) {

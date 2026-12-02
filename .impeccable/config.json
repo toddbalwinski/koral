@@ -32,6 +32,13 @@
         "value": "opendyslexic",
         "createdAt": "2026-12-02T20:32:16.580Z",
         "reason": "Claude: the OpenDyslexic reading option the user explicitly requested, shown only in the Reading menu"
+      },
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": ["src/app/pages/SignInPage.css"],
+        "createdAt": "2026-12-02T20:46:22.526Z",
+        "reason": "Claude: ocean-water illustration behind the sign-in card, built from DESIGN.md harbour-navy / lagoon-teal"
       }
     ]
   }
