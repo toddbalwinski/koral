@@ -54,6 +54,28 @@ const COVERS: Record<GameTemplateId, ReactElement> = {
       <circle cx="26" cy="20" r="4" fill="#e6f8fb" />
     </>
   ),
+  'pearl-drop': (
+    <>
+      <rect width="160" height="100" fill="#2bb3c0" />
+      <ellipse cx="80" cy="104" rx="110" ry="16" fill="#f3e3b5" />
+      <circle cx="50" cy="30" r="13" fill="#fdf8ef" stroke="#ff7f6e" strokeWidth="4" />
+      <circle cx="110" cy="46" r="13" fill="#fdf8ef" stroke="#8f7bff" strokeWidth="4" />
+      <ellipse cx="110" cy="82" rx="30" ry="10" fill="#f6b8c8" stroke="#d77b98" strokeWidth="2" />
+      <ellipse cx="110" cy="72" rx="28" ry="7" fill="#f9cdd8" transform="rotate(-12 110 72)" />
+    </>
+  ),
+  'angler-light': (
+    <>
+      <rect width="160" height="100" fill="#06203d" />
+      <circle cx="104" cy="34" r="30" fill="#fff2b0" opacity="0.18" />
+      <ellipse cx="72" cy="62" rx="26" ry="19" fill="#3d4f7a" />
+      <path d="M48 62 L36 52 L36 72 Z" fill="#3d4f7a" />
+      <path d="M78 46 Q88 28 102 34" stroke="#3d4f7a" strokeWidth="3" fill="none" />
+      <circle cx="104" cy="34" r="5" fill="#fff2b0" />
+      <circle cx="80" cy="56" r="4" fill="#fff" />
+      <ellipse cx="126" cy="74" rx="16" ry="8" fill="#ffc94d" opacity="0.7" />
+    </>
+  ),
   quiz: (
     <>
       <rect width="160" height="100" fill="#e6f8fb" />

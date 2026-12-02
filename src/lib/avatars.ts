@@ -41,7 +41,7 @@ export const SWATCHES = [
   { name: 'Yellow', hex: '#eab308' },
   { name: 'Green', hex: '#22c55e' },
   { name: 'Pink', hex: '#ec4899' },
-  { name: 'Purple', hex: '#8b5cf6' },
+  { name: 'Purple', hex: '#8b5cf6' }, // taste-skill-ignore: a fish colour students pick
   { name: 'Teal', hex: '#14b8a6' },
   { name: 'Red', hex: '#ef4444' },
 ] as const

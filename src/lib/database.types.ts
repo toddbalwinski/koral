@@ -865,7 +865,7 @@ export type Database = {
         | 'reef_purchase'
         | 'reef_refund'
         | 'review'
-      game_template: 'target-shoot' | 'fish-catch' | 'boat-race' | 'reef-runner' | 'quiz' | 'bubble-pop'
+      game_template: 'target-shoot' | 'fish-catch' | 'boat-race' | 'reef-runner' | 'quiz' | 'bubble-pop' | 'pearl-drop' | 'angler-light'
       user_role: 'teacher' | 'student'
     }
     CompositeTypes: {
@@ -885,7 +885,7 @@ export const Constants = {
   public: {
     Enums: {
       coin_reason: ['first_correct', 'star_milestone', 'purchase', 'reef_purchase', 'reef_refund', 'review'],
-      game_template: ['target-shoot', 'fish-catch', 'boat-race', 'reef-runner', 'quiz', 'bubble-pop'],
+      game_template: ['target-shoot', 'fish-catch', 'boat-race', 'reef-runner', 'quiz', 'bubble-pop', 'pearl-drop', 'angler-light'],
       user_role: ['teacher', 'student'],
     },
   },

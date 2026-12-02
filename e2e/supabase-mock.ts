@@ -292,7 +292,7 @@ const db: Record<string, Row[]> = {
     {
       student_id: CALEB,
       species: 'angelfish',
-      colour: '#8b5cf6',
+      colour: '#8b5cf6', // taste-skill-ignore: test data, a student's fish colour
       pattern: 'plain',
       accessory: null,
     },
