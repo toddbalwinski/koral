@@ -97,6 +97,12 @@ try {
       (await page.getByRole('button', { name: /New game/ }).count()) === 0,
       'student sees no teacher tools',
     )
+    // A wrong class code joins nothing and says so (the server counts wrong tries).
+    await page.getByLabel('Class code from your teacher').fill('NOPE22')
+    await page.getByRole('button', { name: 'Join class' }).click()
+    await page.getByRole('alert').filter({ hasText: 'No class has that code' }).waitFor()
+    check(true, 'a wrong class code shows "No class has that code"')
+    await page.getByLabel('Class code from your teacher').fill('')
     // Reading options: the dyslexia font loads from the app itself (the CSP allows no font host).
     await page.getByText('Reading', { exact: true }).click()
     await page.getByRole('radio', { name: /OpenDyslexic/ }).check()

@@ -802,7 +802,8 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
   },
   join_class: ({ code }) => {
     const found = db.classes.find((c) => c.join_code === String(code).trim().toUpperCase())
-    if (!found) return fail('No class has that code. Check it with your teacher.')
+    // Like the server: a wrong code returns no class, and the app says so.
+    if (!found) return reply(null)
     const member = db.class_members.some((m) => m.class_id === found.id && m.student_id === me)
     if (found.join_locked && !member)
       return fail("This class isn't taking new students right now. Ask your teacher.")

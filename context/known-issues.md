@@ -13,6 +13,9 @@
 
 ## Unverified
 
+- `abuse_limits` (join and error-report limits, `release_worksheet_draft`) must be applied to the hosted
+  project and `draft-questions` redeployed (`supabase functions deploy draft-questions`).
+
 - The teacher and student screens against the real Supabase project got only a partial manual pass;
   the full flows were verified against a mock API and the SQL in a local Postgres. Not yet tried on the hosted
   project at all: the UI pass, the question builder, the new question types, the Quiz game, teacher insights and

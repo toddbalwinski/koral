@@ -2,6 +2,17 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Attempt limits and draft-questions hardening - `abuse-limits`
+
+- `join_class`: at most 10 wrong codes per student in 15 minutes (`join_attempts`), so class codes can't be guessed.
+  A wrong code now returns no class instead of raising (an exception would undo the record); the app shows the
+  same "No class has that code" message.
+- `client_errors`: at most 30 reports per user an hour; extra ones are dropped quietly by a trigger.
+- `draft-questions`: a call that produces nothing usable (rate limit, unreadable file, refusal, cut off at
+  `max_tokens`, bad JSON, timeout) gives the teacher's daily draft back through `release_worksheet_draft()`, which
+  only the service role can call. Errors are told apart by type, the call gives up after 110 s (before the edge
+  function limit), and token usage is logged per draft.
+
 ## Security headers and reading options - `csp-reading`
 
 - **Content-Security-Policy** in `vercel.json` and `public/_headers`: scripts, fonts and styles only from the app,

@@ -120,6 +120,18 @@ Deno.serve(async (req) => {
 
   const claim = await supabase.rpc('claim_worksheet_draft')
   if (claim.error) return reply({ error: claim.error.message }, 403)
+  // A call that produces nothing usable gives the draft back. Only the service role may do this
+  // (release_worksheet_draft), so a teacher can't refund their own drafts and spend without limit.
+  const teacherId = auth.user.id
+  async function giveBack(body: { error: string }, status: number) {
+    const admin = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+    )
+    const { error } = await admin.rpc('release_worksheet_draft', { teacher: teacherId })
+    if (error) console.error('draft-questions: could not give the draft back', error)
+    return reply(body, status)
+  }
 
   const source: Anthropic.Beta.BetaContentBlockParam[] = file
     ? [
@@ -140,7 +152,9 @@ Deno.serve(async (req) => {
       ]
     : [{ type: 'text', text: `<worksheet>\n${text}\n</worksheet>` }]
 
-  const anthropic = new Anthropic({ apiKey })
+  // Edge functions are stopped after about 150 s: give up first, with one retry, so the teacher
+  // gets a clear message and their draft back.
+  const anthropic = new Anthropic({ apiKey, timeout: 110_000, maxRetries: 1 })
   let response: Anthropic.Beta.BetaMessage
   try {
     response = await anthropic.beta.messages.create({
@@ -159,23 +173,46 @@ Deno.serve(async (req) => {
       ],
     } as Anthropic.Beta.MessageCreateParamsNonStreaming)
   } catch (error) {
+    // Most specific first. Keys and request shape are our problem, not the teacher's.
+    if (error instanceof Anthropic.RateLimitError) {
+      return giveBack({ error: 'The question writer is busy. Try again in a minute.' }, 429)
+    }
+    if (error instanceof Anthropic.BadRequestError) {
+      // Usually a file Claude can't open (encrypted or damaged PDF, too many pages).
+      console.error('draft-questions: request refused', error.message)
+      return giveBack(
+        { error: "We couldn't open this file. Try another file or paste the text." },
+        422,
+      )
+    }
+    if (
+      error instanceof Anthropic.AuthenticationError ||
+      error instanceof Anthropic.PermissionDeniedError
+    ) {
+      console.error('draft-questions: check ANTHROPIC_API_KEY', error.message)
+      return giveBack({ error: 'Drafting from worksheets is not set up yet.' }, 503)
+    }
     console.error('draft-questions: Claude call failed', error)
-    return reply({ error: "We couldn't reach the question writer. Try again in a minute." }, 502)
+    return giveBack({ error: "We couldn't reach the question writer. Try again in a minute." }, 502)
   }
+  // Token use per draft, for checking what drafting costs (Supabase function logs).
+  console.log('draft-questions: usage', JSON.stringify(response.usage))
 
   if (response.stop_reason === 'refusal') {
-    return reply(
+    return giveBack(
       { error: "We couldn't read this worksheet. Try another file or paste the text." },
       422,
     )
+  }
+  if (response.stop_reason === 'max_tokens') {
+    return giveBack({ error: 'The draft came back incomplete. Try fewer questions.' }, 502)
   }
   const out = response.content.find((b) => b.type === 'text')
   let parsed: { questions?: unknown; notes?: unknown }
   try {
     parsed = JSON.parse(out && out.type === 'text' ? out.text : '')
   } catch {
-    // Cut off at max_tokens, or no JSON: nothing usable.
-    return reply({ error: 'The draft came back incomplete. Try fewer questions.' }, 502)
+    return giveBack({ error: 'The draft came back incomplete. Try fewer questions.' }, 502)
   }
   const questions = Array.isArray(parsed.questions) ? parsed.questions.slice(0, count) : []
   return reply({
