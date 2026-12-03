@@ -180,3 +180,11 @@ under it (game-design §4.4). Pearl Drop and Reef Runner were not changed by tha
 
 The worst single frame is 67-100 ms in most games on both builds: a one-time stall in the software GPU
 process (see "Reef Runner art update" above).
+
+### Reef Runner reef walls and fish (2026-12-02)
+
+Same method, 60 s passes. The first version (7 wall pieces a side, the edge shading strips, 10 floor
+decorations) ran at 45.0 and 47.0 fps, under the >= 48.0 limit (5% below `main`'s 50.5 measured that day).
+The coral walls are big images, and on software WebGL every pixel drawn costs. The final version has 6 pieces
+a side, drawn smaller, no edge strips (the walls do that job), and 7 floor decorations: **52.0 / 52.4 / 52.2 fps**,
+worst frame 83 ms, p95 33.4 ms. Reduced motion measured 48.1 on the first version, which had more to draw.

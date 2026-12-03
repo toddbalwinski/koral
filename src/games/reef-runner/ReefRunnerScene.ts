@@ -6,6 +6,7 @@ import {
   DECOR_KEYS,
   FLOOR,
   FLIPPER_ROOT,
+  WALL_KEYS,
   SHELL_ORIGIN,
 } from '@/games/reef-runner/art'
 import { CARD_SHADOW_SLICE, CARD_SHADOW_SPREAD, KIT } from '@/games/shared/art'
@@ -23,7 +24,32 @@ const TURTLE_Y = FIELD_BOTTOM - 56
 /** Gates stop with their bottom edge here, just in front of the turtle's nose. */
 const GATE_STOP = TURTLE_Y - 50
 const MAX_LANES = 4
-const DECOR_COUNT = 10
+const DECOR_COUNT = 7
+/**
+ * The reef walls along both sides are closer than the floor, so they pass faster: this many times
+ * the floor's speed (parallax). Plankton specks, closer still, pass faster again. With reduced
+ * motion everything moves with the floor.
+ */
+const WALL_PARALLAX = 1.6
+const SPECK_PARALLAX = 2.4
+/** Coral pieces per wall, and sea fans per wall. */
+const WALL_PIECES = 6
+const FANS_PER_WALL = 2
+const SPECKS = 16
+/** A school of fish crosses the reef every so often (not with reduced motion). */
+const SCHOOL_EVERY_MS = { min: 6000, max: 11000 }
+const SCHOOL_MS = 7000
+/** Where each fish swims in the school, relative to the leader (facing right). */
+const SCHOOL_SHAPE = [
+  [0, 0],
+  [-26, -14],
+  [-26, 14],
+  [-50, -26],
+  [-50, 0],
+  [-50, 26],
+]
+const SCHOOL_TINTS = [0xffd34d, 0x7fd8ff, 0xff9a6b, 0xb9a4ff]
+const SCHOOL_SCALE = 1.3
 /** How long a gate takes to reach the turtle once it starts moving. */
 const APPROACH_MS = 7000
 /** How long the gate takes to rush in after an early submit. */
@@ -125,6 +151,10 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
   private atlas = ''
   private floor!: GameObjects.TileSprite
   private decor: GameObjects.Image[] = []
+  private walls: GameObjects.Image[] = []
+  private fans: GameObjects.Image[] = []
+  private specks: GameObjects.Image[] = []
+  private school: GameObjects.Container | null = null
   private laneStrips: GameObjects.Image[] = []
   private laneLines!: GameObjects.Graphics
   private turtle!: GameObjects.Container
@@ -161,6 +191,10 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
     this.streak = 0
     this.wake = null
     this.decor = []
+    this.walls = []
+    this.fans = []
+    this.specks = []
+    this.school = null
     this.laneStrips = []
     this.swirl = []
     this.streakBubbles = []
@@ -181,6 +215,8 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
       inner: (look?.shellInner as number) ?? COLOR.shellInner,
     })
     this.drawReef()
+    this.createReefWalls()
+    this.createReefLife()
     this.createLanes()
     this.turtle = this.createTurtle()
     this.createSwirl()
@@ -200,6 +236,7 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
         this.placeDecor(item)
       }
     }
+    this.moveReefLife(dy, delta)
 
     const gate = this.gate
     if (gate && this.phase === 'approach') {
@@ -237,16 +274,6 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
       this.decor.push(item)
     }
 
-    // Deeper water toward the sides, over the lanes (which are drawn next).
-    for (const right of [false, true]) {
-      this.add
-        .image(right ? WIDTH : 0, 0, this.atlas, ART.edge)
-        .setOrigin(right ? 1 : 0, 0)
-        .setFlipX(right)
-        .setDisplaySize(110, FIELD_BOTTOM)
-        .setDepth(1)
-    }
-
     // A few ambient bubbles drifting up (none with reduced motion).
     if (this.calm) return
     for (let i = 0; i < 6; i++) {
@@ -275,6 +302,137 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
       .setAngle(PMath.Between(-20, 20))
       .setScale(PMath.FloatBetween(0.6, 0.95))
       .setAlpha(0.85)
+  }
+
+  /**
+   * Coral walls along both sides: big pieces mostly off-screen, with sea fans swaying on them.
+   * They are closer than the floor, so they pass faster (see `moveReefLife`), and each piece
+   * that scrolls off the bottom comes back at the top as a different one.
+   */
+  private createReefWalls() {
+    const span = FIELD_BOTTOM + 160
+    for (const right of [false, true]) {
+      for (let i = 0; i < WALL_PIECES; i++) {
+        const piece = this.add
+          .image(0, (i * span) / WALL_PIECES - 80, this.atlas, WALL_KEYS[0])
+          .setDepth(0.9)
+        this.placeWallPiece(piece, right)
+        this.walls.push(piece)
+      }
+      for (let i = 0; i < FANS_PER_WALL; i++) {
+        // A fan grows from its root at the wall and leans in over the reef.
+        const fan = this.add
+          .image(0, (i * span) / FANS_PER_WALL + 60, this.atlas, ART.fan)
+          .setOrigin(0.5, 0.95)
+          .setAngle(right ? -70 : 70)
+          .setDepth(0.95)
+        this.placeFan(fan, right)
+        this.fans.push(fan)
+        if (this.calm) continue
+        this.tweens.add({
+          targets: fan,
+          angle: fan.angle + (right ? -10 : 10),
+          duration: 1600 + i * 500,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        })
+      }
+    }
+  }
+
+  /** A random wall piece, its middle off the edge so only its inner side shows. */
+  private placeWallPiece(piece: GameObjects.Image, right: boolean) {
+    const inset = PMath.Between(-22, 12)
+    piece
+      .setFrame(WALL_KEYS[PMath.Between(0, WALL_KEYS.length - 1)])
+      .setX(right ? WIDTH - inset : inset)
+      .setScale(PMath.FloatBetween(0.75, 1.05))
+      .setAngle(PMath.Between(-15, 15))
+  }
+
+  private placeFan(fan: GameObjects.Image, right: boolean) {
+    const inset = PMath.Between(8, 28)
+    fan.setX(right ? WIDTH - inset : inset).setScale(PMath.FloatBetween(0.75, 1.05))
+  }
+
+  /** Plankton drifting through the water, and the fish schools (none with reduced motion). */
+  private createReefLife() {
+    if (this.calm) return
+    for (let i = 0; i < SPECKS; i++) {
+      this.specks.push(
+        this.add
+          .image(PMath.Between(0, WIDTH), PMath.Between(0, FIELD_BOTTOM), this.atlas, ART.speck)
+          .setScale(PMath.FloatBetween(0.5, 1.3))
+          .setAlpha(PMath.FloatBetween(0.35, 0.7))
+          .setDepth(1.2),
+      )
+    }
+    this.time.delayedCall(PMath.Between(2000, 4000), () => this.swimSchool())
+  }
+
+  /** Scrolls the walls, fans and plankton at their own speeds; `dy` is the floor's step. */
+  private moveReefLife(dy: number, delta: number) {
+    const near = this.calm ? dy : dy * WALL_PARALLAX
+    const span = FIELD_BOTTOM + 160
+    for (const piece of this.walls) {
+      piece.y += near
+      if (piece.y > FIELD_BOTTOM + 80) {
+        piece.y -= span
+        this.placeWallPiece(piece, piece.x > WIDTH / 2)
+      }
+    }
+    for (const fan of this.fans) {
+      fan.y += near
+      if (fan.y > FIELD_BOTTOM + 100) {
+        fan.y -= span
+        this.placeFan(fan, fan.x > WIDTH / 2)
+      }
+    }
+    // Plankton drifts a little even when the reef stops, so the water never looks frozen.
+    for (const speck of this.specks) {
+      speck.y += dy * SPECK_PARALLAX + delta * 0.012
+      if (speck.y > FIELD_BOTTOM) speck.setPosition(PMath.Between(0, WIDTH), -8)
+    }
+    if (this.school) this.school.y += dy * 0.5
+  }
+
+  /** Sends a school of fish across the reef, then plans the next one. */
+  private swimSchool() {
+    if (this.phase === 'done') return
+    if (!this.school) {
+      const fish = SCHOOL_SHAPE.map(([x, y], i) => {
+        const one = this.add.image(x, y, this.atlas, ART.fish)
+        this.tweens.add({
+          targets: one,
+          angle: { from: -10, to: 10 },
+          duration: 160 + i * 15,
+          yoyo: true,
+          repeat: -1,
+        })
+        return one
+      })
+      this.school = this.add.container(0, 0, fish).setDepth(0.8).setAlpha(0.9)
+    }
+    const school = this.school
+    const fromLeft = Math.random() < 0.5
+    const tint = SCHOOL_TINTS[PMath.Between(0, SCHOOL_TINTS.length - 1)]
+    for (const fish of school.list as GameObjects.Image[]) fish.setTint(tint)
+    school
+      .setPosition(fromLeft ? -80 : WIDTH + 80, PMath.Between(this.fieldTop + 60, TURTLE_Y - 90))
+      .setScale(fromLeft ? SCHOOL_SCALE : -SCHOOL_SCALE, SCHOOL_SCALE)
+      .setVisible(true)
+    this.tweens.add({
+      targets: school,
+      x: fromLeft ? WIDTH + 80 : -80,
+      duration: SCHOOL_MS,
+      onComplete: () => {
+        school.setVisible(false)
+        this.time.delayedCall(PMath.Between(SCHOOL_EVERY_MS.min, SCHOOL_EVERY_MS.max), () =>
+          this.swimSchool(),
+        )
+      },
+    })
   }
 
   private createLanes() {

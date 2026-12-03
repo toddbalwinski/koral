@@ -2,6 +2,18 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Reef Runner: swimming through a reef - `reef-runner-graphics`
+
+- Coral walls line both sides of the reef (brain coral, table coral, staghorn, tube sponges) with sea fans
+  swaying on them. They pass 1.6x faster than the floor because they are closer (parallax), and each piece
+  that scrolls away comes back as a different one, so the scenery keeps changing.
+- Plankton specks drift through the water, faster still, and keep drifting while an answer is graded.
+- Every 6-11 s a school of six fish, in one of four colours, swims across the reef under the gates.
+- Reduced motion: the walls move with the floor (no parallax), the fans are still, and there are no plankton
+  or fish.
+- To keep the frame rate, the edge shading strips were removed (the walls frame the sides now), and the
+  floor has 7 decorations instead of 10.
+
 ## Art update for every game - `reef-runner-graphics`
 
 - A shared art kit, `src/games/shared/art.ts`, gives all seven arcade games one look. Still all drawn in code.

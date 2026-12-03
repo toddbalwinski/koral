@@ -19,7 +19,6 @@ export const FLOOR = 'rr-floor'
 
 /** Frame names in the atlas. */
 export const ART = {
-  edge: 'rr-edge',
   shell: 'rr-shell',
   beam: 'rr-beam',
   bubbleFull: 'rr-bubble-full',
@@ -27,7 +26,13 @@ export const ART = {
   head: 'rr-head',
   frontFlipper: 'rr-flipper-front',
   backFlipper: 'rr-flipper-back',
+  fan: 'rr-fan',
+  fish: 'rr-fish',
+  speck: 'rr-speck',
 } as const
+
+/** The reef walls' big pieces, picked at random as they scroll past. */
+export const WALL_KEYS = ['rr-brain', 'rr-table', 'rr-staghorn', 'rr-sponge'] as const
 
 /** Sea-floor scenery, picked at random as the reef scrolls. */
 export const DECOR_KEYS = [
@@ -57,6 +62,7 @@ export function buildRunnerTextures(scene: Scene, colours: ShellColours): string
   return buildAtlas(scene, `rr-atlas-${colours.shell}-${colours.edge}-${colours.inner}`, (add) => {
     buildUi(add)
     buildDecor(add)
+    buildReefLife(add)
     buildTurtle(add, colours)
   })
 }
@@ -133,15 +139,6 @@ function buildFloor(scene: Scene) {
 // Interface -------------------------------------------------------------------
 
 function buildUi(add: AddFrame) {
-  // Deeper water at the sides: dark at the left edge, clear by the right (mirrored for the right).
-  add(ART.edge, 32, 8, (ctx) => {
-    const fade = ctx.createLinearGradient(0, 0, 32, 0)
-    fade.addColorStop(0, 'rgba(2,20,45,0.5)')
-    fade.addColorStop(1, 'rgba(2,20,45,0)')
-    ctx.fillStyle = fade
-    ctx.fillRect(0, 0, 32, 8)
-  })
-
   // The chosen lane's beam: brightest by the turtle, fading up the lane, soft at the sides.
   add(ART.beam, 64, 128, (ctx) => {
     const up = ctx.createLinearGradient(0, 128, 0, 0)
@@ -381,6 +378,186 @@ function buildDecor(add: AddFrame) {
     ctx.beginPath()
     ctx.arc(48, 48, 8, 0, Math.PI * 2)
     ctx.fill()
+  })
+}
+
+// Reef walls and life --------------------------------------------------------------
+
+/**
+ * The reef walls' big pieces, seen from above, lit from the top left like everything else:
+ * brain coral, table coral, a staghorn thicket and tube sponges.
+ */
+function buildReefLife(add: AddFrame) {
+  add(WALL_KEYS[0], 128, 128, (ctx) => {
+    // Brain coral: a dome with winding grooves.
+    softShadow(ctx, 10, 5, 7)
+    const dome = ctx.createRadialGradient(52, 50, 6, 64, 64, 54)
+    dome.addColorStop(0, rgba(0xf6dd9a))
+    dome.addColorStop(0.7, rgba(0xd9a95a))
+    dome.addColorStop(1, rgba(0x9c6f33))
+    ctx.fillStyle = dome
+    ctx.beginPath()
+    ctx.arc(64, 64, 52, 0, Math.PI * 2)
+    ctx.fill()
+    noShadow(ctx)
+    ctx.save()
+    ctx.beginPath()
+    ctx.arc(64, 64, 48, 0, Math.PI * 2)
+    ctx.clip()
+    ctx.strokeStyle = 'rgba(110,70,25,0.45)'
+    ctx.lineWidth = 3
+    for (let row = -4; row <= 4; row++) {
+      ctx.beginPath()
+      for (let x = 10; x <= 118; x += 4) {
+        const y = 64 + row * 11 + Math.sin(x / 7 + row * 1.7) * 4
+        if (x === 10) ctx.moveTo(x, y)
+        else ctx.lineTo(x, y)
+      }
+      ctx.stroke()
+    }
+    ctx.restore()
+  })
+
+  add(WALL_KEYS[1], 128, 128, (ctx) => {
+    // Table coral: a wide flat plate, ridged from the middle out.
+    softShadow(ctx, 12, 6, 9)
+    const plate = ctx.createRadialGradient(56, 54, 4, 64, 64, 58)
+    plate.addColorStop(0, rgba(0xbfe6c8))
+    plate.addColorStop(0.75, rgba(0x6fb489))
+    plate.addColorStop(1, rgba(0x3f7d59))
+    ctx.fillStyle = plate
+    ctx.beginPath()
+    for (let i = 0; i <= 24; i++) {
+      const angle = (i / 24) * Math.PI * 2
+      const r = 54 + Math.sin(i * 2.3) * 4
+      const x = 64 + Math.cos(angle) * r
+      const y = 64 + Math.sin(angle) * r * 0.9
+      if (i === 0) ctx.moveTo(x, y)
+      else ctx.lineTo(x, y)
+    }
+    ctx.closePath()
+    ctx.fill()
+    noShadow(ctx)
+    ctx.strokeStyle = 'rgba(255,255,255,0.25)'
+    ctx.lineWidth = 2
+    for (let i = 0; i < 20; i++) {
+      const angle = (i / 20) * Math.PI * 2
+      ctx.beginPath()
+      ctx.moveTo(64 + Math.cos(angle) * 10, 64 + Math.sin(angle) * 9)
+      ctx.lineTo(64 + Math.cos(angle) * 50, 64 + Math.sin(angle) * 45)
+      ctx.stroke()
+    }
+  })
+
+  add(WALL_KEYS[2], 128, 128, (ctx) => {
+    // A staghorn thicket: several clumps of fingers, lighter at the tips.
+    const rand = seeded(41)
+    softShadow(ctx, 8, 4, 6)
+    ctx.lineCap = 'round'
+    for (const [cx, cy, base, tip] of [
+      [44, 48, 0xc0567a, 0xffb3cf],
+      [84, 58, 0x8a5cc2, 0xd9c2ff],
+      [56, 88, 0xd06a4c, 0xffc2a8],
+    ] as const) {
+      for (let i = 0; i < 7; i++) {
+        const angle = (i / 7) * Math.PI * 2 + rand() * 0.6
+        const reach = 18 + rand() * 12
+        const x = cx + Math.cos(angle) * reach
+        const y = cy + Math.sin(angle) * reach
+        ctx.strokeStyle = rgba(base)
+        ctx.lineWidth = 8
+        ctx.beginPath()
+        ctx.moveTo(cx, cy)
+        ctx.lineTo(x, y)
+        ctx.stroke()
+        ctx.fillStyle = rgba(tip)
+        ctx.beginPath()
+        ctx.arc(x, y, 4.5, 0, Math.PI * 2)
+        ctx.fill()
+      }
+    }
+  })
+
+  add(WALL_KEYS[3], 128, 128, (ctx) => {
+    // Tube sponges: open tubes seen from above, each with a dark hollow.
+    const rand = seeded(57)
+    for (let i = 0; i < 6; i++) {
+      const x = 30 + rand() * 68
+      const y = 30 + rand() * 68
+      const r = 11 + rand() * 9
+      softShadow(ctx, 8, 4, 6)
+      const tube = ctx.createRadialGradient(x - r * 0.4, y - r * 0.4, 1, x, y, r)
+      tube.addColorStop(0, rgba(0xffd6a0))
+      tube.addColorStop(1, rgba(i % 2 ? 0xe0803c : 0xc9566b))
+      ctx.fillStyle = tube
+      ctx.beginPath()
+      ctx.arc(x, y, r, 0, Math.PI * 2)
+      ctx.fill()
+      noShadow(ctx)
+      ctx.fillStyle = 'rgba(40,10,20,0.75)'
+      ctx.beginPath()
+      ctx.arc(x + 1, y + 1, r * 0.5, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  })
+
+  // A sea fan: a fine lattice spreading from its stem. Its root is at the bottom middle.
+  add(ART.fan, 96, 96, (ctx) => {
+    softShadow(ctx, 6, 3, 5)
+    ctx.strokeStyle = rgba(0xff8a5c)
+    ctx.lineCap = 'round'
+    ctx.lineWidth = 3
+    for (let i = 0; i < 9; i++) {
+      const angle = -Math.PI / 2 + (i - 4) * 0.28
+      ctx.beginPath()
+      ctx.moveTo(48, 92)
+      ctx.quadraticCurveTo(
+        48 + Math.cos(angle) * 30,
+        92 + Math.sin(angle) * 40,
+        48 + Math.cos(angle) * 44,
+        92 + Math.sin(angle) * 84,
+      )
+      ctx.stroke()
+    }
+    noShadow(ctx)
+    ctx.strokeStyle = 'rgba(255,190,150,0.7)'
+    ctx.lineWidth = 1.5
+    for (let r = 24; r < 84; r += 12) {
+      ctx.beginPath()
+      ctx.arc(48, 92, r, -Math.PI / 2 - 1.15, -Math.PI / 2 + 1.15)
+      ctx.stroke()
+    }
+  })
+
+  // A small fish seen from above, facing right; drawn pale so a tint can colour a whole school.
+  add(ART.fish, 32, 16, (ctx) => {
+    const body = ctx.createLinearGradient(0, 0, 0, 16)
+    body.addColorStop(0, rgba(0xffffff))
+    body.addColorStop(1, rgba(0xc8d8e0))
+    ctx.fillStyle = body
+    ctx.beginPath()
+    ctx.moveTo(2, 2)
+    ctx.lineTo(9, 8)
+    ctx.lineTo(2, 14)
+    ctx.closePath()
+    ctx.fill()
+    ctx.beginPath()
+    ctx.ellipse(18, 8, 12, 5.5, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = rgba(0x062c55)
+    ctx.beginPath()
+    ctx.arc(25, 6.5, 1.4, 0, Math.PI * 2)
+    ctx.arc(25, 9.5, 1.4, 0, Math.PI * 2)
+    ctx.fill()
+  })
+
+  // A speck of plankton, soft-edged.
+  add(ART.speck, 8, 8, (ctx) => {
+    const dot = ctx.createRadialGradient(4, 4, 0, 4, 4, 4)
+    dot.addColorStop(0, 'rgba(235,252,255,1)')
+    dot.addColorStop(1, 'rgba(235,252,255,0)')
+    ctx.fillStyle = dot
+    ctx.fillRect(0, 0, 8, 8)
   })
 }
 
