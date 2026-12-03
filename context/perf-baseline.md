@@ -131,3 +131,28 @@ scene: buildings (vector Graphics) are hidden outside the camera's view plus a m
 Graphics each frame wherever it is (the full reef was 27.7 fps before); and the 70 plot shelves are baked into 27
 textures (one per district and size) instead of live shapes (the empty world had dropped to 52.5). Invisible
 hit-area rectangles are hidden too; a shape with zero alpha is still drawn.
+
+## Reef Runner art update (2026-12-02)
+
+Same method, Reef Runner only, measured against `main` on the same machine the same day.
+
+| Build (WebGL SwiftShader, 4x throttle) | Avg fps (passes) | Worst in play | p95     |
+| -------------------------------------- | ---------------- | ------------- | ------- |
+| `main` before the update               | 51.8 / 51.7      | 33.4-66.7 ms  | 33.4 ms |
+| Art update                             | 52.3 / 51.7      | 83.3-100 ms   | 33.4 ms |
+| Art update, reduced motion             | 52.2             | 83.3 ms       | 33.4 ms |
+| Art update, default GPU renderer       | 59.9             | 33.4 ms       | 16.8 ms |
+
+Average frame rate is unchanged, and above the >= 45.0 floor. Lessons for the other scenes:
+
+- **Full-screen layers are what cost.** A full-screen vignette dropped the scene to 41.6 fps. The update keeps
+  only two 110 px edge strips. The caustic light is baked into the tiled floor texture, not drawn as its own
+  layer.
+- **One atlas, not many small textures.** Every picture except the tiling floor is drawn into a single canvas
+  atlas (`src/games/reef-runner/art.ts`). With separate textures the scene was 46.5 fps, with stalls the first
+  time each texture was drawn.
+
+One stall remains: a single 83-100 ms frame at the first answer of each game (two long frames 120 ms apart,
+answer then result). A CPU profile shows the main thread idle through it, so it is the software GPU process.
+It is not the swirl, the card dimming, the wake, or the juice texture (each was ruled out by turning it off).
+It is once per game. Check it on a real Chromebook (D5).

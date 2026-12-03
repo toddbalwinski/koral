@@ -2,6 +2,22 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Reef Runner art update - `reef-runner-graphics`
+
+- New look for Reef Runner, still all drawn in code (`src/games/reef-runner/art.ts`). Gameplay, pacing,
+  grading, and controls are unchanged.
+  - **Reef:** a sandy floor with ripples, pebbles, and caustic sunlight. Shaded coral, rocks, starfish, sea
+    grass, and anemones, with soft shadows. Deeper water at the sides.
+  - **Turtle:** a scute shell with a highlight (shell cosmetics still recolour it), shaded flippers that paddle
+    from the shoulder, a bobbing head, a soft shadow, and a trail of bubbles.
+  - **Gate cards:** raised coral tiles with a darker lip and a soft shadow, swaying kelp posts, and a beam of
+    light up the turtle's lane.
+  - **HUD:** a see-through bar with a teal edge. Points sit in a pill, and streak bubbles are glossy and pop in
+    as they fill. "Ready?" and "Go!" show in a pill banner. Life icons use the player's shell.
+- Reduced motion turns off the new movement: the wake, kelp sway, beam fade, bubble pops, and banner pop.
+- Performance: the same average fps as before on throttled software WebGL. See perf-baseline.md, "Reef Runner
+  art update".
+
 ## Attempt history - `attempt-history`
 
 - Migration `20261203000001_attempt_details.sql`: `play_answers.elapsed_ms` (the time the points were worked out
