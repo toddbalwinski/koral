@@ -156,3 +156,27 @@ One stall remains: a single 83-100 ms frame at the first answer of each game (tw
 answer then result). A CPU profile shows the main thread idle through it, so it is the software GPU process.
 It is not the swirl, the card dimming, the wake, or the juice texture (each was ruled out by turning it off).
 It is once per game. Check it on a real Chromebook (D5).
+
+## Art update for every game (2026-12-02)
+
+Same method, 40 s per game. `main` and this branch were built into separate folders and measured one after the
+other on the same machine.
+
+| Game (WebGL SwiftShader, 4x throttle) | `main` fps | Branch, first try | Branch, final | Change (final) |
+| ------------------------------------- | ---------- | ----------------- | ------------- | -------------- |
+| Target Shoot                          | 58.2       | 56.6              | 58.5          | +0.5%          |
+| Fish Catch                            | 59.3       | 56.6              | 58.9          | -0.7%          |
+| Boat Race                             | 58.3       | 54.2              | 58.5          | +0.3%          |
+| Reef Runner                           | 50.5       | 50.1              | 50.1          | -0.8%          |
+| Bubble Pop                            | 59.3       | 54.9              | 58.9          | -0.7%          |
+| Pearl Drop                            | 59.6       | 58.7              | 58.7          | -1.5%          |
+| Angler Light                          | 59.6       | 55.2              | 58.0          | -2.7%          |
+
+On the first try, Boat Race, Bubble Pop and Angler Light were 7% slower, over the 5% limit. The cause was layers
+that never move but were drawn every frame: the HUD bar and the prompt panel's shadow (a nine-slice). Painting
+both into the scene's background texture (`paintChrome` in `src/games/shared/art.ts`) fixed it. Boat Race's
+buoys also dropped their per-card shadow. The white prompt panel stays a live object, so effects still draw
+under it (game-design §4.4). Pearl Drop and Reef Runner were not changed by that fix and were not re-measured.
+
+The worst single frame is 67-100 ms in most games on both builds: a one-time stall in the software GPU
+process (see "Reef Runner art update" above).

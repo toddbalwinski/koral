@@ -1,10 +1,18 @@
 import type { Scene } from 'phaser'
 import { seeded } from '@/games/reef-world/textures'
+import {
+  buildAtlas,
+  causticsCanvas,
+  mix,
+  noShadow,
+  paint,
+  rgba,
+  softShadow,
+} from '@/games/shared/art'
+import type { AddFrame } from '@/games/shared/art'
 
-// Reef Runner's pictures, drawn in code (no image files) onto canvases with gradients and soft
-// shadows. Everything but the tiled sea floor is packed into one atlas texture: on a Chromebook's
-// software renderer every extra texture costs a stall the first time it is drawn and splits the
-// batch every frame after that.
+// Reef Runner's pictures, drawn with the shared art kit (src/games/shared/art.ts): everything but
+// the tiled sea floor is in one atlas, with the kit's frames (bubble, shadows) alongside.
 
 /** The sea floor: its own texture, because it tiles. */
 export const FLOOR = 'rr-floor'
@@ -14,9 +22,6 @@ export const ART = {
   edge: 'rr-edge',
   shell: 'rr-shell',
   beam: 'rr-beam',
-  shadow: 'rr-shadow',
-  cardShadow: 'rr-card-shadow',
-  bubble: 'rr-bubble',
   bubbleFull: 'rr-bubble-full',
   kelp: 'rr-kelp',
   head: 'rr-head',
@@ -35,11 +40,6 @@ export const DECOR_KEYS = [
   'rr-anemone',
 ] as const
 
-/** Card shadows are nine-sliced; this is each corner's size in the texture. */
-export const CARD_SHADOW_SLICE = 36
-/** How far a card shadow spreads past the card on each side. */
-export const CARD_SHADOW_SPREAD = 14
-
 /** Where the shell's middle sits in the shell texture, as an origin. */
 export const SHELL_ORIGIN = { x: 0.5, y: 48 / 104 }
 /** Where a flipper joins the body, as an origin (the right-hand flipper; the left is mirrored). */
@@ -48,165 +48,20 @@ export const FLIPPER_ROOT = { x: 0.1, y: 0.5 }
 const SKIN = 0x7fd39a
 const SKIN_DARK = 0x3f9e5b
 
-type Ctx = CanvasRenderingContext2D
-
-const rgba = (c: number, a = 1) => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`
-
-/** Blends colour `a` toward `b` by `t` (0 = a, 1 = b). */
-function mix(a: number, b: number, t: number): number {
-  const ch = (shift: number) => {
-    const x = (a >> shift) & 255
-    return Math.round(x + (((b >> shift) & 255) - x) * t) << shift
-  }
-  return ch(16) | ch(8) | ch(0)
-}
-
-type Draw = (ctx: Ctx) => void
-type Frame = { name: string; w: number; h: number; draw: Draw }
-/** Adds a frame to the atlas: `draw` paints it at (0, 0) in a w x h box. */
-type AddFrame = (name: string, w: number, h: number, draw: Draw) => void
-
-/** Space around each atlas frame, so a stretched frame never picks up a neighbour's edge. */
-const PAD = 4
-const ATLAS_WIDTH = 512
-
-/** Draws one texture on a canvas, unless it already exists. */
-function paint(scene: Scene, key: string, w: number, h: number, draw: Draw) {
-  if (scene.textures.exists(key)) return
-  const canvas = scene.textures.createCanvas(key, w, h)
-  const ctx = canvas?.getContext()
-  if (!canvas || !ctx) return
-  draw(ctx)
-  canvas.refresh()
-}
-
-/** Packs frames into one canvas texture, in rows, tallest first. */
-function paintAtlas(scene: Scene, key: string, frames: Frame[]) {
-  if (scene.textures.exists(key)) return
-  let x = 0
-  let y = 0
-  let rowHeight = 0
-  const placed = [...frames]
-    .sort((a, b) => b.h - a.h)
-    .map((frame) => {
-      if (x + frame.w + PAD * 2 > ATLAS_WIDTH) {
-        x = 0
-        y += rowHeight
-        rowHeight = 0
-      }
-      const at = { ...frame, x: x + PAD, y: y + PAD }
-      x += frame.w + PAD * 2
-      rowHeight = Math.max(rowHeight, frame.h + PAD * 2)
-      return at
-    })
-  const canvas = scene.textures.createCanvas(key, ATLAS_WIDTH, y + rowHeight)
-  const ctx = canvas?.getContext()
-  if (!canvas || !ctx) return
-  for (const frame of placed) {
-    ctx.save()
-    ctx.translate(frame.x, frame.y)
-    ctx.beginPath()
-    ctx.rect(0, 0, frame.w, frame.h)
-    ctx.clip()
-    frame.draw(ctx)
-    ctx.restore()
-    canvas.add(frame.name, 0, frame.x, frame.y, frame.w, frame.h)
-  }
-  canvas.refresh()
-}
-
-function roundRect(ctx: Ctx, x: number, y: number, w: number, h: number, r: number) {
-  ctx.beginPath()
-  ctx.moveTo(x + r, y)
-  ctx.arcTo(x + w, y, x + w, y + h, r)
-  ctx.arcTo(x + w, y + h, x, y + h, r)
-  ctx.arcTo(x, y + h, x, y, r)
-  ctx.arcTo(x, y, x + w, y, r)
-  ctx.closePath()
-}
-
-/** A soft drop shadow for whatever is drawn next. */
-function softShadow(ctx: Ctx, blur = 6, dx = 3, dy = 5) {
-  ctx.shadowColor = 'rgba(2,24,48,0.4)'
-  ctx.shadowBlur = blur
-  ctx.shadowOffsetX = dx
-  ctx.shadowOffsetY = dy
-}
-
-function noShadow(ctx: Ctx) {
-  ctx.shadowColor = 'rgba(0,0,0,0)'
-  ctx.shadowBlur = 0
-  ctx.shadowOffsetX = 0
-  ctx.shadowOffsetY = 0
-}
-
 /** The turtle's shell colours (a shell cosmetic changes them). */
 export type ShellColours = { shell: number; edge: number; inner: number }
 
 /** Makes the floor and the atlas (with the shell in these colours); returns the atlas's key. */
 export function buildRunnerTextures(scene: Scene, colours: ShellColours): string {
   buildFloor(scene)
-  const key = `rr-atlas-${colours.shell}-${colours.edge}-${colours.inner}`
-  const frames: Frame[] = []
-  const add: AddFrame = (name, w, h, draw) => frames.push({ name, w, h, draw })
-  buildUi(add)
-  buildDecor(add)
-  buildTurtle(add, colours)
-  paintAtlas(scene, key, frames)
-  return key
+  return buildAtlas(scene, `rr-atlas-${colours.shell}-${colours.edge}-${colours.inner}`, (add) => {
+    buildUi(add)
+    buildDecor(add)
+    buildTurtle(add, colours)
+  })
 }
 
 // Water ------------------------------------------------------------------------
-
-// Caustics: the bright net of sunlight on the sea floor, made from the edges of a wrapped
-// Voronoi pattern (where the nearest two points are about the same distance away). Each pixel
-// is looked up a little off its place, by waves that repeat once across the tile, so the
-// lines curve the way real caustics do and the tile still wraps. It is drawn into the floor
-// tile, so it costs nothing per frame.
-function causticsCanvas(): HTMLCanvasElement {
-  const size = 128
-  const canvas = document.createElement('canvas')
-  canvas.width = size
-  canvas.height = size
-  const ctx = canvas.getContext('2d')
-  if (ctx) {
-    const rand = seeded(9)
-    const points: { x: number; y: number }[] = []
-    for (let i = 0; i < 12; i++) {
-      const x = rand() * size
-      const y = rand() * size
-      for (const dx of [-size, 0, size]) {
-        for (const dy of [-size, 0, size]) points.push({ x: x + dx, y: y + dy })
-      }
-    }
-    const image = ctx.createImageData(size, size)
-    const wave = (v: number, k: number) => Math.sin((v / size) * Math.PI * 2 * k)
-    for (let y = 0; y < size; y++) {
-      for (let x = 0; x < size; x++) {
-        const wx = x + wave(y, 2) * 5 + wave(y, 3) * 2
-        const wy = y + wave(x, 2) * 5 + wave(x, 3) * 2
-        let f1 = Infinity
-        let f2 = Infinity
-        for (const p of points) {
-          const d = (p.x - wx) ** 2 + (p.y - wy) ** 2
-          if (d < f1) {
-            f2 = f1
-            f1 = d
-          } else if (d < f2) f2 = d
-        }
-        const edge = Math.sqrt(f2) - Math.sqrt(f1)
-        const light = Math.max(0, 1 - edge / 3.5) ** 1.5
-        const i = (y * size + x) * 4
-        image.data[i] = 220
-        image.data[i + 1] = 250
-        image.data[i + 2] = 255
-        image.data[i + 3] = Math.round(light * light * 255)
-      }
-    }
-    ctx.putImageData(image, 0, 0)
-  }
-  return canvas
-}
 
 function buildFloor(scene: Scene) {
   // Sand seen through the water. Everything is drawn again one tile over in each direction,
@@ -303,41 +158,6 @@ function buildUi(add: AddFrame) {
     sides.addColorStop(1, 'rgba(0,0,0,0)')
     ctx.fillStyle = sides
     ctx.fillRect(0, 0, 64, 128)
-  })
-
-  // A round soft shadow, stretched under the turtle.
-  add(ART.shadow, 128, 128, (ctx) => {
-    const blob = ctx.createRadialGradient(64, 64, 0, 64, 64, 64)
-    blob.addColorStop(0, 'rgba(2,24,48,0.55)')
-    blob.addColorStop(0.6, 'rgba(2,24,48,0.25)')
-    blob.addColorStop(1, 'rgba(2,24,48,0)')
-    ctx.fillStyle = blob
-    ctx.fillRect(0, 0, 128, 128)
-  })
-
-  // A blurred rounded square, nine-sliced into a shadow of any card size.
-  add(ART.cardShadow, 96, 96, (ctx) => {
-    ctx.shadowColor = 'rgba(2,24,48,0.6)'
-    ctx.shadowBlur = 12
-    ctx.fillStyle = 'rgba(2,24,48,0.35)'
-    roundRect(ctx, 14, 14, 68, 68, 20)
-    ctx.fill()
-  })
-
-  // A see-through bubble with a bright rim and a highlight.
-  add(ART.bubble, 32, 32, (ctx) => {
-    const body = ctx.createRadialGradient(16, 16, 4, 16, 16, 15)
-    body.addColorStop(0, 'rgba(255,255,255,0.06)')
-    body.addColorStop(0.75, 'rgba(255,255,255,0.16)')
-    body.addColorStop(1, 'rgba(255,255,255,0.75)')
-    ctx.fillStyle = body
-    ctx.beginPath()
-    ctx.arc(16, 16, 15, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.fillStyle = 'rgba(255,255,255,0.9)'
-    ctx.beginPath()
-    ctx.ellipse(11, 10, 4, 2.6, -0.6, 0, Math.PI * 2)
-    ctx.fill()
   })
 
   // A filled streak bubble: glossy teal.

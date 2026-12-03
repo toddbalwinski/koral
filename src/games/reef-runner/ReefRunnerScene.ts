@@ -3,13 +3,12 @@ import type { GameObjects, Input, Time } from 'phaser'
 import {
   ART,
   buildRunnerTextures,
-  CARD_SHADOW_SLICE,
-  CARD_SHADOW_SPREAD,
   DECOR_KEYS,
   FLOOR,
   FLIPPER_ROOT,
   SHELL_ORIGIN,
 } from '@/games/reef-runner/art'
+import { CARD_SHADOW_SLICE, CARD_SHADOW_SPREAD, KIT } from '@/games/shared/art'
 import { gameFont, GAME_HEIGHT as HEIGHT, GAME_WIDTH as WIDTH } from '@/games/shared/constants'
 import type { EffectPlan } from '@/games/shared/juice'
 import { cosmeticLook } from '@/lib/cosmetics'
@@ -252,7 +251,7 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
     if (this.calm) return
     for (let i = 0; i < 6; i++) {
       const bubble = this.add
-        .image((i * 137 + 60) % WIDTH, FIELD_BOTTOM, this.atlas, ART.bubble)
+        .image((i * 137 + 60) % WIDTH, FIELD_BOTTOM, this.atlas, KIT.bubble)
         .setScale(0.3 + (i % 3) * 0.12)
         .setAlpha(0.8)
         .setDepth(1)
@@ -329,7 +328,7 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
     const backRight = flipper(ART.backFlipper, 16, 22, 35, false)
     const head = this.add.image(0, -42, this.atlas, ART.head)
     const shadow = this.add
-      .image(8, 12, this.atlas, ART.shadow)
+      .image(8, 12, this.atlas, KIT.shadow)
       .setDisplaySize(96, 112)
       .setAlpha(0.8)
     const shell = this.add
@@ -380,7 +379,7 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
     if (!this.calm) {
       this.wake = this.add
         .particles(0, 0, this.atlas, {
-          frame: ART.bubble,
+          frame: KIT.bubble,
           frequency: 150,
           lifespan: 1300,
           speedY: { min: 50, max: 90 },
@@ -416,7 +415,7 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
     for (let i = 0; i < SWIRL_COUNT; i++) {
       this.swirl.push(
         this.add
-          .image(0, 0, this.atlas, ART.bubble)
+          .image(0, 0, this.atlas, KIT.bubble)
           .setScale(0.36 + (i % 3) * 0.13)
           .setDepth(5)
           .setVisible(false),
@@ -441,7 +440,7 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
         WIDTH / 2,
         0,
         this.atlas,
-        ART.cardShadow,
+        KIT.cardShadow,
         760,
         100,
         CARD_SHADOW_SLICE,
@@ -499,7 +498,7 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
             345 + (i - (STREAK_MAX - 1) / 2) * 28,
             HEIGHT - HUD_HEIGHT / 2,
             this.atlas,
-            ART.bubble,
+            KIT.bubble,
           )
           .setScale(STREAK_SCALE)
           .setDepth(6),
@@ -692,7 +691,7 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
           0,
           8,
           this.atlas,
-          ART.cardShadow,
+          KIT.cardShadow,
           frameWidth + CARD_SHADOW_SPREAD * 2,
           frameHeight + CARD_SHADOW_SPREAD * 2,
           CARD_SHADOW_SLICE,
@@ -956,7 +955,7 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
     this.streakBubbles.forEach((bubble, i) => {
       const full = i < this.streak
       const filling = full && bubble.frame.name !== ART.bubbleFull
-      bubble.setFrame(full ? ART.bubbleFull : ART.bubble)
+      bubble.setFrame(full ? ART.bubbleFull : KIT.bubble)
       // A newly filled bubble pops in.
       if (filling && !this.calm) {
         this.tweens.add({

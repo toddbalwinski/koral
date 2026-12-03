@@ -1,10 +1,27 @@
+import { BlendModes } from 'phaser'
 import type { GameObjects, Input } from 'phaser'
 import { approach, clampToWater, slotsFor } from '@/games/angler-light/angler'
+import {
+  addHud,
+  addPromptPanel,
+  buildAtlas,
+  HUD_COMBO_AT,
+  KIT,
+  mix,
+  paintSea,
+  rgba,
+  softShadow,
+  noShadow,
+} from '@/games/shared/art'
+import type { AddFrame, Hud } from '@/games/shared/art'
 import { gameFont, GAME_HEIGHT as HEIGHT, GAME_WIDTH as WIDTH } from '@/games/shared/constants'
 import type { EffectPlan } from '@/games/shared/juice'
 import { QuestionScene } from '@/games/shared/QuestionScene'
 import type { Choice } from '@/games/shared/QuestionScene'
 import type { AnswerResult, PlayableQuestion } from '@/lib/types'
+
+/** The prompt panel (its shadow is painted into the background). */
+const PROMPT = { x: WIDTH / 2, y: 80, width: 720, height: 110, depth: 6 }
 
 const COLORS = [0xff7f6e, 0xffc94d, 0x8f7bff, 0x4fd1a5]
 /** How far the lure's glow reaches; a fish inside it lights up. */
@@ -19,6 +36,91 @@ const UNLIT_STROKE = 0x6b7fa6
 
 type Fish = Choice & { body: GameObjects.Ellipse }
 
+/** Atlas frame: the angler, drawn with its body's middle at ANGLER_ORIGIN. */
+const ANGLER = 'al-angler'
+const ANGLER_W = 160
+const ANGLER_H = 130
+const ANGLER_ORIGIN = { x: 84 / ANGLER_W, y: 76 / ANGLER_H }
+
+/** The angler: a round shaded body, a toothy grin, a glinting eye and the stalk of its lure. */
+function addAnglerFrame(add: AddFrame) {
+  add(ANGLER, ANGLER_W, ANGLER_H, (ctx) => {
+    const cx = 84
+    const cy = 76
+    // Stalk up to where the lure hangs (the lure itself is a separate, glowing object).
+    ctx.strokeStyle = rgba(0x4a5d8c)
+    ctx.lineWidth = 4
+    ctx.lineCap = 'round'
+    ctx.beginPath()
+    ctx.moveTo(cx + 10, cy - 30)
+    ctx.quadraticCurveTo(cx + 26, cy - 72, cx + 52, cy - 62)
+    ctx.stroke()
+    softShadow(ctx, 10, 0, 6)
+    // Tail.
+    ctx.fillStyle = rgba(0x34446b)
+    ctx.beginPath()
+    ctx.moveTo(cx - 40, cy)
+    ctx.lineTo(cx - 76, cy - 26)
+    ctx.quadraticCurveTo(cx - 66, cy, cx - 76, cy + 26)
+    ctx.closePath()
+    ctx.fill()
+    // Body, lit from above by its own lure.
+    const body = ctx.createRadialGradient(cx + 10, cy - 20, 6, cx, cy, 52)
+    body.addColorStop(0, rgba(0x6d82b5))
+    body.addColorStop(0.6, rgba(0x3d4f7a))
+    body.addColorStop(1, rgba(0x232f4f))
+    ctx.fillStyle = body
+    ctx.beginPath()
+    ctx.ellipse(cx, cy, 50, 37, 0, 0, Math.PI * 2)
+    ctx.fill()
+    noShadow(ctx)
+    // Spots, a fin, the grin and the eye.
+    ctx.fillStyle = 'rgba(160,190,255,0.18)'
+    for (const [x, y, r] of [
+      [-20, -14, 5],
+      [-30, 6, 4],
+      [-8, 16, 3],
+    ]) {
+      ctx.beginPath()
+      ctx.arc(cx + x, cy + y, r, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    ctx.fillStyle = rgba(0x2b3a60)
+    ctx.beginPath()
+    ctx.moveTo(cx - 6, cy + 8)
+    ctx.quadraticCurveTo(cx - 26, cy + 30, cx - 4, cy + 26)
+    ctx.closePath()
+    ctx.fill()
+    ctx.fillStyle = rgba(0x150c24)
+    ctx.beginPath()
+    ctx.moveTo(cx + 4, cy + 12)
+    ctx.quadraticCurveTo(cx + 28, cy + 26, cx + 48, cy + 8)
+    ctx.quadraticCurveTo(cx + 30, cy + 16, cx + 4, cy + 12)
+    ctx.fill()
+    ctx.fillStyle = '#ffffff'
+    for (const dx of [12, 22, 32, 41]) {
+      ctx.beginPath()
+      ctx.moveTo(dx + cx - 4, cy + 13 + (dx - 4) / 6)
+      ctx.lineTo(dx + cx + 4, cy + 13 + (dx - 4) / 6)
+      ctx.lineTo(dx + cx, cy + 21 + (dx - 4) / 8)
+      ctx.closePath()
+      ctx.fill()
+    }
+    ctx.fillStyle = '#ffffff'
+    ctx.beginPath()
+    ctx.arc(cx + 22, cy - 12, 10, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = rgba(0x020c1d)
+    ctx.beginPath()
+    ctx.arc(cx + 25, cy - 12, 5, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = '#ffffff'
+    ctx.beginPath()
+    ctx.arc(cx + 23, cy - 14, 1.8, 0, Math.PI * 2)
+    ctx.fill()
+  })
+}
+
 /**
  * Multiple-choice "angler light": in the deep, dark sea the answers are sleepy fish. Steer the angler
  * (drag, arrow keys) and its lure lights up the fish nearby; tap a fish, or press Space when one is
@@ -28,10 +130,11 @@ export class AnglerLightScene extends QuestionScene<Fish> {
   static readonly KEY = 'AnglerLightScene'
 
   protected readonly retryMessage = 'Pick it again.'
+  private atlas = ''
   private promptText!: GameObjects.Text
-  private hudText!: GameObjects.Text
+  private hud!: Hud
   private angler!: GameObjects.Container
-  private glow!: GameObjects.Arc
+  private glow!: GameObjects.Image
   private target = { x: WIDTH / 2, y: HEIGHT / 2 + 60 }
   private seed = 0
 
@@ -40,28 +143,29 @@ export class AnglerLightScene extends QuestionScene<Fish> {
   }
 
   create() {
-    const bg = this.add.graphics()
-    bg.fillGradientStyle(0x0b3a63, 0x0b3a63, 0x020c1d, 0x020c1d, 1)
-    bg.fillRect(0, 0, WIDTH, HEIGHT)
-    // A few still specks of marine snow; drawn once.
-    bg.fillStyle(0xffffff, 0.18)
-    for (const [x, y, r] of [
-      [70, 240, 3],
-      [210, 520, 2],
-      [330, 330, 2],
-      [560, 560, 3],
-      [700, 300, 2],
-      [760, 500, 3],
-    ])
-      bg.fillCircle(x, y, r)
+    this.atlas = buildAtlas(this, 'al-atlas', addAnglerFrame)
+    paintSea(this, 'al-sea', {
+      chrome: { prompt: PROMPT },
+      top: 0x0b3a63,
+      bottom: 0x01060f,
+      rays: 0.35,
+      floor: null,
+      scenery: false,
+      snow: true,
+      seed: 6,
+    })
+    this.add.image(0, 0, 'al-sea').setOrigin(0)
 
-    this.glow = this.add.circle(0, 0, LIGHT_R, 0xfff2b0, 0.16).setDepth(1)
+    // The lure's light: a soft warm pool, added to what's under it.
+    this.glow = this.add
+      .image(0, 0, this.atlas, KIT.glow)
+      .setDisplaySize(LIGHT_R * 2.4, LIGHT_R * 2.4)
+      .setBlendMode(BlendModes.ADD)
+      .setAlpha(0.8)
+      .setDepth(1)
     this.angler = this.createAngler()
 
-    this.add
-      .rectangle(WIDTH / 2, 80, 720, 110, 0xffffff)
-      .setRounded(28)
-      .setDepth(6)
+    addPromptPanel(this, PROMPT)
     this.promptText = this.add
       .text(WIDTH / 2, 80, '', {
         fontFamily: gameFont(),
@@ -73,38 +177,36 @@ export class AnglerLightScene extends QuestionScene<Fish> {
       })
       .setOrigin(0.5)
       .setDepth(6)
-    this.hudText = this.add
-      .text(WIDTH / 2, HEIGHT - 24, '', {
-        fontFamily: gameFont(),
-        fontSize: '24px',
-        fontStyle: 'bold',
-        color: '#e6f8fb',
-      })
-      .setOrigin(0.5)
-      .setDepth(6)
+    this.hud = addHud(this, this.juiceLayout().depth)
     this.createNotice(170)
     this.setUpInput()
 
     this.start()
   }
 
+  // The combo badge sits on the HUD bar, which is drawn at the effects' depth (just under it).
   protected juiceLayout() {
-    return { depth: 4, comboAt: { x: WIDTH - 90, y: HEIGHT - 24 } }
+    return { depth: 4, comboAt: HUD_COMBO_AT }
   }
 
-  /** The angler: a round dark body, a toothy grin and a stalk with a glowing lure. Drawn once. */
+  /** The angler (art.ts frame) and its lure, which glows and pulses gently. */
   private createAngler(): GameObjects.Container {
-    const g = this.add.graphics()
-    g.fillStyle(0x3d4f7a, 1).fillEllipse(0, 0, 96, 70)
-    g.fillTriangle(-44, 0, -74, -24, -74, 24)
-    g.fillStyle(0xffffff, 1).fillCircle(22, -12, 9)
-    g.fillStyle(0x020c1d, 1).fillCircle(25, -12, 4)
-    g.fillStyle(0xffffff, 1)
-    for (const dx of [10, 22, 34]) g.fillTriangle(dx - 5, 14, dx + 5, 14, dx, 22)
-    g.lineStyle(4, 0x3d4f7a, 1).beginPath()
-    g.moveTo(10, -32).lineTo(30, -66).lineTo(52, -58).strokePath()
-    const lure = this.add.circle(52, -54, 10, 0xfff2b0, 1)
-    return this.add.container(this.target.x, this.target.y, [g, lure]).setDepth(3)
+    const body = this.add
+      .image(0, 0, this.atlas, ANGLER)
+      .setOrigin(ANGLER_ORIGIN.x, ANGLER_ORIGIN.y)
+    const halo = this.add.image(52, -54, this.atlas, KIT.glow).setDisplaySize(56, 56)
+    const lure = this.add.circle(52, -54, 9, 0xfff2b0, 1)
+    if (!this.calm) {
+      this.tweens.add({
+        targets: halo,
+        alpha: 0.55,
+        duration: 900,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      })
+    }
+    return this.add.container(this.target.x, this.target.y, [body, halo, lure]).setDepth(3)
   }
 
   /** Where the light is: the lure, just above the angler's nose. */
@@ -191,9 +293,18 @@ export class AnglerLightScene extends QuestionScene<Fish> {
 
   private createFish(label: string, index: number, at: { x: number; y: number }): Fish {
     const color = COLORS[index % COLORS.length]
+    const fin = mix(color, 0x000000, 0.2)
     const body = this.add.ellipse(0, 0, 190, 96, color).setStrokeStyle(5, UNLIT_STROKE)
-    const tail = this.add.triangle(-104, 0, 0, -30, 0, 30, 34, 0, color)
-    const eye = this.add.circle(64, -16, 7, 0x062c55)
+    const tail = this.add.triangle(-104, 0, 0, -30, 0, 30, 34, 0, fin)
+    // Swept back along the top of the body (triangle points count from the shape's top left).
+    const dorsal = this.add.triangle(-5, -55, 50, 26, 0, 26, 10, 0, fin)
+    // Light, scales and a gill, laid over whatever colour the body is (it turns red when wrong).
+    const shade = this.add.image(0, 0, this.atlas, KIT.fishShade).setDisplaySize(190, 96)
+    const eye = [
+      this.add.circle(64, -16, 10, 0xffffff),
+      this.add.circle(66, -16, 6, 0x062c55),
+      this.add.circle(64, -18, 2, 0xffffff),
+    ]
     const text = this.add
       .text(0, 4, label, {
         fontFamily: gameFont(),
@@ -205,7 +316,15 @@ export class AnglerLightScene extends QuestionScene<Fish> {
       .setOrigin(0.5)
     if (text.width > 140) text.setScale(140 / text.width)
     const container = this.add
-      .container(at.x, at.y, [tail, body, eye, text, ...this.numberBadge(-66, -40, index)])
+      .container(at.x, at.y, [
+        tail,
+        dorsal,
+        body,
+        shade,
+        ...eye,
+        text,
+        ...this.numberBadge(-66, -40, index),
+      ])
       .setDepth(2)
     const fish: Fish = { index, container, body }
     body.setInteractive({ useHandCursor: true })
@@ -262,13 +381,14 @@ export class AnglerLightScene extends QuestionScene<Fish> {
   }
 
   protected updateHud() {
-    this.hudText.setText(
-      `Question ${Math.min(this.current + 1, this.questions.length)} of ${this.questions.length}  ·  Score: ${this.score}`,
+    this.hud.setProgress(
+      `Question ${Math.min(this.current + 1, this.questions.length)} of ${this.questions.length}`,
     )
+    this.hud.setScore(`Score: ${this.score}`)
   }
 
   protected showFinish(total: number) {
     this.promptText.setText(this.score / total >= 0.8 ? 'Great job!' : 'Nice try!')
-    this.hudText.setText('All done!')
+    this.hud.setProgress('All done!')
   }
 }

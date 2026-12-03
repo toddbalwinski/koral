@@ -2,6 +2,22 @@
 
 Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
 
+## Art update for every game - `reef-runner-graphics`
+
+- A shared art kit, `src/games/shared/art.ts`, gives all seven arcade games one look. Still all drawn in code.
+  Gameplay, grading, controls, and cosmetics are unchanged, and so are the right/wrong colours and ✓/✗ marks.
+  - **Backgrounds:** one painted texture per scene (`paintSea`): light shafts, a far reef, kelp, caustic sand
+    with ripples, shaded rocks and coral, and darker edges. Angler Light gets a deep sea with marine snow.
+  - **Prompt and HUD:** the prompt panel has a soft shadow and a teal edge. A see-through HUD bar shows progress
+    on the left and the score in a pill on the right, with the combo badge in the middle.
+  - **Target Shoot:** glossy targets with a raised lip. **Fish Catch** and **Angler Light:** fish with shading,
+    scales, a gill, a dorsal fin, and shiny eyes. **Bubble Pop:** soap-film bubbles with a rainbow rim.
+    **Pearl Drop:** glossy pearls and a painted, ridged clam. **Angler Light:** a painted angler fish whose lure
+    pulses and casts a soft light. **Boat Race:** a painted sky, sun, islands, and sea, shaded boats and finish
+    pole, lane ropes, and raised buoy cards.
+  - Ambient bubbles in every underwater game (not with reduced motion).
+- Reef Runner now builds its atlas with the kit too. Its own changes are below.
+
 ## Reef Runner art update - `reef-runner-graphics`
 
 - New look for Reef Runner, still all drawn in code (`src/games/reef-runner/art.ts`). Gameplay, pacing,
