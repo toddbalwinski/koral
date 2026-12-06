@@ -54,7 +54,7 @@ Server grades answers (RPCs in supabase/migrations); scenes only emit `answer` e
 - Reading options: game text uses `fontFamily: gameFont()` (never a fixed font) so the player's reading font
   applies; strong colours are handled by `QuestionScene`. Fonts are bundled; the CSP (`vercel.json`, mirrored in
   `public/_headers`) allows no third-party scripts, fonts or styles, so add any new origin there.
-- Sound: `src/games/sound.ts` synthesizes effects with Web Audio (`playSound('correct')` etc.); mute state lives there and in localStorage.
+- Sound: `src/games/sound.ts` synthesizes effects with Web Audio (`playSound('correct')` etc.) and each game's music (`startMusic(musicTheme(sceneKey))`, started and stopped by `QuestionScene`); mute state lives there and in localStorage and covers both. The question clock ticks for a timer's last 3 s.
 - True/false is a normal two-choice question with exactly `['True','False']` (`isTrueFalse()` in `questionSet.ts`); shuffling skips it.
 - A scene with a timer or answers must handle both `answer-result` for a normal tap and for a timeout (chosenIndex -1); see the fish-catch scene.
 - Question bank: content is data, not app code. Edit `content/question-bank/*.mjs` (append new questions at the END of a topic so slugs stay stable), run `npm test` (validates limits, duplicates, arithmetic answers), then `npm run bank:build -- <new migration timestamp>` (required; the initial seed is never regenerated) and apply the generated migration. The bank is teacher-read-only via RLS because it contains answer keys.

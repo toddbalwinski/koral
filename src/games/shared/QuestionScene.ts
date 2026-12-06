@@ -15,7 +15,8 @@ import type { Juice } from '@/games/shared/juiceRunner'
 import { reducedMotion } from '@/games/shared/motion'
 import { GO_MS, choiceForKey, readingMs } from '@/games/shared/pacing'
 import { createQuestionClock } from '@/games/shared/questionClock'
-import { playSound } from '@/games/sound'
+import { musicTheme } from '@/games/music'
+import { playSound, startMusic } from '@/games/sound'
 import type { AnswerResult, GameOptions, PlayableQuestion, PlayableQuestionSet } from '@/lib/types'
 
 /** Data every question scene is started with (see startGame). */
@@ -77,6 +78,7 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
   private firstTimer: Time.TimerEvent | null = null
   private clock!: ReturnType<typeof createQuestionClock>
   private clockRunning = false
+  private stopMusic: () => void = () => {}
   /** Question indexes in the order this round asks them. */
   private order: number[] = []
   /** The tapped choice (or 'timeout') while its answer is being graded. */
@@ -258,6 +260,10 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
     this.events.once(Scenes.Events.DESTROY, unsubscribe)
 
     this.clock = createQuestionClock(this, this.options.timeLimitSeconds)
+    // Each game's own tune, until the end screen.
+    this.stopMusic = startMusic(musicTheme(this.sys.settings.key))
+    this.events.once(Scenes.Events.SHUTDOWN, () => this.stopMusic())
+    this.events.once(Scenes.Events.DESTROY, () => this.stopMusic())
     this.juice = createJuice(this, this.juiceLayout())
     this.input.keyboard?.on('keydown', (event: KeyboardEvent) => this.onKey(event))
     // A tap during "Ready?" skips to "Go!"; it never answers (the choices are still locked).
@@ -431,6 +437,7 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
     const total = this.total()
     this.locked = true
     this.stopClock()
+    this.stopMusic()
     playSound('finish')
     this.showFinish(total, reason)
     const perfect = reason === 'complete' && this.score === total
