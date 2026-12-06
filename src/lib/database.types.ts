@@ -1,6 +1,5 @@
 // Generated from supabase/migrations by scripts/gen-types.sh (npm run types:gen). Do not edit:
 // CI regenerates it and fails when this file is out of date.
-
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export type Database = {
