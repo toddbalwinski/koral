@@ -22,7 +22,7 @@ Sizes: S = under a day, M = 1-3 days, L = a week or more. "Needs DB" = new migra
 9. ~~Per-question timer~~ DONE (branch srikar-speed-bonus-sounds-truefalse-timer). Follow-ups: audible tick for the last 3 seconds, server-side enforcement of late answers (today the timer is client-side), a gentler per-student no-timer accessibility override.
 10. **Attempts allowed / lock after due date** (S, needs DB): per-game max plays; teacher choice whether late play is allowed.
 11. **Game availability window** (S, needs DB): opens_at / closes_at beside due_at.
-12. **More templates** (M each): ~~boat race~~ DONE. ~~reef runner~~ DONE (`reef-runner`). ~~bubble pop~~ DONE (`bubble-pop`). Next ideas: treasure dive (path + boss), tower defense (planned as Reef Defense, upgrade-plan 7.5), memory match. Also per-game twists, stages and power-ups (chunk 7). Each needs the migration + a scene (see CLAUDE.md; boat-race is the richest example).
+12. **More templates** (M each): ~~boat race~~ DONE. ~~reef runner~~ DONE (`reef-runner`). ~~bubble pop~~ DONE (`bubble-pop`). ~~puffer launch~~ DONE (`puffer-launch`). Next ideas: treasure dive (path + boss), tower defense (planned as Reef Defense, upgrade-plan 7.5), memory match. Also per-game twists, stages and power-ups (chunk 7). Each needs the migration + a scene (see CLAUDE.md; boat-race is the richest example).
 13. ~~Sound effects + mute~~ DONE. Follow-ups: background music, volume control, reduced-motion option.
 14. **Difficulty ramp / adaptive practice** (M): serve more of the questions a student keeps missing.
 15. **Team mode** (M-L): students grouped into teams that share a score.

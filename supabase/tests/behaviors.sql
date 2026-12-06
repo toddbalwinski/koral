@@ -55,7 +55,7 @@ insert into public.game_instances (id, class_id, content_id, template, title, li
 
 -- Templates and seed data ------------------------------------------------------------------
 do $$ begin
-  assert enum_range(null::public.game_template)::text = '{target-shoot,fish-catch,boat-race,reef-runner,quiz,bubble-pop,pearl-drop,angler-light}',
+  assert enum_range(null::public.game_template)::text = '{target-shoot,fish-catch,boat-race,reef-runner,quiz,bubble-pop,pearl-drop,angler-light,puffer-launch}',
     'game_template values changed: ' || enum_range(null::public.game_template)::text;
   assert (select count(*) from public.question_bank) >= 500, 'question bank is not seeded';
   assert (select count(*) from public.question_bank where answer is not null and choices = '[]'::jsonb
@@ -1880,6 +1880,35 @@ do $$ begin
   assert (select count(*) from public.worksheet_drafts where teacher_id = '11111111-1111-1111-1111-111111111111') = 19,
     'a released draft no longer counts toward the day';
 end $$;
+
+-- Puffer Launch: a teacher creates the game (as the app does, through RLS), a student plays it ----
+select pg_temp.act_as(:teacher) \g /dev/null
+set role authenticated;
+insert into public.game_instances (id, class_id, content_id, template, title, time_limit_seconds)
+  values ('9a000000-0000-0000-0000-0000000000f1', :klass, :content, 'puffer-launch', 'Puffer', 30);
+reset role;
+select pg_temp.act_as(:ana) \g /dev/null
+set role authenticated;
+do $$
+declare
+  g record;
+  s uuid;
+  r record;
+  done public.play_sessions;
+begin
+  select * into g from public.get_game_for_play('9a000000-0000-0000-0000-0000000000f1');
+  assert g.template = 'puffer-launch', 'a student should load the Puffer Launch game';
+  s := public.start_play('9a000000-0000-0000-0000-0000000000f1');
+  select * into r from public.submit_answer(s, 'q1', 0, 900);
+  assert r.is_correct, 'a right answer in Puffer Launch should be graded right';
+  select * into r from public.submit_answer(s, 'q2', 0, 900);
+  assert not r.is_correct and r.correct_index = 1, 'a wrong answer should reveal the right one';
+  select * into r from public.submit_answer(s, 'q3', -1, 30000);
+  assert not r.is_correct, 'a timeout is a wrong answer';
+  done := public.finish_play(s);
+  assert done.score = 1 and done.total = 3, 'Puffer Launch finish_play totals wrong';
+end $$;
+reset role;
 
 -- RLS helpers are for signed-in users only (security advisor) -----------------------------------
 do $$ begin

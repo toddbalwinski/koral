@@ -14,7 +14,7 @@
 ## Unverified
 
 - Hosted project (checked 2026-12-02): every migration through `20261202000003_angler_light_template` is applied
-  and recorded under its repo version; `koral-purge-old-data` runs daily at 03:15 UTC; the functions' owner
+  and recorded under its repo version; `20261203000002_puffer_launch_template` is not applied yet (apply it after merge, or a teacher picking Puffer Launch gets an enum error); `koral-purge-old-data` runs daily at 03:15 UTC; the functions' owner
   (`postgres`) may delete from `auth.users`; `draft-questions` v2 (draft refunds) is deployed. Not yet exercised
   there with real accounts: renaming/flagging, deleting a student's data, and a failed draft being given back.
 

@@ -30,7 +30,7 @@ src/games/               Phaser code (must not import from src/app)
   shared/                QuestionScene (base class for games), constants, questionClock (timer + elapsed time),
                          juice.ts + juiceRunner.ts (effect plans and their Phaser runner), motion.ts (reduced motion)
   sound.ts               synthesized sound effects + mute state
-  target-shoot/, fish-catch/, boat-race/, reef-runner/, bubble-pop/, pearl-drop/, angler-light/   the seven scenes (pearl-drop and angler-light have their rules in pearls.ts / angler.ts) (boat-race also has race.ts, its pacing rules)
+  target-shoot/, fish-catch/, boat-race/, reef-runner/, bubble-pop/, pearl-drop/, angler-light/, puffer-launch/   the eight scenes (pearl-drop, angler-light and puffer-launch have their rules in pearls.ts / angler.ts / launch.ts; puffer-launch also has art.ts, its canvas-painted textures, and tutorial.ts, its first-play flag, and is the only scene with physics: Matter, set in its own scene config) (boat-race also has race.ts, its pacing rules)
   reef-world/            the explorable class reef (not a game template): ReefWorldScene + startReefWorld (lazy),
                          layers (sea, ridges, shafts, water themes), swim + input (movement, keys/touch/tap),
                          ambient (pooled life) + frameGuard (auto low detail), plots (pure placement rules),
@@ -165,6 +165,7 @@ Helper predicates for RLS: `is_teacher()`, `teaches_class()`, `in_class()`, `is_
 | `20261111000006_bubble_pop_template`                | `bubble-pop` added to the `game_template` enum                                                                     |
 | `20261202000002_pearl_drop_template `               | `pearl-drop` added to the `game_template` enum                                                                     |
 | `20261202000003_angler_light_template`              | `angler-light` added to the `game_template` enum                                                                   |
+| `20261203000002_puffer_launch_template`             | `puffer-launch` added to the `game_template` enum                                                                  |
 | `20261111000005_question_images`                    | `question-images` bucket + Storage policies; `image`/`imageAlt` allow-listed                                       |
 | `20261111000002_study_cards`                        | `study_cards(game)`: flashcards of answered questions when answers are shown                                       |
 | `20261111000001_order_match`                        | Put-in-order and matching: `answer_list`, server shuffles, grading                                                 |

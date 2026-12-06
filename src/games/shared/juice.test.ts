@@ -177,7 +177,7 @@ describe('effects go through the kit', () => {
     for (const path of KIT) {
       expect(sources[path]).toBeDefined()
       expect(sources[path]).not.toMatch(
-        /target-shoot|fish-catch|boat-race|reef-runner|bubble-pop|pearl-drop|angler-light/,
+        /target-shoot|fish-catch|boat-race|reef-runner|bubble-pop|pearl-drop|angler-light|puffer-launch/,
       )
     }
   })
