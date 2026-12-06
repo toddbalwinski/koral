@@ -116,7 +116,7 @@ respected, and anything that changes points or coins goes through `submit_answer
       `QuestionScene` (e.g. questions 1-4, 5-8, 9-10) with a short stage card between them, a faster or busier
       scene each stage, and a "big question" at the end with its own build-up. Pure pacing helper with tests
       (like `pacing.ts`), no server change.
-- [ ] **7.3 A real twist per game** [Sonnet, one PR per game, following 7.1]:
+- [x] **7.3 A real twist per game** (DONE 2026-12-06, `game-twists`; game-design §3.2. Not built: bullseye, ghost, escaping bubble) [Sonnet, one PR per game, following 7.1]:
       Fish Catch: fish speed up with the streak and a wrong tap scatters the school for a moment.
       Bubble Pop: bubbles drift up and the right one escapes off the top if you wait too long (visual only;
       the timer still decides timeouts). Target Shoot: targets move in later stages, and a bullseye zone on the

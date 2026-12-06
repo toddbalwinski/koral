@@ -13,6 +13,7 @@ import type { Hud } from '@/games/shared/art'
 import { gameFont, GAME_WIDTH as WIDTH } from '@/games/shared/constants'
 import type { EffectPlan } from '@/games/shared/juice'
 import { cosmeticLook } from '@/lib/cosmetics'
+import { fishSwimMs } from '@/games/shared/twists'
 import { QuestionScene } from '@/games/shared/QuestionScene'
 import type { Choice } from '@/games/shared/QuestionScene'
 import type { AnswerResult, PlayableQuestion } from '@/lib/types'
@@ -124,7 +125,7 @@ export class FishCatchScene extends QuestionScene<Fish> {
     this.tweens.add({
       targets: container,
       x: fromLeft ? WIDTH - 130 : 130,
-      duration: 5000 + index * 700,
+      duration: fishSwimMs(5000 + index * 700, this.comboStreak),
       yoyo: true,
       repeat: -1,
       ease: 'Sine.easeInOut',
@@ -170,6 +171,20 @@ export class FishCatchScene extends QuestionScene<Fish> {
     // Stop swimming so the wobble reads.
     this.tweens.killTweensOf(container)
     fish.body.setFillStyle(0xe5484d)
+    // The rest of the school darts away for a moment, then swims on.
+    if (!this.calm) {
+      for (const other of this.choices) {
+        if (other === fish) continue
+        this.tweens.add({
+          targets: other.container,
+          y: other.container.y + (other.index < fish.index ? -26 : 26),
+          duration: 160,
+          yoyo: true,
+          hold: 220,
+          ease: 'Quad.easeOut',
+        })
+      }
+    }
     this.juice.play(plan, {
       x: container.x,
       y: container.y,

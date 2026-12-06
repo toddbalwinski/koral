@@ -79,6 +79,9 @@ Same method, 60 s per game. Threshold = 95% of the baseline mean.
 | Angler Light | 59.9 (2026-12-02) | 56.9      | not measured   |
 | Reef Defense | 59.7 (2026-12-06) | 56.7      | not measured   |
 
+Per-game twists (2026-12-06, 30 s runs): Target Shoot 59.5, Fish Catch 59.6, Boat Race 59.5, Bubble Pop 59.3, all
+above their thresholds and with no errors.
+
 All within 5%. Target Shoot has the least margin now (about 3.5% below its baseline on WebGL); keep its effects as
 they are or cheaper. Reef Runner got faster: the kit's burst replaced its 10-bubble swirl burst.
 

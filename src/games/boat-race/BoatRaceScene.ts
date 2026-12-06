@@ -415,7 +415,7 @@ export class BoatRaceScene extends QuestionScene<Buoy> {
     const [player, ...computer] = this.boats
     player.progress += playerGain(result.isCorrect, questions)
     computer.forEach((boat, i) => {
-      boat.progress += computerGain(i, this.current, questions)
+      boat.progress += computerGain(i, this.current, questions, this.comboStreak)
     })
 
     this.boats.forEach((boat, i) => {

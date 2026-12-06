@@ -90,6 +90,22 @@ Used by every rule below. All of them are computed on the server from stored row
 - All three are decided in `submit_answer()` (`play_answers.big`/`shielded`, `play_sessions.shield`) and mirrored by
   `answerPoints({ big })`, `isBigQuestion()` and `previewRound()`. Neither is random (§13).
 
+### 3.2 Per-game twists
+
+Each arcade game plays a little differently. All of it is visual: points, timeouts and stars stay with the
+server. The rules live in `src/games/shared/twists.ts` (Boat Race's in `race.ts`), with tests. With reduced
+motion, the moving twists are off. A round splits into thirds (`stageOf()`).
+
+- **Fish Catch:** the fish swim faster with the streak (up to 40% faster at 4 in a row), and a wrong tap
+  makes the rest of the school dart away for a moment.
+- **Target Shoot:** the targets keep still in the first third, then sway sideways (24 px, then 48 px).
+- **Bubble Pop:** the bubbles drift faster each third (1x, 1.25x, 1.5x).
+- **Boat Race:** the rival boats push harder while you're on a streak (+4% pace per answer, up to 3), so
+  the race stays close.
+
+Not built: a bullseye zone (games don't know the right answer until it's graded), a ghost of your best run
+(needs the best run's answers), and the right bubble escaping (same reason as the bullseye).
+
 ## 4. Juice catalogue
 
 Implemented by `src/games/shared/juice.ts` (node A1): `comboTier(streak)` and
