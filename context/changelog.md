@@ -2,6 +2,13 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Background music and the timer tick - `game-music`
+
+- Every arcade game plays its own quiet loop while you play (`src/games/music.ts` builds a pentatonic tune from the
+  scene key, so it's the same each visit and different per game; `startMusic()` in `sound.ts` plays it). It stops
+  on the end screen, and the mute button silences it with the effects.
+- With a question timer, a soft tick sounds each second for the last three.
+
 ## Impeccable doctor - `impeccable-doctor`
 
 - `.impeccable/design.json` (the design panel's copy of DESIGN.md) caught up with DESIGN.md: the three newer colours
