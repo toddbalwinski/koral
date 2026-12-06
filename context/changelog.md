@@ -15,6 +15,7 @@ Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to t
   Take the tour on student home. No motion under reduced motion.
 - `src/lib/tour.ts` (card placement, seen flag; tested), `Tour.tsx`, `tourSteps.ts`, `styles/tour.css`, new
   `--scrim` token. The smoke test walks both tours; other smoke steps and the landing screenshots mark them seen.
+
 ## Lock down game_is_mine - `lock-game-is-mine`
 
 - Migration `20261206000000_game_is_mine_private.sql`: signed-in users can no longer call `game_is_mine()` through
@@ -22,6 +23,7 @@ Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to t
 - The other RLS helpers (`in_class`, `is_teacher`, `teaches_class`, `is_my_student`) stay callable: 17 policies run
   them as the signed-in user, and moving them to a private schema would mean rewriting 21 functions for no
   real gain (they only ever answer about the caller). The advisor's remaining warnings are the intended RPCs.
+
 ## Generated database types and migration deploys - `generated-types`
 
 - `src/lib/database.types.ts` is generated from the migrations (`npm run types:gen`, `scripts/gen-types.sh`,
