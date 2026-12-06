@@ -126,6 +126,6 @@ describe('TemplatePicker', () => {
     expect(card.textContent).toMatch(/Multiple choice, true\/false, fill in the blank/)
     fireEvent.click(reef)
     expect(picked).toBe('reef-runner')
-    expect(screen.getAllByRole('radio')).toHaveLength(8)
+    expect(screen.getAllByRole('radio')).toHaveLength(9)
   })
 })
