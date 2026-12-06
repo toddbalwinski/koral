@@ -222,3 +222,15 @@ Database job per merged PR (both jobs passed on each):
 [#21](https://github.com/uva-cs4971-f26/orange-09/actions/runs/42067812359/job/127386792486) coins ledger,
 [#22](https://github.com/uva-cs4971-f26/orange-09/actions/runs/42067351689/job/127385061271) teacher form,
 [#24](https://github.com/uva-cs4971-f26/orange-09/actions/runs/42071554188/job/127400537933) end screen.
+
+## UI audit, 2026-12-06 (Chromebook 1366×768 and phone 390×844)
+
+Nine screens at both sizes against the smoke test's mock: landing, the teacher's class page (games, students,
+insights), New game, student home, My progress, and a Quiz. Screenshots in
+[evidence/ui-audit-2026-12-06](evidence/ui-audit-2026-12-06/).
+
+- Fixed: on a phone the student header (logo, Home, My progress, Reading, Sign out) was 440 px wide, so the page
+  scrolled sideways, Sign out was cut off, and the game overlay left a strip of the page showing. The page links now
+  wrap to a second row under 860 px.
+- Fine as is: the roster and assignment tables scroll inside their cards on a phone; the game picker is two
+  columns of narrow cards; Chromebook layouts have no overflow or clipping.

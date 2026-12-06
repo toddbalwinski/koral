@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import { QuestionBankPicker } from '@/app/components/teacher/QuestionBankPicker'
+import { QuestionChoices } from '@/app/components/teacher/QuestionChoices'
 import { QuestionPicture } from '@/app/components/teacher/QuestionPicture'
 import { SetLabelsFields } from '@/app/components/teacher/SetLabelsFields'
 import { errorMessage } from '@/lib/errors'
@@ -27,7 +28,6 @@ import { saveToBank } from '@/lib/teacherBank'
 import type { GradeLevel } from '@/lib/types'
 
 /** The remove glyph on a row (the button carries an aria-label). */
-const REMOVE = '✕' // taste-skill-ignore: a text glyph, not emoji
 
 const KINDS: { value: Kind; label: string; note: string }[] = [
   {
@@ -537,7 +537,6 @@ export function QuestionBuilder({
                 const answerName = `${uid}-${question.key}-answer`
                 const kind = kindOf(question)
                 // Rows with no right-answer control: typed answers, items in order, matches.
-                const typed = ['text', 'number', 'order', 'match'].includes(question.type)
                 const limits = rowLimits(question)
                 const needs = questionNeeds(question)
                 const answer = draftAnswer(question)
@@ -674,151 +673,20 @@ export function QuestionBuilder({
                         />
                         {fieldError(issueKey.question(index, 'image'))}
 
-                        <div
-                          className="choice-list"
-                          role="group"
-                          aria-label={`${typed ? 'Answers' : 'Choices'} for question ${number}`}
-                        >
-                          {question.choices.map((choice, c) => {
-                            const choiceKey = issueKey.choice(index, c)
-                            const rowLabel =
-                              question.type === 'number'
-                                ? 'answer'
-                                : question.type === 'text'
-                                  ? `accepted answer ${c + 1}`
-                                  : question.type === 'order'
-                                    ? `item ${c + 1}`
-                                    : question.type === 'match'
-                                      ? `item ${c + 1}`
-                                      : `choice ${c + 1}`
-                            return (
-                              <div
-                                key={c}
-                                className={
-                                  question.type === 'match'
-                                    ? 'choice-row choice-row--pair'
-                                    : typed
-                                      ? 'choice-row choice-row--plain'
-                                      : 'choice-row'
-                                }
-                              >
-                                {question.type === 'multi' ? (
-                                  <input
-                                    type="checkbox"
-                                    checked={question.answerIndexes.includes(c)}
-                                    onChange={(e) =>
-                                      updateQuestion(index, {
-                                        answerIndexes: e.target.checked
-                                          ? [...question.answerIndexes, c]
-                                          : question.answerIndexes.filter((i) => i !== c),
-                                      })
-                                    }
-                                    aria-label={`Choice ${c + 1} is a right answer`}
-                                    {...errorProps(issueKey.question(index, 'answer'))}
-                                  />
-                                ) : (
-                                  !typed && (
-                                    <input
-                                      type="radio"
-                                      name={answerName}
-                                      checked={question.answerIndex === c}
-                                      onChange={() => updateQuestion(index, { answerIndex: c })}
-                                      aria-label={`Choice ${c + 1} is the correct answer`}
-                                      {...errorProps(issueKey.question(index, 'answer'))}
-                                    />
-                                  )
-                                )}
-                                <input
-                                  id={ids.choice(question, c)}
-                                  className="choice-input"
-                                  value={choice}
-                                  onChange={(e) =>
-                                    updateQuestion(index, {
-                                      choices: question.choices.map((v, i) =>
-                                        i === c ? e.target.value : v,
-                                      ),
-                                    })
-                                  }
-                                  onKeyDown={(e) => handleChoiceKey(e, index, question, c)}
-                                  placeholder={
-                                    question.type === 'number'
-                                      ? 'The answer, e.g. 12, 0.5 or 3/4'
-                                      : question.type === 'text'
-                                        ? `Accepted answer ${c + 1}`
-                                        : question.type === 'order'
-                                          ? c === 0
-                                            ? 'First item'
-                                            : `Item ${c + 1}`
-                                          : question.type === 'match'
-                                            ? `Item ${c + 1}, e.g. cat`
-                                            : `Choice ${c + 1}`
-                                  }
-                                  inputMode={question.type === 'number' ? 'decimal' : undefined}
-                                  aria-label={`Question ${number}, ${rowLabel}`}
-                                  maxLength={
-                                    question.type === 'number' ? LIMITS.number : LIMITS.choice
-                                  }
-                                  {...errorProps(choiceKey)}
-                                />
-                                {question.type === 'match' && (
-                                  <input
-                                    className="choice-input"
-                                    value={question.matches[c] ?? ''}
-                                    onChange={(e) =>
-                                      updateQuestion(index, {
-                                        matches: question.choices.map((_, i) =>
-                                          i === c ? e.target.value : (question.matches[i] ?? ''),
-                                        ),
-                                      })
-                                    }
-                                    placeholder="Matches with, e.g. kitten"
-                                    aria-label={`Question ${number}, what item ${c + 1} matches with`}
-                                    maxLength={LIMITS.choice}
-                                  />
-                                )}
-                                {question.choices.length > limits.min && (
-                                  <button
-                                    type="button"
-                                    className="button button--ghost button--small"
-                                    onClick={() =>
-                                      removeChoice(
-                                        index,
-                                        c,
-                                        ids.choice(
-                                          question,
-                                          Math.min(c, question.choices.length - 2),
-                                        ),
-                                      )
-                                    }
-                                    aria-label={`Remove ${rowLabel}`}
-                                  >
-                                    {REMOVE}
-                                  </button>
-                                )}
-                                {fieldError(choiceKey)}
-                              </div>
-                            )
-                          })}
-                          {fieldError(issueKey.question(index, 'choices'))}
-                          {fieldError(issueKey.question(index, 'answer'))}
-                        </div>
-                        <div className="button-row">
-                          {question.choices.length < limits.max && (
-                            <button
-                              type="button"
-                              className="button button--ghost button--small"
-                              onClick={() => {
-                                updateQuestion(index, { choices: [...question.choices, ''] })
-                                focusLater(ids.choice(question, question.choices.length))
-                              }}
-                            >
-                              {question.type === 'text' ? '+ Add another answer' : '+ Add choice'}
-                            </button>
-                          )}
-                          <span className="muted question-card-note">
-                            {KINDS.find((k) => k.value === kind)?.note}
-                          </span>
-                        </div>
+                        <QuestionChoices
+                          question={question}
+                          index={index}
+                          limits={limits}
+                          answerName={answerName}
+                          note={KINDS.find((k) => k.value === kind)?.note}
+                          choiceId={ids.choice}
+                          errorProps={errorProps}
+                          fieldError={fieldError}
+                          onUpdate={(patch) => updateQuestion(index, patch)}
+                          onRemoveChoice={(c, focusId) => removeChoice(index, c, focusId)}
+                          onChoiceKey={(e, c) => handleChoiceKey(e, index, question, c)}
+                          focusLater={focusLater}
+                        />
                         <label className="field question-why">
                           <span>
                             Why is it right?{' '}
