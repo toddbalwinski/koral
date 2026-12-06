@@ -1,103 +1,10 @@
-// Generated-format types for supabase/migrations. Regenerate from the live schema with:
-//   npx supabase gen types typescript --project-id <project-id> > src/lib/database.types.ts
+// Generated from supabase/migrations by scripts/gen-types.sh (npm run types:gen). Do not edit:
+// CI regenerates it and fails when this file is out of date.
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export type Database = {
   public: {
     Tables: {
-      client_errors: {
-        Row: {
-          created_at: string
-          id: number
-          message: string
-          stack: string | null
-          url: string | null
-          user_agent: string | null
-          user_id: string | null
-        }
-        Insert: {
-          created_at?: string
-          id?: never
-          message: string
-          stack?: string | null
-          url?: string | null
-          user_agent?: string | null
-          user_id?: string | null
-        }
-        Update: {
-          created_at?: string
-          id?: never
-          message?: string
-          stack?: string | null
-          url?: string | null
-          user_agent?: string | null
-          user_id?: string | null
-        }
-        Relationships: []
-      }
-      coin_ledger: {
-        Row: {
-          amount: number
-          cosmetic_id: string | null
-          created_at: string
-          game_id: string | null
-          id: string
-          question_id: string | null
-          reason: Database['public']['Enums']['coin_reason']
-          reef_catalog_id: string | null
-          reef_item_id: string | null
-          session_id: string | null
-          star_level: number | null
-          student_id: string
-        }
-        Insert: {
-          amount: number
-          cosmetic_id?: string | null
-          created_at?: string
-          game_id?: string | null
-          id?: string
-          question_id?: string | null
-          reason: Database['public']['Enums']['coin_reason']
-          session_id?: string | null
-          star_level?: number | null
-          student_id: string
-        }
-        Update: {
-          amount?: number
-          cosmetic_id?: string | null
-          created_at?: string
-          game_id?: string | null
-          id?: string
-          question_id?: string | null
-          reason?: Database['public']['Enums']['coin_reason']
-          session_id?: string | null
-          star_level?: number | null
-          student_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'coin_ledger_game_id_fkey'
-            columns: ['game_id']
-            isOneToOne: false
-            referencedRelation: 'game_instances'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'coin_ledger_session_id_fkey'
-            columns: ['session_id']
-            isOneToOne: false
-            referencedRelation: 'play_sessions'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'coin_ledger_student_id_fkey'
-            columns: ['student_id']
-            isOneToOne: false
-            referencedRelation: 'profiles'
-            referencedColumns: ['id']
-          },
-        ]
-      }
       class_members: {
         Row: {
           class_id: string
@@ -107,6 +14,7 @@ export type Database = {
           read_aloud: boolean
           student_id: string
         }
+        ComputedFields: never
         Insert: {
           class_id: string
           extra_time?: number
@@ -146,9 +54,9 @@ export type Database = {
           grade_level: number
           id: string
           join_code: string
+          join_locked: boolean
           leaderboard_enabled: boolean
           name: string
-          join_locked: boolean
           reef_enabled: boolean
           reef_goal_by: string | null
           reef_goal_reward: string | null
@@ -159,14 +67,15 @@ export type Database = {
           rewards_enabled: boolean
           teacher_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           grade_level: number
           id?: string
           join_code?: string
+          join_locked?: boolean
           leaderboard_enabled?: boolean
           name: string
-          join_locked?: boolean
           reef_enabled?: boolean
           reef_goal_by?: string | null
           reef_goal_reward?: string | null
@@ -182,8 +91,8 @@ export type Database = {
           grade_level?: number
           id?: string
           join_code?: string
-          leaderboard_enabled?: boolean
           join_locked?: boolean
+          leaderboard_enabled?: boolean
           name?: string
           reef_enabled?: boolean
           reef_goal_by?: string | null
@@ -205,6 +114,126 @@ export type Database = {
           },
         ]
       }
+      client_errors: {
+        Row: {
+          created_at: string
+          id: number
+          message: string
+          stack: string | null
+          url: string | null
+          user_agent: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: never
+          message: string
+          stack?: string | null
+          url?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          message?: string
+          stack?: string | null
+          url?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      coin_ledger: {
+        Row: {
+          amount: number
+          cosmetic_id: string | null
+          created_at: string
+          game_id: string | null
+          id: string
+          question_id: string | null
+          reason: Database['public']['Enums']['coin_reason']
+          reef_catalog_id: string | null
+          reef_item_id: string | null
+          session_id: string | null
+          star_level: number | null
+          student_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          cosmetic_id?: string | null
+          created_at?: string
+          game_id?: string | null
+          id?: string
+          question_id?: string | null
+          reason: Database['public']['Enums']['coin_reason']
+          reef_catalog_id?: string | null
+          reef_item_id?: string | null
+          session_id?: string | null
+          star_level?: number | null
+          student_id: string
+        }
+        Update: {
+          amount?: number
+          cosmetic_id?: string | null
+          created_at?: string
+          game_id?: string | null
+          id?: string
+          question_id?: string | null
+          reason?: Database['public']['Enums']['coin_reason']
+          reef_catalog_id?: string | null
+          reef_item_id?: string | null
+          session_id?: string | null
+          star_level?: number | null
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'coin_ledger_cosmetic_id_fkey'
+            columns: ['cosmetic_id']
+            isOneToOne: false
+            referencedRelation: 'cosmetic_items'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'coin_ledger_game_id_fkey'
+            columns: ['game_id']
+            isOneToOne: false
+            referencedRelation: 'game_instances'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'coin_ledger_reef_catalog_id_fkey'
+            columns: ['reef_catalog_id']
+            isOneToOne: false
+            referencedRelation: 'reef_catalog'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'coin_ledger_reef_item_id_fkey'
+            columns: ['reef_item_id']
+            isOneToOne: false
+            referencedRelation: 'reef_items'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'coin_ledger_session_id_fkey'
+            columns: ['session_id']
+            isOneToOne: false
+            referencedRelation: 'play_sessions'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'coin_ledger_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       cosmetic_items: {
         Row: {
           id: string
@@ -212,6 +241,7 @@ export type Database = {
           price: number
           slot: string
         }
+        ComputedFields: never
         Insert: {
           id: string
           name: string
@@ -231,16 +261,17 @@ export type Database = {
           archived_at: string | null
           created_at: string
           id: string
-          question_set: Json
+          question_set: NonNullable<Json>
           teacher_id: string
           title: string
           worksheet_id: string | null
         }
+        ComputedFields: never
         Insert: {
           archived_at?: string | null
           created_at?: string
           id?: string
-          question_set: Json
+          question_set: NonNullable<Json>
           teacher_id?: string
           title: string
           worksheet_id?: string | null
@@ -249,7 +280,7 @@ export type Database = {
           archived_at?: string | null
           created_at?: string
           id?: string
-          question_set?: Json
+          question_set?: NonNullable<Json>
           teacher_id?: string
           title?: string
           worksheet_id?: string | null
@@ -292,6 +323,7 @@ export type Database = {
           time_limit_seconds: number | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           class_id: string
           content_id: string
@@ -350,19 +382,37 @@ export type Database = {
         ]
       }
       join_attempts: {
-        Row: { student_id: string; tried_at: string }
-        Insert: { student_id: string; tried_at?: string }
-        Update: { student_id?: string; tried_at?: string }
-        Relationships: []
+        Row: {
+          student_id: string
+          tried_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          student_id: string
+          tried_at?: string
+        }
+        Update: {
+          student_id?: string
+          tried_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'join_attempts_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
       }
       play_answers: {
         Row: {
+          answer_list: string[] | null
           answer_text: string | null
           answered_at: string
           chosen_index: number | null
           chosen_indexes: number[] | null
           elapsed_ms: number | null
-          answer_list: string[] | null
           is_correct: boolean
           points: number
           question_id: string
@@ -371,13 +421,14 @@ export type Database = {
           speed_points: number | null
           streak_points: number | null
         }
+        ComputedFields: never
         Insert: {
+          answer_list?: string[] | null
           answer_text?: string | null
           answered_at?: string
           chosen_index?: number | null
           chosen_indexes?: number[] | null
           elapsed_ms?: number | null
-          answer_list?: string[] | null
           is_correct: boolean
           points?: number
           question_id: string
@@ -387,12 +438,12 @@ export type Database = {
           streak_points?: number | null
         }
         Update: {
+          answer_list?: string[] | null
           answer_text?: string | null
           answered_at?: string
           chosen_index?: number | null
           chosen_indexes?: number[] | null
           elapsed_ms?: number | null
-          answer_list?: string[] | null
           is_correct?: boolean
           points?: number
           question_id?: string
@@ -404,6 +455,36 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: 'play_answers_session_id_fkey'
+            columns: ['session_id']
+            isOneToOne: false
+            referencedRelation: 'play_sessions'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      play_question_starts: {
+        Row: {
+          question_id: string
+          round: number
+          session_id: string
+          started_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          question_id: string
+          round?: number
+          session_id: string
+          started_at?: string
+        }
+        Update: {
+          question_id?: string
+          round?: number
+          session_id?: string
+          started_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'play_question_starts_session_id_fkey'
             columns: ['session_id']
             isOneToOne: false
             referencedRelation: 'play_sessions'
@@ -425,6 +506,7 @@ export type Database = {
           student_id: string
           total: number
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           content_id?: string | null
@@ -484,6 +566,7 @@ export type Database = {
           name_locked: boolean
           role: Database['public']['Enums']['user_role'] | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_name?: string
@@ -502,6 +585,378 @@ export type Database = {
         }
         Relationships: []
       }
+      question_bank: {
+        Row: {
+          answer: string | null
+          answer_index: number | null
+          choices: NonNullable<Json>
+          created_at: string
+          grade_level: number
+          id: string
+          prompt: string
+          slug: string
+          subject: string
+          topic: string
+        }
+        ComputedFields: never
+        Insert: {
+          answer?: string | null
+          answer_index?: number | null
+          choices: NonNullable<Json>
+          created_at?: string
+          grade_level: number
+          id?: string
+          prompt: string
+          slug: string
+          subject: string
+          topic: string
+        }
+        Update: {
+          answer?: string | null
+          answer_index?: number | null
+          choices?: NonNullable<Json>
+          created_at?: string
+          grade_level?: number
+          id?: string
+          prompt?: string
+          slug?: string
+          subject?: string
+          topic?: string
+        }
+        Relationships: []
+      }
+      reef_catalog: {
+        Row: {
+          district: string
+          id: string
+          kind: string
+          name: string
+          price: number
+          size: string | null
+          unlock: number
+        }
+        ComputedFields: never
+        Insert: {
+          district?: string
+          id: string
+          kind: string
+          name: string
+          price: number
+          size?: string | null
+          unlock: number
+        }
+        Update: {
+          district?: string
+          id?: string
+          kind?: string
+          name?: string
+          price?: number
+          size?: string | null
+          unlock?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'reef_catalog_district_fkey'
+            columns: ['district']
+            isOneToOne: false
+            referencedRelation: 'reef_districts'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      reef_cheers: {
+        Row: {
+          cheered_on: string
+          reef_item_id: string
+          student_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cheered_on?: string
+          reef_item_id: string
+          student_id: string
+        }
+        Update: {
+          cheered_on?: string
+          reef_item_id?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'reef_cheers_reef_item_id_fkey'
+            columns: ['reef_item_id']
+            isOneToOne: false
+            referencedRelation: 'reef_items'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'reef_cheers_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      reef_districts: {
+        Row: {
+          h: number
+          id: string
+          name: string
+          w: number
+          x: number
+          y: number
+        }
+        ComputedFields: never
+        Insert: {
+          h: number
+          id: string
+          name: string
+          w: number
+          x: number
+          y: number
+        }
+        Update: {
+          h?: number
+          id?: string
+          name?: string
+          w?: number
+          x?: number
+          y?: number
+        }
+        Relationships: []
+      }
+      reef_items: {
+        Row: {
+          changed_at: string
+          class_id: string
+          created_at: string
+          id: string
+          item_id: string
+          level: number
+          owner_id: string | null
+          plot_id: string | null
+          x: number | null
+          y: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          changed_at?: string
+          class_id: string
+          created_at?: string
+          id?: string
+          item_id: string
+          level?: number
+          owner_id?: string | null
+          plot_id?: string | null
+          x?: number | null
+          y?: number | null
+        }
+        Update: {
+          changed_at?: string
+          class_id?: string
+          created_at?: string
+          id?: string
+          item_id?: string
+          level?: number
+          owner_id?: string | null
+          plot_id?: string | null
+          x?: number | null
+          y?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'reef_items_class_id_fkey'
+            columns: ['class_id']
+            isOneToOne: false
+            referencedRelation: 'classes'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'reef_items_item_id_fkey'
+            columns: ['item_id']
+            isOneToOne: false
+            referencedRelation: 'reef_catalog'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'reef_items_owner_id_fkey'
+            columns: ['owner_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'reef_items_plot_id_fkey'
+            columns: ['plot_id']
+            isOneToOne: false
+            referencedRelation: 'reef_plots'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      reef_last_seen: {
+        Row: {
+          class_id: string
+          seen_at: string
+          student_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          class_id: string
+          seen_at?: string
+          student_id: string
+        }
+        Update: {
+          class_id?: string
+          seen_at?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'reef_last_seen_class_id_fkey'
+            columns: ['class_id']
+            isOneToOne: false
+            referencedRelation: 'classes'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'reef_last_seen_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      reef_plots: {
+        Row: {
+          district: string
+          id: string
+          size: string
+          x: number
+          y: number
+        }
+        ComputedFields: never
+        Insert: {
+          district: string
+          id: string
+          size: string
+          x: number
+          y: number
+        }
+        Update: {
+          district?: string
+          id?: string
+          size?: string
+          x?: number
+          y?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'reef_plots_district_fkey'
+            columns: ['district']
+            isOneToOne: false
+            referencedRelation: 'reef_districts'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      reef_starter_claims: {
+        Row: {
+          claimed_at: string
+          class_id: string
+          student_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          claimed_at?: string
+          class_id: string
+          student_id: string
+        }
+        Update: {
+          claimed_at?: string
+          class_id?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'reef_starter_claims_class_id_fkey'
+            columns: ['class_id']
+            isOneToOne: false
+            referencedRelation: 'classes'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'reef_starter_claims_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      review_items: {
+        Row: {
+          due_on: string
+          game_id: string
+          question_id: string
+          step: number
+          student_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          due_on: string
+          game_id: string
+          question_id: string
+          step?: number
+          student_id: string
+        }
+        Update: {
+          due_on?: string
+          game_id?: string
+          question_id?: string
+          step?: number
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'review_items_game_id_fkey'
+            columns: ['game_id']
+            isOneToOne: false
+            referencedRelation: 'game_instances'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'review_items_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      review_sessions: {
+        Row: {
+          session_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          session_id: string
+        }
+        Update: {
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'review_sessions_session_id_fkey'
+            columns: ['session_id']
+            isOneToOne: true
+            referencedRelation: 'play_sessions'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       student_avatars: {
         Row: {
           accessory: string | null
@@ -510,6 +965,7 @@ export type Database = {
           species: string
           student_id: string
         }
+        ComputedFields: never
         Insert: {
           accessory?: string | null
           colour: string
@@ -524,19 +980,15 @@ export type Database = {
           species?: string
           student_id?: string
         }
-        Relationships: []
-      }
-      reef_starter_claims: {
-        Row: { class_id: string; claimed_at: string; student_id: string }
-        Insert: { class_id: string; claimed_at?: string; student_id: string }
-        Update: { class_id?: string; claimed_at?: string; student_id?: string }
-        Relationships: []
-      }
-      reef_last_seen: {
-        Row: { class_id: string; seen_at: string; student_id: string }
-        Insert: { class_id: string; seen_at?: string; student_id: string }
-        Update: { class_id?: string; seen_at?: string; student_id?: string }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: 'student_avatars_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: true
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
       }
       student_cosmetics: {
         Row: {
@@ -544,6 +996,7 @@ export type Database = {
           item_id: string
           student_id: string
         }
+        ComputedFields: never
         Insert: {
           bought_at?: string
           item_id: string
@@ -554,7 +1007,22 @@ export type Database = {
           item_id?: string
           student_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: 'student_cosmetics_item_id_fkey'
+            columns: ['item_id']
+            isOneToOne: false
+            referencedRelation: 'cosmetic_items'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'student_cosmetics_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
       }
       student_equipped: {
         Row: {
@@ -562,6 +1030,7 @@ export type Database = {
           slot: string
           student_id: string
         }
+        ComputedFields: never
         Insert: {
           item_id: string
           slot: string
@@ -572,52 +1041,56 @@ export type Database = {
           slot?: string
           student_id?: string
         }
-        Relationships: []
-      }
-      question_bank: {
-        Row: {
-          answer: string | null
-          answer_index: number | null
-          choices: Json
-          created_at: string
-          grade_level: number
-          id: string
-          prompt: string
-          slug: string
-          subject: string
-          topic: string
-        }
-        Insert: {
-          answer?: string | null
-          answer_index?: number | null
-          choices: Json
-          created_at?: string
-          grade_level: number
-          id?: string
-          prompt: string
-          slug: string
-          subject: string
-          topic: string
-        }
-        Update: {
-          answer?: string | null
-          answer_index?: number | null
-          choices?: Json
-          created_at?: string
-          grade_level?: number
-          id?: string
-          prompt?: string
-          slug?: string
-          subject?: string
-          topic?: string
-        }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: 'student_equipped_item_id_fkey'
+            columns: ['item_id']
+            isOneToOne: false
+            referencedRelation: 'cosmetic_items'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'student_equipped_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'student_equipped_student_id_item_id_fkey'
+            columns: ['student_id', 'item_id']
+            isOneToOne: false
+            referencedRelation: 'student_cosmetics'
+            referencedColumns: ['student_id', 'item_id']
+          },
+        ]
       }
       worksheet_drafts: {
-        Row: { created_at: string; id: string; teacher_id: string }
-        Insert: { created_at?: string; id?: string; teacher_id?: string }
-        Update: { created_at?: string; id?: string; teacher_id?: string }
-        Relationships: []
+        Row: {
+          created_at: string
+          id: string
+          teacher_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          teacher_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          teacher_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'worksheet_drafts_teacher_id_fkey'
+            columns: ['teacher_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
       }
       worksheets: {
         Row: {
@@ -627,6 +1100,7 @@ export type Database = {
           teacher_id: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -656,11 +1130,90 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      claim_worksheet_draft: { Args: never; Returns: number }
-      classmate_name: { Args: { full_name: string; flagged: boolean }; Returns: string }
-      delete_my_account: { Args: never; Returns: undefined }
-      delete_student_data: { Args: { target_class: string; student: string }; Returns: boolean }
-      equip_cosmetic: { Args: { slot: string; item_id: string | null }; Returns: undefined }
+      answer_key: { Args: { t: string }; Returns: string }
+      answer_number: { Args: { t: string }; Returns: number[] }
+      buy_cosmetic: { Args: { item_id: string }; Returns: number }
+      buy_reef_item: {
+        Args: {
+          at_x: number
+          at_y: number
+          item_id: string
+          on_plot?: string
+          target_class: string
+        }
+        Returns: number
+      }
+      cheer_reef_item: { Args: { reef_item: string }; Returns: number }
+      claim_reef_starter: {
+        Args: { item_id: string; on_plot: string; target_class: string }
+        Returns: undefined
+      }
+      claim_worksheet_draft: { Args: Record<PropertyKey, never>; Returns: number }
+      class_active_students: {
+        Args: { target_class: string }
+        Returns: {
+          student_id: string
+        }[]
+      }
+      class_avatars: {
+        Args: { target_class: string }
+        Returns: {
+          accessory: string
+          colour: string
+          display_name: string
+          pattern: string
+          species: string
+          student_id: string
+        }[]
+      }
+      class_goal_progress: {
+        Args: { class_id: string }
+        Returns: {
+          game_id: string
+          met_at: string
+          student_id: string
+        }[]
+      }
+      class_leaderboard: {
+        Args: { game_id: string }
+        Returns: {
+          is_me: boolean
+          points: number
+          score: number
+          student_name: string
+          total: number
+        }[]
+      }
+      class_reef: {
+        Args: { target_class: string }
+        Returns: {
+          active: number
+          average: number
+          unlocked: number
+        }[]
+      }
+      class_reef_average: { Args: { target_class: string }; Returns: number }
+      class_reef_items: {
+        Args: { target_class: string }
+        Returns: {
+          added_by: string
+          changed_at: string
+          cheered_today: boolean
+          cheers: number
+          id: string
+          item_id: string
+          level: number
+          mine: boolean
+          plot_id: string
+          spent: number
+          x: number
+          y: number
+        }[]
+      }
+      classmate_name: { Args: { flagged: boolean; full_name: string }; Returns: string }
+      delete_my_account: { Args: Record<PropertyKey, never>; Returns: undefined }
+      delete_student_data: { Args: { student: string; target_class: string }; Returns: boolean }
+      equip_cosmetic: { Args: { item_id: string; slot: string }; Returns: undefined }
       finish_play: {
         Args: { session_id: string }
         Returns: {
@@ -676,108 +1229,15 @@ export type Database = {
           student_id: string
           total: number
         }
-      }
-      class_reef: {
-        Args: { target_class: string }
-        Returns: { active: number; average: number; unlocked: number }[]
-      }
-      class_reef_items: {
-        Args: { target_class: string }
-        Returns: {
-          added_by: string | null
-          id: string
-          item_id: string
-          level: number
-          mine: boolean
-          spent: number
-          plot_id: string | null
-          changed_at: string
-          cheers: number
-          cheered_today: boolean
-          x: number | null
-          y: number | null
-        }[]
-      }
-      class_avatars: {
-        Args: { target_class: string }
-        Returns: {
-          accessory: string | null
-          colour: string
-          display_name: string
-          pattern: string
-          species: string
-          student_id: string
-        }[]
-      }
-      buy_reef_item: {
-        Args: {
-          target_class: string
-          item_id: string
-          at_x?: number
-          at_y?: number
-          on_plot?: string
+        SetofOptions: {
+          from: '*'
+          to: 'play_sessions'
+          isOneToOne: true
+          isSetofReturn: false
         }
-        Returns: number
-      }
-      flag_student_name: { Args: { student: string; flagged: boolean }; Returns: undefined }
-      purge_old_data: { Args: never; Returns: undefined }
-      rename_student: { Args: { student: string; new_name: string }; Returns: undefined }
-      release_worksheet_draft: { Args: { teacher: string }; Returns: undefined }
-      upgrade_reef_item: { Args: { reef_item: string }; Returns: number }
-      todays_review: {
-        Args: never
-        Returns: { game_id: string; game_title: string; question_id: string; step: number }[]
       }
       finish_review: { Args: { session_id: string }; Returns: number }
-      cheer_reef_item: { Args: { reef_item: string }; Returns: number }
-      set_student_supports: {
-        Args: {
-          target_class: string
-          target_student: string
-          extra: number
-          aloud: boolean
-          fewer: boolean
-        }
-        Returns: undefined
-      }
-      game_is_mine: { Args: { target_game: string }; Returns: boolean }
-      refresh_join_code: { Args: { target_class: string }; Returns: string }
-      start_question: {
-        Args: { session_id: string; question_id: string; round_number?: number }
-        Returns: undefined
-      }
-      claim_reef_starter: {
-        Args: { target_class: string; item_id: string; on_plot: string }
-        Returns: undefined
-      }
-      move_reef_item: {
-        Args: { reef_item: string; at_x?: number; at_y?: number; on_plot?: string }
-        Returns: undefined
-      }
-      remove_reef_item: { Args: { reef_item: string }; Returns: undefined }
-      buy_cosmetic: { Args: { item_id: string }; Returns: number }
-      class_leaderboard: {
-        Args: { game_id: string }
-        Returns: {
-          is_me: boolean
-          points: number
-          score: number
-          student_name: string
-          total: number
-        }[]
-      }
-      study_cards: {
-        Args: { game_id: string }
-        Returns: { answer: string; prompt: string; question_id: string }[]
-      }
-      class_goal_progress: {
-        Args: { class_id: string }
-        Returns: {
-          game_id: string
-          met_at: string
-          student_id: string
-        }[]
-      }
+      flag_student_name: { Args: { flagged: boolean; student: string }; Returns: undefined }
       game_goal_status: {
         Args: { game_id: string }
         Returns: {
@@ -785,35 +1245,27 @@ export type Database = {
           student_id: string
         }[]
       }
-      generate_join_code: { Args: never; Returns: string }
-      my_coin_balance: { Args: never; Returns: number }
-      play_rewards: {
-        Args: { session_id: string }
-        Returns: {
-          coins_awarded: number
-          previous_best_stars: number
-          stars: number | null
-        }[]
-      }
+      game_is_mine: { Args: { target_game: string }; Returns: boolean }
+      generate_join_code: { Args: Record<PropertyKey, never>; Returns: string }
       get_game_for_play: {
         Args: { game_id: string }
         Returns: {
           endless: boolean
-          lives: number | null
+          lives: number
           question_set: Json
+          read_aloud: boolean
           reveal_answers: boolean
           shuffle_choices: boolean
           shuffle_questions: boolean
           speed_bonus: boolean
-          read_aloud: boolean
           template: Database['public']['Enums']['game_template']
-          time_limit_seconds: number | null
+          time_limit_seconds: number
           title: string
         }[]
       }
       in_class: { Args: { target_class: string }; Returns: boolean }
       is_my_student: { Args: { target_student: string }; Returns: boolean }
-      is_teacher: { Args: never; Returns: boolean }
+      is_teacher: { Args: Record<PropertyKey, never>; Returns: boolean }
       join_class: {
         Args: { code: string }
         Returns: {
@@ -834,7 +1286,48 @@ export type Database = {
           rewards_enabled: boolean
           teacher_id: string
         }
+        SetofOptions: {
+          from: '*'
+          to: 'classes'
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
+      move_reef_item: {
+        Args: { at_x: number; at_y: number; on_plot?: string; reef_item: string }
+        Returns: undefined
+      }
+      my_coin_balance: { Args: Record<PropertyKey, never>; Returns: number }
+      play_meets_goal: {
+        Args: {
+          game: Omit<
+            Database['public']['Tables']['game_instances']['Row'],
+            Database['public']['Tables']['game_instances']['ComputedFields']
+          >
+          play: Omit<
+            Database['public']['Tables']['play_sessions']['Row'],
+            Database['public']['Tables']['play_sessions']['ComputedFields']
+          >
+        }
+        Returns: boolean
+      }
+      play_rewards: {
+        Args: { session_id: string }
+        Returns: {
+          coins_awarded: number
+          previous_best_stars: number
+          stars: number
+        }[]
+      }
+      purge_old_data: { Args: Record<PropertyKey, never>; Returns: undefined }
+      reef_in_a_district: { Args: { at_x: number; at_y: number }; Returns: boolean }
+      reef_items_for: { Args: { average: number }; Returns: number }
+      reef_spender: { Args: { target_class: string }; Returns: number }
+      refresh_join_code: { Args: { target_class: string }; Returns: string }
+      release_worksheet_draft: { Args: { teacher: string }; Returns: undefined }
+      remove_reef_item: { Args: { reef_item: string }; Returns: undefined }
+      rename_student: { Args: { new_name: string; student: string }; Returns: undefined }
+      review_interval: { Args: { new_step: number }; Returns: number }
       save_question_set: {
         Args: { content_id: string; new_question_set: Json; new_title: string }
         Returns: string
@@ -849,40 +1342,81 @@ export type Database = {
           name_locked: boolean
           role: Database['public']['Enums']['user_role'] | null
         }
+        SetofOptions: {
+          from: '*'
+          to: 'profiles'
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      set_student_supports: {
+        Args: {
+          aloud: boolean
+          extra: number
+          fewer: boolean
+          target_class: string
+          target_student: string
+        }
+        Returns: undefined
       }
       start_play: { Args: { game_id: string; only_ids?: string[] }; Returns: string }
+      start_question: {
+        Args: { question_id: string; round_number?: number; session_id: string }
+        Returns: undefined
+      }
+      study_cards: {
+        Args: { game_id: string }
+        Returns: {
+          answer: string
+          prompt: string
+          question_id: string
+        }[]
+      }
       submit_answer: {
         Args: {
+          answer_list?: string[]
           answer_text?: string
           chosen_index?: number
           chosen_indexes?: number[]
-          answer_list?: string[]
           elapsed_ms?: number
           question_id: string
           round_number?: number
           session_id: string
         }
         Returns: {
-          correct_index: number | null
-          correct_indexes: number[] | null
-          correct_text: string | null
-          explanation: string | null
+          correct_index: number
+          correct_indexes: number[]
+          correct_text: string
+          explanation: string
           is_correct: boolean
           points: number
-          recorded_index: number | null
+          recorded_index: number
         }[]
       }
       teaches_class: { Args: { target_class: string }; Returns: boolean }
+      todays_review: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          game_id: string
+          game_title: string
+          question_id: string
+          step: number
+        }[]
+      }
+      upgrade_reef_item: { Args: { reef_item: string }; Returns: number }
     }
     Enums: {
       coin_reason:
-        | 'first_correct'
-        | 'star_milestone'
-        | 'purchase'
-        | 'reef_purchase'
-        | 'reef_refund'
-        | 'review'
-      game_template: 'target-shoot' | 'fish-catch' | 'boat-race' | 'reef-runner' | 'quiz' | 'bubble-pop' | 'pearl-drop' | 'angler-light'
+        'first_correct' | 'star_milestone' | 'purchase' | 'reef_purchase' | 'reef_refund' | 'review'
+      game_template:
+        | 'target-shoot'
+        | 'fish-catch'
+        | 'boat-race'
+        | 'reef-runner'
+        | 'quiz'
+        | 'bubble-pop'
+        | 'pearl-drop'
+        | 'angler-light'
       user_role: 'teacher' | 'student'
     }
     CompositeTypes: {
@@ -891,18 +1425,128 @@ export type Database = {
   }
 }
 
-type DefaultSchema = Database['public']
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
 
-export type Tables<T extends keyof DefaultSchema['Tables']> = DefaultSchema['Tables'][T]['Row']
-export type TablesInsert<T extends keyof DefaultSchema['Tables']> = DefaultSchema['Tables'][T]['Insert']
-export type TablesUpdate<T extends keyof DefaultSchema['Tables']> = DefaultSchema['Tables'][T]['Update']
-export type Enums<T extends keyof DefaultSchema['Enums']> = DefaultSchema['Enums'][T]
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, 'public'>]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema['Tables'] & DefaultSchema['Views'])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema['Tables'] & DefaultSchema['Views'])
+    ? (DefaultSchema['Tables'] & DefaultSchema['Views'])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema['Tables'] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
+    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema['Tables'] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
+    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    keyof DefaultSchema['Enums'] | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums']
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums'][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema['Enums']
+    ? DefaultSchema['Enums'][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    keyof DefaultSchema['CompositeTypes'] | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes']
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes'][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema['CompositeTypes']
+    ? DefaultSchema['CompositeTypes'][PublicCompositeTypeNameOrOptions]
+    : never
 
 export const Constants = {
   public: {
     Enums: {
-      coin_reason: ['first_correct', 'star_milestone', 'purchase', 'reef_purchase', 'reef_refund', 'review'],
-      game_template: ['target-shoot', 'fish-catch', 'boat-race', 'reef-runner', 'quiz', 'bubble-pop', 'pearl-drop', 'angler-light'],
+      coin_reason: [
+        'first_correct',
+        'star_milestone',
+        'purchase',
+        'reef_purchase',
+        'reef_refund',
+        'review',
+      ],
+      game_template: [
+        'target-shoot',
+        'fish-catch',
+        'boat-race',
+        'reef-runner',
+        'quiz',
+        'bubble-pop',
+        'pearl-drop',
+        'angler-light',
+      ],
       user_role: ['teacher', 'student'],
     },
   },
