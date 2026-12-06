@@ -2,6 +2,12 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Stages inside a round - `stages`
+
+- A round of 6 or more questions is played in thirds: stages 2 and 3 open with a "Stage 2 of 3" notice, and the
+  per-game twists get busier each stage (game-design §3.2). Not in endless games. upgrade-plan chunk 7 and 8.1
+  marked done.
+
 ## Per-game twists - `game-twists`
 
 - Fish Catch: fish swim faster with the streak and a wrong tap scatters the school. Target Shoot: targets

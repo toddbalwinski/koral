@@ -109,10 +109,10 @@ stars, coins and the reef are strong; the minute-to-minute play is the weak part
 Keep the rules that matter: the server grades and scores, scenes never see answers, reduced motion is
 respected, and anything that changes points or coins goes through `submit_answer()` / `finish_play()`.
 
-- [ ] **7.1 Game-feel spec v2** [Opus]: add a section to `game-design.md` for (a) a per-game twist so each game
+- [x] **7.1 Game-feel spec v2** (DONE 2026-12-06: game-design §3.1-3.2) [Opus]: add a section to `game-design.md` for (a) a per-game twist so each game
       plays differently, (b) stages inside a round, (c) power-ups. Decide which effects are visual only and which
       need the server (anything that changes points does). Set fps budgets.
-- [ ] **7.2 Stages inside a round** [Opus for the base, Sonnet per game]: split a round into three stages in
+- [x] **7.2 Stages inside a round** (DONE 2026-12-06: stage notices in `QuestionScene`, twists get busier per stage; no separate stage card screen) [Opus for the base, Sonnet per game]: split a round into three stages in
       `QuestionScene` (e.g. questions 1-4, 5-8, 9-10) with a short stage card between them, a faster or busier
       scene each stage, and a "big question" at the end with its own build-up. Pure pacing helper with tests
       (like `pacing.ts`), no server change.
@@ -122,19 +122,19 @@ respected, and anything that changes points or coins goes through `submit_answer
       the timer still decides timeouts). Target Shoot: targets move in later stages, and a bullseye zone on the
       right target gives a bigger effect. Boat Race: race a ghost of your own best run, and rival boats react
       to your streak.
-- [ ] **7.4 Power-ups** [Opus]: every 3 right answers in a row, pick one of two: shield (the next wrong answer
+- [x] **7.4 Power-ups** (DONE 2026-12-06: Big questions, shield, slow-mo: #91, #95) [Opus]: every 3 right answers in a row, pick one of two: shield (the next wrong answer
       doesn't break the streak), slow-mo (more time on the next question, capped and checked on the server),
       or double effects. The streak and time ones need `submit_answer()` support and a migration; design
       them first, then build.
-- [ ] **7.5 A new game with a real loop: Reef Defense** [Opus]: tower defense between questions. Right
+- [x] **7.5 A new game with a real loop: Reef Defense** (DONE 2026-12-06: #93) [Opus]: tower defense between questions. Right
       answers earn coral; spend it to place defenders on a path while sea urchins drift in; a wave starts after
       each question. Gives students a choice to make, not just an answer to tap. Follow the new-template recipe
       in CLAUDE.md; pure wave rules in a tested helper (like `race.ts`). Backlog #12.
-- [ ] **7.6 Typed answers in arcade games** [Opus]: the HTML answer panel over the canvas (roadmap 5, §2c),
+- [x] **7.6 Typed answers in arcade games** (DONE 2026-12-06: #92) [Opus]: the HTML answer panel over the canvas (roadmap 5, §2c),
       so typed-word and number questions stop forcing the Quiz template.
-- [ ] **7.7 Sound** [Sonnet]: a short music loop per game (Web Audio, like `sound.ts`), a volume control, and a
+- [x] **7.7 Sound** (DONE 2026-12-06: #89) [Sonnet]: a short music loop per game (Web Audio, like `sound.ts`), a volume control, and a
       tick for the last 3 seconds of the timer (backlog 9, 13). Off with mute.
-- [ ] **7.8 Check** [Sonnet]: `npm run perf` for every changed scene (stay within 5% of
+- [x] **7.8 Check** (DONE 2026-12-06: perf-baseline) [Sonnet]: `npm run perf` for every changed scene (stay within 5% of
       `perf-baseline.md`), reduced-motion pass, smoke test still green.
 
 ## Chunk 8: a better-looking, easier UI
@@ -142,7 +142,7 @@ respected, and anything that changes points or coins goes through `submit_answer
 The `cleanup-and-polish` pass removed emoji, gradients and the violet accent and left 10 taste-skill WARNs. The
 next step is to look at every screen as a student (age 8-10, often a Chromebook) and as a busy teacher.
 
-- [ ] **8.1 Screenshot audit** [Sonnet] (started in `ui-upgrade`: student home, teacher class page, Quiz): run the app with `?demo` (teacher, Ana, newcomer), screenshot every
+- [x] **8.1 Screenshot audit** (DONE 2026-12-06: #94) [Sonnet] (started in `ui-upgrade`: student home, teacher class page, Quiz): run the app with `?demo` (teacher, Ana, newcomer), screenshot every
       screen at 1366x768 (Chromebook) and 390x844 (phone), and list problems per screen in
       `context/ui-audit.md`: crowded layouts, small tap targets, too much text for kids, missing empty and loading
       states, inconsistent buttons.
