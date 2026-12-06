@@ -14,7 +14,8 @@
 ## Unverified
 
 - Hosted project (checked 2026-12-06): every migration on `main` is applied, through
-  `20261206000000_game_is_mine_private` (applied with the MCP tool on 2026-12-06), and the history table records
+  `20261206000002_big_questions_shield` (`teacher_bank` and `big_questions_shield` applied with the MCP tool on
+  2026-12-06, right after #90 and #91 merged), and the history table records
   each under its repo version. The history also has
   `20261203000002_puffer_launch_template` (the `puffer-launch` enum value) from the `puffer-launch` branch, which has no PR and isn't on `main`: harmless,
   but merge or drop that branch knowing the hosted enum already has the value, and repair it before turning on the

@@ -456,3 +456,19 @@
   font-weight: 700;
   color: var(--accent-ink);
 }
+
+/* A typed question in an arcade game: the answer card over the canvas (TypedAnswerPanel). */
+.typed-panel {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  /* Solid: the canvas behind still shows the last question's prompt and count. */
+  border-radius: 16px;
+  background: rgb(6 44 85);
+}
+
+.typed-panel .quiz {
+  width: min(100%, 520px);
+}

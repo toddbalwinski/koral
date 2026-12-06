@@ -15,6 +15,13 @@ export type GameEventMap = {
   'question-timed': { questionId: string; round: number }
   /** Game → React: the player picked an answer. React grades it and replies with one of the next two. */
   answer: AnswerSubmission
+  /**
+   * Game → React: a typed question (a word or a number) is up, so React shows its answer panel
+   * over the canvas; null hides the panel when the game moves on.
+   */
+  'typed-question': { questionId: string; prompt: string; type: 'text' | 'number' } | null
+  /** React → game: the player's typed answer for the question in the panel. */
+  'typed-answer': { text: string }
   /** React → game: how the answer was graded. */
   'answer-result': AnswerResult
   /** React → game: grading failed (e.g. offline), so the player should try again. */

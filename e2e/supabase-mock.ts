@@ -145,13 +145,17 @@ const db: Record<string, Row[]> = {
         version: 1,
         title: 'Fractions of a set',
         gradeLevel: 4,
-        questions: Array.from({ length: 6 }, (_, i) => ({
-          id: `f${i + 1}`,
-          prompt: `What is 1/2 of ${(i + 2) * 2}?`,
-          choices: [`${i + 2}`, `${i + 3}`],
-          answerIndex: 0,
-          topic: 'Halves',
-        })),
+        questions: [
+          ...Array.from({ length: 6 }, (_, i) => ({
+            id: `f${i + 1}`,
+            prompt: `What is 1/2 of ${(i + 2) * 2}?`,
+            choices: [`${i + 2}`, `${i + 3}`],
+            answerIndex: 0,
+            topic: 'Halves',
+          })),
+          // Typed, so Fish Catch asks it in the answer panel over the game.
+          { id: 'f7', type: 'number', prompt: 'Type half of 20.', answer: '10', topic: 'Halves' },
+        ],
       },
       archived_at: null,
       subject: null,

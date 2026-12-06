@@ -55,6 +55,8 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
   speed bonus is on, and a streak badge. Every fifth answer is a **Big question** worth double points. Due dates show as gentle nudges, never errors.
 - **Quiz**: one question card at a time, for every question type. Tap a choice (or keys 1-4); type a word or a
   number, tick every right answer, put items in order, or match pairs, then Check. The blank fills in with the answer.
+- Answer typed word and number questions inside the arcade games too (all but Reef Runner): an answer box comes up
+  over the game.
 - Reef Runner: steer a turtle into the lane with the right answer (arrows, A/D, 1-4, tap, swipe; ↑ or swipe up
   answers early). It swims continuously from gate to gate, scores points with a streak bonus, ends on
   "Level complete!" or when lives run out, and in endless mode keeps going with a running gate count and
@@ -105,5 +107,5 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
 
 ## Not built yet
 
-Typed answers in the arcade games, live hosted mode, guest join, limits on who may become a teacher (P2), and
+Live hosted mode, guest join, limits on who may become a teacher (P2), and
 hosting/deployment. See [roadmap.md](roadmap.md) and [backlog.md](backlog.md).

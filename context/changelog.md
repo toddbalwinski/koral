@@ -2,6 +2,16 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Typed answers in the arcade games - `arcade-typed`
+
+- Typed word and number questions (no picture) now play in every arcade game except Reef Runner, which never stops
+  moving. The scene skips drawing them and sends `typed-question`; React's `TypedAnswerPanel` shows the prompt and an
+  answer box over the canvas and sends `typed-answer`. The scene times, locks and grades it like a tap (timer, speed
+  bonus, Big question, combo), and the panel shows Right / Not quite with the answer.
+- While the panel is up the game's keys are off (and Phaser's capture of arrows and Space), so the student can type.
+- `playsInArcade(question, template)` / `templateFits()` decide it; the game picker greys out only the games that
+  can't play a set. Template cards list "typed word or number". The smoke test previews Fish Catch with a typed question.
+
 ## Big questions and the shield - `stages-powerups`
 
 - Every fifth answer in a play is a **Big question**: base and speed points count double (game-design §3.1).

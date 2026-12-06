@@ -25,7 +25,7 @@ export const GAME_TEMPLATES: Record<GameTemplateId, GameTemplateInfo> = {
     description: 'Tap the target with the right answer.',
     howToPlay: 'Tap the target with the right answer.',
     scoring: 'correct',
-    worksWith: 'Multiple choice, true/false, fill in the blank (word bank)',
+    worksWith: 'Multiple choice, true/false, fill in the blank, typed word or number',
   },
   'reef-runner': {
     id: 'reef-runner',
@@ -42,7 +42,7 @@ export const GAME_TEMPLATES: Record<GameTemplateId, GameTemplateInfo> = {
     description: 'Catch the fish that swims with the right answer.',
     howToPlay: 'Tap the fish with the right answer.',
     scoring: 'correct',
-    worksWith: 'Multiple choice, true/false, fill in the blank (word bank)',
+    worksWith: 'Multiple choice, true/false, fill in the blank, typed word or number',
   },
   'boat-race': {
     id: 'boat-race',
@@ -50,7 +50,7 @@ export const GAME_TEMPLATES: Record<GameTemplateId, GameTemplateInfo> = {
     description: 'Race the other boats. Right answers make you faster!',
     howToPlay: 'Tap the buoy with the right answer to speed up your boat.',
     scoring: 'correct',
-    worksWith: 'Multiple choice, true/false, fill in the blank (word bank)',
+    worksWith: 'Multiple choice, true/false, fill in the blank, typed word or number',
   },
   'bubble-pop': {
     id: 'bubble-pop',
@@ -58,7 +58,7 @@ export const GAME_TEMPLATES: Record<GameTemplateId, GameTemplateInfo> = {
     description: 'Pop the bubble with the right answer.',
     howToPlay: 'Tap the bubble with the right answer to pop it.',
     scoring: 'correct',
-    worksWith: 'Multiple choice, true/false, fill in the blank (word bank)',
+    worksWith: 'Multiple choice, true/false, fill in the blank, typed word or number',
   },
   'pearl-drop': {
     id: 'pearl-drop',
@@ -67,7 +67,7 @@ export const GAME_TEMPLATES: Record<GameTemplateId, GameTemplateInfo> = {
     howToPlay:
       'Slide the clam under the right pearl: ← → (or A/D), drag, or tap a column. Press ↑ or tap the clam to catch it now.',
     scoring: 'correct',
-    worksWith: 'Multiple choice, true/false, fill in the blank (word bank)',
+    worksWith: 'Multiple choice, true/false, fill in the blank, typed word or number',
   },
   'angler-light': {
     id: 'angler-light',
@@ -76,7 +76,7 @@ export const GAME_TEMPLATES: Record<GameTemplateId, GameTemplateInfo> = {
     howToPlay:
       'Tap the fish with the right answer, or steer the light (arrow keys or drag) and press Space.',
     scoring: 'correct',
-    worksWith: 'Multiple choice, true/false, fill in the blank (word bank)',
+    worksWith: 'Multiple choice, true/false, fill in the blank, typed word or number',
   },
   quiz: {
     id: 'quiz',
