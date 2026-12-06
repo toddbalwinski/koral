@@ -16,8 +16,8 @@
 - Hosted project (checked 2026-12-06): every migration on `main` is applied, through
   `20261203000001_attempt_details`, and the history table records each under its repo version (the last two were
   pasted in the SQL editor and recorded by hand on 2026-12-06). The history also has
-  `20261203000002_puffer_launch_template` (the `puffer-launch` enum value) from the unmerged PR #79: harmless,
-  but merge or drop that PR knowing the hosted enum already has the value. `koral-purge-old-data` runs daily at
+  `20261203000002_puffer_launch_template` (the `puffer-launch` enum value) from the `puffer-launch` branch, which has no PR and isn't on `main`: harmless,
+  but merge or drop that branch knowing the hosted enum already has the value. `koral-purge-old-data` runs daily at
   03:15 UTC; the functions' owner (`postgres`) may delete from `auth.users`; `draft-questions` v2 (draft refunds)
   is deployed and answers "not set up yet" until `ANTHROPIC_API_KEY` is set as a function secret. Not yet
   exercised there with real accounts: renaming/flagging, deleting a student's data, and a failed draft being

@@ -13,8 +13,8 @@ done. In order:
 
 - [x] Record `goal_progress` and `attempt_details` in the hosted migration history (2026-12-06).
 - [ ] **Set the `ANTHROPIC_API_KEY` function secret** so worksheet drafting works (see known-issues).
-- [ ] **Open PRs:** review #79 (art update for every arcade game; its `puffer-launch` enum value is already on
-      the hosted project) and Dependabot #69.
+- [x] Merge the open PRs (#69, #79, #80, #81) on 2026-12-06.
+- [ ] **`puffer-launch` branch:** its enum value is already on the hosted project; open a PR for it or drop it.
 - [ ] **Live click-through** (item 1): seed the "ting" class (`supabase/seed/fake-class.sql`), walk every screen
       on the hosted project, check `client_errors`, record results in [qa-evidence.md](qa-evidence.md), then
       `fake-class-remove.sql`.
