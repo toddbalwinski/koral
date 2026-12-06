@@ -25,7 +25,7 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
   any question in the teacher's own bank, which they can share with every Koral teacher; the bank picker shows Koral's
   bank, My questions, and Shared by teachers.
 - Create games from a set in a short form: question set, game (cards with cover art, description, and question
-  types; the seven arcade games are greyed out for sets with typed or pick-all questions, which play in **Quiz**), due date, difficulty preset (Relaxed / Standard / Challenge; Standard by default, a 30 s timer), and a
+  types; the arcade games are greyed out for sets they can't play (pick-all, order, match, pictures), which play in **Quiz**), due date, difficulty preset (Relaxed / Standard / Challenge; Standard by default, a 30 s timer), and a
   goal (finish the game, or at least 50-100% correct), with a sentence summarizing what students will get.
   "More options" (collapsed) holds the game name, reveal-answers, shuffles, the timer (10-60 s), the speed
   bonus, and Reef Runner's lives, endless mode, and endless 3-star target; changing one shows "Custom". Edit settings or questions later (changes are versioned
@@ -51,7 +51,7 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
 - Sign in, choose the Student role, and join a class with its code. Home says what to play next ("Fractions was due
   Nov 3. You can still play it.") and shows each game as a card with cover art, best score, and Play.
 - Play assigned games (Target Shoot, Fish Catch, Boat Race, Reef Runner, Bubble Pop, Pearl Drop, Angler Light,
-  Quiz) with sound and each game's own background music (one mute for both; a tick in a timer's last 3 s), a timer when set, points when the
+  Reef Defense, Quiz) with sound and each game's own background music (one mute for both; a tick in a timer's last 3 s), a timer when set, points when the
   speed bonus is on, and a streak badge. Every fifth answer is a **Big question** worth double points. Due dates show as gentle nudges, never errors.
 - **Quiz**: one question card at a time, for every question type. Tap a choice (or keys 1-4); type a word or a
   number, tick every right answer, put items in order, or match pairs, then Check. The blank fills in with the answer.
@@ -63,6 +63,8 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
   a personal best.
 - Pearl Drop: answers sink as pearls; slide the clam under the right one (← →, drag, or tap a column). Angler
   Light: the lure lights nearby fish in the dark; tap a fish, or steer and press Space.
+- Reef Defense: an urchin drifts toward the reef each question; tap the coral tower with the right answer (or
+  1-4) to pop it with a bubble.
 - Get layered feedback on every answer (squash, particle burst, score pop-up, ✓/✗ badges, a combo badge from 3 in a row),
   a "Ready?" pause before the first question (any tap or key skips it), and keys 1-4 in every game. With
   reduced motion turned on there is no shake, particles, or ambient movement.

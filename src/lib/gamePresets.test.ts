@@ -28,6 +28,7 @@ const TEMPLATES: GameTemplateId[] = [
   'bubble-pop',
   'pearl-drop',
   'angler-light',
+  'reef-defense',
 ]
 const TIMED: GameTemplateId[] = [
   'target-shoot',
@@ -36,6 +37,7 @@ const TIMED: GameTemplateId[] = [
   'bubble-pop',
   'pearl-drop',
   'angler-light',
+  'reef-defense',
 ]
 
 describe('presets (§8)', () => {

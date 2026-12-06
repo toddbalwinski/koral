@@ -77,6 +77,7 @@ Same method, 60 s per game. Threshold = 95% of the baseline mean.
 | Bubble Pop   | 60 (20 s run)     | 56.4      | not measured   |
 | Pearl Drop   | 59.9 (2026-12-02) | 56.9      | not measured   |
 | Angler Light | 59.9 (2026-12-02) | 56.9      | not measured   |
+| Reef Defense | 59.7 (2026-12-06) | 56.7      | not measured   |
 
 All within 5%. Target Shoot has the least margin now (about 3.5% below its baseline on WebGL); keep its effects as
 they are or cheaper. Reef Runner got faster: the kit's burst replaced its 10-bubble swirl burst.
@@ -84,7 +85,7 @@ they are or cheaper. Reef Runner got faster: the kit's burst replaced its 10-bub
 ## Re-running
 
 ```sh
-npm run perf                               # all seven arcade games, SwiftShader WebGL, 4x, 60 s each
+npm run perf                               # all eight arcade games, SwiftShader WebGL, 4x, 60 s each
 RENDERER=canvas npm run perf               # Canvas renderer
 PERF_SECONDS=20 npm run perf -- reef-runner
 REDUCED=1 npm run perf                     # with prefers-reduced-motion

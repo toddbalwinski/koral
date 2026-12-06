@@ -2,6 +2,18 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Reef Defense - `reef-defense`
+
+- A new arcade game: one spiky urchin per question drifts along a lane toward the reef. Each coral tower carries an
+  answer; tap the right one (or press 1-4) to fire a bubble that pops the urchin. A wrong tower's bubble fizzles and
+  the right tower lights up. With a timer the urchin reaches the reef just as time runs out; without one it stops
+  short and waits. Nothing is lost when it arrives (game-design §1.6).
+- Built like the others: one painted background plus one small reef texture, one atlas (urchin, tower), a pooled
+  bubble, reduced motion (no drift, spin or bubbles; the urchin just disappears), rules in `defense.ts` (tested).
+  Plays typed questions in the answer panel too.
+- Migration `20261206000003_reef_defense_template.sql` (enum value only), cover, template card, perf harness entry:
+  59.7 fps on SwiftShader WebGL at 4x throttle.
+
 ## Typed answers in the arcade games - `arcade-typed`
 
 - Typed word and number questions (no picture) now play in every arcade game except Reef Runner, which never stops

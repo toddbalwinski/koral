@@ -195,6 +195,7 @@ Helper predicates for RLS: `is_teacher()`, `teaches_class()`, `in_class()`, `is_
 | `20261203000001_attempt_details`                    | `play_answers.elapsed_ms`, `speed_points`, `streak_points`; `submit_answer` records them                             |
 | `20261206000000_game_is_mine_private`               | `game_is_mine()` no longer callable through the API (only definer functions use it)                                  |
 | `20261206000001_teacher_bank`                       | Set subject/tags (`label_question_set`), `teacher_questions` (own bank, shareable with teachers)                     |
+| `20261206000003_reef_defense_template`              | `reef-defense` game template enum value                                                                              |
 | `20261206000002_big_questions_shield`               | Every 5th answer counts double; Reef Runner shield (5 in a row absorbs a wrong answer); `submit_answer` returns both |
 
 Never edit an applied migration; add a new one and regenerate `database.types.ts` (`npm run types:gen`).
