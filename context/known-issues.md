@@ -13,20 +13,20 @@
 
 ## Unverified
 
-- Hosted project (checked 2026-12-02): every migration through `20261202000003_angler_light_template` is applied
-  and recorded under its repo version; `koral-purge-old-data` runs daily at 03:15 UTC; the functions' owner
-  (`postgres`) may delete from `auth.users`; `draft-questions` v2 (draft refunds) is deployed. Not yet exercised
-  there with real accounts: renaming/flagging, deleting a student's data, and a failed draft being given back.
+- Hosted project (checked 2026-12-06): every migration on `main` is applied, through
+  `20261203000001_attempt_details`, and the history table records each under its repo version (the last two were
+  pasted in the SQL editor and recorded by hand on 2026-12-06). The history also has
+  `20261203000002_puffer_launch_template` (the `puffer-launch` enum value) from the unmerged PR #79: harmless,
+  but merge or drop that PR knowing the hosted enum already has the value. `koral-purge-old-data` runs daily at
+  03:15 UTC; the functions' owner (`postgres`) may delete from `auth.users`; `draft-questions` v2 (draft refunds)
+  is deployed and answers "not set up yet" until `ANTHROPIC_API_KEY` is set as a function secret. Not yet
+  exercised there with real accounts: renaming/flagging, deleting a student's data, and a failed draft being
+  given back.
 
 - The teacher and student screens against the real Supabase project got only a partial manual pass;
   the full flows were verified against a mock API and the SQL in a local Postgres. Not yet tried on the hosted
   project at all: the UI pass, the question builder, the new question types, the Quiz game, teacher insights and
   student profiles, CSV import/export, read-aloud, explanations, and practice from home.
-- Hosted database (2026-12-02): every migration through `20261203000001_attempt_details` is applied. The last two
-  (`goal_progress`, `attempt_details`) were pasted in the SQL editor; record them in
-  `supabase_migrations.schema_migrations` (version, name) so `supabase db push` doesn't send them again. The
-  `draft-questions` edge function is deployed; it answers "not set up yet" until `ANTHROPIC_API_KEY` is set as a
-  function secret (`supabase secrets set ANTHROPIC_API_KEY=...`).
 - Fish Catch with 4 choices on small phone screens.
 - Offline answers (`offline-answers`) retry for about 2 minutes, then fall back to "Oops, tap again". Checked
   with the mock and Playwright's offline mode, not on real school Wi-Fi. With a timer on, an answer that arrives
@@ -35,16 +35,14 @@
 - Every game on a real school Chromebook. With 4x CPU throttling in headless Chrome all four hold 60 fps on the
   Canvas renderer, but on software WebGL (SwiftShader) Reef Runner averages about 47 fps (the others about 59).
   See [perf-baseline.md](perf-baseline.md). After A2, Target Shoot is closest to its 5% limit on WebGL.
-- ~~The hosted Supabase project had no migration history table~~ fixed 2026-11-10 (P4): the baseline from
-  `scripts/baseline-migrations.mjs` recorded all 20 migrations.
 
 ## CI coverage
 
 - CI covers unit tests, the database behavior tests, build, audit, and a browser smoke test against an in-memory
-  Supabase (`npm run e2e`, not a required check). Flows against the hosted project are still manual
+  Supabase (`npm run e2e`). Flows against the hosted project are still manual
   (checklist in [qa-evidence.md](qa-evidence.md)). There is no deployment step yet: migrations are applied by hand
   and no hosting is configured.
-- `main` is protected by a GitHub ruleset (pull request required, the database job must pass, the branch must be
+- `main` is protected by a GitHub ruleset (pull request required, all three CI jobs must pass, the branch must be
   up to date with `main`, no force pushes or deletions, empty bypass list). A stale branch fails with a misleading
   "Required status check ... is expected"; update it with `main` first. To land several PRs, merge them into one
   integration branch (merge, not rebase) so each original PR still shows as merged. Changing it is a repo-admin task: Settings -> Rules -> Rulesets -> Protect Main.
@@ -52,8 +50,8 @@
 ## Open bugs and risks (see platform-plan.md, Phase 0)
 
 - **Any account can choose the teacher role** and then read the question bank's answer keys (P2).
-- **The worksheet tool (planned, chunk 6) will spend API credit**, so P2 above must be settled (or a per-teacher
-  daily limit enforced) before it goes live.
+- **The worksheet tool spends API credit**: any teacher account (so, today, any account) gets 20 drafts a day.
+  The daily limit caps the cost; settling P2 closes it.
 - **Grades are fixed at 3-5** in types, validation, two DB checks, and three dropdowns (platform-plan 2a).
 
 ## Code health
@@ -83,8 +81,8 @@
   non-ASCII letters. The server's grade is the one that counts.
 - Typed answers earn a smaller speed bonus than taps, because typing is slower.
 
-- **Four of five arcade games share one loop** (tap the object with the right answer); only Reef Runner adds
-  movement and risk. See upgrade-plan chunk 7.
+- **Four of seven arcade games share one loop** (Target Shoot, Fish Catch, Bubble Pop, Boat Race: tap the object
+  with the right answer); Reef Runner, Pearl Drop and Angler Light add movement. See upgrade-plan chunk 7.
 
 - Game scenes extend `QuestionScene` (`src/games/shared`); a new game only supplies visuals and hooks.
   Tie-break rule differs slightly: Results prefer the most recent play on ties, the leaderboard the earliest.
@@ -98,8 +96,6 @@
   RLS, and the leaderboard. Decide before live mode.
 - **Privacy / COPPA review** before real classroom use. Retention and deletion are built (see
   [privacy.md](privacy.md)); parental consent and a school's review are still open.
-- ~~**Which AI provider** for worksheet import~~ planned: Claude through a Supabase edge function, key as a
-  function secret (upgrade-plan chunk 6). Limits and question types are decided in task 6.1.
 
 ## Lessons learned (avoid repeating)
 

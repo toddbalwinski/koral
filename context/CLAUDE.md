@@ -64,8 +64,11 @@ Server grades answers (RPCs in supabase/migrations); scenes only emit `answer` e
 - Practice plays (`play_sessions.practice_ids`) are excluded from teacher results and leaderboards (`listPlaySessions` filters them; `{ practice: true }` returns only them, for the student profile).
 - Unit-test pure logic in `src/lib/*.test.ts`; mock `@/lib/supabase` when importing modules that use it.
 - Migrations can be checked locally against a throwaway Postgres with a stubbed `auth` schema (`auth.uid()`, `auth.users`, roles `anon`/`authenticated`).
+- Hosted Supabase: apply new migrations there and record them in `supabase_migrations.schema_migrations` (the MCP
+  `apply_migration` tool or `supabase db push` do; SQL pasted in the editor doesn't). Note what's applied in
+  `context/known-issues.md` (Unverified).
 - Edge functions live in `supabase/functions/` (Deno, not linted or type-checked by CI; run `npx deno check --node-modules-dir=none index.ts` in the function's folder and delete the `deno.lock` it leaves). `draft-questions` must call `claim_worksheet_draft()` before spending API credit, and gives it back with
   `release_worksheet_draft()` (service role only) when the call yields nothing.
-- Never put secrets in `VITE_*`. Any AI provider key (e.g. MOONSHOT_API_KEY or an Anthropic key) belongs in a Supabase edge function secret.
+- Never put secrets in `VITE_*`. Any AI provider key (`draft-questions` uses `ANTHROPIC_API_KEY`) belongs in a Supabase edge function secret.
 
 Start with [README.md](README.md) in this folder: it indexes status, changelog, architecture, roadmap, backlog, and known issues, and says how to keep them current.

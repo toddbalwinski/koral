@@ -1,8 +1,9 @@
 # Worksheet to questions (upgrade-plan chunk 6)
 
-Built in `worksheet-import`; **not deployed yet** (the function and the `worksheet_drafts` migration still need to
-go to the hosted project, see below). Who may be a teacher (P2) is still open; until then the daily limit is the
-only cap on API spend.
+Built in `worksheet-import`; **deployed** (2026-12-02): the `worksheet_drafts` migration is applied and
+`draft-questions` v2 is active on the hosted project. It answers "not set up yet" until the `ANTHROPIC_API_KEY`
+function secret is set. Who may be a teacher (P2) is still open; until then the daily limit is the only cap on
+API spend.
 
 ## Flow
 
@@ -27,10 +28,10 @@ only cap on API spend.
 - Limits: 10 MB per file, 20,000 characters of pasted text, 30 questions, 20 drafts per teacher per 24 hours
   (`daily_limit` in the migration).
 
-## Deploy (when ready)
+## Deploy (to redeploy, or for a new project)
 
 ```sh
-supabase db push                                   # applies 20261123000000_worksheet_drafts
+supabase db push                                   # applies 20261123000000_worksheet_drafts and later
 supabase functions deploy draft-questions
 supabase secrets set ANTHROPIC_API_KEY=sk-ant-...  # never a VITE_* variable
 ```
@@ -39,4 +40,4 @@ supabase secrets set ANTHROPIC_API_KEY=sk-ant-...  # never a VITE_* variable
 
 - 6.7 prompt eval: 10 real grade 3-5 worksheets (clean PDF, phone photo, handwritten key) with expected
   answers, run before and after any prompt or model change. Needs the API key.
-- The function was type-checked with `deno check` but never run against the real API.
+- The function was type-checked with `deno check` and deployed, but never run against the real API (no key yet).

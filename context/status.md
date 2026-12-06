@@ -1,6 +1,6 @@
 # Status
 
-What the product does today: `main` as of 2026-11-22 (through PR #55). Which migrations are applied to the hosted
+What the product does today: `main` as of 2026-12-06 (through PR #76). Which migrations are applied to the hosted
 project is tracked in [known-issues.md](known-issues.md) (Unverified). For how it was built see
 [changelog.md](changelog.md); for what is missing see [roadmap.md](roadmap.md) and [known-issues.md](known-issues.md).
 
@@ -27,7 +27,8 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
   bonus, and Reef Runner's lives, endless mode, and endless 3-star target; changing one shows "Custom". Edit settings or questions later (changes are versioned
   so past results stay valid), duplicate a game into another class, preview it, or delete it.
 - Draft questions **from a worksheet** (PDF, photo or pasted text) with Claude, then check and edit them in
-  the builder (built, not yet deployed: see [worksheet-import.md](worksheet-import.md)).
+  the builder (20 drafts a day per teacher; the function is deployed and needs the `ANTHROPIC_API_KEY` secret:
+  see [worksheet-import.md](worksheet-import.md)).
 - Import questions by pasting spreadsheet rows or loading a CSV, add an optional "why" explanation to any question,
   and download the class gradebook as CSV (with last played and why a student may need help). Add a **picture** (with a description) to any question; those play in Quiz.
 - Turn missed questions into a **review** for just the students who missed them (from Results), set a student's
@@ -45,7 +46,8 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
 
 - Sign in, choose the Student role, and join a class with its code. Home says what to play next ("Fractions was due
   Nov 3. You can still play it.") and shows each game as a card with cover art, best score, and Play.
-- Play assigned games (Target Shoot, Fish Catch, Boat Race, Reef Runner, Quiz) with sound (mutable), a timer when set, points when the
+- Play assigned games (Target Shoot, Fish Catch, Boat Race, Reef Runner, Bubble Pop, Pearl Drop, Angler Light,
+  Quiz) with sound (mutable), a timer when set, points when the
   speed bonus is on, and a streak badge. Due dates show as gentle nudges, never errors.
 - **Quiz**: one question card at a time, for every question type. Tap a choice (or keys 1-4); type a word or a
   number, tick every right answer, put items in order, or match pairs, then Check. The blank fills in with the answer.
@@ -53,6 +55,8 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
   answers early). It swims continuously from gate to gate, scores points with a streak bonus, ends on
   "Level complete!" or when lives run out, and in endless mode keeps going with a running gate count and
   a personal best.
+- Pearl Drop: answers sink as pearls; slide the clam under the right one (← →, drag, or tap a column). Angler
+  Light: the lure lights nearby fish in the dark; tap a fish, or steer and press Space.
 - Get layered feedback on every answer (squash, particle burst, score pop-up, ✓/✗ badges, a combo badge from 3 in a row),
   a "Ready?" pause before the first question (any tap or key skips it), and keys 1-4 in every game. With
   reduced motion turned on there is no shake, particles, or ambient movement.
@@ -90,12 +94,11 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
 - CI (GitHub Actions) runs three jobs on every push and pull request: `Typecheck, lint, test, build`
   (also `npm audit`), `Database migrations and behavior tests` (all migrations on a fresh Postgres 16, then
   `supabase/tests/behaviors.sql`), and `Browser smoke test`.
-- `main` is protected by the "Protect Main" ruleset: pull request required, the database job must pass, the
+- `main` is protected by the "Protect Main" ruleset: pull request required, all three CI jobs must pass, the
   branch must be up to date with `main`, no force pushes or deletions. Dependabot opens weekly npm and monthly
   Actions update PRs.
 
 ## Not built yet
 
-Typed answers in the arcade games, live hosted
-mode, guest join,
-hosting/deployment. See [backlog.md](backlog.md).
+Typed answers in the arcade games, live hosted mode, guest join, limits on who may become a teacher (P2), and
+hosting/deployment. See [roadmap.md](roadmap.md) and [backlog.md](backlog.md).

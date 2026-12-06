@@ -1,5 +1,9 @@
 # QA evidence (for the QA/Validation Report, due 11/18)
 
+> Snapshot from 2026-11-05, kept as the report's evidence. Since then (see [changelog.md](changelog.md)): the
+> shop (N1) and the class reef and Reef World (N2) are built, the browser smoke test is a required check, and
+> the hosted click-through and Chromebook check are still open ([roadmap.md](roadmap.md), Next up).
+
 Maps every user story from the proposal (Requirements, section 4) to the evidence that it is met:
 tests, CI runs, measurements, and screenshots. Written 2026-11-05 against `main` at `a2c336b`, plus
 the extra checks added in the `q1-qa-evidence` branch. Update it when a story's status changes.

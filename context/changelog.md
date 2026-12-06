@@ -1,6 +1,17 @@
 # Changelog
 
-Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
+Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
+
+## Repo cleanup and context refresh - `repo-cleanup`
+
+- Removed `context/reef-world-plan.md` (the finished Reef World build plan; the design and the changelog keep the
+  record) and `supabase/functions/.gitkeep`. `.gitignore` now ignores local tool installs and output (`.claude/`,
+  `.github/agents|hooks|skills/`, Impeccable mocks, `Claude outputs/`, stray `deno.lock`).
+- Brought every `context/` doc up to date with `main` and the hosted project: status (seven arcade games,
+  worksheet import deployed, three required checks), known-issues (one hosted-database entry: `goal_progress` and
+  `attempt_details` now recorded in the hosted migration history, `puffer-launch` from unmerged PR #79 already applied), a fresh
+  roadmap "Next up", shipped backlog items struck, the architecture migration table in filename order with the
+  three missing migrations and the privacy/draft RPCs, and the README's CI section.
 
 ## Attempt history - `attempt-history`
 
