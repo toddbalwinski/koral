@@ -2,6 +2,23 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Set labels, my question bank, and sharing - `teacher-bank`
+
+- Question sets have a **subject** and up to five **tags** (teacher-only; set under the title in the builder). New
+  game groups your saved sets by subject and shows their tags. Stored as `game_content.subject` / `tags`, not in the
+  question-set JSON, because `get_game_for_play` passes set-level JSON keys to students. Changed with
+  `label_question_set()`; `save_question_set()` now carries them to a new version.
+- **Save to bank** on any question keeps a copy in the teacher's own bank (`teacher_questions`; pictures stay
+  behind, since other teachers can't read the teacher's picture folder). From the question bank now has three
+  sources: Koral bank, My questions (share, unshare, delete) and Shared by teachers. Filter by grade, subject, tag
+  and search; added questions are editable copies.
+- RLS: a teacher reads their own and every shared question; students and signed-out users read none (answer keys).
+  Content can't be changed once saved (only labels and sharing), at most 2000 per teacher, and saved questions go
+  with the teacher's account.
+- Migration `20261206000001_teacher_bank.sql`, behavior tests, `src/lib/labels.ts`, `src/lib/teacherBank.ts`,
+  `SetLabelsFields`, `SavedQuestionList`; the smoke test saves a question, finds it under My questions, and adds a
+  shared one.
+
 ## Background music and the timer tick - `game-music`
 
 - Every arcade game plays its own quiet loop while you play (`src/games/music.ts` builds a pentatonic tune from the
