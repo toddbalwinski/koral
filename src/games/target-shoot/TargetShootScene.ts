@@ -14,6 +14,7 @@ import type { Hud } from '@/games/shared/art'
 import { gameFont, GAME_WIDTH as WIDTH } from '@/games/shared/constants'
 import type { EffectPlan } from '@/games/shared/juice'
 import { cosmeticLook } from '@/lib/cosmetics'
+import { stageOf, TARGET_SWAY } from '@/games/shared/twists'
 import { QuestionScene } from '@/games/shared/QuestionScene'
 import type { Choice } from '@/games/shared/QuestionScene'
 import type { AnswerResult, PlayableQuestion } from '@/lib/types'
@@ -192,6 +193,18 @@ export class TargetShootScene extends QuestionScene<Target> {
       ease: 'Back.easeOut',
     })
     if (this.calm) return target
+    // Later in the round the targets sway sideways too (§3.2).
+    const sway = TARGET_SWAY[stageOf(this.current, this.questions.length)]
+    if (sway) {
+      this.tweens.add({
+        targets: container,
+        x: x + (index % 2 === 0 ? sway : -sway),
+        duration: 1600 + index * 200,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      })
+    }
     this.tweens.add({
       targets: container,
       y: y - 18,

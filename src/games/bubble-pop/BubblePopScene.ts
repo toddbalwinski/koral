@@ -11,6 +11,7 @@ import {
 import type { Hud } from '@/games/shared/art'
 import { gameFont, GAME_WIDTH as WIDTH } from '@/games/shared/constants'
 import type { EffectPlan } from '@/games/shared/juice'
+import { BUBBLE_SPEED, stageOf } from '@/games/shared/twists'
 import { QuestionScene } from '@/games/shared/QuestionScene'
 import type { Choice } from '@/games/shared/QuestionScene'
 import type { AnswerResult, PlayableQuestion } from '@/lib/types'
@@ -116,10 +117,12 @@ export class BubblePopScene extends QuestionScene<Bubble> {
     ring.on('pointerdown', () => this.submit(bubble))
     if (!this.calm) {
       // Drift up and down slowly, with a little sway, so a slow reader never loses an answer.
+      // Each stage of the round drifts a little faster (§3.2).
+      const speed = BUBBLE_SPEED[stageOf(this.current, this.questions.length)]
       this.tweens.add({
         targets: container,
         y: low ? TOP + 30 : BOTTOM - 20,
-        duration: 3800 + index * 600,
+        duration: (3800 + index * 600) / speed,
         yoyo: true,
         repeat: -1,
         ease: 'Sine.easeInOut',
@@ -127,7 +130,7 @@ export class BubblePopScene extends QuestionScene<Bubble> {
       this.tweens.add({
         targets: container,
         x: x + 14,
-        duration: 1700 + index * 300,
+        duration: (1700 + index * 300) / speed,
         yoyo: true,
         repeat: -1,
         ease: 'Sine.easeInOut',

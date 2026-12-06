@@ -2,6 +2,13 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Per-game twists - `game-twists`
+
+- Fish Catch: fish swim faster with the streak and a wrong tap scatters the school. Target Shoot: targets
+  sway in the second and last thirds of a round. Bubble Pop: bubbles drift faster each third. Boat Race: rivals
+  push harder while you're on a streak. Visual only, off with reduced motion where they move; rules in
+  `src/games/shared/twists.ts` and `race.ts` with tests (game-design §3.2). Perf within budget (perf-baseline).
+
 ## Slow-mo, and the hosted migration history repaired - `slow-mo`
 
 - **Slow-mo:** in a timed game (not Reef Runner), 3, 6, ... right answers in a row give the next question 1.5x the time.
