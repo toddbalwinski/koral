@@ -2,6 +2,14 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Lock down game_is_mine - `lock-game-is-mine`
+
+- Migration `20261206000000_game_is_mine_private.sql`: signed-in users can no longer call `game_is_mine()` through
+  the API (Supabase security advisor). Only security-definer functions use it, and they run as the owner.
+- The other RLS helpers (`in_class`, `is_teacher`, `teaches_class`, `is_my_student`) stay callable: 17 policies run
+  them as the signed-in user, and moving them to a private schema would mean rewriting 21 functions for no
+  real gain (they only ever answer about the caller). The advisor's remaining warnings are the intended RPCs.
+
 ## Worksheet import: PDF only, on Sonnet - `worksheet-pdf-only`
 
 - `draft-questions` takes only a PDF and calls `claude-sonnet-5-5` (was `claude-opus-5-5`; same effort, JSON
