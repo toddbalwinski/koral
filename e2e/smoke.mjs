@@ -689,7 +689,13 @@ try {
     )
     // Draft questions from a worksheet (the mock's draft-questions function answers with two).
     await page.getByRole('button', { name: 'From a worksheet' }).click()
-    await page.getByLabel(/Worksheet file/).setInputFiles({
+    await page.getByLabel(/Worksheet PDF/).setInputFiles({
+      name: 'sheet.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from('png'),
+    })
+    check(await page.getByText('Use a PDF.').isVisible(), 'a worksheet must be a PDF')
+    await page.getByLabel(/Worksheet PDF/).setInputFiles({
       name: 'sheet.pdf',
       mimeType: 'application/pdf',
       buffer: Buffer.from('%PDF'),

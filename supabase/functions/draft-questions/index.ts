@@ -1,4 +1,4 @@
-// Worksheet (PDF, photo or pasted text) -> draft questions, for the question builder.
+// Worksheet PDF -> draft questions, for the question builder.
 // Deploy:  supabase functions deploy draft-questions
 // Secret:  supabase secrets set ANTHROPIC_API_KEY=...   (never a VITE_* variable)
 // The browser turns the returned rows into questions with importQuestions() and the teacher reviews
@@ -7,9 +7,7 @@ import Anthropic from 'npm:@anthropic-ai/sdk'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const MAX_BYTES = 10 * 1024 * 1024
-const MAX_TEXT = 20_000
 const MAX_QUESTIONS = 30
-const MEDIA = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp', 'image/gif'] as const
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -25,7 +23,6 @@ function reply(body: unknown, status = 200) {
 
 type Body = {
   file?: { data: string; mediaType: string }
-  text?: string
   gradeLevel?: number
   count?: number
 }
@@ -98,17 +95,15 @@ Deno.serve(async (req) => {
     ? Math.min(Math.max(body.gradeLevel!, 1), 8)
     : 4
   const count = Math.min(Math.max(Number(body.count) || 10, 1), MAX_QUESTIONS)
-  const text = typeof body.text === 'string' ? body.text.trim().slice(0, MAX_TEXT) : ''
   const file = body.file
-  if (file) {
-    if (!MEDIA.includes(file.mediaType as (typeof MEDIA)[number])) {
-      return reply({ error: 'Use a PDF or a picture (PNG, JPEG, WebP or GIF).' }, 400)
-    }
-    if (typeof file.data !== 'string' || (file.data.length * 3) / 4 > MAX_BYTES) {
-      return reply({ error: 'That file is too big. Keep it under 10 MB.' }, 400)
-    }
-  } else if (!text) {
-    return reply({ error: 'Add a worksheet file or paste its text.' }, 400)
+  if (!file || typeof file.data !== 'string' || !file.data) {
+    return reply({ error: 'Add a worksheet PDF.' }, 400)
+  }
+  if (file.mediaType !== 'application/pdf') {
+    return reply({ error: 'Use a PDF.' }, 400)
+  }
+  if ((file.data.length * 3) / 4 > MAX_BYTES) {
+    return reply({ error: 'That file is too big. Keep it under 10 MB.' }, 400)
   }
 
   // Before the claim, so a missing secret doesn't use up a teacher's daily allowance.
@@ -133,24 +128,10 @@ Deno.serve(async (req) => {
     return reply(body, status)
   }
 
-  const source: Anthropic.Beta.BetaContentBlockParam[] = file
-    ? [
-        file.mediaType === 'application/pdf'
-          ? {
-              type: 'document',
-              source: { type: 'base64', media_type: 'application/pdf', data: file.data },
-            }
-          : {
-              type: 'image',
-              source: {
-                type: 'base64',
-                media_type: file.mediaType as
-                  'image/png' | 'image/jpeg' | 'image/webp' | 'image/gif',
-                data: file.data,
-              },
-            },
-      ]
-    : [{ type: 'text', text: `<worksheet>\n${text}\n</worksheet>` }]
+  const pdf: Anthropic.Beta.BetaContentBlockParam = {
+    type: 'document',
+    source: { type: 'base64', media_type: 'application/pdf', data: file.data },
+  }
 
   // Edge functions are stopped after about 150 s: give up first, with one retry, so the teacher
   // gets a clear message and their draft back.
@@ -158,7 +139,7 @@ Deno.serve(async (req) => {
   let response: Anthropic.Beta.BetaMessage
   try {
     response = await anthropic.beta.messages.create({
-      model: 'claude-opus-5-5',
+      model: 'claude-sonnet-5-5',
       max_tokens: 16000,
       output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA } },
       // If the model declines (a safety classifier false positive), the API retries on a fallback model.
@@ -168,7 +149,7 @@ Deno.serve(async (req) => {
       messages: [
         {
           role: 'user',
-          content: [...source, { type: 'text', text: `Write up to ${count} questions.` }],
+          content: [pdf, { type: 'text', text: `Write up to ${count} questions.` }],
         },
       ],
     } as Anthropic.Beta.MessageCreateParamsNonStreaming)
@@ -180,10 +161,7 @@ Deno.serve(async (req) => {
     if (error instanceof Anthropic.BadRequestError) {
       // Usually a file Claude can't open (encrypted or damaged PDF, too many pages).
       console.error('draft-questions: request refused', error.message)
-      return giveBack(
-        { error: "We couldn't open this file. Try another file or paste the text." },
-        422,
-      )
+      return giveBack({ error: "We couldn't open this PDF. Try another file." }, 422)
     }
     if (
       error instanceof Anthropic.AuthenticationError ||
@@ -199,10 +177,7 @@ Deno.serve(async (req) => {
   console.log('draft-questions: usage', JSON.stringify(response.usage))
 
   if (response.stop_reason === 'refusal') {
-    return giveBack(
-      { error: "We couldn't read this worksheet. Try another file or paste the text." },
-      422,
-    )
+    return giveBack({ error: "We couldn't read this worksheet. Try another PDF." }, 422)
   }
   if (response.stop_reason === 'max_tokens') {
     return giveBack({ error: 'The draft came back incomplete. Try fewer questions.' }, 502)
