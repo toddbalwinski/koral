@@ -1,10 +1,14 @@
-# Upgrade plan (2026-11-12, updated 2026-11-22)
+# Upgrade plan (2026-11-12, updated 2026-12-06)
+
+Done: chunks 1-3, chunk 6 (deployed; 6.7 left), 8.4, 8.5, and the code issues except P2. Open: chunk 7 (games),
+chunk 8 (UI), P2 and 6.7. Pearl Drop and Angler Light (`new-games`) were built outside chunk 7 and already add
+movement, so 7.3 and 7.5 should account for them.
 
 From a review of the product through a teacher's and a student's eyes, compared with Kahoot, Blooket,
 Gimkit, Quizizz/Wayground, Prodigy, IXL, Quizlet and Classcraft. Each chunk ships as its own PR, in order.
 
-**Decided against for now:** short names ("First L.") everywhere (full names are fine; two Jake L.'s would
-clash); limiting who can become a teacher (no clients yet; revisit before schools); guest or nickname join
+**Decided against for now:** short names on teachers' own views (classmates do see "First L." since
+`student-privacy`); limiting who can become a teacher (no clients yet; revisit before schools); guest or nickname join
 (Google sign-in only); a family view.
 
 ## Chunk 1: class safety and fairness (done, `class-safety`)
@@ -37,14 +41,6 @@ clash); limiting who can become a teacher (no clients yet; revisit before school
 - [x] **Class reef goal**: the teacher sets a goal ("3 stars average by Friday: extra recess") with a progress bar on
       student home. **Cheers** on classmates' buildings (one per building per day, no chat).
 
-## Chunk 4: access and resilience (moved: reading/contrast to 8.4, Wi-Fi to code issues)
-
-See 8.4 (reading and contrast options) and "Code issues to fix" (flaky Wi-Fi).
-
-## Chunk 5: worksheet to questions (moved to chunk 6, with a full plan)
-
-See chunk 6.
-
 ## Who builds what: Opus or Sonnet
 
 Each task below is tagged **[Opus]** or **[Sonnet]**.
@@ -59,15 +55,11 @@ Each task below is tagged **[Opus]** or **[Sonnet]**.
 
 ## Chunk 6: worksheet (PDF / photo) to quiz (replaces chunk 5; the headline promise, #3)
 
-Built in `worksheet-import` (not deployed); what changed from the plan below is in
+Built in `worksheet-import` and deployed to the hosted project (it needs the `ANTHROPIC_API_KEY` secret); what changed from the plan below is in
 [worksheet-import.md](worksheet-import.md): no Storage bucket, and the browser reuses `importQuestions()`
 instead of a shared validator. 6.7 (the prompt eval) is left.
 
-Today nothing exists beyond the unused `worksheets` table (`title`, `storage_path`) and
-`game_content.worksheet_id`. `supabase/functions/` is empty. The import entry point teachers already know is
-**Import from a spreadsheet** in the question builder (`QuestionImport.tsx`); the new source goes next to it.
-
-Flow: the teacher picks a PDF or photo (or pastes text) -> the browser uploads it to a private `worksheets`
+Planned flow (as built, the file goes inline instead of to a Storage bucket): the teacher picks a PDF or photo (or pastes text) -> the browser uploads it to a private `worksheets`
 Storage bucket and calls the `draft-questions` edge function -> the function checks the caller is a teacher,
 sends the file to Claude (PDF as a `document` block, photo as an `image` block) with a JSON schema for questions ->
 it validates the reply with the same rules as `parseQuestionSet()` and returns drafts -> the drafts load into the
@@ -95,7 +87,7 @@ students without a teacher saving it.
       text uses the same function without a file.
 - [x] **6.6 Mock and e2e** [Sonnet]: teach `e2e/supabase-mock.ts` the function (canned reply) and add a smoke
       step: upload a sample PDF, see drafts, save.
-- [ ] **6.7 Prompt eval** [Opus]: 10 real grade 3-5 worksheets (math, reading, science; clean PDF, phone photo,
+- [ ] **6.7 Prompt eval** [Opus]: 10 real grade 3-5 worksheets (math, reading, science; clean PDF, scanned PDF,
       handwritten key) with expected questions; a script that runs them and reports valid / correct-answer /
       needs-edit rates. Re-run when the prompt or model changes.
 - [x] **6.8 Docs** [Sonnet]: deploy steps (`supabase functions deploy draft-questions`, `supabase secrets set
@@ -107,7 +99,7 @@ invite code or email-domain check closes it.
 
 ## Chunk 7: make the games more interesting
 
-What's wrong today: four of the five arcade games (Target Shoot, Fish Catch, Bubble Pop, Boat Race) are the
+What was wrong (2026-11-22): four of the five arcade games (Target Shoot, Fish Catch, Bubble Pop, Boat Race) are the
 same loop with a different skin: a question appears, tap the object with the right answer, effects play, next
 question. There is no decision to make besides the answer, no build-up within a round, and a round played
 twice looks the same. Reef Runner is the only one with movement and risk (lanes, lives, endless). The juice kit,
