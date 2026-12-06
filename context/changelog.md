@@ -2,6 +2,12 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Impeccable doctor - `impeccable-doctor`
+
+- `.impeccable/design.json` (the design panel's copy of DESIGN.md) caught up with DESIGN.md: the three newer colours
+  (`on-navy-text`, `on-navy-muted`, `selection`) and the longer App-Size Title Rule.
+- Hosted: `20261206000000_game_is_mine_private` applied and recorded; known-issues updated (and `draft-questions` is v3).
+
 ## First-visit walkthrough - `walkthrough`
 
 - New teachers (once they have a class) and new students (once they've joined one) get a short tour of their

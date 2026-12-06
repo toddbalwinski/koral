@@ -14,11 +14,12 @@
 ## Unverified
 
 - Hosted project (checked 2026-12-06): every migration on `main` is applied, through
-  `20261203000001_attempt_details`, and the history table records each under its repo version (the last two were
-  pasted in the SQL editor and recorded by hand on 2026-12-06). The history also has
+  `20261206000000_game_is_mine_private` (applied with the MCP tool on 2026-12-06), and the history table records
+  each under its repo version. The history also has
   `20261203000002_puffer_launch_template` (the `puffer-launch` enum value) from the `puffer-launch` branch, which has no PR and isn't on `main`: harmless,
-  but merge or drop that branch knowing the hosted enum already has the value. `koral-purge-old-data` runs daily at
-  03:15 UTC; the functions' owner (`postgres`) may delete from `auth.users`; `draft-questions` v2 (draft refunds)
+  but merge or drop that branch knowing the hosted enum already has the value, and repair it before turning on the
+  Deploy database workflow (see [deploy.md](deploy.md)). `koral-purge-old-data` runs daily at
+  03:15 UTC; the functions' owner (`postgres`) may delete from `auth.users`; `draft-questions` v3 (PDF only, Sonnet 5.5)
   is deployed and answers "not set up yet" until `ANTHROPIC_API_KEY` is set as a function secret. Not yet
   exercised there with real accounts: renaming/flagging, deleting a student's data, and a failed draft being
   given back.
@@ -40,8 +41,8 @@
 
 - CI covers unit tests, the database behavior tests, build, audit, and a browser smoke test against an in-memory
   Supabase (`npm run e2e`). Flows against the hosted project are still manual
-  (checklist in [qa-evidence.md](qa-evidence.md)). There is no deployment step yet: migrations are applied by hand
-  and no hosting is configured.
+  (checklist in [qa-evidence.md](qa-evidence.md)). Migrations are applied by hand until the `SUPABASE_DB_URL`
+  secret turns on the Deploy database workflow, and no hosting is configured.
 - `main` is protected by a GitHub ruleset (pull request required, all three CI jobs must pass, the branch must be
   up to date with `main`, no force pushes or deletions, empty bypass list). A stale branch fails with a misleading
   "Required status check ... is expected"; update it with `main` first. To land several PRs, merge them into one

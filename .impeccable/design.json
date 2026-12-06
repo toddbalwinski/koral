@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-23T04:05:53.910303+00:00",
+  "generatedAt": "2026-12-06T18:50:20+00:00",
   "title": "Design System: Koral",
   "extensions": {
     "colorMeta": {
@@ -92,6 +92,51 @@
           "#798796",
           "#b6bdc6",
           "#e7e9ec"
+        ]
+      },
+      "on-navy-text": {
+        "role": "neutral",
+        "displayName": "Text on Navy",
+        "purpose": "Body text on Harbour Navy surfaces (class code tile, dark panels).",
+        "tonalRamp": [
+          "#1a2732",
+          "#294257",
+          "#355d7d",
+          "#3f78a7",
+          "#6d9dc5",
+          "#a8c1d6",
+          "#d4dfe8",
+          "#eff3f6"
+        ]
+      },
+      "on-navy-muted": {
+        "role": "neutral",
+        "displayName": "Muted on Navy",
+        "purpose": "Secondary text on Harbour Navy surfaces.",
+        "tonalRamp": [
+          "#1c2830",
+          "#2d4453",
+          "#3b5f78",
+          "#477c9f",
+          "#74a0be",
+          "#acc3d2",
+          "#d5e0e6",
+          "#eff3f5"
+        ]
+      },
+      "selection": {
+        "role": "accent",
+        "displayName": "Selection Tint",
+        "purpose": "Text selection background.",
+        "tonalRamp": [
+          "#172e35",
+          "#234e5c",
+          "#2c7087",
+          "#3193b4",
+          "#62b5d0",
+          "#a3cedc",
+          "#d1e4ea",
+          "#eef4f6"
         ]
       }
     },
@@ -264,7 +309,7 @@
       },
       {
         "name": "The App-Size Title Rule",
-        "body": "Titles stay between 16px and 32px on app screens. Big type belongs to the games.",
+        "body": "Titles stay between 16px and 32px on app screens. Big type belongs to the games and the signed-out landing page (headline 38-64px fluid, section titles 30-44px, row titles 26px, lede 17-19px).",
         "section": "typography"
       },
       {
@@ -279,17 +324,17 @@
       }
     ],
     "dos": [
-      "Do keep one Deep Harbour Navy filled button per area (The One Filled Button Rule).",
-      "Do use Lagoon Teal for progress, data and focus only.",
-      "Do put new colours in `:root` variables so the high-contrast option reaches them.",
-      "Do keep page titles between 16px and 32px and student copy to one or two short sentences.",
-      "Do keep shadows for floating layers only (menu, dialog, over-game card)."
+      "**Do** keep one Deep Harbour Navy filled button per area (The One Filled Button Rule).",
+      "**Do** use Lagoon Teal for progress, data and focus only.",
+      "**Do** put new colours in `:root` variables so the high-contrast option reaches them.",
+      "**Do** keep page titles between 16px and 32px and student copy to one or two short sentences.",
+      "**Do** keep shadows for floating layers only (menu, dialog, over-game card)."
     ],
     "donts": [
-      "Don't use coral, cyan or yellow in app chrome; they belong to game covers, the reef and the games.",
-      "Don't add a coloured bar down one side of a rounded card to mark it; use a full border, a tint or a label.",
-      "Don't add emoji, gradients or a violet accent to app screens (removed in the cleanup pass).",
-      "Don't bring back the thin serif for headings; headings are bold Instrument Sans."
+      "**Don't** use coral, cyan or yellow in app chrome; they belong to game covers, the reef and the games.",
+      "**Don't** add a coloured bar down one side of a rounded card to mark it; use a full border, a tint or a label.",
+      "**Don't** add emoji, gradients or a violet accent to app screens (removed in the cleanup pass).",
+      "**Don't** bring back the thin serif for headings; headings are bold Instrument Sans."
     ]
   }
 }
