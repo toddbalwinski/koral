@@ -61,7 +61,7 @@ src/lib/                 Supabase access, types, and pure logic (each with tests
   names.ts               classmateName() (mirrors classmate_name())
   worksheetImport.ts     calls draft-questions; rows go through questionImport.ts
   retry.ts display.ts    answer retries on flaky Wi-Fi (about 2 min); reading font and strong colours
-  database.types.ts      mirrors the migrations (edit by hand when the schema changes)
+  database.types.ts      generated from the migrations (npm run types:gen; CI checks it)
 supabase/migrations/     schema, RLS, RPCs, seed data (apply in filename order)
 content/question-bank/   source of the question bank (see below)
 supabase/functions/      draft-questions (Deno edge function)
@@ -193,7 +193,7 @@ Helper predicates for RLS: `is_teacher()`, `teaches_class()`, `in_class()`, `is_
 | `20261203000000_goal_progress`                      | `play_meets_goal()` (the goal rule in one place), `class_goal_progress()`, `game_goal_status()` on the shared rule  |
 | `20261203000001_attempt_details`                    | `play_answers.elapsed_ms`, `speed_points`, `streak_points`; `submit_answer` records them                            |
 
-Never edit an applied migration; add a new one and update `database.types.ts`.
+Never edit an applied migration; add a new one and regenerate `database.types.ts` (`npm run types:gen`).
 
 ## Edge functions
 

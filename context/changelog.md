@@ -2,6 +2,17 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Generated database types and migration deploys - `generated-types`
+
+- `src/lib/database.types.ts` is generated from the migrations (`npm run types:gen`, `scripts/gen-types.sh`,
+  Supabase CLI 3.5.0, needs Docker). The database CI job regenerates it and fails when the committed file differs.
+  The generated file adds what the hand-written one left out (`class_members`, relationships).
+- **Bug found by it:** placing a building on a plot and adding water left `at_x`/`at_y` out of `buy_reef_item`, so
+  PostgREST matched no function (`PGRST202`) on the hosted project. They're now sent as null. The e2e mock didn't
+  catch it because it doesn't match arguments the way PostgREST does.
+- New workflow **Deploy database**: `supabase db push` on merge to `main` when migrations change, once the
+  `SUPABASE_DB_URL` secret is set (see [deploy.md](deploy.md)).
+
 ## Worksheet import: PDF only, on Sonnet - `worksheet-pdf-only`
 
 - `draft-questions` takes only a PDF and calls `claude-sonnet-5-5` (was `claude-opus-5-5`; same effort, JSON

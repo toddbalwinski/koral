@@ -1,0 +1,40 @@
+name: Deploy database
+
+# Applies new migrations to the hosted Supabase project when they land on main, and records them in
+# its migration history, so nothing is pasted in the SQL editor by hand. Does nothing until the
+# repository secret SUPABASE_DB_URL is set (see context/deploy.md, Database changes).
+on:
+  push:
+    branches: [main]
+    paths: ['supabase/migrations/**']
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-db
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  push:
+    name: Apply migrations to the hosted project
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      PGSSLMODE: require
+    steps:
+      - name: Check the secret is set
+        id: ready
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "SUPABASE_DB_URL is not set; skipping (see context/deploy.md)."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.ready.outputs.ok == 'true'
+        uses: actions/checkout@v7
+      # Refuses to run if the hosted history has a migration this repo doesn't (so it never guesses).
+      - if: steps.ready.outputs.ok == 'true'
+        run: npx -y supabase@3.5.0 db push --remote "$SUPABASE_DB_URL" --yes

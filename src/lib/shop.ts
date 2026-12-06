@@ -35,6 +35,7 @@ export async function buyCosmetic(itemId: string): Promise<number> {
 
 /** Wears an owned item in its slot, or the classic look with null. */
 export async function equipCosmetic(slot: CosmeticSlot, itemId: string | null): Promise<void> {
-  const { error } = await supabase.rpc('equip_cosmetic', { slot, item_id: itemId })
+  // null (the classic look) is valid; generated types can't express nullable Postgres arguments.
+  const { error } = await supabase.rpc('equip_cosmetic', { slot, item_id: itemId as string })
   if (error) throw error
 }

@@ -1,7 +1,6 @@
 dist
 node_modules
 package-lock.json
-src/lib/database.types.ts
 .taste-skill/
 
 # Local tool output and design-tool installs (not source)

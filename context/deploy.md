@@ -33,6 +33,14 @@ variables; the same Supabase URL configuration. `public/_redirects` and `public/
 
 ## Database changes
 
-Deploys don't touch the database. Apply new migrations before (or with) the deploy that needs them:
-`supabase link --project-ref <ref>` once, then `supabase db push` (the hosted history is recorded, so only new
-migrations run). Code that calls a new RPC or column must not reach production before its migration.
+Site deploys don't touch the database. The **Deploy database** workflow (`.github/workflows/deploy-db.yml`) runs
+`supabase db push` whenever migrations land on `main`, so only new ones run and each is recorded in the hosted
+history. To turn it on, add the repository secret `SUPABASE_DB_URL` (Settings -> Secrets and variables -> Actions):
+the connection string from Supabase -> Connect -> Session pooler, with the database password filled in. Until then
+it skips itself, and migrations are applied by hand with `supabase db push`.
+
+It refuses to run while the hosted history has a migration the repo doesn't (today: `20261203000002`
+`puffer_launch_template` from the `puffer-launch` branch). Merge that branch, or remove the entry with
+`supabase migration repair --status reverted 20261203000002`, before adding the secret.
+
+Code that calls a new RPC or column must not reach production before its migration.
