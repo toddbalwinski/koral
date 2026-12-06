@@ -12,3 +12,6 @@ dist/
 .DS_Store
 .taste-skill/
 .playwright-mcp/
+
+# Supabase CLI cache
+supabase/.temp/
