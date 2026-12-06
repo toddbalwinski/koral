@@ -52,7 +52,7 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
   Nov 3. You can still play it.") and shows each game as a card with cover art, best score, and Play.
 - Play assigned games (Target Shoot, Fish Catch, Boat Race, Reef Runner, Bubble Pop, Pearl Drop, Angler Light,
   Quiz) with sound and each game's own background music (one mute for both; a tick in a timer's last 3 s), a timer when set, points when the
-  speed bonus is on, and a streak badge. Due dates show as gentle nudges, never errors.
+  speed bonus is on, and a streak badge. Every fifth answer is a **Big question** worth double points. Due dates show as gentle nudges, never errors.
 - **Quiz**: one question card at a time, for every question type. Tap a choice (or keys 1-4); type a word or a
   number, tick every right answer, put items in order, or match pairs, then Check. The blank fills in with the answer.
 - Reef Runner: steer a turtle into the lane with the right answer (arrows, A/D, 1-4, tap, swipe; ↑ or swipe up

@@ -1077,7 +1077,9 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
 
   protected afterResult(result: AnswerResult) {
     // The base class has already used up a life for a wrong answer.
-    if (!result.isCorrect && this.livesLeft !== null) this.fadeLife(this.livesLeft)
+    if (!result.isCorrect && !result.shielded && this.livesLeft !== null) {
+      this.fadeLife(this.livesLeft)
+    }
     this.updateStreak()
   }
 

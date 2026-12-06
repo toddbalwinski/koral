@@ -17,6 +17,7 @@ import { GO_MS, choiceForKey, readingMs } from '@/games/shared/pacing'
 import { createQuestionClock } from '@/games/shared/questionClock'
 import { musicTheme } from '@/games/music'
 import { playSound, startMusic } from '@/games/sound'
+import { isBigQuestion } from '@/lib/scoring'
 import type { AnswerResult, GameOptions, PlayableQuestion, PlayableQuestionSet } from '@/lib/types'
 
 /** Data every question scene is started with (see startGame). */
@@ -61,6 +62,8 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
   protected round = 0
   /** Wrong answers left before the game ends, or null when lives are off. */
   protected livesLeft: number | null = null
+  /** Whether the player holds a shield (Reef Runner with lives; decided by the server). */
+  protected shield = false
   protected locked = true
   protected choices: C[] = []
   protected noticeText!: GameObjects.Text
@@ -96,6 +99,7 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
     this.answered = 0
     this.round = 0
     this.livesLeft = data.options.lives ?? null
+    this.shield = false
     this.order = this.questions.map((_, i) => i)
     this.clockRunning = false
     this.locked = true
@@ -277,6 +281,10 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
     emitGameEvent('question-shown', { prompt: question.prompt, choices: question.choices })
     this.choices = this.renderQuestion(question)
     this.beginQuestion()
+    // Every fifth answer counts double on the server (submit_answer()); say so while it's asked.
+    if (isBigQuestion(this.answered + 1) && !this.readyPhase) {
+      this.noticeText.setText('Big question! Double points').setVisible(true)
+    }
   }
 
   /**
@@ -333,7 +341,15 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
     this.dim(null)
     this.answered++
     this.points += result.points
-    if (!result.isCorrect && this.livesLeft !== null && this.livesLeft > 0) this.livesLeft--
+    if (!result.isCorrect && !result.shielded && this.livesLeft !== null && this.livesLeft > 0) {
+      this.livesLeft--
+    }
+    const shieldNote = result.shielded
+      ? 'Your shield saved a life!'
+      : result.shield && !this.shield
+        ? 'Shield! It saves your next life.'
+        : null
+    this.shield = result.shield ?? false
 
     const tierBefore = comboTier(this.comboStreak)
     this.comboStreak = result.isCorrect ? this.comboStreak + 1 : 0
@@ -360,6 +376,7 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
     }
     this.juice.setCombo(tier, this.comboStreak, comboPlan)
 
+    if (shieldNote) this.noticeText.setText(shieldNote).setVisible(true)
     this.afterResult?.(result)
     this.updateHud()
     emitGameEvent('score-changed', {

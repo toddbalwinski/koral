@@ -1,9 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { answerPoints } from '@/lib/scoring'
+import { answerPoints, isBigQuestion } from '@/lib/scoring'
 
 const base = { correct: true, speedBonus: true, timeLimitSeconds: 10 }
 
 describe('answerPoints', () => {
+  it('doubles a big question before the streak bonus', () => {
+    expect(answerPoints({ ...base, elapsedMs: 5000, big: true })).toBe(1500)
+    expect(answerPoints({ ...base, speedBonus: false, big: true, streak: 4 })).toBe(4000)
+    expect(answerPoints({ ...base, correct: false, big: true })).toBe(0)
+  })
+
+  it('makes every fifth answer big', () => {
+    expect([1, 4, 5, 9, 10].map(isBigQuestion)).toEqual([false, false, true, false, true])
+  })
+
   it('gives nothing for a wrong answer', () => {
     expect(answerPoints({ ...base, correct: false, elapsedMs: 0 })).toBe(0)
   })

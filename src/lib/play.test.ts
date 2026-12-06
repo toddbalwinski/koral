@@ -39,6 +39,23 @@ describe('previewRound', () => {
     expect(await round.finish()).toMatchObject({ score: 3, total: 3, points: 4500 })
   })
 
+  it('doubles every fifth answer and shields a wrong answer after five in a row, like the server', async () => {
+    const round = previewRound(questionSet, reef)
+    const results = []
+    for (let r = 0; r < 3; r++) {
+      results.push(await round.grade({ questionId: 'q1', choiceIndex: 1, round: r }))
+      results.push(await round.grade({ questionId: 'q2', choiceIndex: 0, round: r }))
+    }
+    expect(results.map((x) => x.points)).toEqual([1000, 1500, 2000, 2500, 4000, 3000])
+    expect(results[4]).toMatchObject({ big: true, shield: true })
+    // Two wrong answers: the shield takes the first, the second uses a life; one life left.
+    const first = await round.grade({ questionId: 'q1', choiceIndex: 0, round: 3 })
+    expect(first).toMatchObject({ shielded: true, shield: false })
+    const second = await round.grade({ questionId: 'q2', choiceIndex: 1, round: 3 })
+    expect(second.shielded).toBe(false)
+    await expect(round.grade({ questionId: 'q1', choiceIndex: 1, round: 4 })).resolves.toBeTruthy()
+  })
+
   it('returns the original result for a retry in the same round', async () => {
     const round = previewRound(questionSet, reef)
     await round.grade({ questionId: 'q1', choiceIndex: 0 })

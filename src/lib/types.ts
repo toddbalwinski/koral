@@ -192,6 +192,12 @@ export type AnswerResult = {
   explanation?: string | null
   /** Points earned for this answer (0 when wrong). */
   points: number
+  /** Every fifth answer in a play: base and speed points counted double. */
+  big?: boolean
+  /** Reef Runner with lives: whether the player holds a shield after this answer. */
+  shield?: boolean
+  /** This wrong answer was absorbed by the shield, so it cost no life. */
+  shielded?: boolean
 }
 
 /** Progress a game reports back to React after each answer. */

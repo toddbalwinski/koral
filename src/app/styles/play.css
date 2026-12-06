@@ -450,3 +450,9 @@
 .leaderboard-row--me {
   font-weight: 700;
 }
+
+/* Every fifth answer counts double (submit_answer()). */
+.quiz-big {
+  font-weight: 700;
+  color: var(--accent-ink);
+}
