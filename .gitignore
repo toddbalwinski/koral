@@ -12,3 +12,15 @@ dist/
 .DS_Store
 .taste-skill/
 .playwright-mcp/
+
+# Local tool installs and output (not source)
+.claude/
+.github/agents/
+.github/hooks/
+.github/skills/
+.impeccable/mocks/
+.impeccable/review/
+.impeccable/hook.cache.json
+.impeccable/questions/
+Claude outputs/
+deno.lock

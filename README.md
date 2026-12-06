@@ -32,10 +32,13 @@ redirect URLs for Google sign-in.
 | `npm test`             | Unit tests (Vitest), including question bank checks                                                   |
 | `npm run test:db`      | Apply every migration to an empty Postgres and run the database behavior tests (needs `DATABASE_URL`) |
 | `npm run bank:build`   | Regenerate question bank migrations from content                                                      |
+| `npm run e2e`          | Browser smoke test: the built app against an in-memory Supabase in headless Chrome                    |
+| `npm run perf`         | Frame rates per game in headless Chrome with 4x CPU throttling                                        |
 
-CI (GitHub Actions) runs two jobs on every push and pull request: **check** (typecheck, lint, format, unit tests,
-build, dependency audit) and **database** (all migrations on a fresh Postgres, then the behavior tests in
-`supabase/tests`: grading, points, timeouts, practice plays, the leaderboard, and who can read what).
+CI (GitHub Actions) runs three jobs on every push and pull request: **Typecheck, lint, test, build** (plus a
+dependency audit), **Database migrations and behavior tests** (all migrations on a fresh Postgres, then the
+behavior tests in `supabase/tests`: grading, points, timeouts, practice plays, the leaderboard, and who can read
+what), and **Browser smoke test** (`npm run e2e`).
 
 ## Project layout
 
@@ -43,9 +46,10 @@ build, dependency audit) and **database** (all migrations on a fresh Postgres, t
 src/app/         React UI: pages, components, hooks
 src/games/       Phaser games (one folder per template) and shared scene helpers
 src/lib/         Supabase access, shared types, pure logic (and its tests)
-supabase/        Database migrations (schema, row level security, RPCs, seed data)
+supabase/        Migrations (schema, RLS, RPCs, seed data), tests, and the draft-questions edge function
+e2e/             Browser smoke test and its in-memory Supabase mock
 content/         Question bank content (see below)
-scripts/         Build scripts
+scripts/         Question bank build, database test runner, perf harness, screenshot helpers
 context/         Project notes: status, roadmap, backlog, and guidance for AI assistants
 ```
 
@@ -71,5 +75,5 @@ Layering rule: `src/games` and `src/lib` must not import from `src/app` (enforce
 ## Workflow
 
 `main` is protected: nothing is pushed to it directly. Work on a branch, push it, and open a pull request
-(the template lists the checks). Both CI jobs must pass before it can be merged.
+(the template lists the checks). All three CI jobs must pass, and the branch must be up to date with `main`.
 See `context/` for current status and the feature backlog.
