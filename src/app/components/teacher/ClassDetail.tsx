@@ -130,7 +130,7 @@ export function ClassDetail({
     <div className="column class-detail">
       <header className="title-row">
         <h1 className="greeting">{classRow.name}</h1>
-        <p className="lede">
+        <p className="lede" data-tour="class-summary">
           Grade {classRow.grade_level}
           {games.data && students.data && sessions.data && (
             <>
@@ -147,7 +147,7 @@ export function ClassDetail({
       </header>
 
       <dl className="tiles">
-        <div className="tile tile--code">
+        <div className="tile tile--code" data-tour="join-code">
           <dt>Class code</dt>
           <dd className="tile-value join-code-value">{code}</dd>
           {joinLocked && <dd className="tile-note">Closed to new students</dd>}
@@ -202,7 +202,7 @@ export function ClassDetail({
         </div>
       </dl>
 
-      <div className="setting-row">
+      <div className="setting-row" data-tour="class-settings">
         <label className="switch-field">
           <input
             type="checkbox"
@@ -254,7 +254,7 @@ export function ClassDetail({
         </p>
       )}
 
-      <div className="tabs" role="tablist">
+      <div className="tabs" role="tablist" data-tour="class-tabs">
         <button
           type="button"
           role="tab"

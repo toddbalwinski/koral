@@ -86,7 +86,7 @@ Sizes: S = under a day, M = 1-3 days, L = a week or more. "Needs DB" = new migra
 50. ~~Shared scene base~~ DONE (`QuestionScene`). Follow-up: share the background/prompt-box drawing helpers if a third game needs them.
 51. ~~**Server-side question timing**~~ DONE (`class-safety`). (M, needs DB): store when each question was served; reject late answers; makes the timer and speed bonus trustworthy.
 52. ~~**Phaser canvas robustness**~~ DONE (`code-fixes`): a ResizeObserver re-measures games and Reef World on any layout change.
-53. **Regenerate `database.types.ts` from the schema** (S): replace hand edits with `supabase gen types` in CI or a script.
+53. ~~**Regenerate `database.types.ts` from the schema**~~ DONE (`generated-types`): `npm run types:gen`, checked in CI.
 54. **Continuous deployment** (M, blocked on choosing hosting): deploy the built app on merge to `main` and apply
     new migrations with the Supabase CLI from CI (project ref and access token as repository secrets). Today
     migrations are applied by hand.

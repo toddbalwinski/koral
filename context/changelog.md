@@ -2,6 +2,39 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## First-visit walkthrough - `walkthrough`
+
+- New teachers (once they have a class) and new students (once they've joined one) get a short tour of their
+  screen: the page dims, a teal ring glides to each part, and a card says what it's for, with a step bar,
+  Back / Next / Skip tour, arrow keys and Escape. Teacher: classes, the class summary, the code, the class
+  switches, the tabs, + New game, Account. Student: home, today's review, games, the reef, coins, My progress,
+  Reading. Steps whose part isn't on screen are skipped (phone layout, no review today).
+- The tour is a native modal `<dialog>`: focus starts on Next and stays in the card, the page behind is inert,
+  each new step is announced, and focus returns to the button that started it.
+- Seen once per device (`koral:tour-<id>` in localStorage); replay from Account -> Take the tour (teacher) or
+  Take the tour on student home. No motion under reduced motion.
+- `src/lib/tour.ts` (card placement, seen flag; tested), `Tour.tsx`, `tourSteps.ts`, `styles/tour.css`, new
+  `--scrim` token. The smoke test walks both tours; other smoke steps and the landing screenshots mark them seen.
+
+## Lock down game_is_mine - `lock-game-is-mine`
+
+- Migration `20261206000000_game_is_mine_private.sql`: signed-in users can no longer call `game_is_mine()` through
+  the API (Supabase security advisor). Only security-definer functions use it, and they run as the owner.
+- The other RLS helpers (`in_class`, `is_teacher`, `teaches_class`, `is_my_student`) stay callable: 17 policies run
+  them as the signed-in user, and moving them to a private schema would mean rewriting 21 functions for no
+  real gain (they only ever answer about the caller). The advisor's remaining warnings are the intended RPCs.
+
+## Generated database types and migration deploys - `generated-types`
+
+- `src/lib/database.types.ts` is generated from the migrations (`npm run types:gen`, `scripts/gen-types.sh`,
+  Supabase CLI 3.5.0). The database CI job regenerates it and fails when the committed file differs.
+  The generated file adds what the hand-written one left out (`class_members`, relationships).
+- **Bug found by it:** placing a building on a plot and adding water left `at_x`/`at_y` out of `buy_reef_item`, so
+  PostgREST matched no function (`PGRST202`) on the hosted project. They're now sent as null. The e2e mock didn't
+  catch it because it doesn't match arguments the way PostgREST does.
+- New workflow **Deploy database**: `supabase db push` on merge to `main` when migrations change, once the
+  `SUPABASE_DB_URL` secret is set (see [deploy.md](deploy.md)).
+
 ## Worksheet import: PDF only, on Sonnet - `worksheet-pdf-only`
 
 - `draft-questions` takes only a PDF and calls `claude-sonnet-5-5` (was `claude-opus-5-5`; same effort, JSON

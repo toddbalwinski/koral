@@ -70,7 +70,7 @@ Layering rule: `src/games` and `src/lib` must not import from `src/app` (enforce
   and a scene (copy the fish-catch scene as a starting point). More detail in `context/CLAUDE.md`.
 - **New or edited bank questions:** edit `content/question-bank/*.mjs` (add to the END of a topic so
   ids stay stable), run `npm test`, then `npm run bank:build -- <timestamp>` and apply the generated migration.
-- **Schema change:** write a new migration (never edit an applied one) and update `src/lib/database.types.ts`.
+- **Schema change:** write a new migration (never edit an applied one) and regenerate `src/lib/database.types.ts` with `npm run types:gen`.
 
 ## Workflow
 

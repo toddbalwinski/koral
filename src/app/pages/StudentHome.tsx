@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { AppHeader } from '@/app/components/AppHeader'
 import { LeaderboardDialog } from '@/app/components/LeaderboardDialog'
@@ -9,6 +9,8 @@ import { REVIEW_COINS, todaysReview } from '@/lib/review'
 import { LazyGamePlayer } from '@/app/components/LazyGamePlayer'
 import { Link } from '@/app/components/Link'
 import { ShopDialog } from '@/app/components/ShopDialog'
+import { Tour } from '@/app/components/Tour'
+import { STUDENT_TOUR } from '@/app/components/tourSteps'
 import { ReefPage } from '@/app/pages/ReefPage'
 import { useAsync } from '@/app/hooks/useAsync'
 import { ProgressPage } from '@/app/pages/ProgressPage'
@@ -27,6 +29,7 @@ import { cleanName } from '@/lib/names'
 import { setMyName } from '@/lib/profiles'
 import type { Profile } from '@/lib/profiles'
 import { buyCosmetic, equipCosmetic, loadMyCosmetics } from '@/lib/shop'
+import { tourSeen } from '@/lib/tour'
 
 const CLASS_KEY = 'koral:student-class'
 
@@ -286,6 +289,16 @@ export function StudentHome({
   const error = classes.error ?? games.error
 
   const classList = classes.data ?? []
+  // First visit to home with a class joined: the walkthrough opens once (Tour in the top bar
+  // replays it).
+  const hasClass = classList.length > 0
+  const [tourAsked, setTouring] = useState(false)
+  const [tourClosed, setTourClosed] = useState(false)
+  const endTour = useCallback(() => {
+    setTouring(false)
+    setTourClosed(true)
+  }, [])
+  const touring = tourAsked || (path === '/' && hasClass && !tourClosed && !tourSeen('student'))
   const allGames = [...(games.data ?? [])].sort(byDueDate)
   const nextGame = allGames.find((g) => !bestScore(g.id))
   const shownClass = classList.find((c) => c.id === pickedClass) ?? classList[0]
@@ -357,7 +370,7 @@ export function StudentHome({
     <div className="app-shell">
       <AppHeader profile={profile} />
       <main className="column student-home">
-        <header className="title-row">
+        <header className="title-row" data-tour="greeting">
           <h1 className="greeting">Hi, {firstName}</h1>
           <p className="lede">{lede}</p>
           {days.current >= 2 && <p className="streak-chip">{days.current} days in a row</p>}
@@ -380,7 +393,7 @@ export function StudentHome({
         )}
 
         {(review.data ?? []).length > 0 && (
-          <section className="review-card" aria-labelledby="review-title">
+          <section className="review-card" aria-labelledby="review-title" data-tour="review">
             <h2 className="section-title" id="review-title">
               Today's review
             </h2>
@@ -473,7 +486,7 @@ export function StudentHome({
                   {classGames.length === 0 ? (
                     <p className="empty-state">No games yet. Check back soon!</p>
                   ) : (
-                    <ul className="play-grid">
+                    <ul className="play-grid" data-tour="games">
                       {classGames.map((game) => {
                         const best = bestScore(game.id)
                         // Gentle nudge only: past due and not played yet. Never red.
@@ -557,7 +570,11 @@ export function StudentHome({
             aria-label="Coins and classes"
           >
             {rewardsOn && mine.data && (
-              <section className="panel-tonal rewards-panel" aria-labelledby="coins-title">
+              <section
+                className="panel-tonal rewards-panel"
+                aria-labelledby="coins-title"
+                data-tour="coins"
+              >
                 <h2 className="section-title" id="coins-title">
                   Your coins
                 </h2>
@@ -579,6 +596,15 @@ export function StudentHome({
                 classes.reload()
               }}
             />
+            {hasClass && (
+              <button
+                type="button"
+                className="button button--ghost button--small tour-again"
+                onClick={() => setTouring(true)}
+              >
+                Take the tour
+              </button>
+            )}
           </aside>
         </div>
         {shopOpen && mine.data && (
@@ -636,6 +662,7 @@ export function StudentHome({
           }}
         />
       )}
+      {touring && !playing && <Tour id="student" steps={STUDENT_TOUR} onClose={endTour} />}
     </div>
   )
 }

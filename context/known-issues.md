@@ -86,7 +86,6 @@
 
 - Game scenes extend `QuestionScene` (`src/games/shared`); a new game only supplies visuals and hooks.
   Tie-break rule differs slightly: Results prefer the most recent play on ties, the leaderboard the earliest.
-- `database.types.ts` is edited by hand to match migrations; regenerate with the Supabase CLI if it drifts.
 - The initial seed migration is generated; later bank changes must go in new migrations
   (`npm run bank:build -- <timestamp>`), never by editing the applied one.
 

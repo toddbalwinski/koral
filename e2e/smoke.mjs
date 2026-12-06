@@ -38,8 +38,15 @@ function check(ok, what) {
   if (!ok) failures++
 }
 
-async function open(as, query = '') {
+async function open(as, query = '', { tour = false } = {}) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 860 } })
+  // The first-visit walkthrough covers the page; only the tour checks below see it.
+  if (!tour) {
+    await context.addInitScript(() => {
+      localStorage.setItem('koral:tour-teacher', 'done')
+      localStorage.setItem('koral:tour-student', 'done')
+    })
+  }
   await context.route(`${ORIGIN}/**`, async (route) => {
     const path = new URL(route.request().url()).pathname
     // Like a real host: files by path, and the app for every other path (deep links).
@@ -430,6 +437,60 @@ try {
     await page.getByRole('heading', { name: 'Room 5' }).waitFor()
     check((await reef.innerText()).includes('4 things'), 'home shows the new reef items')
     check(errors.length === 0, `no page errors (${errors.join('; ')})`)
+    await context.close()
+  }
+
+  // First visit: the walkthrough opens by itself, steps through the page, and can be replayed.
+  {
+    const { context, page, errors } = await open('teacher', '', { tour: true })
+    const tour = page.getByRole('dialog', { name: 'Your classes' })
+    await tour.waitFor()
+    check(true, 'a new teacher gets the walkthrough')
+    const focused = () => page.evaluate(() => document.activeElement?.textContent?.trim() ?? '')
+    check((await focused()) === 'Next', 'the walkthrough starts with focus on Next')
+    // The page behind is inert: Tab cycles the card's buttons (and, in some browsers, the browser's
+    // own controls), never the page.
+    let reachedPage = false
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press('Tab')
+      reachedPage ||= await page.evaluate(() => {
+        const el = document.activeElement
+        return !!el && el !== document.body && !el.closest('dialog.tour')
+      })
+    }
+    check(!reachedPage, 'Tab never reaches the page behind the walkthrough')
+    await page.getByRole('button', { name: 'Next' }).click()
+    await page.getByRole('dialog', { name: 'What needs your attention' }).waitFor()
+    await page.getByRole('button', { name: 'Skip tour' }).click()
+    await page.getByRole('dialog').waitFor({ state: 'detached' })
+    check(
+      (await page.evaluate(() => localStorage.getItem('koral:tour-teacher'))) === 'done',
+      'a skipped walkthrough stays closed on this device',
+    )
+    await page.getByText('Account', { exact: true }).click()
+    await page.getByRole('button', { name: 'Take the tour' }).click()
+    await page.getByRole('dialog', { name: 'Your classes' }).waitFor()
+    await page.keyboard.press('Escape')
+    await page.getByRole('dialog').waitFor({ state: 'detached' })
+    check(
+      (await focused()) === 'Account',
+      'Account -> Take the tour replays it; Escape closes it and focus goes back',
+    )
+    check(errors.length === 0, `the teacher walkthrough has no page errors (${errors.join('; ')})`)
+    await context.close()
+  }
+  {
+    const { context, page, errors } = await open('student', '', { tour: true })
+    await page.getByRole('dialog', { name: 'Your home' }).waitFor()
+    let steps = 1
+    while ((await page.getByRole('button', { name: 'Next' }).count()) > 0 && steps < 10) {
+      await page.getByRole('button', { name: 'Next' }).click()
+      steps++
+    }
+    await page.getByRole('button', { name: 'Done' }).click()
+    await page.getByRole('dialog').waitFor({ state: 'detached' })
+    check(steps >= 4, `a new student walks through their home (${steps} steps)`)
+    check(errors.length === 0, `the student walkthrough has no page errors (${errors.join('; ')})`)
     await context.close()
   }
 
