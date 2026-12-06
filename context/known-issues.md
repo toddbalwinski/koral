@@ -14,12 +14,13 @@
 ## Unverified
 
 - Hosted project (checked 2026-12-06): every migration on `main` is applied, through
-  `20261206000003_reef_defense_template` (`teacher_bank`, `big_questions_shield` and `reef_defense_template` applied
-  with the MCP tool on 2026-12-06, right after #90, #91 and #93 merged), and the history table records
-  each under its repo version. The history also has
-  `20261203000002_puffer_launch_template` (the `puffer-launch` enum value) from the `puffer-launch` branch, which has no PR and isn't on `main`: harmless,
-  but merge or drop that branch knowing the hosted enum already has the value, and repair it before turning on the
-  Deploy database workflow (see [deploy.md](deploy.md)). `koral-purge-old-data` runs daily at
+  `20261206000004_slowmo` (each applied with the MCP tool right after its PR merged), and the history table records
+  exactly the repo's migrations, each under its repo version (checked 2026-12-06: identical lists), so the Deploy
+  database workflow can be turned on (see [deploy.md](deploy.md)). The stray `20261203000002_puffer_launch_template`
+  record (from the unmerged `puffer-launch` branch) was deleted from the history on 2026-12-06. The hosted enum keeps
+  the `puffer-launch` value (Postgres can't drop one), and one test game in class "TEST 1" uses it: `main` has no such
+  game, so opening it fails. If that branch is merged, give its migration a new timestamp and
+  `add value if not exists`. `koral-purge-old-data` runs daily at
   03:15 UTC; the functions' owner (`postgres`) may delete from `auth.users`; `draft-questions` v3 (PDF only, Sonnet 5.5)
   is deployed and answers "not set up yet" until `ANTHROPIC_API_KEY` is set as a function secret. Not yet
   exercised there with real accounts: renaming/flagging, deleting a student's data, and a failed draft being

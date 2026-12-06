@@ -514,6 +514,7 @@ export type Database = {
           practice_ids: string[] | null
           score: number | null
           shield: boolean
+          slowmo: boolean
           stars: number | null
           started_at: string
           student_id: string
@@ -529,6 +530,7 @@ export type Database = {
           practice_ids?: string[] | null
           score?: number | null
           shield?: boolean
+          slowmo?: boolean
           stars?: number | null
           started_at?: string
           student_id?: string
@@ -543,6 +545,7 @@ export type Database = {
           practice_ids?: string[] | null
           score?: number | null
           shield?: boolean
+          slowmo?: boolean
           stars?: number | null
           started_at?: string
           student_id?: string
@@ -1282,6 +1285,7 @@ export type Database = {
           practice_ids: string[] | null
           score: number | null
           shield: boolean
+          slowmo: boolean
           stars: number | null
           started_at: string
           student_id: string
@@ -1456,6 +1460,7 @@ export type Database = {
           recorded_index: number
           shield: boolean
           shielded: boolean
+          slowmo: boolean
         }[]
       }
       teaches_class: { Args: { target_class: string }; Returns: boolean }

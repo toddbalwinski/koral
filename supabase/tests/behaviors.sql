@@ -2000,6 +2000,45 @@ do $$ begin
     'saved questions go with the teacher';
 end $$;
 
+-- Slow-mo: 3 right in a row in a timed game gives the next question 1.5x the time --------------
+insert into public.game_content (id, teacher_id, title, question_set) values ('c4000000-0000-0000-0000-000000000004', :teacher, 'Four',
+  '{"version":1,"title":"Four","gradeLevel":3,"questions":[
+    {"id":"q1","prompt":"a","choices":["x","y"],"answerIndex":0},
+    {"id":"q2","prompt":"b","choices":["x","y"],"answerIndex":0},
+    {"id":"q3","prompt":"c","choices":["x","y"],"answerIndex":0},
+    {"id":"q4","prompt":"d","choices":["x","y"],"answerIndex":0}]}');
+insert into public.game_instances (id, class_id, content_id, template, title, speed_bonus, time_limit_seconds)
+  values ('9a000000-0000-0000-0000-000000000044', :klass, 'c4000000-0000-0000-0000-000000000004', 'fish-catch', 'Four', true, 10);
+select pg_temp.act_as(:ana) \g /dev/null
+set role authenticated;
+do $$
+declare
+  s uuid := public.start_play('9a000000-0000-0000-0000-000000000044');
+  r record;
+begin
+  select * into r from public.submit_answer(s, 'q1', 0, 0);
+  assert not r.slowmo, 'one right answer earns no slow-mo';
+  perform public.submit_answer(s, 'q2', 0, 0);
+  select * into r from public.submit_answer(s, 'q3', 0, 0);
+  assert r.slowmo, 'three right in a row earn slow-mo';
+  select * into r from public.submit_answer(s, 'q3', 1, 0);
+  assert r.slowmo, 'a retry returns the slow-mo state';
+  -- 10 s into a slowed 15 s window: 1000 * (1 - (10/15) / 2) = 667, where 10 s would give 500.
+  select * into r from public.submit_answer(s, 'q4', 0, 10000);
+  assert r.points = 667 and not r.slowmo, 'the slowed question uses the longer window, got ' || r.points;
+end $$;
+do $$
+declare
+  s uuid := public.start_play('9a000000-0000-0000-0000-000000000002');
+  r record;
+begin
+  perform public.submit_answer(s, 'q1', 1, null);
+  perform public.submit_answer(s, 'q2', 0, null);
+  select * into r from public.submit_answer(s, 'q3', 2, null);
+  assert not r.slowmo, 'untimed games have no slow-mo';
+end $$;
+reset role;
+
 -- RLS helpers are for signed-in users only (security advisor) -----------------------------------
 do $$ begin
   assert not has_function_privilege('anon', 'public.in_class(uuid)', 'execute')
