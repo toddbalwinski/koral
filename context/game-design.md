@@ -75,6 +75,18 @@ Used by every rule below. All of them are computed on the server from stored row
   and Boat Race add keys **1-4** to choose (each choice shows its number badge, like Reef Runner's lanes),
   and any key skips "Ready?". Focus stays on the canvas while the game is open.
 
+### 3.1 Big questions and the shield
+
+- **Big question:** every fifth answer in a play (5th, 10th, ...; timeouts count) is worth double: its base and
+  speed points are doubled, then Reef Runner's streak bonus is added. Arcade games say "Big question! Double
+  points" while it is asked; Quiz labels it next to "Question k of N". Stars and coins are unchanged (they
+  count right answers, not points).
+- **Shield (Reef Runner with lives):** 5, 10, ... right answers in a row earn a shield, one at a time. It absorbs
+  the next wrong answer, so that answer costs no life (it still scores 0 and resets the streak). The game shows
+  "Shield!" when it is earned and "Your shield saved a life!" when it is used.
+- Both are decided in `submit_answer()` (`play_answers.big`/`shielded`, `play_sessions.shield`) and mirrored by
+  `answerPoints({ big })`, `isBigQuestion()` and `previewRound()`. Neither is random (§13).
+
 ## 4. Juice catalogue
 
 Implemented by `src/games/shared/juice.ts` (node A1): `comboTier(streak)` and
@@ -91,8 +103,8 @@ ask for a plan and run it.
 | 5-7    | 2    | "5 in a row" |
 | 8+     | 3    | "8 in a row" |
 
-Tiers are visual only. Points are unchanged: Reef Runner keeps its server-side streak bonus (+500 per step,
-max +2000) and no other game gains one.
+Tiers are visual only. Reef Runner keeps its server-side streak bonus (+500 per step, max +2000) and no
+other game gains one; the only other point change is the Big question (§3.1).
 
 ### 4.2 Events
 

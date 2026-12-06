@@ -758,6 +758,8 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
       choiceIndexes: chosen_indexes as number[] | undefined,
       list: answer_list as string[] | undefined,
     })
+    // Every fifth answer in a play is a Big question, worth double (submit_answer()).
+    const big = (db.play_answers.filter((a) => a.session_id === session_id).length + 1) % 5 === 0
     const row = previous ?? {
       session_id,
       question_id,
@@ -767,7 +769,9 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
       chosen_indexes: chosen_indexes ?? null,
       answer_list: answer_list ?? null,
       is_correct: right,
-      points: right ? 1000 : 0,
+      points: right ? (big ? 2000 : 1000) : 0,
+      big,
+      shielded: false,
       answered_at: new Date().toISOString(),
       elapsed_ms: (elapsed_ms as number | undefined) ?? null,
       speed_points: 0,
@@ -783,6 +787,9 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
       explanation: row.is_correct ? null : (question.explanation ?? null),
       recorded_index: row.chosen_index,
       points: row.points,
+      big: row.big,
+      shield: false,
+      shielded: false,
     })
   },
   finish_play: ({ session_id }) => {

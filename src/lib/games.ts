@@ -275,6 +275,9 @@ export async function submitAnswer(
     correctText: data.correct_text,
     explanation: data.explanation,
     points: data.points,
+    big: data.big,
+    shield: data.shield,
+    shielded: data.shielded,
   }
 }
 

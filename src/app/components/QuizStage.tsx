@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
+import { isBigQuestion } from '@/lib/scoring'
 import type { FormEvent } from 'react'
 import { playSound } from '@/games/sound'
 import { parseNumber } from '@/lib/grading'
@@ -265,6 +266,7 @@ export function QuizStage({
         <span className="num">
           Question {index + 1} of {total}
         </span>
+        {isBigQuestion(index + 1) && <span className="quiz-big">Big question: double points</span>}
         {timeLimitSeconds !== null && phase === 'answering' && (
           <span
             className={

@@ -416,6 +416,7 @@ export type Database = {
           answer_list: string[] | null
           answer_text: string | null
           answered_at: string
+          big: boolean
           chosen_index: number | null
           chosen_indexes: number[] | null
           elapsed_ms: number | null
@@ -424,6 +425,7 @@ export type Database = {
           question_id: string
           round: number
           session_id: string
+          shielded: boolean
           speed_points: number | null
           streak_points: number | null
         }
@@ -432,6 +434,7 @@ export type Database = {
           answer_list?: string[] | null
           answer_text?: string | null
           answered_at?: string
+          big?: boolean
           chosen_index?: number | null
           chosen_indexes?: number[] | null
           elapsed_ms?: number | null
@@ -440,6 +443,7 @@ export type Database = {
           question_id: string
           round?: number
           session_id: string
+          shielded?: boolean
           speed_points?: number | null
           streak_points?: number | null
         }
@@ -447,6 +451,7 @@ export type Database = {
           answer_list?: string[] | null
           answer_text?: string | null
           answered_at?: string
+          big?: boolean
           chosen_index?: number | null
           chosen_indexes?: number[] | null
           elapsed_ms?: number | null
@@ -455,6 +460,7 @@ export type Database = {
           question_id?: string
           round?: number
           session_id?: string
+          shielded?: boolean
           speed_points?: number | null
           streak_points?: number | null
         }
@@ -507,6 +513,7 @@ export type Database = {
           points: number | null
           practice_ids: string[] | null
           score: number | null
+          shield: boolean
           stars: number | null
           started_at: string
           student_id: string
@@ -521,6 +528,7 @@ export type Database = {
           points?: number | null
           practice_ids?: string[] | null
           score?: number | null
+          shield?: boolean
           stars?: number | null
           started_at?: string
           student_id?: string
@@ -534,6 +542,7 @@ export type Database = {
           points?: number | null
           practice_ids?: string[] | null
           score?: number | null
+          shield?: boolean
           stars?: number | null
           started_at?: string
           student_id?: string
@@ -1272,6 +1281,7 @@ export type Database = {
           points: number | null
           practice_ids: string[] | null
           score: number | null
+          shield: boolean
           stars: number | null
           started_at: string
           student_id: string
@@ -1436,6 +1446,7 @@ export type Database = {
           session_id: string
         }
         Returns: {
+          big: boolean
           correct_index: number
           correct_indexes: number[]
           correct_text: string
@@ -1443,6 +1454,8 @@ export type Database = {
           is_correct: boolean
           points: number
           recorded_index: number
+          shield: boolean
+          shielded: boolean
         }[]
       }
       teaches_class: { Args: { target_class: string }; Returns: boolean }

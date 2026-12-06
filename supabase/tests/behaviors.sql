@@ -216,26 +216,34 @@ begin
   -- Endless: round 1 asks the same questions again; the streak carries on and caps at 3000.
   select * into r from public.submit_answer(s, 'q1', 0, null, 1);
   assert r.points = 2500, 'fourth in a row should score 2500, got ' || r.points;
+  -- The fifth answer is a Big question: its 1000 counts double, then +2000 streak. Five in a row
+  -- with lives on earns a shield.
   select * into r from public.submit_answer(s, 'q2', 1, null, 1);
-  assert r.points = 3000, 'fifth in a row should score 3000, got ' || r.points;
+  assert r.big and r.points = 4000, 'the fifth answer is a big question worth 4000, got ' || r.points;
+  assert r.shield and not r.shielded, 'five in a row should earn a shield';
   select * into r from public.submit_answer(s, 'q3', 2, null, 1);
+  assert not r.big and r.shield, 'only every fifth answer is big; the shield stays';
   assert r.points = 3000, 'the streak bonus should cap at +2000, got ' || r.points;
   -- A retry in the same round returns the original result.
   select * into r from public.submit_answer(s, 'q1', 1, null, 1);
   assert r.is_correct and r.recorded_index = 0 and r.points = 2500, 'a repeat answer must return the original result';
-  -- A wrong answer scores 0, uses a life, and resets the streak.
+  -- A wrong answer scores 0 and resets the streak; the shield takes it, so no life is used.
   select * into r from public.submit_answer(s, 'q1', 1, null, 2);
-  assert not r.is_correct and r.points = 0, 'a wrong answer should score 0';
+  assert not r.is_correct and r.points = 0 and r.shielded and not r.shield, 'the shield should absorb a wrong answer';
+  select * into r from public.submit_answer(s, 'q1', 1, null, 2);
+  assert r.shielded, 'a retry returns the shielded result';
   select * into r from public.submit_answer(s, 'q2', 1, null, 2);
   assert r.points = 1000, 'the streak should reset after a wrong answer, got ' || r.points;
   perform public.submit_answer(s, 'q3', 0, null, 2);
-  -- Two wrong answers used both lives: new answers are refused, retries still work.
-  perform pg_temp.expect_error(format('select * from public.submit_answer(%L, ''q1'', 0, null, 3)', s), 'no lives left');
+  select * into r from public.submit_answer(s, 'q1', 1, null, 3);
+  assert r.big and r.points = 0 and not r.shielded, 'a wrong big question scores 0 and uses a life';
+  -- Two unshielded wrong answers used both lives: new answers are refused, retries still work.
+  perform pg_temp.expect_error(format('select * from public.submit_answer(%L, ''q2'', 1, null, 3)', s), 'no lives left');
   select * into r from public.submit_answer(s, 'q3', 2, null, 2);
   assert r.recorded_index = 0, 'a retry must work after the lives run out';
   -- total grows past the question count when an endless play answers more than that.
   done := public.finish_play(s);
-  assert done.score = 7 and done.total = 9 and done.points = 14000,
+  assert done.score = 7 and done.total = 10 and done.points = 15000,
     'finish_play totals wrong: ' || done.score || '/' || done.total || ' ' || done.points;
 end $$;
 
@@ -250,6 +258,7 @@ begin
   perform public.submit_answer(s, 'q2', 0, null);
   select * into r from public.submit_answer(s, 'q3', 2, null);
   assert r.is_correct and r.points = 1000, 'other templates have no lives or streak bonus, got ' || r.points;
+  assert not r.shield and not r.big, 'no shield without lives';
 end $$;
 reset role;
 
@@ -266,7 +275,7 @@ begin
   perform public.submit_answer(s, 'q3', 2, null, 0);
   perform public.finish_play(s);                    -- Ben: 3/3 correct, 4500 points
   select * into first_row from public.class_leaderboard('9a000000-0000-0000-0000-000000000003') limit 1;
-  assert first_row.student_name = 'Ana P.' and first_row.points = 14000, 'Ana should lead the Reef Runner board on points';
+  assert first_row.student_name = 'Ana P.' and first_row.points = 15000, 'Ana should lead the Reef Runner board on points';
 end $$;
 reset role;
 
@@ -891,7 +900,7 @@ do $$ begin
     select 1 from public.play_answers pa
     join public.play_sessions ps on ps.id = pa.session_id
     join public.game_instances gi on gi.id = ps.game_instance_id
-    where gi.template::text = 'reef-runner' and pa.is_correct and pa.streak_points <> pa.points - 1000
+    where gi.template::text = 'reef-runner' and pa.is_correct and pa.streak_points <> pa.points - case when pa.big then 2000 else 1000 end
   ), 'Reef Runner streak bonus not stored';
   assert exists (select 1 from public.play_answers where streak_points = 2000),
     'the capped streak bonus (+2000) should be stored';
@@ -899,8 +908,8 @@ do $$ begin
   assert not exists (
     select 1 from public.play_answers
     where speed_points is not null
-      and points - speed_points - streak_points not in (case when is_correct then 1000 else 0 end,
-                                                        case when is_correct then 500 else 0 end)
+      and (points - streak_points) / case when big then 2 else 1 end - speed_points / case when big then 2 else 1 end
+        not in (case when is_correct then 1000 else 0 end, case when is_correct then 500 else 0 end)
   ), 'points must split into base + speed + streak';
   assert not exists (select 1 from public.play_answers where speed_points is null or streak_points is null),
     'new answers always store their points split';

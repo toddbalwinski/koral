@@ -2,6 +2,16 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Big questions and the shield - `stages-powerups`
+
+- Every fifth answer in a play is a **Big question**: base and speed points count double (game-design §3.1).
+  Arcade games show "Big question! Double points"; Quiz labels it.
+- Reef Runner with lives: 5 right in a row earns a **shield** that absorbs the next wrong answer (no life lost).
+- Server-side in `submit_answer()` (migration `20261206000002_big_questions_shield.sql`; it now returns `big`,
+  `shield`, `shielded`), mirrored by `scoring.ts` and teacher previews; behavior and unit tests cover both.
+- Skipped from the plan: slow-mo (the server checks timing, so it would need a server-side time extension) and
+  per-game twists (each is a scene change measured against `perf-baseline.md`; left in the backlog).
+
 ## Set labels, my question bank, and sharing - `teacher-bank`
 
 - Question sets have a **subject** and up to five **tags** (teacher-only; set under the title in the builder). New
