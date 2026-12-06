@@ -1,5 +1,14 @@
 import { parseNumber } from '@/lib/grading'
-import { BLANK, isTrueFalse, LIMITS, TRUE_FALSE_CHOICES } from '@/lib/questionSet'
+import { NO_LABELS } from '@/lib/labels'
+import type { Labels } from '@/lib/labels'
+
+import {
+  BLANK,
+  isTrueFalse,
+  LIMITS,
+  parseSavedQuestion,
+  TRUE_FALSE_CHOICES,
+} from '@/lib/questionSet'
 import type { BankQuestion } from '@/lib/questionBank'
 import type { GradeLevel, Question, QuestionSet, QuestionType } from '@/lib/types'
 
@@ -37,7 +46,7 @@ export type DraftQuestion = {
   original: Question | null
 }
 
-export type QuestionSetDraft = {
+export type QuestionSetDraft = Labels & {
   title: string
   gradeLevel: GradeLevel
   questions: DraftQuestion[]
@@ -161,7 +170,7 @@ export function withType(question: DraftQuestion, type: DraftType): DraftQuestio
 }
 
 export function emptyDraft(gradeLevel: GradeLevel): QuestionSetDraft {
-  return { title: '', gradeLevel, questions: [emptyQuestion()] }
+  return { title: '', gradeLevel, ...NO_LABELS, questions: [emptyQuestion()] }
 }
 
 function draftQuestion(q: Question, copy: boolean): DraftQuestion {
@@ -212,10 +221,15 @@ function draftQuestion(q: Question, copy: boolean): DraftQuestion {
  * Loads a question set into the editor. `copy` (for samples) forgets the original
  * questions, so every question gets a new id when saved.
  */
-export function draftFrom(questionSet: QuestionSet, { copy }: { copy: boolean }): QuestionSetDraft {
+export function draftFrom(
+  questionSet: QuestionSet,
+  { copy, labels = NO_LABELS }: { copy: boolean; labels?: Labels },
+): QuestionSetDraft {
   return {
     title: questionSet.title,
     gradeLevel: questionSet.gradeLevel,
+    subject: labels.subject,
+    tags: [...labels.tags],
     questions: questionSet.questions.map((q) => draftQuestion(q, copy)),
   }
 }
@@ -307,14 +321,9 @@ export function addBankQuestions(
   draft: QuestionSetDraft,
   bank: readonly BankQuestion[],
 ): QuestionSetDraft {
-  const kept = draft.questions.filter((q) => !isBlank(q))
-  const have = new Set(kept.map((q) => q.prompt.trim().toLowerCase()))
-  const added: DraftQuestion[] = []
-  for (const b of bank) {
-    const key = b.prompt.trim().toLowerCase()
-    if (have.has(key)) continue
-    have.add(key)
-    added.push({
+  return appendQuestions(
+    draft,
+    bank.map((b) => ({
       key: newKey(),
       // A typed-number bank question keeps its answer as the one row.
       type: b.answer !== null ? 'number' : 'choice',
@@ -329,9 +338,45 @@ export function addBankQuestions(
       // Bank questions bring their topic, so the skills view works from day one.
       topic: b.topic,
       original: null,
-    })
-  }
+    })),
+  )
+}
+
+/** Adds questions from the teacher's own bank (or shared ones) as editable copies. */
+export function addSavedQuestions(
+  draft: QuestionSetDraft,
+  questions: readonly Question[],
+): QuestionSetDraft {
+  return appendQuestions(
+    draft,
+    questions.map((q) => draftQuestion(q, true)),
+  )
+}
+
+/** Drops blank starter questions, then adds `more`, skipping prompts the draft already has. */
+function appendQuestions(draft: QuestionSetDraft, more: DraftQuestion[]): QuestionSetDraft {
+  const kept = draft.questions.filter((q) => !isBlank(q))
+  const have = new Set(kept.map((q) => q.prompt.trim().toLowerCase()))
+  const added = more.filter((q) => {
+    const key = q.prompt.trim().toLowerCase()
+    if (have.has(key)) return false
+    have.add(key)
+    return true
+  })
   return { ...draft, questions: [...kept, ...added] }
+}
+
+/**
+ * A draft question as it would go into the teacher's bank, or what it still needs. Pictures stay
+ * behind: they live in the teacher's own storage folder, which other teachers can't read.
+ */
+export function questionForBank(q: DraftQuestion): Question | string {
+  const need = questionNeeds(q)
+  if (need) return need
+  const candidate = candidateQuestion(q, crypto.randomUUID())
+  delete candidate.image
+  delete candidate.imageAlt
+  return parseSavedQuestion(candidate) ?? 'Finish this question first.'
 }
 
 /**

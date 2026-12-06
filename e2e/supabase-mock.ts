@@ -133,6 +133,8 @@ const db: Record<string, Row[]> = {
       title: 'Times tables',
       question_set: { version: 1, title: 'Times tables', gradeLevel: 4, questions: QUESTIONS },
       archived_at: null,
+      subject: null,
+      tags: [],
       created_at: NOW,
     },
     {
@@ -152,6 +154,8 @@ const db: Record<string, Row[]> = {
         })),
       },
       archived_at: null,
+      subject: null,
+      tags: [],
       created_at: NOW,
     },
     {
@@ -160,6 +164,8 @@ const db: Record<string, Row[]> = {
       title: 'Mixed review',
       question_set: { version: 1, title: 'Mixed review', gradeLevel: 4, questions: MIXED },
       archived_at: null,
+      subject: null,
+      tags: [],
       created_at: NOW,
     },
   ],
@@ -284,6 +290,24 @@ const db: Record<string, Row[]> = {
     }),
   ),
   question_bank: [],
+  // A question another teacher shared (teacher_bank); the signed-in teacher's own start empty.
+  teacher_questions: [
+    {
+      id: 'tq-shared-1',
+      teacher_id: 'other-teacher',
+      question: {
+        id: 'sq1',
+        prompt: 'What is 9 x 6?',
+        choices: ['54', '56', '45'],
+        answerIndex: 0,
+      },
+      grade_level: 4,
+      subject: 'math',
+      tags: ['times tables'],
+      shared: true,
+      created_at: NOW,
+    },
+  ],
   student_cosmetics: [],
   student_equipped: [],
   // Two classmates already have fish; the signed-in student makes theirs on the first visit.
@@ -549,7 +573,11 @@ class Query implements PromiseLike<Result> {
               join_code: 'KRL' + String(nextId).padStart(3, '7'),
               leaderboard_enabled: false,
             }
-          : {}
+          : this.table === 'game_content'
+            ? { teacher_id: me, subject: null, tags: [], archived_at: null }
+            : this.table === 'teacher_questions'
+              ? { teacher_id: me, grade_level: null, subject: null, tags: [], shared: false }
+              : {}
       rows = list.map((r) => ({ id: newId(), created_at: NOW, ...defaults, ...r }))
       table.push(...rows)
     } else if (this.mode === 'upsert') {
@@ -920,6 +948,15 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
     return reply(klass.join_code)
   },
   start_question: () => reply(null),
+  // Like label_question_set() (teacher_bank): the current version's subject and tags.
+  label_question_set: ({ content_id, new_subject, new_tags }) => {
+    const set = db.game_content.find(
+      (c) => c.id === content_id && c.teacher_id === me && !c.archived_at,
+    )
+    if (!set) return fail('Question set not found.')
+    Object.assign(set, { subject: new_subject, tags: new_tags ?? [] })
+    return reply(null)
+  },
   // Like save_question_set(): edits in place until someone has played it, then saves a new
   // version, moves the games onto it and archives the old one (earlier results keep theirs).
   save_question_set: ({ content_id, new_title, new_question_set }) => {

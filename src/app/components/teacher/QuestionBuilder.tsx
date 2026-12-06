@@ -2,15 +2,19 @@ import { useEffect, useId, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import { QuestionBankPicker } from '@/app/components/teacher/QuestionBankPicker'
 import { QuestionPicture } from '@/app/components/teacher/QuestionPicture'
+import { SetLabelsFields } from '@/app/components/teacher/SetLabelsFields'
+import { errorMessage } from '@/lib/errors'
 import { QuestionImport } from '@/app/components/teacher/QuestionImport'
 import { WorksheetImport } from '@/app/components/teacher/WorksheetImport'
 import { issueKey, LIMITS } from '@/lib/questionSet'
 import {
   addBankQuestions,
+  addSavedQuestions,
   draftAnswer,
   emptyQuestion,
   emptyTrueFalseQuestion,
   kindOf,
+  questionForBank,
   questionNeeds,
   questionsWithIssues,
   rowLimits,
@@ -19,6 +23,7 @@ import {
   withType,
 } from '@/lib/questionSetDraft'
 import type { DraftQuestion, Kind, QuestionSetDraft } from '@/lib/questionSetDraft'
+import { saveToBank } from '@/lib/teacherBank'
 import type { GradeLevel } from '@/lib/types'
 
 /** The remove glyph on a row (the button carries an aria-label). */
@@ -112,6 +117,9 @@ export function QuestionBuilder({
   const [bankOpen, setBankOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [worksheetOpen, setWorksheetOpen] = useState(false)
+  // "Save to bank": which questions went in this time, and the last message about it.
+  const [banked, setBanked] = useState<ReadonlySet<string>>(new Set())
+  const [bankNote, setBankNote] = useState<string | null>(null)
   const [open, setOpen] = useState<Set<string>>(
     () => new Set(draft.questions[0] ? [draft.questions[0].key] : []),
   )
@@ -129,6 +137,26 @@ export function QuestionBuilder({
     up: (q: DraftQuestion) => `${uid}-${q.key}-up`,
     down: (q: DraftQuestion) => `${uid}-${q.key}-down`,
     error: (key: string) => `${uid}-error-${key}`,
+  }
+
+  async function bankQuestion(question: DraftQuestion, number: number) {
+    const ready = questionForBank(question)
+    if (typeof ready === 'string') {
+      setBankNote(`Question ${number} can't be saved yet: ${ready}`)
+      return
+    }
+    setBanked(new Set([...banked, question.key]))
+    try {
+      await saveToBank(ready, draft)
+      setBankNote(
+        `Question ${number} is in your bank${question.image ? ' (without its picture)' : ''}. Find it under From the question bank, My questions.`,
+      )
+    } catch (err) {
+      const next = new Set(banked)
+      next.delete(question.key)
+      setBanked(next)
+      setBankNote(`Question ${number} wasn't saved: ${errorMessage(err)}`)
+    }
   }
 
   useEffect(() => {
@@ -470,10 +498,17 @@ export function QuestionBuilder({
                 {fieldError(issueKey.gradeLevel)}
               </label>
             </div>
+            <SetLabelsFields
+              value={draft}
+              onChange={({ subject, tags }) => onChange({ ...draft, subject, tags })}
+            />
             {note && <p className="muted builder-note">{note}</p>}
             <p className="muted question-editor-hint">
               Press <kbd>Enter</kbd> to jump to the next box. <kbd>Enter</kbd> on an empty choice
               opens the next question.
+            </p>
+            <p className="muted builder-bank-note" role="status">
+              {bankNote}
             </p>
 
             {importOpen && (
@@ -491,6 +526,7 @@ export function QuestionBuilder({
                 initialGrade={draft.gradeLevel}
                 onClose={() => setBankOpen(false)}
                 onAdd={(questions) => onChange(addBankQuestions(draft, questions))}
+                onAddSaved={(questions) => onChange(addSavedQuestions(draft, questions))}
               />
             )}
 
@@ -563,6 +599,15 @@ export function QuestionBuilder({
                           aria-label={`Move question ${number} down`}
                         >
                           ↓
+                        </button>
+                        <button
+                          type="button"
+                          className="button button--ghost button--small"
+                          onClick={() => void bankQuestion(question, number)}
+                          disabled={banked.has(question.key)}
+                          aria-label={`Save question ${number} to your bank`}
+                        >
+                          {banked.has(question.key) ? 'Saved' : 'Save to bank'}
                         </button>
                         <button
                           type="button"

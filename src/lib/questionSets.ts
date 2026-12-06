@@ -1,9 +1,11 @@
+import { asSubject } from '@/lib/labels'
+import type { Labels } from '@/lib/labels'
 import { parseQuestionSet, tryParseQuestionSet } from '@/lib/questionSet'
 import { supabase } from '@/lib/supabase'
 import type { QuestionSet } from '@/lib/types'
 
 /** One of the teacher's saved question sets (the current version only). */
-export type SavedQuestionSet = {
+export type SavedQuestionSet = Labels & {
   id: string
   title: string
   createdAt: string
@@ -15,7 +17,7 @@ export type SavedQuestionSet = {
 export async function listQuestionSets(): Promise<SavedQuestionSet[]> {
   const { data, error } = await supabase
     .from('game_content')
-    .select('id, title, question_set, created_at')
+    .select('id, title, question_set, created_at, subject, tags')
     .is('archived_at', null)
     .order('created_at', { ascending: false })
   if (error) throw error
@@ -23,15 +25,24 @@ export async function listQuestionSets(): Promise<SavedQuestionSet[]> {
     id: row.id,
     title: row.title,
     createdAt: row.created_at,
+    subject: asSubject(row.subject),
+    tags: row.tags,
     questionSet: tryParseQuestionSet(row.question_set),
   }))
 }
 
 /** Saves a new question set and returns its id. */
-export async function createQuestionSet(questionSet: QuestionSet): Promise<string> {
+export async function createQuestionSet(
+  questionSet: QuestionSet,
+  labels?: Labels,
+): Promise<string> {
   const { data, error } = await supabase
     .from('game_content')
-    .insert({ title: questionSet.title, question_set: questionSet })
+    .insert({
+      title: questionSet.title,
+      question_set: questionSet,
+      ...(labels ? { subject: labels.subject, tags: labels.tags } : {}),
+    })
     .select('id')
     .single()
   if (error) throw error
@@ -54,6 +65,17 @@ export async function saveQuestionSet(
   })
   if (error) throw error
   return data
+}
+
+/** Sets a question set's subject and tags (teacher-only labels; students never get them). */
+export async function labelQuestionSet(contentId: string, labels: Labels): Promise<void> {
+  const { error } = await supabase.rpc('label_question_set', {
+    content_id: contentId,
+    // null clears the subject; generated types can't express nullable Postgres arguments.
+    new_subject: labels.subject as string,
+    new_tags: labels.tags,
+  })
+  if (error) throw error
 }
 
 /**

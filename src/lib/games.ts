@@ -1,4 +1,6 @@
 import type { Json, Tables } from '@/lib/database.types'
+import { asSubject } from '@/lib/labels'
+import type { Labels } from '@/lib/labels'
 import { DEFAULT_GOAL } from '@/lib/gamePresets'
 import type { Goal } from '@/lib/gamePresets'
 import { settingsForTemplate } from '@/lib/gameSettings'
@@ -24,6 +26,8 @@ export type FinishedPlay = PlaySession & { score: number; completed_at: string }
 export type ClassGame = GameInstance & {
   /** Raw JSON; validate with parseQuestionSet() before playing. */
   questionSet: Json
+  /** The question set's teacher-only subject and tags. */
+  labels: Labels
 }
 
 /** What a student loads to play a game: no answer key. */
@@ -61,13 +65,14 @@ export async function listGamesForClasses(classIds: string[]): Promise<GameInsta
 export async function listTeacherGames(classId: string): Promise<ClassGame[]> {
   const { data, error } = await supabase
     .from('game_instances')
-    .select(`${GAME_COLUMNS}, game_content(question_set)`)
+    .select(`${GAME_COLUMNS}, game_content(question_set, subject, tags)`)
     .eq('class_id', classId)
     .order('created_at', { ascending: false })
   if (error) throw error
   return data.map(({ game_content, ...game }) => ({
     ...game,
     questionSet: game_content?.question_set ?? null,
+    labels: { subject: asSubject(game_content?.subject), tags: game_content?.tags ?? [] },
   }))
 }
 

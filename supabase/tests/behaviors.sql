@@ -1881,6 +1881,116 @@ do $$ begin
     'a released draft no longer counts toward the day';
 end $$;
 
+-- Set labels and the teacher question bank ---------------------------------------------------
+\set tom '''66666666-6666-6666-6666-666666666666'''
+\set labelled '''c1000000-0000-0000-0000-0000000000d1'''
+insert into auth.users (id, email, raw_user_meta_data) values (:tom, 'tom@test', '{"full_name":"Tom Other"}');
+update public.profiles set role = 'teacher' where id = :tom;
+insert into public.game_content (id, teacher_id, title, question_set) values (:labelled, :teacher, 'Labelled',
+  '{"version":1,"title":"Labelled","gradeLevel":3,"questions":[{"id":"l1","prompt":"a","choices":["x","y"],"answerIndex":0}]}');
+
+select pg_temp.act_as(:teacher) \g /dev/null
+set role authenticated;
+do $$
+declare
+  new_id uuid;
+begin
+  perform public.label_question_set('c1000000-0000-0000-0000-0000000000d1', 'math', array['fractions', 'unit 3']);
+  assert (select subject = 'math' and tags = array['fractions', 'unit 3'] from public.game_content
+    where id = 'c1000000-0000-0000-0000-0000000000d1'), 'labels saved';
+  perform pg_temp.expect_error($q$ select public.label_question_set('c1000000-0000-0000-0000-0000000000d1', 'art', null) $q$, 'game_content_subject_check');
+  perform pg_temp.expect_error($q$ select public.label_question_set('c1000000-0000-0000-0000-0000000000d1', null,
+    array['a','b','c','d','e','f']) $q$, 'game_content_tags_check');
+  perform pg_temp.expect_error($q$ select public.label_question_set('c1000000-0000-0000-0000-0000000000d1', null,
+    array[' padded']) $q$, 'game_content_tags_check');
+end $$;
+reset role;
+
+-- A played set keeps its labels when saving makes a new version.
+insert into public.play_sessions (game_instance_id, student_id, total, content_id)
+  values (:untimed, :ana, 1, :labelled);
+select pg_temp.act_as(:teacher) \g /dev/null
+set role authenticated;
+do $$
+declare
+  new_id uuid;
+begin
+  new_id := public.save_question_set('c1000000-0000-0000-0000-0000000000d1', 'Labelled 2',
+    '{"version":1,"title":"Labelled 2","gradeLevel":3,"questions":[{"id":"l2","prompt":"b","choices":["x","y"],"answerIndex":1}]}');
+  assert new_id <> 'c1000000-0000-0000-0000-0000000000d1', 'a played set gets a new version';
+  assert (select subject = 'math' and tags = array['fractions', 'unit 3'] from public.game_content where id = new_id),
+    'the new version keeps the labels';
+  perform pg_temp.expect_error($q$ select public.label_question_set('c1000000-0000-0000-0000-0000000000d1', 'math', null) $q$,
+    'not found');
+end $$;
+reset role;
+
+select pg_temp.act_as(:tom) \g /dev/null
+set role authenticated;
+do $$ begin
+  perform pg_temp.expect_error($q$ select public.label_question_set('c1000000-0000-0000-0000-000000000001', 'math', null) $q$,
+    'not found');
+end $$;
+reset role;
+
+-- Saving, sharing and reading saved questions.
+select pg_temp.act_as(:teacher) \g /dev/null
+set role authenticated;
+do $$ begin
+  insert into public.teacher_questions (question, grade_level, subject, tags)
+    values ('{"id":"m1","prompt":"Mine only","choices":["a","b"],"answerIndex":0}', 3, 'math', '{}');
+  insert into public.teacher_questions (question, grade_level, subject, tags, shared)
+    values ('{"id":"s1","prompt":"Shared one","choices":["a","b"],"answerIndex":1}', 3, 'science', array['rocks'], true);
+  assert (select count(*) from public.teacher_questions) = 2, 'a teacher reads their own questions';
+  update public.teacher_questions set tags = array['mine'] where question ->> 'prompt' = 'Mine only';
+  assert (select tags = array['mine'] from public.teacher_questions where question ->> 'prompt' = 'Mine only'),
+    'a teacher relabels their question';
+  perform pg_temp.expect_error($q$ update public.teacher_questions set question = '{"prompt":"x"}' $q$, 'permission denied');
+  perform pg_temp.expect_error($q$ insert into public.teacher_questions (question) values ('{"prompt":""}') $q$,
+    'teacher_questions_question_check');
+  perform pg_temp.expect_error($q$ insert into public.teacher_questions (teacher_id, question)
+    values ('66666666-6666-6666-6666-666666666666', '{"prompt":"x"}') $q$, 'row-level security');
+end $$;
+reset role;
+
+select pg_temp.act_as(:tom) \g /dev/null
+set role authenticated;
+do $$ begin
+  assert (select count(*) from public.teacher_questions) = 1
+    and (select question ->> 'prompt' from public.teacher_questions) = 'Shared one',
+    'another teacher reads only the shared question';
+  update public.teacher_questions set shared = false;
+  delete from public.teacher_questions;
+end $$;
+reset role;
+do $$ begin
+  assert (select count(*) from public.teacher_questions where shared) = 1,
+    'another teacher can''t unshare or delete someone else''s question';
+end $$;
+
+select pg_temp.act_as(:ana) \g /dev/null
+set role authenticated;
+do $$ begin
+  assert (select count(*) from public.teacher_questions) = 0, 'students never read saved questions (answer keys)';
+  perform pg_temp.expect_error($q$ insert into public.teacher_questions (question) values ('{"prompt":"x"}') $q$,
+    'row-level security');
+end $$;
+reset role;
+
+set role anon;
+do $$ begin
+  perform pg_temp.expect_error('select count(*) from public.teacher_questions', 'permission denied');
+end $$;
+reset role;
+
+-- Deleting a teacher removes their saved questions.
+do $$ begin
+  insert into public.teacher_questions (teacher_id, question) values ('66666666-6666-6666-6666-666666666666', '{"prompt":"x"}');
+  delete from auth.users where id = '66666666-6666-6666-6666-666666666666';
+  assert not exists (select 1 from public.teacher_questions where teacher_id = '66666666-6666-6666-6666-666666666666'),
+    'saved questions go with the teacher';
+end $$;
+
 -- RLS helpers are for signed-in users only (security advisor) -----------------------------------
 do $$ begin
   assert not has_function_privilege('anon', 'public.in_class(uuid)', 'execute')

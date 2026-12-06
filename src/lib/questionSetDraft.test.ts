@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { questionSetIssues } from '@/lib/questionSet'
 import {
+  addSavedQuestions,
   draftAnswer,
   draftFrom,
   draftToCandidate,
@@ -9,6 +10,7 @@ import {
   emptyQuestion,
   emptyTrueFalseQuestion,
   kindOf,
+  questionForBank,
   questionNeeds,
   questionsWithIssues,
   rowLimits,
@@ -138,5 +140,45 @@ describe('builder helpers', () => {
     expect(draftAnswer(q({ type: 'match', choices: ['dog', ''], matches: ['bark', 'x'] }))).toBe(
       'dog → bark',
     )
+  })
+})
+
+describe('the teacher bank', () => {
+  const ready = {
+    ...emptyQuestion(),
+    prompt: 'What is 6 x 7?',
+    choices: ['42', '36'],
+    answerIndex: 0,
+    image: 'teacher/pic.png',
+    imageAlt: 'a picture',
+  }
+
+  it('saves a finished question without its picture', () => {
+    const saved = questionForBank(ready)
+    expect(typeof saved).toBe('object')
+    expect(saved).toMatchObject({ prompt: 'What is 6 x 7?', choices: ['42', '36'], answerIndex: 0 })
+    expect(saved).not.toHaveProperty('image')
+  })
+
+  it('says what an unfinished question still needs', () => {
+    expect(typeof questionForBank(emptyQuestion())).toBe('string')
+  })
+
+  it('adds saved questions as new copies, skipping prompts already in the set', () => {
+    const draft = { ...emptyDraft(4), questions: [{ ...ready, image: '' }] }
+    const saved = questionForBank(ready)
+    if (typeof saved === 'string') throw new Error(saved)
+    const other = { ...saved, id: 'x', prompt: 'What is 8 x 8?' }
+    const next = addSavedQuestions(draft, [saved, other])
+    expect(next.questions.map((q) => q.prompt)).toEqual(['What is 6 x 7?', 'What is 8 x 8?'])
+    expect(next.questions[1].original).toBeNull()
+  })
+
+  it('keeps labels when loading a set', () => {
+    const draft = draftFrom(
+      { version: 1, title: 'T', gradeLevel: 3, questions: [] },
+      { copy: false, labels: { subject: 'science', tags: ['rocks'] } },
+    )
+    expect(draft).toMatchObject({ subject: 'science', tags: ['rocks'] })
   })
 })

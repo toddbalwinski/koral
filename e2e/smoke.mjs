@@ -768,6 +768,24 @@ try {
         5,
       'a worksheet becomes draft questions in the builder',
     )
+    // Label the set, keep a question in the teacher's own bank, and borrow a shared one.
+    await page.getByLabel('Tags (optional)').fill('space, review')
+    await page.getByRole('button', { name: 'Save question 2 to your bank' }).click()
+    await page.getByText('Question 2 is in your bank').waitFor()
+    check(true, 'a teacher saves a question to their own bank')
+    await page.getByRole('button', { name: 'From the question bank' }).click()
+    const picker = page.getByRole('region', { name: 'Question bank' })
+    await picker.getByRole('button', { name: 'My questions' }).click()
+    await picker.getByText('The sun is a star.').waitFor()
+    check(true, 'the saved question is under My questions')
+    await picker.getByRole('button', { name: 'Shared by teachers' }).click()
+    await picker.getByLabel(/What is 9 x 6\?/).check()
+    await picker.getByRole('button', { name: 'Add 1 question to my set' }).click()
+    check(
+      (await page.getByRole('navigation', { name: 'Questions' }).getByRole('listitem').count()) ===
+        6,
+      "a teacher adds another teacher's shared question",
+    )
     await page.getByRole('button', { name: 'Done' }).click()
     check(errors.length === 0, `no page errors (${errors.join('; ')})`)
     await context.close()
