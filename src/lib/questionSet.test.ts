@@ -90,6 +90,10 @@ describe('question types', () => {
     expect(playsInArcade({ type: 'text' })).toBe(false)
     expect(templateFits('target-shoot', [{}, { type: 'multi' }])).toBe(false)
     expect(templateFits('quiz', [{ type: 'multi' }])).toBe(true)
+    // Typed words and numbers play in an answer panel over every arcade game but Reef Runner.
+    expect(templateFits('target-shoot', [{}, { type: 'text' }, { type: 'number' }])).toBe(true)
+    expect(templateFits('reef-runner', [{ type: 'number' }])).toBe(false)
+    expect(templateFits('fish-catch', [{ type: 'text', image: 'a/b.png' }])).toBe(false)
   })
 })
 

@@ -9,7 +9,7 @@ import { DEFAULT_GAME_SETTINGS } from '@/lib/gameSettings'
 import { errorMessage } from '@/lib/errors'
 import { gameSettings, updateGame } from '@/lib/games'
 import type { ClassGame } from '@/lib/games'
-import { playsInArcade, tryParseQuestionSet } from '@/lib/questionSet'
+import { templateFits, tryParseQuestionSet } from '@/lib/questionSet'
 import type { GameTemplateId } from '@/lib/types'
 
 type EditGameFormProps = {
@@ -43,8 +43,9 @@ export function EditGameForm({ game, onSaved, onCancel }: EditGameFormProps) {
   })
 
   // Typed and pick-all questions only play in the Quiz game.
-  const onlyQuiz = !(tryParseQuestionSet(game.questionSet)?.questions ?? []).every(playsInArcade)
-  const shown = onlyQuiz ? 'quiz' : template
+  const questions = tryParseQuestionSet(game.questionSet)?.questions ?? []
+  const fits = (t: GameTemplateId) => templateFits(t, questions)
+  const shown = fits(template) ? template : 'quiz'
 
   function pickTemplate(next: GameTemplateId) {
     setSetup({ ...setup, settings: switchTemplate(setup.settings, template, next) })
@@ -80,7 +81,7 @@ export function EditGameForm({ game, onSaved, onCancel }: EditGameFormProps) {
   return (
     <form className="card form" onSubmit={handleSubmit}>
       <h3>Edit game: {game.title}</h3>
-      <TemplatePicker value={shown} onChange={pickTemplate} onlyQuiz={onlyQuiz} />
+      <TemplatePicker value={shown} onChange={pickTemplate} fits={fits} />
       <small className="muted">
         Changing the game type keeps the questions and earlier scores.
       </small>

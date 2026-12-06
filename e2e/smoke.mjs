@@ -683,6 +683,32 @@ try {
       'a teacher turns missed questions into a review for the students who missed them',
     )
 
+    // Preview Fish Catch: its typed question comes up in the answer panel over the game.
+    await page
+      .locator('.game-row', { hasText: 'Fractions of a set' })
+      .first()
+      .getByRole('button', { name: 'Preview' })
+      .click()
+    await page.locator('canvas').waitFor()
+    await page.waitForTimeout(800)
+    await page.keyboard.press('Space')
+    let typedSeen = false
+    const previewDeadline = Date.now() + 90_000
+    while (Date.now() < previewDeadline && (await page.locator('.end-screen h2').count()) === 0) {
+      const panel = page.locator('.typed-panel')
+      if (await panel.getByRole('button', { name: 'Check' }).isVisible()) {
+        typedSeen = true
+        await panel.getByLabel('Your number').fill('10')
+        await panel.getByRole('button', { name: 'Check' }).click()
+        await panel.getByText('Right!').waitFor()
+      } else {
+        await page.keyboard.press('Digit1')
+      }
+      await page.waitForTimeout(400)
+    }
+    check(typedSeen, 'an arcade game asks a typed question in its answer panel')
+    await page.getByRole('button', { name: 'Done' }).click()
+
     // Supports: double time and read-aloud for one student.
     await page.getByRole('tab', { name: /Students/ }).click()
     await page.getByRole('button', { name: 'Change supports for Caleb Okafor' }).click()

@@ -494,9 +494,20 @@ export function toPlayable(questionSet: QuestionSet): PlayableQuestionSet {
  * Arcade games are built around tapping one choice: multiple choice, true/false, word-bank blanks.
  * Questions with a picture play in the Quiz game too.
  */
-export function playsInArcade(question: { type?: QuestionType; image?: string }): boolean {
+export function playsInArcade(
+  question: { type?: QuestionType; image?: string },
+  template?: GameTemplateId,
+): boolean {
   // The canvas games draw text, not pictures.
-  return (question.type === undefined || question.type === 'blank') && !question.image
+  if (question.image) return false
+  if (question.type === undefined || question.type === 'blank') return true
+  // Typed answers go in an HTML panel over the game; Reef Runner never stops moving, so not there.
+  return isTypedQuestion(question) && template !== undefined && template !== 'reef-runner'
+}
+
+/** A question answered by typing a word or a number. */
+export function isTypedQuestion(question: { type?: QuestionType }): boolean {
+  return question.type === 'text' || question.type === 'number'
 }
 
 /** Whether a game template can play every question in a set (Quiz plays every type). */
@@ -504,7 +515,7 @@ export function templateFits(
   template: GameTemplateId,
   questions: readonly { type?: QuestionType; image?: string }[],
 ): boolean {
-  return template === 'quiz' || questions.every(playsInArcade)
+  return template === 'quiz' || questions.every((q) => playsInArcade(q, template))
 }
 
 export const TRUE_FALSE_CHOICES = ['True', 'False'] as const

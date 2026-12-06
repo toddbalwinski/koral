@@ -11,7 +11,7 @@ import { dueAtFromDateInput } from '@/lib/dates'
 import { errorMessage } from '@/lib/errors'
 import { createClassGame } from '@/lib/games'
 import { draftFrom, emptyDraft, hasContent, questionNeeds } from '@/lib/questionSetDraft'
-import { playsInArcade } from '@/lib/questionSet'
+import { templateFits } from '@/lib/questionSet'
 import { subjectLabel, SUBJECTS } from '@/lib/labels'
 import { createQuestionSet, listQuestionSets } from '@/lib/questionSets'
 import { SAMPLE_QUESTION_SETS } from '@/lib/sampleQuestionSets'
@@ -48,14 +48,17 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
   const [error, setError] = useState<string | null>(null)
   const [builderOpen, setBuilderOpen] = useState(false)
 
-  // Typed, pick-all, order, match and picture questions only play in the Quiz game.
-  const onlyQuiz = saved
-    ? !saved.questionSet!.questions.every(playsInArcade)
-    : source === NEW &&
-      editor.draft.questions.some(
-        (q) => (q.type !== 'choice' && q.type !== 'blank') || q.image !== '',
-      )
-  const game = onlyQuiz ? 'quiz' : template
+  // Pick-all, order, match and picture questions only play in the Quiz game (templateFits).
+  const questions = saved
+    ? saved.questionSet!.questions
+    : source === NEW
+      ? editor.draft.questions.map((q) => ({
+          type: q.type === 'choice' ? undefined : q.type,
+          image: q.image || undefined,
+        }))
+      : []
+  const fits = (t: GameTemplateId) => templateFits(t, questions)
+  const game = fits(template) ? template : 'quiz'
   const questionCount = editor.draft.questions.length
   const notReady = editor.draft.questions.filter((q) => questionNeeds(q) !== null).length
 
@@ -198,7 +201,7 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
         />
       )}
 
-      <TemplatePicker value={game} onChange={pickTemplate} onlyQuiz={onlyQuiz} />
+      <TemplatePicker value={game} onChange={pickTemplate} fits={fits} />
       <label className="field">
         <span>Due date (optional)</span>
         <input
