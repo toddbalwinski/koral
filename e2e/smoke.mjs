@@ -448,11 +448,17 @@ try {
     check(true, 'a new teacher gets the walkthrough')
     const focused = () => page.evaluate(() => document.activeElement?.textContent?.trim() ?? '')
     check((await focused()) === 'Next', 'the walkthrough starts with focus on Next')
-    for (let i = 0; i < 4; i++) await page.keyboard.press('Tab')
-    check(
-      await page.evaluate(() => !!document.activeElement?.closest('dialog.tour')),
-      'Tab stays inside the walkthrough card',
-    )
+    // The page behind is inert: Tab cycles the card's buttons (and, in some browsers, the browser's
+    // own controls), never the page.
+    let reachedPage = false
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press('Tab')
+      reachedPage ||= await page.evaluate(() => {
+        const el = document.activeElement
+        return !!el && el !== document.body && !el.closest('dialog.tour')
+      })
+    }
+    check(!reachedPage, 'Tab never reaches the page behind the walkthrough')
     await page.getByRole('button', { name: 'Next' }).click()
     await page.getByRole('dialog', { name: 'What needs your attention' }).waitFor()
     await page.getByRole('button', { name: 'Skip tour' }).click()
