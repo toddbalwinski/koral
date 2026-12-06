@@ -391,7 +391,7 @@ apps used by 3-5 year olds). Reject any change that adds:
 - **Frame rate:** 60 fps on a low-end Chromebook; each scene stays within 5% of its fps in
   [perf-baseline.md](perf-baseline.md) (`npm run perf`, both renderers). Reef Runner has the least headroom
   (about 47 fps on software WebGL today), so its effects use the smallest particle counts that read well.
-- **Accessibility:** keyboard play (§3), reduced motion (§4.3), ✓/✗ not colour alone, sound stays mutable.
+- **Accessibility:** keyboard play (§3), reduced motion (§4.3), ✓/✗ not colour alone, sound and music stay mutable (one button).
 - **Privacy (COPPA):** no new personal data. Only nickname, class membership, game results, coins, and
   cosmetic choices.
 - **Open item F, hosted database:** migrations are applied to the hosted Supabase project by hand and it

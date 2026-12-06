@@ -48,7 +48,7 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
 - Sign in, choose the Student role, and join a class with its code. Home says what to play next ("Fractions was due
   Nov 3. You can still play it.") and shows each game as a card with cover art, best score, and Play.
 - Play assigned games (Target Shoot, Fish Catch, Boat Race, Reef Runner, Bubble Pop, Pearl Drop, Angler Light,
-  Quiz) with sound (mutable), a timer when set, points when the
+  Quiz) with sound and each game's own background music (one mute for both; a tick in a timer's last 3 s), a timer when set, points when the
   speed bonus is on, and a streak badge. Due dates show as gentle nudges, never errors.
 - **Quiz**: one question card at a time, for every question type. Tap a choice (or keys 1-4); type a word or a
   number, tick every right answer, put items in order, or match pairs, then Check. The blank fills in with the answer.
