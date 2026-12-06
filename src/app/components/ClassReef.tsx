@@ -117,7 +117,7 @@ export function ClassReef({
   )
 
   return (
-    <section className="reef" aria-label={`${className}'s reef`} ref={section}>
+    <section className="reef" aria-label={`${className}'s reef`} ref={section} data-tour="reef">
       {exploring && (
         <ReefWorldStage
           items={items}

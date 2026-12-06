@@ -63,6 +63,8 @@ Server grades answers (RPCs in supabase/migrations); scenes only emit `answer` e
 - Student names: anything classmates (or a projector) see uses `classmate_name()` in SQL ("First L.", or "A classmate"
   when flagged), mirrored by `classmateName()` in `src/lib/names.ts`; only teachers' roster/profile views show full
   names. A new per-student table must cascade from `profiles` so account deletion stays complete (see `context/privacy.md`).
+- Walkthrough: `Tour` spotlights elements by `data-tour="<target>"`; the steps live in `tourSteps.ts`. When you move or
+  rename a part of the teacher class page or student home, keep its `data-tour` attribute (the smoke test walks both tours).
 - Practice plays (`play_sessions.practice_ids`) are excluded from teacher results and leaderboards (`listPlaySessions` filters them; `{ practice: true }` returns only them, for the student profile).
 - Unit-test pure logic in `src/lib/*.test.ts`; mock `@/lib/supabase` when importing modules that use it.
 - Migrations can be checked locally against a throwaway Postgres with a stubbed `auth` schema (`auth.uid()`, `auth.users`, roles `anon`/`authenticated`).

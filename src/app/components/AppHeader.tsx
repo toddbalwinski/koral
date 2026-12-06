@@ -31,6 +31,7 @@ export function AppHeader({ profile }: { profile: Profile }) {
         </Link>
         <Link
           to="/progress"
+          data-tour="progress"
           aria-current={path === '/progress' || path.startsWith('/study/') ? 'page' : undefined}
         >
           My progress
@@ -39,6 +40,7 @@ export function AppHeader({ profile }: { profile: Profile }) {
       <div className="app-header-user">
         <details
           className="reading-menu"
+          data-tour="reading"
           onToggle={(e) => e.currentTarget.open && preloadReadingFonts()}
         >
           <summary className="button button--ghost button--small">Reading</summary>

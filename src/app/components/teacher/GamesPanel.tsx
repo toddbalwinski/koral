@@ -83,6 +83,7 @@ export function GamesPanel({
           <button
             type="button"
             className="button button--primary"
+            data-tour="new-game"
             onClick={() => setEditing({ kind: 'new' })}
           >
             + New game

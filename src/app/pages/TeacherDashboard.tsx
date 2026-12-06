@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import logoUrl from '@/app/assets/koral-logo.svg'
 import { GameShelf } from '@/app/components/GameCover'
 import { Link } from '@/app/components/Link'
 import { ClassDetail } from '@/app/components/teacher/ClassDetail'
 import { NewClassForm } from '@/app/components/teacher/NewClassForm'
+import { Tour } from '@/app/components/Tour'
+import { TEACHER_TOUR } from '@/app/components/tourSteps'
 import { useAsync } from '@/app/hooks/useAsync'
 import { navigate, usePath } from '@/app/router'
 import { signOut } from '@/lib/auth'
@@ -12,6 +14,7 @@ import type { ClassRow } from '@/lib/classes'
 import { errorMessage } from '@/lib/errors'
 import { deleteMyAccount } from '@/lib/profiles'
 import type { Profile } from '@/lib/profiles'
+import { tourSeen } from '@/lib/tour'
 
 export function TeacherDashboard({ profile }: { profile: Profile }) {
   const classes = useAsync(listClasses, [])
@@ -20,6 +23,15 @@ export function TeacherDashboard({ profile }: { profile: Profile }) {
   const [creating, setCreating] = useState(false)
   // Phone only: the sidebar folds into a top bar whose menu opens it as a sheet.
   const [navOpen, setNavOpen] = useState(false)
+  // First visit with a class: the walkthrough opens once (Account -> Take the tour replays it).
+  const [tourAsked, setTouring] = useState(false)
+  const [tourClosed, setTourClosed] = useState(false)
+  const endTour = useCallback(() => {
+    setTouring(false)
+    setTourClosed(true)
+  }, [])
+  const touring =
+    tourAsked || ((classes.data?.length ?? 0) > 0 && !tourClosed && !tourSeen('teacher'))
 
   function handleDeleteAccount() {
     const typed = window.prompt(
@@ -118,7 +130,7 @@ export function TeacherDashboard({ profile }: { profile: Profile }) {
 
         <div className="sidebar-body">
           <p className="sidebar-label">Classes</p>
-          <ul className="class-list">
+          <ul className="class-list" data-tour="classes">
             {list.map((c) => (
               <li key={c.id}>
                 <Link
@@ -149,9 +161,18 @@ export function TeacherDashboard({ profile }: { profile: Profile }) {
           <div className="sidebar-user">
             <span className="sidebar-user-name">{profile.display_name}</span>
             <span className="muted">Teacher</span>
-            <details className="menu menu--up">
+            <details className="menu menu--up" data-tour="account">
               <summary className="button button--ghost button--small">Account</summary>
               <div className="menu-list">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.currentTarget.closest('details')?.removeAttribute('open')
+                    setTouring(true)
+                  }}
+                >
+                  Take the tour
+                </button>
                 <button type="button" onClick={() => void signOut()}>
                   Sign out
                 </button>
@@ -164,6 +185,7 @@ export function TeacherDashboard({ profile }: { profile: Profile }) {
         </div>
       </aside>
       <main className="canvas">{main}</main>
+      {touring && <Tour id="teacher" steps={TEACHER_TOUR} onClose={endTour} />}
     </div>
   )
 }

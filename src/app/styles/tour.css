@@ -1,0 +1,98 @@
+/* The first-visit walkthrough (Tour.tsx): a navy scrim with a teal ring cut out around the part
+   being explained, and a floating card (Dialog float) beside it. */
+
+.tour {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+}
+
+/* The ring is the hole: its huge shadow is the scrim, so the target stays bright. */
+.tour-ring {
+  position: fixed;
+  border-radius: var(--radius-card);
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+  box-shadow: 0 0 0 200vmax var(--scrim);
+  pointer-events: none;
+  transition:
+    top 360ms var(--ease),
+    left 360ms var(--ease),
+    width 360ms var(--ease),
+    height 360ms var(--ease);
+}
+
+.tour-card {
+  position: fixed;
+  width: min(340px, calc(100vw - 24px));
+  padding: 18px 20px 16px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 16px 40px rgb(6 44 85 / 0.2);
+  transition:
+    top 360ms var(--ease),
+    left 360ms var(--ease);
+}
+
+/* One segment per step, like the quiz card's progress bar. */
+.tour-progress {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.tour-progress li {
+  flex: 1;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--raised);
+  transition: background-color 200ms var(--ease);
+}
+
+.tour-progress li.is-done {
+  background: var(--control);
+}
+
+.tour-progress li.is-now {
+  background: var(--accent);
+}
+
+.tour-title {
+  margin: 0 0 6px;
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+.tour-body {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.tour-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tour-step {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-ring,
+  .tour-card,
+  .tour-progress li {
+    transition: none;
+  }
+}
+
+.tour-again {
+  justify-self: start;
+}

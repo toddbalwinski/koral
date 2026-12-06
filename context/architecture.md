@@ -22,6 +22,7 @@ src/app/                 React UI
   components/            GamePlayer (overlay; EndScreen card after a game; PhaserGame or QuizStage), QuizStage
                          (the Quiz game, React only), ShopDialog, PhaserGame (mounts Phaser), LazyGamePlayer,
                          GameCover (cover art per template + Avatar), LeaderboardDialog, AppHeader, StatusScreen
+                         Tour + tourSteps (first-visit walkthrough; targets are data-tour attributes)
   hooks/                 useSession, useAsync (reports failed loads), useQuestionSetDraft
   router.ts              tiny history-API router: usePath, navigate, match; components/Link.tsx
 src/games/               Phaser code (must not import from src/app)

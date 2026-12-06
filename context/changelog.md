@@ -2,6 +2,18 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## First-visit walkthrough - `walkthrough`
+
+- New teachers (once they have a class) and new students (once they've joined one) get a short tour of their
+  screen: the page dims, a teal ring glides to each part, and a card says what it's for, with a step bar,
+  Back / Next / Skip tour, arrow keys and Escape. Teacher: classes, the class summary, the code, the class
+  switches, the tabs, + New game, Account. Student: home, today's review, games, the reef, coins, My progress,
+  Reading. Steps whose part isn't on screen are skipped (phone layout, no review today).
+- Seen once per device (`koral:tour-<id>` in localStorage); replay from Account -> Take the tour (teacher) or
+  Take the tour on student home. No motion under reduced motion.
+- `src/lib/tour.ts` (card placement, seen flag; tested), `Tour.tsx`, `tourSteps.ts`, `styles/tour.css`, new
+  `--scrim` token. The smoke test walks both tours; other smoke steps and the landing screenshots mark them seen.
+
 ## Worksheet import: PDF only, on Sonnet - `worksheet-pdf-only`
 
 - `draft-questions` takes only a PDF and calls `claude-sonnet-5-5` (was `claude-opus-5-5`; same effort, JSON

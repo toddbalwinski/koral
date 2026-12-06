@@ -6,6 +6,7 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
 
 ## Teachers can
 
+- Get a short walkthrough of the class page on their first visit (replay from Account -> **Take the tour**).
 - Sign in with Google, choose the Teacher role once, and create classes (each has a join code the teacher can
   replace with a new one, or close to new students). A sidebar lists the
   classes; a class page leads with one fact from its data ("1 of 4 students hasn't played Fractions, which was due
@@ -60,6 +61,7 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
 - Get layered feedback on every answer (squash, particle burst, score pop-up, ✓/✗ badges, a combo badge from 3 in a row),
   a "Ready?" pause before the first question (any tap or key skips it), and keys 1-4 in every game. With
   reduced motion turned on there is no shake, particles, or ambient movement.
+- Get a short walkthrough of their home on their first visit (replay with **Take the tour**).
 - See an end-of-level card: what they got right, stars (1 from 50%, 2 from 80%, 3 at 100%), "New best!", the
   questions to practice, and coins earned (10 per question right for the first time, 5 per new star; never for
   replays). Practicing what they missed is the main button when anything was missed; Done goes back.
