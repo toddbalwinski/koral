@@ -1,10 +1,26 @@
 import type { GameObjects, Input } from 'phaser'
 import { catches, columnX, sinkMs, stepColumn } from '@/games/pearl-drop/pearls'
-import { gameFont, GAME_HEIGHT as HEIGHT, GAME_WIDTH as WIDTH } from '@/games/shared/constants'
+import {
+  addAmbientBubbles,
+  addHud,
+  addPromptPanel,
+  buildAtlas,
+  HUD_COMBO_AT,
+  KIT,
+  paintSea,
+  rgba,
+  softShadow,
+} from '@/games/shared/art'
+import type { AddFrame, Hud } from '@/games/shared/art'
+
+import { gameFont, GAME_WIDTH as WIDTH } from '@/games/shared/constants'
 import type { EffectPlan } from '@/games/shared/juice'
 import { QuestionScene } from '@/games/shared/QuestionScene'
 import type { Choice } from '@/games/shared/QuestionScene'
 import type { AnswerResult, PlayableQuestion } from '@/lib/types'
+
+/** The prompt panel (its shadow is painted into the background). */
+const PROMPT = { x: WIDTH / 2, y: 80, width: 720, height: 110, depth: 6 }
 
 const RADIUS = 50
 const RIMS = [0xff7f6e, 0xffc94d, 0x8f7bff, 0x4fd1a5]
@@ -15,6 +31,43 @@ const LAND_Y = 452
 const STILL_Y = 330
 const CLAM_Y = 510
 const SWIPE_DISTANCE = 40
+/** Atlas frames: the clam's two halves. */
+const CLAM_BASE = 'pd-clam-base'
+const CLAM_LID = 'pd-clam-lid'
+
+/** The clam's shells, drawn once: ridged pink halves lit from above. */
+function addClamFrames(add: AddFrame) {
+  const shell = (key: string, w: number, h: number, light: number, dark: number) =>
+    add(key, w, h, (ctx) => {
+      const cx = w / 2
+      const cy = h / 2
+      softShadow(ctx, 6, 0, 4)
+      const fill = ctx.createLinearGradient(0, 0, 0, h)
+      fill.addColorStop(0, rgba(light))
+      fill.addColorStop(1, rgba(dark))
+      ctx.fillStyle = fill
+      ctx.beginPath()
+      ctx.ellipse(cx, cy, w / 2 - 6, h / 2 - 6, 0, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.shadowColor = 'rgba(0,0,0,0)'
+      // Ridges fanning out from the hinge, and a bright rim.
+      ctx.strokeStyle = 'rgba(160,60,90,0.35)'
+      ctx.lineWidth = 3
+      for (let i = -3; i <= 3; i++) {
+        ctx.beginPath()
+        ctx.moveTo(cx + i * 4, cy - h / 2 + 8)
+        ctx.quadraticCurveTo(cx + i * 16, cy, cx + i * 20, cy + h / 2 - 8)
+        ctx.stroke()
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,0.7)'
+      ctx.lineWidth = 2
+      ctx.beginPath()
+      ctx.ellipse(cx, cy, w / 2 - 7, h / 2 - 7, 0, Math.PI * 1.1, Math.PI * 1.9)
+      ctx.stroke()
+    })
+  shell(CLAM_BASE, 170, 66, 0xf9c9d6, 0xd77b98)
+  shell(CLAM_LID, 170, 54, 0xffe0e8, 0xf0a3ba)
+}
 
 type Pearl = Choice & { column: number; ball: GameObjects.Arc }
 
@@ -27,10 +80,11 @@ export class PearlDropScene extends QuestionScene<Pearl> {
   static readonly KEY = 'PearlDropScene'
 
   protected readonly retryMessage = 'Catch it again.'
+  private atlas = ''
   private promptText!: GameObjects.Text
-  private hudText!: GameObjects.Text
+  private hud!: Hud
   private clam!: GameObjects.Container
-  private clamLid!: GameObjects.Graphics
+  private clamLid!: GameObjects.Image
   private clamColumn = 0
   private clamMoving = false
   private columnCount = 4
@@ -43,28 +97,20 @@ export class PearlDropScene extends QuestionScene<Pearl> {
   }
 
   create() {
-    const bg = this.add.graphics()
-    bg.fillGradientStyle(0x2bb3c0, 0x2bb3c0, 0x073a5c, 0x073a5c, 1)
-    bg.fillRect(0, 0, WIDTH, HEIGHT)
-    // Sand, a few rocks and swaying-free kelp; drawn once.
-    bg.fillStyle(0xf3e3b5, 1).fillEllipse(WIDTH / 2, HEIGHT + 30, WIDTH * 1.5, 200)
-    bg.fillStyle(0x0f5a6e, 0.55)
-    for (const [x, h] of [
-      [30, 170],
-      [62, 120],
-      [770, 190],
-      [738, 110],
-    ]) {
-      bg.fillRoundedRect(x - 7, HEIGHT - 60 - h, 14, h, 7)
-    }
-    bg.fillStyle(0xd9c594, 1)
-      .fillEllipse(110, HEIGHT - 52, 70, 26)
-      .fillEllipse(690, HEIGHT - 48, 56, 22)
+    this.atlas = buildAtlas(this, 'pd-atlas', addClamFrames)
+    paintSea(this, 'pd-sea', {
+      chrome: { prompt: PROMPT },
+      top: 0x36c0cc,
+      bottom: 0x073a5c,
+      rays: 1,
+      floor: { y: 520, color: 0xf3e3b5 },
+      scenery: true,
+      seed: 5,
+    })
+    this.add.image(0, 0, 'pd-sea').setOrigin(0)
+    if (!this.calm) addAmbientBubbles(this, this.atlas, 8)
 
-    this.add
-      .rectangle(WIDTH / 2, 80, 720, 110, 0xffffff)
-      .setRounded(28)
-      .setDepth(6)
+    addPromptPanel(this, PROMPT)
     this.promptText = this.add
       .text(WIDTH / 2, 80, '', {
         fontFamily: gameFont(),
@@ -76,15 +122,7 @@ export class PearlDropScene extends QuestionScene<Pearl> {
       })
       .setOrigin(0.5)
       .setDepth(6)
-    this.hudText = this.add
-      .text(WIDTH / 2, HEIGHT - 24, '', {
-        fontFamily: gameFont(),
-        fontSize: '24px',
-        fontStyle: 'bold',
-        color: '#062c55',
-      })
-      .setOrigin(0.5)
-      .setDepth(6)
+    this.hud = addHud(this, this.juiceLayout().depth)
     this.clam = this.createClam()
     this.createNotice(170)
     this.setUpInput()
@@ -92,23 +130,22 @@ export class PearlDropScene extends QuestionScene<Pearl> {
     this.start()
   }
 
+  // The combo badge sits on the HUD bar, which is drawn at the effects' depth (just under it).
   protected juiceLayout() {
-    return { depth: 4, comboAt: { x: WIDTH - 90, y: HEIGHT - 24 } }
+    return { depth: 4, comboAt: HUD_COMBO_AT }
   }
 
-  /** A clam drawn once: a ridged bottom shell and a lid that snaps shut on a catch. */
+  /** The clam: a ridged bottom shell and a lid that snaps shut on a catch. */
   private createClam(): GameObjects.Container {
-    const base = this.add.graphics()
-    base.fillStyle(0xf6b8c8, 1).fillEllipse(0, 14, 150, 52)
-    base.lineStyle(3, 0xd77b98, 1)
-    for (const dx of [-45, -22, 0, 22, 45]) base.lineBetween(dx * 0.5, -6, dx, 36)
-    base.strokeEllipse(0, 14, 150, 52)
-    const lid = this.add.graphics()
-    lid.fillStyle(0xf9cdd8, 1).fillEllipse(0, -6, 150, 40)
-    lid.lineStyle(3, 0xd77b98, 1).strokeEllipse(0, -6, 150, 40)
-    lid.setPosition(0, -22).setAngle(-18)
+    const shadow = this.add.image(0, 40, this.atlas, KIT.shadow).setDisplaySize(170, 30)
+    const base = this.add.image(0, 14, this.atlas, CLAM_BASE)
+    // The lid turns about its hinge, a little below its middle.
+    const lid = this.add
+      .image(0, -22, this.atlas, CLAM_LID)
+      .setOrigin(0.5, 33 / 54)
+      .setAngle(-18)
     this.clamLid = lid
-    const clam = this.add.container(columnX(0, 4, WIDTH), CLAM_Y, [lid, base]).setDepth(3)
+    const clam = this.add.container(columnX(0, 4, WIDTH), CLAM_Y, [shadow, lid, base]).setDepth(3)
     clam.setSize(170, 90).setInteractive({ useHandCursor: true })
     clam.on('pointerup', (pointer: Input.Pointer) => {
       // A tap (not the end of a drag or swipe) grabs the pearl above.
@@ -191,7 +228,7 @@ export class PearlDropScene extends QuestionScene<Pearl> {
     const ball = this.add
       .circle(0, 0, RADIUS, 0xfdf8ef, 1)
       .setStrokeStyle(7, RIMS[index % RIMS.length])
-    const shine = this.add.ellipse(-18, -22, 22, 12, 0xffffff, 1).setAngle(-35)
+    const shine = this.add.image(0, 0, this.atlas, KIT.gloss).setDisplaySize(RADIUS * 2, RADIUS * 2)
     const text = this.add
       .text(0, 2, label, {
         fontFamily: gameFont(),
@@ -317,13 +354,14 @@ export class PearlDropScene extends QuestionScene<Pearl> {
   }
 
   protected updateHud() {
-    this.hudText.setText(
-      `Question ${Math.min(this.current + 1, this.questions.length)} of ${this.questions.length}  ·  Score: ${this.score}`,
+    this.hud.setProgress(
+      `Question ${Math.min(this.current + 1, this.questions.length)} of ${this.questions.length}`,
     )
+    this.hud.setScore(`Score: ${this.score}`)
   }
 
   protected showFinish(total: number) {
     this.promptText.setText(this.score / total >= 0.8 ? 'Great job!' : 'Nice try!')
-    this.hudText.setText('All done!')
+    this.hud.setProgress('All done!')
   }
 }

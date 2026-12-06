@@ -20,6 +20,50 @@ Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to t
   roadmap "Next up", shipped backlog items struck, the architecture migration table in filename order with the
   three missing migrations and the privacy/draft RPCs, and the README's CI section.
 
+## Reef Runner: swimming through a reef - `reef-runner-graphics`
+
+- Coral walls line both sides of the reef (brain coral, table coral, staghorn, tube sponges) with sea fans
+  swaying on them. They pass 1.6x faster than the floor because they are closer (parallax), and each piece
+  that scrolls away comes back as a different one, so the scenery keeps changing.
+- Plankton specks drift through the water, faster still, and keep drifting while an answer is graded.
+- Every 6-11 s a school of six fish, in one of four colours, swims across the reef under the gates.
+- Reduced motion: the walls move with the floor (no parallax), the fans are still, and there are no plankton
+  or fish.
+- To keep the frame rate, the edge shading strips were removed (the walls frame the sides now), and the
+  floor has 7 decorations instead of 10.
+
+## Art update for every game - `reef-runner-graphics`
+
+- A shared art kit, `src/games/shared/art.ts`, gives all seven arcade games one look. Still all drawn in code.
+  Gameplay, grading, controls, and cosmetics are unchanged, and so are the right/wrong colours and ✓/✗ marks.
+  - **Backgrounds:** one painted texture per scene (`paintSea`): light shafts, a far reef, kelp, caustic sand
+    with ripples, shaded rocks and coral, and darker edges. Angler Light gets a deep sea with marine snow.
+  - **Prompt and HUD:** the prompt panel has a soft shadow and a teal edge. A see-through HUD bar shows progress
+    on the left and the score in a pill on the right, with the combo badge in the middle.
+  - **Target Shoot:** glossy targets with a raised lip. **Fish Catch** and **Angler Light:** fish with shading,
+    scales, a gill, a dorsal fin, and shiny eyes. **Bubble Pop:** soap-film bubbles with a rainbow rim.
+    **Pearl Drop:** glossy pearls and a painted, ridged clam. **Angler Light:** a painted angler fish whose lure
+    pulses and casts a soft light. **Boat Race:** a painted sky, sun, islands, and sea, shaded boats and finish
+    pole, lane ropes, and raised buoy cards.
+  - Ambient bubbles in every underwater game (not with reduced motion).
+- Reef Runner now builds its atlas with the kit too. Its own changes are below.
+
+## Reef Runner art update - `reef-runner-graphics`
+
+- New look for Reef Runner, still all drawn in code (`src/games/reef-runner/art.ts`). Gameplay, pacing,
+  grading, and controls are unchanged.
+  - **Reef:** a sandy floor with ripples, pebbles, and caustic sunlight. Shaded coral, rocks, starfish, sea
+    grass, and anemones, with soft shadows. Deeper water at the sides.
+  - **Turtle:** a scute shell with a highlight (shell cosmetics still recolour it), shaded flippers that paddle
+    from the shoulder, a bobbing head, a soft shadow, and a trail of bubbles.
+  - **Gate cards:** raised coral tiles with a darker lip and a soft shadow, swaying kelp posts, and a beam of
+    light up the turtle's lane.
+  - **HUD:** a see-through bar with a teal edge. Points sit in a pill, and streak bubbles are glossy and pop in
+    as they fill. "Ready?" and "Go!" show in a pill banner. Life icons use the player's shell.
+- Reduced motion turns off the new movement: the wake, kelp sway, beam fade, bubble pops, and banner pop.
+- Performance: the same average fps as before on throttled software WebGL. See perf-baseline.md, "Reef Runner
+  art update".
+
 ## Attempt history - `attempt-history`
 
 - Migration `20261203000001_attempt_details.sql`: `play_answers.elapsed_ms` (the time the points were worked out
