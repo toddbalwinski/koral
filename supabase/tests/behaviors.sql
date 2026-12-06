@@ -1893,4 +1893,10 @@ do $$ begin
     'signed-in users still need the RLS helpers for policies';
 end $$;
 
+-- game_is_mine() is only for the security-definer functions that run as the owner.
+do $$ begin
+  assert not has_function_privilege('authenticated', 'public.game_is_mine(uuid)', 'execute'),
+    'signed-in users must not call game_is_mine directly';
+end $$;
+
 \echo All database checks passed.
