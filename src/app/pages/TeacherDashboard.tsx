@@ -167,7 +167,10 @@ export function TeacherDashboard({ profile }: { profile: Profile }) {
                 <button
                   type="button"
                   onClick={(e) => {
-                    e.currentTarget.closest('details')?.removeAttribute('open')
+                    // Focus the menu button first: the tour hands focus back to it when it ends.
+                    const menu = e.currentTarget.closest('details')
+                    menu?.querySelector('summary')?.focus()
+                    menu?.removeAttribute('open')
                     setTouring(true)
                   }}
                 >

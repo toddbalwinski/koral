@@ -30,6 +30,7 @@ export function Tour({ id, steps, onClose }: TourProps) {
   const [index, setIndex] = useState(0)
   const [ring, setRing] = useState<Box | null>(null)
   const [cardAt, setCardAt] = useState<{ top: number; left: number } | null>(null)
+  const dialog = useRef<HTMLDialogElement>(null)
   const card = useRef<HTMLDivElement>(null)
   const next = useRef<HTMLButtonElement>(null)
   const step = shown?.[index]
@@ -60,6 +61,19 @@ export function Tour({ id, steps, onClose }: TourProps) {
     )
   }, [step])
 
+  // Before the effect below: the card can only be measured once the dialog is open.
+  // A modal <dialog> keeps focus inside the card, makes the page behind inert, and on close puts
+  // focus back where it was (the button that started it). Closed before unmounting so that happens.
+  const open = shown !== null
+  useLayoutEffect(() => {
+    const el = dialog.current
+    if (!open || !el) return
+    el.showModal()
+    // showModal focuses the first button (Skip tour); start on Next instead.
+    next.current?.focus()
+    return () => el.close()
+  }, [open])
+
   useLayoutEffect(() => {
     const el = step && findTarget(step)
     if (!el) return
@@ -78,16 +92,6 @@ export function Tour({ id, steps, onClose }: TourProps) {
   }, [measure])
 
   useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') close()
-      else if (e.key === 'ArrowRight') setIndex((i) => Math.min(i + 1, (shown?.length ?? 1) - 1))
-      else if (e.key === 'ArrowLeft') setIndex((i) => Math.max(i - 1, 0))
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [close, shown])
-
-  useEffect(() => {
     let tries = 0
     const timer = window.setInterval(() => {
       const found = steps.filter((s) => findTarget(s))
@@ -104,22 +108,29 @@ export function Tour({ id, steps, onClose }: TourProps) {
 
   const last = index === shown.length - 1
   return (
-    <div className="tour" role="presentation">
+    <dialog
+      ref={dialog}
+      className="tour"
+      aria-labelledby="tour-title"
+      aria-describedby="tour-body"
+      onCancel={(e) => {
+        // Escape: end the tour (and remember it) rather than leave a closed, mounted dialog.
+        e.preventDefault()
+        close()
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowRight') setIndex((i) => Math.min(i + 1, shown.length - 1))
+        else if (e.key === 'ArrowLeft') setIndex((i) => Math.max(i - 1, 0))
+      }}
+    >
       <div
         className="tour-ring"
         style={ring ?? { top: '50%', left: '50%', width: 0, height: 0 }}
         aria-hidden="true"
       />
-      <div
-        ref={card}
-        className="tour-card"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="tour-title"
-        aria-describedby="tour-body"
-        style={cardAt ?? { visibility: 'hidden' }}
-      >
-        <ol className="tour-progress" aria-label={`Step ${index + 1} of ${shown.length}`}>
+      {/* Unplaced, the card is see-through rather than hidden, so Next can take focus at once. */}
+      <div ref={card} className="tour-card" style={cardAt ?? { opacity: 0 }}>
+        <ol className="tour-progress" aria-hidden="true">
           {shown.map((s, i) => (
             <li
               key={s.target}
@@ -127,18 +138,25 @@ export function Tour({ id, steps, onClose }: TourProps) {
             />
           ))}
         </ol>
-        <h2 className="tour-title" id="tour-title">
-          {step.title}
-        </h2>
-        <p className="tour-body" id="tour-body">
-          {step.body}
-        </p>
+        {/* Focus stays on Next, so announce each new step. */}
+        <div aria-live="polite">
+          <h2 className="tour-title" id="tour-title">
+            {step.title}
+          </h2>
+          <p className="tour-body" id="tour-body">
+            {step.body}
+          </p>
+        </div>
         <div className="tour-actions">
           <button type="button" className="button button--ghost button--small" onClick={close}>
             Skip tour
           </button>
           <span className="tour-step num">
-            {index + 1} / {shown.length}
+            <span className="visually-hidden">Step </span>
+            {index + 1}
+            <span aria-hidden="true"> / </span>
+            <span className="visually-hidden"> of </span>
+            {shown.length}
           </span>
           {index > 0 && (
             <button
@@ -159,6 +177,6 @@ export function Tour({ id, steps, onClose }: TourProps) {
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   )
 }

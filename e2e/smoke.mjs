@@ -446,6 +446,13 @@ try {
     const tour = page.getByRole('dialog', { name: 'Your classes' })
     await tour.waitFor()
     check(true, 'a new teacher gets the walkthrough')
+    const focused = () => page.evaluate(() => document.activeElement?.textContent?.trim() ?? '')
+    check((await focused()) === 'Next', 'the walkthrough starts with focus on Next')
+    for (let i = 0; i < 4; i++) await page.keyboard.press('Tab')
+    check(
+      await page.evaluate(() => !!document.activeElement?.closest('dialog.tour')),
+      'Tab stays inside the walkthrough card',
+    )
     await page.getByRole('button', { name: 'Next' }).click()
     await page.getByRole('dialog', { name: 'What needs your attention' }).waitFor()
     await page.getByRole('button', { name: 'Skip tour' }).click()
@@ -459,7 +466,10 @@ try {
     await page.getByRole('dialog', { name: 'Your classes' }).waitFor()
     await page.keyboard.press('Escape')
     await page.getByRole('dialog').waitFor({ state: 'detached' })
-    check(true, 'Account -> Take the tour replays it, and Escape closes it')
+    check(
+      (await focused()) === 'Account',
+      'Account -> Take the tour replays it; Escape closes it and focus goes back',
+    )
     check(errors.length === 0, `the teacher walkthrough has no page errors (${errors.join('; ')})`)
     await context.close()
   }

@@ -1,19 +1,32 @@
 /* The first-visit walkthrough (Tour.tsx): a navy scrim with a teal ring cut out around the part
    being explained, and a floating card (Dialog float) beside it. */
 
+/* A full-screen, see-through modal <dialog>: the ring draws the scrim, so no ::backdrop. */
 .tour {
   position: fixed;
   inset: 0;
-  z-index: 60;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
 }
 
-/* The ring is the hole: its huge shadow is the scrim, so the target stays bright. */
+.tour::backdrop {
+  background: transparent;
+}
+
+/* The ring is the hole: its huge spread is the scrim, so the target stays bright. */
 .tour-ring {
   position: fixed;
   border-radius: var(--radius-card);
   outline: 2px solid var(--accent);
   outline-offset: 0;
-  box-shadow: 0 0 0 200vmax var(--scrim);
+  box-shadow: 0 0 0 200vmax var(--scrim); /* taste-skill-ignore: the scrim of an overlay */
   pointer-events: none;
   transition:
     top 360ms var(--ease),
@@ -24,12 +37,13 @@
 
 .tour-card {
   position: fixed;
+  box-sizing: border-box;
   width: min(340px, calc(100vw - 24px));
   padding: 18px 20px 16px;
   border-radius: var(--radius-card);
   background: var(--surface);
   color: var(--text);
-  box-shadow: 0 16px 40px rgb(6 44 85 / 0.2);
+  box-shadow: 0 16px 40px rgb(6 44 85 / 0.2); /* taste-skill-ignore: dialog floats */
   transition:
     top 360ms var(--ease),
     left 360ms var(--ease);
