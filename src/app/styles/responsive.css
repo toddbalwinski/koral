@@ -151,12 +151,16 @@
     display: none;
   }
 
+  /* Two rows on a phone: logo, Reading and Sign out, then the page links (it overflowed in one). */
   .app-header {
+    flex-wrap: wrap;
     gap: 8px;
   }
 
   .app-header-nav {
-    margin-left: 4px;
+    order: 3;
+    width: 100%;
+    margin: 0;
   }
 
   .app-header-nav a {

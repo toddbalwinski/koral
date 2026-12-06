@@ -2,6 +2,13 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## UI audit and the builder split - `ui-audit`
+
+- Screenshot audit of nine screens at Chromebook and phone sizes (qa-evidence.md). Fixed the student header
+  overflowing a phone (Sign out cut off, the page scrolling sideways): its page links wrap to a second row.
+- `QuestionBuilder.tsx` (876 lines) loses the answer rows to `QuestionChoices.tsx` (choices, accepted answers,
+  items, pairs, and "+ Add choice"); the builder keeps the state, focus and keyboard logic. No behaviour change.
+
 ## Reef Defense - `reef-defense`
 
 - A new arcade game: one spiky urchin per question drifts along a lane toward the reef. Each coral tower carries an
