@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
-import { isBigQuestion } from '@/lib/scoring'
+import { isBigQuestion, SLOWMO_FACTOR } from '@/lib/scoring'
 import type { FormEvent } from 'react'
 import { playSound } from '@/games/sound'
 import { parseNumber } from '@/lib/grading'
@@ -81,7 +81,10 @@ export function QuizStage({
   const [score, setScore] = useState(0)
   // Right or wrong per answered question, for the progress bar.
   const [marks, setMarks] = useState<boolean[]>([])
-  const [secondsLeft, setSecondsLeft] = useState(timeLimitSeconds)
+  // Slow-mo (earned by a streak, decided by the server): this question has more time.
+  const [slowed, setSlowed] = useState(false)
+  const limit = timeLimitSeconds === null ? null : timeLimitSeconds * (slowed ? SLOWMO_FACTOR : 1)
+  const [secondsLeft, setSecondsLeft] = useState(limit)
   const shownAt = useRef(0) // set when each question appears
   const cardRef = useRef<HTMLDivElement>(null)
   const question: PlayableQuestion | undefined = questions[index]
@@ -140,9 +143,9 @@ export function QuizStage({
 
   // The countdown, when the game has a timer. Time running out answers -1, like the arcade games.
   useEffect(() => {
-    if (timeLimitSeconds === null || phase !== 'answering') return
+    if (limit === null || phase !== 'answering') return
     const timer = window.setInterval(() => {
-      const left = Math.max(0, timeLimitSeconds - (performance.now() - shownAt.current) / 1000)
+      const left = Math.max(0, limit - (performance.now() - shownAt.current) / 1000)
       setSecondsLeft(Math.ceil(left))
       if (left <= 0) {
         playSound('timeup')
@@ -150,7 +153,7 @@ export function QuizStage({
       }
     }, 250)
     return () => window.clearInterval(timer)
-  }, [timeLimitSeconds, phase, submit])
+  }, [limit, phase, submit])
 
   // Keys 1-4 answer a one-choice question, like the arcade games.
   useEffect(() => {
@@ -179,7 +182,9 @@ export function QuizStage({
     setTyped('')
     setHint(null)
     setResult(null)
-    setSecondsLeft(timeLimitSeconds)
+    const slow = result?.slowmo === true
+    setSlowed(slow)
+    setSecondsLeft(timeLimitSeconds === null ? null : timeLimitSeconds * (slow ? SLOWMO_FACTOR : 1))
   }
 
   function check(event: FormEvent) {
@@ -266,7 +271,11 @@ export function QuizStage({
         <span className="num">
           Question {index + 1} of {total}
         </span>
-        {isBigQuestion(index + 1) && <span className="quiz-big">Big question: double points</span>}
+        {isBigQuestion(index + 1) ? (
+          <span className="quiz-big">Big question: double points</span>
+        ) : (
+          slowed && limit !== null && <span className="quiz-big">Slow-mo: more time</span>
+        )}
         {timeLimitSeconds !== null && phase === 'answering' && (
           <span
             className={

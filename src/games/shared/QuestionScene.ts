@@ -18,7 +18,7 @@ import { createQuestionClock } from '@/games/shared/questionClock'
 import { musicTheme } from '@/games/music'
 import { playSound, startMusic } from '@/games/sound'
 import { isTypedQuestion } from '@/lib/questionSet'
-import { isBigQuestion } from '@/lib/scoring'
+import { isBigQuestion, SLOWMO_FACTOR } from '@/lib/scoring'
 import type { AnswerResult, GameOptions, PlayableQuestion, PlayableQuestionSet } from '@/lib/types'
 
 /** Data every question scene is started with (see startGame). */
@@ -65,6 +65,8 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
   protected livesLeft: number | null = null
   /** Whether the player holds a shield (Reef Runner with lives; decided by the server). */
   protected shield = false
+  /** Slow-mo: the next question (or, once its clock starts, this one) has SLOWMO_FACTOR times the time. */
+  protected slowmo = false
   protected locked = true
   protected choices: C[] = []
   protected noticeText!: GameObjects.Text
@@ -101,6 +103,7 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
     this.round = 0
     this.livesLeft = data.options.lives ?? null
     this.shield = false
+    this.slowmo = false
     this.order = this.questions.map((_, i) => i)
     this.clockRunning = false
     this.locked = true
@@ -204,7 +207,7 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
 
   /** Starts timing the question (and its timer, if the game has one). */
   protected startClock() {
-    this.clock.start(() => this.timeUp())
+    this.clock.start(() => this.timeUp(), this.slowmo ? SLOWMO_FACTOR : 1)
     this.clockRunning = true
     emitGameEvent('question-timed', { questionId: this.currentQuestion().id, round: this.round })
   }
@@ -297,6 +300,8 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
     // Every fifth answer counts double on the server (submit_answer()); say so while it's asked.
     if (isBigQuestion(this.answered + 1) && !this.readyPhase) {
       this.noticeText.setText('Big question! Double points').setVisible(true)
+    } else if (this.slowmo && this.timeLimitSeconds() !== null) {
+      this.noticeText.setText('Slow-mo: more time on this one').setVisible(true)
     }
   }
 
@@ -318,6 +323,12 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
       elapsedMs,
       ...(this.round > 0 ? { round: this.round } : {}),
     })
+  }
+
+  /** This question's time limit in seconds (slow-mo included), or null without a timer. */
+  protected timeLimitSeconds(): number | null {
+    const limit = this.options.timeLimitSeconds
+    return limit === null ? null : limit * (this.slowmo ? SLOWMO_FACTOR : 1)
   }
 
   /** Shows React's typed-answer panel for `question`, or hides it (null). */
@@ -374,7 +385,7 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
     emitGameEvent('answer', {
       questionId: this.currentQuestion().id,
       choiceIndex: -1,
-      elapsedMs: (this.options.timeLimitSeconds ?? 0) * 1000,
+      elapsedMs: (this.timeLimitSeconds() ?? 0) * 1000,
       ...(this.round > 0 ? { round: this.round } : {}),
     })
   }
@@ -403,6 +414,8 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
         ? 'Shield! It saves your next life.'
         : null
     this.shield = result.shield ?? false
+    this.slowmo = result.slowmo ?? false
+    const note = shieldNote ?? (this.slowmo ? 'Slow-mo! More time for the next question.' : null)
 
     const tierBefore = comboTier(this.comboStreak)
     this.comboStreak = result.isCorrect ? this.comboStreak + 1 : 0
@@ -433,7 +446,7 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
     }
     this.juice.setCombo(tier, this.comboStreak, comboPlan)
 
-    if (shieldNote) this.noticeText.setText(shieldNote).setVisible(true)
+    if (note) this.noticeText.setText(note).setVisible(true)
     this.afterResult?.(result)
     this.updateHud()
     emitGameEvent('score-changed', {

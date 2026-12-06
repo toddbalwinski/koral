@@ -2,7 +2,13 @@ import { gradeAnswer, revealFor } from '@/lib/grading'
 import { finishPlay, playRewards, startPlay, startQuestion, submitAnswer } from '@/lib/games'
 import type { GameInstance } from '@/lib/games'
 import { finishReview } from '@/lib/review'
-import { answerPoints, isBigQuestion, SHIELD_STREAK } from '@/lib/scoring'
+import {
+  answerPoints,
+  isBigQuestion,
+  SHIELD_STREAK,
+  SLOWMO_FACTOR,
+  SLOWMO_STREAK,
+} from '@/lib/scoring'
 import { playStars } from '@/lib/stars'
 import type { AnswerResult, AnswerSubmission, GameResult, QuestionSet } from '@/lib/types'
 
@@ -119,6 +125,9 @@ export function previewRound(
   }[] = []
   const livesOn = reefRunner && game.lives !== null
   let shield = false
+  // Like submit_answer(): slow-mo (timed games) stretches the next question's window.
+  const timed = !reefRunner && game.time_limit_seconds !== null
+  let slowmo = false
 
   return {
     saves: false,
@@ -151,6 +160,7 @@ export function previewRound(
           big,
           shield,
           shielded,
+          slowmo,
         }
       }
       if (
@@ -167,7 +177,10 @@ export function previewRound(
         correct: isCorrect,
         speedBonus: game.speed_bonus,
         elapsedMs,
-        timeLimitSeconds: game.time_limit_seconds,
+        timeLimitSeconds:
+          game.time_limit_seconds === null
+            ? null
+            : game.time_limit_seconds * (timed && slowmo ? SLOWMO_FACTOR : 1),
         streak: reefRunner ? streak : undefined,
         big,
       })
@@ -178,6 +191,7 @@ export function previewRound(
         shield = false
         shielded = true
       }
+      slowmo = timed && isCorrect && (streak + 1) % SLOWMO_STREAK === 0
       graded.push({ key, chosenIndex, isCorrect, points, big, shielded })
       return {
         questionId,
@@ -189,6 +203,7 @@ export function previewRound(
         big,
         shield,
         shielded,
+        slowmo,
       }
     },
     finish: async () => {

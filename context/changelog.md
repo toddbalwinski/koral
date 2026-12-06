@@ -2,6 +2,15 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Slow-mo, and the hosted migration history repaired - `slow-mo`
+
+- **Slow-mo:** in a timed game (not Reef Runner), 3, 6, ... right answers in a row give the next question 1.5x the time.
+  `submit_answer()` stretches its own time check and the speed-bonus window and returns `slowmo` (migration
+  `20261206000004_slowmo.sql`, `play_sessions.slowmo`); the scenes' clock (`start(onExpire, stretch)`), Reef Defense's
+  urchin, the Quiz timer and teacher previews follow it. Behaviour and unit tests.
+- Hosted migration history: deleted the stray `puffer_launch_template` record; the history now lists exactly the
+  repo's migrations (known-issues).
+
 ## UI audit and the builder split - `ui-audit`
 
 - Screenshot audit of nine screens at Chromebook and phone sizes (qa-evidence.md). Fixed the student header

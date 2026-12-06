@@ -278,6 +278,7 @@ export async function submitAnswer(
     big: data.big,
     shield: data.shield,
     shielded: data.shielded,
+    slowmo: data.slowmo,
   }
 }
 

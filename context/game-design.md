@@ -84,7 +84,10 @@ Used by every rule below. All of them are computed on the server from stored row
 - **Shield (Reef Runner with lives):** 5, 10, ... right answers in a row earn a shield, one at a time. It absorbs
   the next wrong answer, so that answer costs no life (it still scores 0 and resets the streak). The game shows
   "Shield!" when it is earned and "Your shield saved a life!" when it is used.
-- Both are decided in `submit_answer()` (`play_answers.big`/`shielded`, `play_sessions.shield`) and mirrored by
+- **Slow-mo (timed games, not Reef Runner):** 3, 6, ... right answers in a row give the next question 1.5x the time
+  limit (the speed-bonus window stretches with it). The game says "Slow-mo! More time for the next question." and
+  the slowed question says so too. A timeout or wrong answer breaks the run.
+- All three are decided in `submit_answer()` (`play_answers.big`/`shielded`, `play_sessions.shield`) and mirrored by
   `answerPoints({ big })`, `isBigQuestion()` and `previewRound()`. Neither is random (§13).
 
 ## 4. Juice catalogue

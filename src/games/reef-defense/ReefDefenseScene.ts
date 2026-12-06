@@ -188,7 +188,7 @@ export class ReefDefenseScene extends QuestionScene<Tower> {
   protected startClock() {
     super.startClock()
     if (!this.urchin || this.calm) return
-    const { toX, durationMs } = urchinDrift(this.options.timeLimitSeconds)
+    const { toX, durationMs } = urchinDrift(this.timeLimitSeconds())
     this.tweens.add({ targets: this.urchin, x: toX, duration: durationMs, ease: 'Linear' })
   }
 

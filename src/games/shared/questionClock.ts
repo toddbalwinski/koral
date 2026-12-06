@@ -31,11 +31,12 @@ export function createQuestionClock(scene: Scene, timeLimitSeconds: number | nul
   }
 
   return {
-    start(onExpire: () => void) {
+    /** `stretch` scales the time limit for this question (slow-mo). */
+    start(onExpire: () => void, stretch = 1) {
       stop()
       startedAt = scene.time.now
       if (timeLimitSeconds === null) return
-      const ms = timeLimitSeconds * 1000
+      const ms = timeLimitSeconds * 1000 * stretch
       bar.setScale(1, 1).setFillStyle(0xffffff, 0.9).setVisible(true)
       scene.tweens.add({ targets: bar, scaleX: 0, duration: ms, ease: 'Linear' })
       // The bar turns red for the last quarter.

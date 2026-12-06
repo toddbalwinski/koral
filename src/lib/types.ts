@@ -198,6 +198,8 @@ export type AnswerResult = {
   shield?: boolean
   /** This wrong answer was absorbed by the shield, so it cost no life. */
   shielded?: boolean
+  /** Timed games: the next question gets SLOWMO_FACTOR times the time (earned by a streak). */
+  slowmo?: boolean
 }
 
 /** Progress a game reports back to React after each answer. */

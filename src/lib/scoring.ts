@@ -8,6 +8,10 @@ const STREAK_STEP_POINTS = 500
 const MAX_STREAK_STEPS = 4
 /** Every this-many-th answer in a play is a Big question, worth double (before the streak bonus). */
 export const BIG_QUESTION_EVERY = 5
+/** Right answers in a row (timed games) that give the next question more time... */
+export const SLOWMO_STREAK = 3
+/** ...this many times the time limit. */
+export const SLOWMO_FACTOR = 1.5
 /** Right answers in a row that earn Reef Runner's shield (with lives on). */
 export const SHIELD_STREAK = 5
 
