@@ -14,9 +14,8 @@
 ## Unverified
 
 - Hosted project (checked 2026-12-06): every migration on `main` is applied, through
-  `20261203000001_attempt_details`. The history table records all of them except the last two (`goal_progress`,
-  `attempt_details`, pasted in the SQL editor); record those (version, name) in
-  `supabase_migrations.schema_migrations` so `supabase db push` doesn't send them again. The history also has
+  `20261203000001_attempt_details`, and the history table records each under its repo version (the last two were
+  pasted in the SQL editor and recorded by hand on 2026-12-06). The history also has
   `20261203000002_puffer_launch_template` (the `puffer-launch` enum value) from the unmerged PR #79: harmless,
   but merge or drop that PR knowing the hosted enum already has the value. `koral-purge-old-data` runs daily at
   03:15 UTC; the functions' owner (`postgres`) may delete from `auth.users`; `draft-questions` v2 (draft refunds)

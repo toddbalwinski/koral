@@ -11,8 +11,8 @@ For the longer-term direction (grades 3-10, schools, content v2) and its phases,
 The chunked plan is [upgrade-plan.md](upgrade-plan.md); chunks 1-3, 6 (worksheet import) and the code fixes are
 done. In order:
 
-- [ ] **Hosted housekeeping:** record `goal_progress` and `attempt_details` in the hosted migration history, and
-      set the `ANTHROPIC_API_KEY` function secret (see known-issues, Unverified).
+- [x] Record `goal_progress` and `attempt_details` in the hosted migration history (2026-12-06).
+- [ ] **Set the `ANTHROPIC_API_KEY` function secret** so worksheet drafting works (see known-issues).
 - [ ] **Open PRs:** review #79 (art update for every arcade game; its `puffer-launch` enum value is already on
       the hosted project) and Dependabot #69.
 - [ ] **Live click-through** (item 1): seed the "ting" class (`supabase/seed/fake-class.sql`), walk every screen
