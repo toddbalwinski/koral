@@ -87,7 +87,7 @@ students without a teacher saving it.
       text uses the same function without a file.
 - [x] **6.6 Mock and e2e** [Sonnet]: teach `e2e/supabase-mock.ts` the function (canned reply) and add a smoke
       step: upload a sample PDF, see drafts, save.
-- [ ] **6.7 Prompt eval** [Opus]: 10 real grade 3-5 worksheets (math, reading, science; clean PDF, phone photo,
+- [ ] **6.7 Prompt eval** [Opus]: 10 real grade 3-5 worksheets (math, reading, science; clean PDF, scanned PDF,
       handwritten key) with expected questions; a script that runs them and reports valid / correct-answer /
       needs-edit rates. Re-run when the prompt or model changes.
 - [x] **6.8 Docs** [Sonnet]: deploy steps (`supabase functions deploy draft-questions`, `supabase secrets set

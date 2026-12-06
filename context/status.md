@@ -26,7 +26,7 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
   "More options" (collapsed) holds the game name, reveal-answers, shuffles, the timer (10-60 s), the speed
   bonus, and Reef Runner's lives, endless mode, and endless 3-star target; changing one shows "Custom". Edit settings or questions later (changes are versioned
   so past results stay valid), duplicate a game into another class, preview it, or delete it.
-- Draft questions **from a worksheet** (PDF, photo or pasted text) with Claude, then check and edit them in
+- Draft questions **from a worksheet PDF** with Claude (Sonnet 5.5), then check and edit them in
   the builder (20 drafts a day per teacher; the function is deployed and needs the `ANTHROPIC_API_KEY` secret:
   see [worksheet-import.md](worksheet-import.md)).
 - Import questions by pasting spreadsheet rows or loading a CSV, add an optional "why" explanation to any question,

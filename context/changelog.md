@@ -2,6 +2,13 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Worksheet import: PDF only, on Sonnet - `worksheet-pdf-only`
+
+- `draft-questions` takes only a PDF and calls `claude-sonnet-5-5` (was `claude-opus-5-5`; same effort, JSON
+  schema and refusal fallback). Photo upload and pasted text are gone from the function and the builder; a
+  non-PDF is refused in the browser ("Use a PDF.") and by the function.
+- Smoke test: a PNG is refused before the PDF drafts. Redeployed to the hosted project after merge.
+
 ## Repo cleanup and context refresh - `repo-cleanup`
 
 - Removed `context/reef-world-plan.md` (the finished Reef World build plan; the design and the changelog keep the

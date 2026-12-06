@@ -197,8 +197,8 @@ Never edit an applied migration; add a new one and update `database.types.ts`.
 
 ## Edge functions
 
-- `draft-questions` (`supabase/functions/draft-questions`): worksheet (PDF, picture or text) to question rows
-  via Claude. Needs the `ANTHROPIC_API_KEY` function secret. See [worksheet-import.md](worksheet-import.md).
+- `draft-questions` (`supabase/functions/draft-questions`): worksheet PDF to question rows
+  via Claude Sonnet 5.5. Needs the `ANTHROPIC_API_KEY` function secret. See [worksheet-import.md](worksheet-import.md).
 
 ## Playing a game (flow)
 
