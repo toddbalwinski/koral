@@ -59,7 +59,13 @@ describe('importQuestions', () => {
     expect(questions[2].choices[questions[2].answerIndex!]).toBe('sat')
     expect(questions[5].choices).toHaveLength(4)
     expect(skipped.map((s) => s.row)).toEqual([7, 8, 9])
-    const candidate = draftToCandidate({ title: 'Imported', gradeLevel: 4, questions })
+    const candidate = draftToCandidate({
+      title: 'Imported',
+      gradeLevel: 4,
+      subject: null,
+      tags: [],
+      questions,
+    })
     expect(questionSetIssues(candidate)).toEqual([])
   })
 

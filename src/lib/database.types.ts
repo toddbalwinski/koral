@@ -262,6 +262,8 @@ export type Database = {
           created_at: string
           id: string
           question_set: NonNullable<Json>
+          subject: string | null
+          tags: string[]
           teacher_id: string
           title: string
           worksheet_id: string | null
@@ -272,6 +274,8 @@ export type Database = {
           created_at?: string
           id?: string
           question_set: NonNullable<Json>
+          subject?: string | null
+          tags?: string[]
           teacher_id?: string
           title: string
           worksheet_id?: string | null
@@ -281,6 +285,8 @@ export type Database = {
           created_at?: string
           id?: string
           question_set?: NonNullable<Json>
+          subject?: string | null
+          tags?: string[]
           teacher_id?: string
           title?: string
           worksheet_id?: string | null
@@ -1065,6 +1071,48 @@ export type Database = {
           },
         ]
       }
+      teacher_questions: {
+        Row: {
+          created_at: string
+          grade_level: number | null
+          id: string
+          question: NonNullable<Json>
+          shared: boolean
+          subject: string | null
+          tags: string[]
+          teacher_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          grade_level?: number | null
+          id?: string
+          question: NonNullable<Json>
+          shared?: boolean
+          subject?: string | null
+          tags?: string[]
+          teacher_id?: string
+        }
+        Update: {
+          created_at?: string
+          grade_level?: number | null
+          id?: string
+          question?: NonNullable<Json>
+          shared?: boolean
+          subject?: string | null
+          tags?: string[]
+          teacher_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'teacher_questions_teacher_id_fkey'
+            columns: ['teacher_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       worksheet_drafts: {
         Row: {
           created_at: string
@@ -1293,6 +1341,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      label_question_set: {
+        Args: { content_id: string; new_subject: string; new_tags: string[] }
+        Returns: undefined
+      }
       move_reef_item: {
         Args: { at_x: number; at_y: number; on_plot?: string; reef_item: string }
         Returns: undefined
@@ -1404,6 +1456,7 @@ export type Database = {
         }[]
       }
       upgrade_reef_item: { Args: { reef_item: string }; Returns: number }
+      valid_tags: { Args: { tags: string[] }; Returns: boolean }
     }
     Enums: {
       coin_reason:

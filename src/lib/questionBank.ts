@@ -3,14 +3,12 @@ import { allPages } from '@/lib/paging'
 import { supabase } from '@/lib/supabase'
 import type { GradeLevel } from '@/lib/types'
 
-export type BankSubject = 'math' | 'reading' | 'science' | 'social-studies'
+import { SUBJECTS } from '@/lib/labels'
+import type { Subject } from '@/lib/labels'
 
-export const BANK_SUBJECTS: { id: BankSubject; label: string }[] = [
-  { id: 'math', label: 'Math' },
-  { id: 'reading', label: 'Reading and language arts' },
-  { id: 'science', label: 'Science' },
-  { id: 'social-studies', label: 'Social studies' },
-]
+export type BankSubject = Subject
+
+export const BANK_SUBJECTS = SUBJECTS
 
 export type BankQuestion = {
   id: string

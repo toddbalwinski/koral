@@ -462,6 +462,17 @@ export function tryParseQuestionSet(value: unknown): QuestionSet | null {
   }
 }
 
+/**
+ * One question on its own (a teacher's saved question), validated like a question set, or null
+ * if it doesn't validate (say, saved by an older version of the app).
+ */
+export function parseSavedQuestion(value: unknown): Question | null {
+  return (
+    tryParseQuestionSet({ version: 1, title: 'Saved', gradeLevel: 3, questions: [value] })
+      ?.questions[0] ?? null
+  )
+}
+
 /** Validates the answer-free question set returned by `get_game_for_play`. */
 export function parsePlayableQuestionSet(value: unknown): PlayableQuestionSet {
   assertValid(value, false)

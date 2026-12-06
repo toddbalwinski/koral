@@ -12,6 +12,7 @@ import { errorMessage } from '@/lib/errors'
 import { createClassGame } from '@/lib/games'
 import { draftFrom, emptyDraft, hasContent, questionNeeds } from '@/lib/questionSetDraft'
 import { playsInArcade } from '@/lib/questionSet'
+import { subjectLabel, SUBJECTS } from '@/lib/labels'
 import { createQuestionSet, listQuestionSets } from '@/lib/questionSets'
 import { SAMPLE_QUESTION_SETS } from '@/lib/sampleQuestionSets'
 import type { GameTemplateId, GradeLevel } from '@/lib/types'
@@ -95,7 +96,7 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
     setPending(true)
     try {
       if (validated) {
-        contentId = await createQuestionSet(validated)
+        contentId = await createQuestionSet(validated, editor.draft)
         // If creating the game fails below, a retry reuses this saved set.
         setPicked(`saved:${contentId}`)
         sets.reload()
@@ -124,16 +125,26 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
       <label className="field">
         <span>Questions</span>
         <select value={source} onChange={(e) => pickSource(e.target.value)}>
-          {savedSets.length > 0 && (
-            <optgroup label="Your question sets">
-              {savedSets.map((s) => (
-                <option key={s.id} value={`saved:${s.id}`}>
-                  {s.title} (grade {s.questionSet!.gradeLevel}, {s.questionSet!.questions.length}{' '}
-                  questions)
-                </option>
-              ))}
-            </optgroup>
-          )}
+          {/* Your sets, grouped by subject (sets without one last), with their tags. */}
+          {[...SUBJECTS.map((s) => s.id), null].map((subject) => {
+            const group = savedSets.filter((s) => s.subject === subject)
+            if (group.length === 0) return null
+            const label = subject
+              ? `Your ${subjectLabel(subject).toLowerCase()} sets`
+              : savedSets.length === group.length
+                ? 'Your question sets'
+                : 'Your other sets'
+            return (
+              <optgroup key={subject ?? 'none'} label={label}>
+                {group.map((s) => (
+                  <option key={s.id} value={`saved:${s.id}`}>
+                    {s.title} (grade {s.questionSet!.gradeLevel}, {s.questionSet!.questions.length}{' '}
+                    questions{s.tags.length > 0 ? `; ${s.tags.join(', ')}` : ''})
+                  </option>
+                ))}
+              </optgroup>
+            )
+          })}
           <option value={NEW}>Write new questions</option>
           <optgroup label="Start from a sample (copied so you can edit it)">
             {SAMPLE_QUESTION_SETS.map((set, i) => (
