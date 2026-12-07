@@ -2,6 +2,11 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Phone hint - `phone-hint`
+
+- On a phone held upright, the game player says "Turn your phone sideways for bigger answers." (CSS only,
+  `play.css`). Sideways every arcade game fits; upright, Fish Catch's fish were about 47x20 px and overlapped.
+
 ## Stages inside a round - `stages`
 
 - A round of 6 or more questions is played in thirds: stages 2 and 3 open with a "Stage 2 of 3" notice, and the
