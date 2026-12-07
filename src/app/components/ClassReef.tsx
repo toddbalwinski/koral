@@ -11,7 +11,7 @@ import { removeReefItem, setReefGoal, setReefNameTags, setReefPaused } from '@/l
 import type { ReefGoal } from '@/lib/classes'
 import { formatShortDate } from '@/lib/dates'
 import { errorMessage } from '@/lib/errors'
-import { nextUnlockText, reefCatalogItem, reefWater } from '@/lib/reef'
+import { nextUnlock, nextUnlockText, reefCatalogItem, reefWater } from '@/lib/reef'
 import type { ReefPlacement } from '@/lib/reef'
 
 // A stable empty list: a new [] each render would restart the reef world while classmates load.
@@ -64,6 +64,7 @@ export function ClassReef({
   }, [])
   if (!reef.data) return null
   const { unlocked, average, items } = reef.data
+  const next = nextUnlock(unlocked)
   const placed = items.filter((i) => i.x !== null)
   const teacher = audience === 'teacher'
 
@@ -117,7 +118,7 @@ export function ClassReef({
   )
 
   return (
-    <section className="reef" aria-label={`${className}'s reef`} ref={section}>
+    <section className="reef" aria-label={`${className}'s reef`} ref={section} data-tour="reef">
       {exploring && (
         <ReefWorldStage
           items={items}
@@ -151,15 +152,33 @@ export function ClassReef({
             {placed.length} {placed.length === 1 ? 'thing' : 'things'}
           </span>
         </p>
-        <p className="muted">
-          {placed.length === 0 &&
-            (teacher
-              ? 'Students fill it: class stars unlock items, and they spend their own coins to add them. '
-              : 'Your class builds it together: stars unlock things, coins add them. ')}
-          {nextUnlockText(unlocked, average)}
-          {teacher &&
-            ` The average counts the ${reef.data.active} ${reef.data.active === 1 ? 'student' : 'students'} who played or joined in the last two weeks.`}
-        </p>
+        {teacher ? (
+          <p className="muted">
+            {placed.length === 0 &&
+              'Students fill it: class stars unlock items, and they spend their own coins to add them. '}
+            {nextUnlockText(unlocked, average)}
+            {` The average counts the ${reef.data.active} ${reef.data.active === 1 ? 'student' : 'students'} who played or joined in the last two weeks.`}
+          </p>
+        ) : next ? (
+          // Students see the next unlock as a bar toward its star average, not a sentence.
+          <div className="reef-goal">
+            <p>
+              <strong>Next:</strong> {next.items.join(', ')}{' '}
+              <span className="muted num">
+                {average} / {next.at} ★
+              </span>
+            </p>
+            <span
+              className="reef-goal-bar"
+              role="img"
+              aria-label={nextUnlockText(unlocked, average)}
+            >
+              <span style={{ width: `${Math.min(100, (average / next.at) * 100)}%` }} />
+            </span>
+          </div>
+        ) : (
+          <p className="muted">{nextUnlockText(unlocked, average)}</p>
+        )}
         {classGoal?.stars && (
           <div className="reef-goal">
             <p>

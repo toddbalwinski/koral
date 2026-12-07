@@ -1,16 +1,21 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import { QuestionBankPicker } from '@/app/components/teacher/QuestionBankPicker'
+import { QuestionChoices } from '@/app/components/teacher/QuestionChoices'
 import { QuestionPicture } from '@/app/components/teacher/QuestionPicture'
+import { SetLabelsFields } from '@/app/components/teacher/SetLabelsFields'
+import { errorMessage } from '@/lib/errors'
 import { QuestionImport } from '@/app/components/teacher/QuestionImport'
 import { WorksheetImport } from '@/app/components/teacher/WorksheetImport'
 import { issueKey, LIMITS } from '@/lib/questionSet'
 import {
   addBankQuestions,
+  addSavedQuestions,
   draftAnswer,
   emptyQuestion,
   emptyTrueFalseQuestion,
   kindOf,
+  questionForBank,
   questionNeeds,
   questionsWithIssues,
   rowLimits,
@@ -19,10 +24,11 @@ import {
   withType,
 } from '@/lib/questionSetDraft'
 import type { DraftQuestion, Kind, QuestionSetDraft } from '@/lib/questionSetDraft'
+import { saveToBank } from '@/lib/teacherBank'
+import { GRADE_LEVELS } from '@/lib/types'
 import type { GradeLevel } from '@/lib/types'
 
 /** The remove glyph on a row (the button carries an aria-label). */
-const REMOVE = '✕' // taste-skill-ignore: a text glyph, not emoji
 
 const KINDS: { value: Kind; label: string; note: string }[] = [
   {
@@ -112,6 +118,9 @@ export function QuestionBuilder({
   const [bankOpen, setBankOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [worksheetOpen, setWorksheetOpen] = useState(false)
+  // "Save to bank": which questions went in this time, and the last message about it.
+  const [banked, setBanked] = useState<ReadonlySet<string>>(new Set())
+  const [bankNote, setBankNote] = useState<string | null>(null)
   const [open, setOpen] = useState<Set<string>>(
     () => new Set(draft.questions[0] ? [draft.questions[0].key] : []),
   )
@@ -129,6 +138,26 @@ export function QuestionBuilder({
     up: (q: DraftQuestion) => `${uid}-${q.key}-up`,
     down: (q: DraftQuestion) => `${uid}-${q.key}-down`,
     error: (key: string) => `${uid}-error-${key}`,
+  }
+
+  async function bankQuestion(question: DraftQuestion, number: number) {
+    const ready = questionForBank(question)
+    if (typeof ready === 'string') {
+      setBankNote(`Question ${number} can't be saved yet: ${ready}`)
+      return
+    }
+    setBanked(new Set([...banked, question.key]))
+    try {
+      await saveToBank(ready, draft)
+      setBankNote(
+        `Question ${number} is in your bank${question.image ? ' (without its picture)' : ''}. Find it under From the question bank, My questions.`,
+      )
+    } catch (err) {
+      const next = new Set(banked)
+      next.delete(question.key)
+      setBanked(next)
+      setBankNote(`Question ${number} wasn't saved: ${errorMessage(err)}`)
+    }
   }
 
   useEffect(() => {
@@ -463,17 +492,26 @@ export function QuestionBuilder({
                   }
                   {...errorProps(issueKey.gradeLevel)}
                 >
-                  <option value={3}>Grade 3</option>
-                  <option value={4}>Grade 4</option>
-                  <option value={5}>Grade 5</option>
+                  {GRADE_LEVELS.map((g) => (
+                    <option key={g} value={g}>
+                      Grade {g}
+                    </option>
+                  ))}
                 </select>
                 {fieldError(issueKey.gradeLevel)}
               </label>
             </div>
+            <SetLabelsFields
+              value={draft}
+              onChange={({ subject, tags }) => onChange({ ...draft, subject, tags })}
+            />
             {note && <p className="muted builder-note">{note}</p>}
             <p className="muted question-editor-hint">
               Press <kbd>Enter</kbd> to jump to the next box. <kbd>Enter</kbd> on an empty choice
               opens the next question.
+            </p>
+            <p className="muted builder-bank-note" role="status">
+              {bankNote}
             </p>
 
             {importOpen && (
@@ -491,6 +529,7 @@ export function QuestionBuilder({
                 initialGrade={draft.gradeLevel}
                 onClose={() => setBankOpen(false)}
                 onAdd={(questions) => onChange(addBankQuestions(draft, questions))}
+                onAddSaved={(questions) => onChange(addSavedQuestions(draft, questions))}
               />
             )}
 
@@ -501,7 +540,6 @@ export function QuestionBuilder({
                 const answerName = `${uid}-${question.key}-answer`
                 const kind = kindOf(question)
                 // Rows with no right-answer control: typed answers, items in order, matches.
-                const typed = ['text', 'number', 'order', 'match'].includes(question.type)
                 const limits = rowLimits(question)
                 const needs = questionNeeds(question)
                 const answer = draftAnswer(question)
@@ -563,6 +601,15 @@ export function QuestionBuilder({
                           aria-label={`Move question ${number} down`}
                         >
                           ↓
+                        </button>
+                        <button
+                          type="button"
+                          className="button button--ghost button--small"
+                          onClick={() => void bankQuestion(question, number)}
+                          disabled={banked.has(question.key)}
+                          aria-label={`Save question ${number} to your bank`}
+                        >
+                          {banked.has(question.key) ? 'Saved' : 'Save to bank'}
                         </button>
                         <button
                           type="button"
@@ -629,151 +676,20 @@ export function QuestionBuilder({
                         />
                         {fieldError(issueKey.question(index, 'image'))}
 
-                        <div
-                          className="choice-list"
-                          role="group"
-                          aria-label={`${typed ? 'Answers' : 'Choices'} for question ${number}`}
-                        >
-                          {question.choices.map((choice, c) => {
-                            const choiceKey = issueKey.choice(index, c)
-                            const rowLabel =
-                              question.type === 'number'
-                                ? 'answer'
-                                : question.type === 'text'
-                                  ? `accepted answer ${c + 1}`
-                                  : question.type === 'order'
-                                    ? `item ${c + 1}`
-                                    : question.type === 'match'
-                                      ? `item ${c + 1}`
-                                      : `choice ${c + 1}`
-                            return (
-                              <div
-                                key={c}
-                                className={
-                                  question.type === 'match'
-                                    ? 'choice-row choice-row--pair'
-                                    : typed
-                                      ? 'choice-row choice-row--plain'
-                                      : 'choice-row'
-                                }
-                              >
-                                {question.type === 'multi' ? (
-                                  <input
-                                    type="checkbox"
-                                    checked={question.answerIndexes.includes(c)}
-                                    onChange={(e) =>
-                                      updateQuestion(index, {
-                                        answerIndexes: e.target.checked
-                                          ? [...question.answerIndexes, c]
-                                          : question.answerIndexes.filter((i) => i !== c),
-                                      })
-                                    }
-                                    aria-label={`Choice ${c + 1} is a right answer`}
-                                    {...errorProps(issueKey.question(index, 'answer'))}
-                                  />
-                                ) : (
-                                  !typed && (
-                                    <input
-                                      type="radio"
-                                      name={answerName}
-                                      checked={question.answerIndex === c}
-                                      onChange={() => updateQuestion(index, { answerIndex: c })}
-                                      aria-label={`Choice ${c + 1} is the correct answer`}
-                                      {...errorProps(issueKey.question(index, 'answer'))}
-                                    />
-                                  )
-                                )}
-                                <input
-                                  id={ids.choice(question, c)}
-                                  className="choice-input"
-                                  value={choice}
-                                  onChange={(e) =>
-                                    updateQuestion(index, {
-                                      choices: question.choices.map((v, i) =>
-                                        i === c ? e.target.value : v,
-                                      ),
-                                    })
-                                  }
-                                  onKeyDown={(e) => handleChoiceKey(e, index, question, c)}
-                                  placeholder={
-                                    question.type === 'number'
-                                      ? 'The answer, e.g. 12, 0.5 or 3/4'
-                                      : question.type === 'text'
-                                        ? `Accepted answer ${c + 1}`
-                                        : question.type === 'order'
-                                          ? c === 0
-                                            ? 'First item'
-                                            : `Item ${c + 1}`
-                                          : question.type === 'match'
-                                            ? `Item ${c + 1}, e.g. cat`
-                                            : `Choice ${c + 1}`
-                                  }
-                                  inputMode={question.type === 'number' ? 'decimal' : undefined}
-                                  aria-label={`Question ${number}, ${rowLabel}`}
-                                  maxLength={
-                                    question.type === 'number' ? LIMITS.number : LIMITS.choice
-                                  }
-                                  {...errorProps(choiceKey)}
-                                />
-                                {question.type === 'match' && (
-                                  <input
-                                    className="choice-input"
-                                    value={question.matches[c] ?? ''}
-                                    onChange={(e) =>
-                                      updateQuestion(index, {
-                                        matches: question.choices.map((_, i) =>
-                                          i === c ? e.target.value : (question.matches[i] ?? ''),
-                                        ),
-                                      })
-                                    }
-                                    placeholder="Matches with, e.g. kitten"
-                                    aria-label={`Question ${number}, what item ${c + 1} matches with`}
-                                    maxLength={LIMITS.choice}
-                                  />
-                                )}
-                                {question.choices.length > limits.min && (
-                                  <button
-                                    type="button"
-                                    className="button button--ghost button--small"
-                                    onClick={() =>
-                                      removeChoice(
-                                        index,
-                                        c,
-                                        ids.choice(
-                                          question,
-                                          Math.min(c, question.choices.length - 2),
-                                        ),
-                                      )
-                                    }
-                                    aria-label={`Remove ${rowLabel}`}
-                                  >
-                                    {REMOVE}
-                                  </button>
-                                )}
-                                {fieldError(choiceKey)}
-                              </div>
-                            )
-                          })}
-                          {fieldError(issueKey.question(index, 'choices'))}
-                          {fieldError(issueKey.question(index, 'answer'))}
-                        </div>
-                        <div className="button-row">
-                          {question.choices.length < limits.max && (
-                            <button
-                              type="button"
-                              className="button button--ghost button--small"
-                              onClick={() => {
-                                updateQuestion(index, { choices: [...question.choices, ''] })
-                                focusLater(ids.choice(question, question.choices.length))
-                              }}
-                            >
-                              {question.type === 'text' ? '+ Add another answer' : '+ Add choice'}
-                            </button>
-                          )}
-                          <span className="muted question-card-note">
-                            {KINDS.find((k) => k.value === kind)?.note}
-                          </span>
-                        </div>
+                        <QuestionChoices
+                          question={question}
+                          index={index}
+                          limits={limits}
+                          answerName={answerName}
+                          note={KINDS.find((k) => k.value === kind)?.note}
+                          choiceId={ids.choice}
+                          errorProps={errorProps}
+                          fieldError={fieldError}
+                          onUpdate={(patch) => updateQuestion(index, patch)}
+                          onRemoveChoice={(c, focusId) => removeChoice(index, c, focusId)}
+                          onChoiceKey={(e, c) => handleChoiceKey(e, index, question, c)}
+                          focusLater={focusLater}
+                        />
                         <label className="field question-why">
                           <span>
                             Why is it right?{' '}

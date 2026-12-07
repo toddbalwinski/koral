@@ -2,7 +2,13 @@ import { gradeAnswer, revealFor } from '@/lib/grading'
 import { finishPlay, playRewards, startPlay, startQuestion, submitAnswer } from '@/lib/games'
 import type { GameInstance } from '@/lib/games'
 import { finishReview } from '@/lib/review'
-import { answerPoints } from '@/lib/scoring'
+import {
+  answerPoints,
+  isBigQuestion,
+  SHIELD_STREAK,
+  SLOWMO_FACTOR,
+  SLOWMO_STREAK,
+} from '@/lib/scoring'
 import { playStars } from '@/lib/stars'
 import type { AnswerResult, AnswerSubmission, GameResult, QuestionSet } from '@/lib/types'
 
@@ -109,8 +115,19 @@ export function previewRound(
 ): PlayRound {
   const reefRunner = game.template === 'reef-runner'
   // In answer order, like play_answers ordered by answered_at.
-  const graded: { key: string; chosenIndex: number | null; isCorrect: boolean; points: number }[] =
-    []
+  const graded: {
+    key: string
+    chosenIndex: number | null
+    isCorrect: boolean
+    points: number
+    big: boolean
+    shielded: boolean
+  }[] = []
+  const livesOn = reefRunner && game.lives !== null
+  let shield = false
+  // Like submit_answer(): slow-mo (timed games) stretches the next question's window.
+  const timed = !reefRunner && game.time_limit_seconds !== null
+  let slowmo = false
 
   return {
     saves: false,
@@ -132,7 +149,7 @@ export function previewRound(
       const key = `${round}:${questionId}`
       const previous = graded.find((a) => a.key === key)
       if (previous) {
-        const { chosenIndex, isCorrect, points } = previous
+        const { chosenIndex, isCorrect, points, big, shielded } = previous
         return {
           questionId,
           chosenIndex,
@@ -140,27 +157,54 @@ export function previewRound(
           ...reveal,
           explanation: why(isCorrect),
           points,
+          big,
+          shield,
+          shielded,
+          slowmo,
         }
       }
       if (
-        reefRunner &&
-        game.lives !== null &&
-        graded.filter((a) => !a.isCorrect).length >= game.lives
+        livesOn &&
+        graded.filter((a) => !a.isCorrect && !a.shielded).length >= (game.lives ?? 0)
       ) {
         throw new Error('No lives left.')
       }
       const isCorrect = gradeAnswer(question, answer)
       const chosenIndex = answer.choiceIndex ?? null
       const streak = graded.length - graded.findLastIndex((a) => !a.isCorrect) - 1
+      const big = isBigQuestion(graded.length + 1)
       const points = answerPoints({
         correct: isCorrect,
         speedBonus: game.speed_bonus,
         elapsedMs,
-        timeLimitSeconds: game.time_limit_seconds,
+        timeLimitSeconds:
+          game.time_limit_seconds === null
+            ? null
+            : game.time_limit_seconds * (timed && slowmo ? SLOWMO_FACTOR : 1),
         streak: reefRunner ? streak : undefined,
+        big,
       })
-      graded.push({ key, chosenIndex, isCorrect, points })
-      return { questionId, chosenIndex, isCorrect, ...reveal, explanation: why(isCorrect), points }
+      // Like submit_answer(): 5, 10, ... in a row earns a shield; it absorbs the next wrong answer.
+      let shielded = false
+      if (livesOn && isCorrect && (streak + 1) % SHIELD_STREAK === 0) shield = true
+      else if (livesOn && !isCorrect && shield) {
+        shield = false
+        shielded = true
+      }
+      slowmo = timed && isCorrect && (streak + 1) % SLOWMO_STREAK === 0
+      graded.push({ key, chosenIndex, isCorrect, points, big, shielded })
+      return {
+        questionId,
+        chosenIndex,
+        isCorrect,
+        ...reveal,
+        explanation: why(isCorrect),
+        points,
+        big,
+        shield,
+        shielded,
+        slowmo,
+      }
     },
     finish: async () => {
       const score = graded.filter((a) => a.isCorrect).length

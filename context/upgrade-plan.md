@@ -1,10 +1,14 @@
-# Upgrade plan (2026-11-12, updated 2026-11-22)
+# Upgrade plan (2026-11-12, updated 2026-12-06)
+
+Done: chunks 1-3, chunk 6 (deployed; 6.7 left), 8.4, 8.5, and the code issues except P2. Open: chunk 7 (games),
+chunk 8 (UI), P2 and 6.7. Pearl Drop and Angler Light (`new-games`) were built outside chunk 7 and already add
+movement, so 7.3 and 7.5 should account for them.
 
 From a review of the product through a teacher's and a student's eyes, compared with Kahoot, Blooket,
 Gimkit, Quizizz/Wayground, Prodigy, IXL, Quizlet and Classcraft. Each chunk ships as its own PR, in order.
 
-**Decided against for now:** short names ("First L.") everywhere (full names are fine; two Jake L.'s would
-clash); limiting who can become a teacher (no clients yet; revisit before schools); guest or nickname join
+**Decided against for now:** short names on teachers' own views (classmates do see "First L." since
+`student-privacy`); limiting who can become a teacher (no clients yet; revisit before schools); guest or nickname join
 (Google sign-in only); a family view.
 
 ## Chunk 1: class safety and fairness (done, `class-safety`)
@@ -37,14 +41,6 @@ clash); limiting who can become a teacher (no clients yet; revisit before school
 - [x] **Class reef goal**: the teacher sets a goal ("3 stars average by Friday: extra recess") with a progress bar on
       student home. **Cheers** on classmates' buildings (one per building per day, no chat).
 
-## Chunk 4: access and resilience (moved: reading/contrast to 8.4, Wi-Fi to code issues)
-
-See 8.4 (reading and contrast options) and "Code issues to fix" (flaky Wi-Fi).
-
-## Chunk 5: worksheet to questions (moved to chunk 6, with a full plan)
-
-See chunk 6.
-
 ## Who builds what: Opus or Sonnet
 
 Each task below is tagged **[Opus]** or **[Sonnet]**.
@@ -59,15 +55,11 @@ Each task below is tagged **[Opus]** or **[Sonnet]**.
 
 ## Chunk 6: worksheet (PDF / photo) to quiz (replaces chunk 5; the headline promise, #3)
 
-Built in `worksheet-import` (not deployed); what changed from the plan below is in
+Built in `worksheet-import` and deployed to the hosted project (it needs the `ANTHROPIC_API_KEY` secret); what changed from the plan below is in
 [worksheet-import.md](worksheet-import.md): no Storage bucket, and the browser reuses `importQuestions()`
 instead of a shared validator. 6.7 (the prompt eval) is left.
 
-Today nothing exists beyond the unused `worksheets` table (`title`, `storage_path`) and
-`game_content.worksheet_id`. `supabase/functions/` is empty. The import entry point teachers already know is
-**Import from a spreadsheet** in the question builder (`QuestionImport.tsx`); the new source goes next to it.
-
-Flow: the teacher picks a PDF or photo (or pastes text) -> the browser uploads it to a private `worksheets`
+Planned flow (as built, the file goes inline instead of to a Storage bucket): the teacher picks a PDF or photo (or pastes text) -> the browser uploads it to a private `worksheets`
 Storage bucket and calls the `draft-questions` edge function -> the function checks the caller is a teacher,
 sends the file to Claude (PDF as a `document` block, photo as an `image` block) with a JSON schema for questions ->
 it validates the reply with the same rules as `parseQuestionSet()` and returns drafts -> the drafts load into the
@@ -95,7 +87,7 @@ students without a teacher saving it.
       text uses the same function without a file.
 - [x] **6.6 Mock and e2e** [Sonnet]: teach `e2e/supabase-mock.ts` the function (canned reply) and add a smoke
       step: upload a sample PDF, see drafts, save.
-- [ ] **6.7 Prompt eval** [Opus]: 10 real grade 3-5 worksheets (math, reading, science; clean PDF, phone photo,
+- [ ] **6.7 Prompt eval** [Opus]: 10 real grade 3-5 worksheets (math, reading, science; clean PDF, scanned PDF,
       handwritten key) with expected questions; a script that runs them and reports valid / correct-answer /
       needs-edit rates. Re-run when the prompt or model changes.
 - [x] **6.8 Docs** [Sonnet]: deploy steps (`supabase functions deploy draft-questions`, `supabase secrets set
@@ -107,7 +99,7 @@ invite code or email-domain check closes it.
 
 ## Chunk 7: make the games more interesting
 
-What's wrong today: four of the five arcade games (Target Shoot, Fish Catch, Bubble Pop, Boat Race) are the
+What was wrong (2026-11-22): four of the five arcade games (Target Shoot, Fish Catch, Bubble Pop, Boat Race) are the
 same loop with a different skin: a question appears, tap the object with the right answer, effects play, next
 question. There is no decision to make besides the answer, no build-up within a round, and a round played
 twice looks the same. Reef Runner is the only one with movement and risk (lanes, lives, endless). The juice kit,
@@ -117,32 +109,32 @@ stars, coins and the reef are strong; the minute-to-minute play is the weak part
 Keep the rules that matter: the server grades and scores, scenes never see answers, reduced motion is
 respected, and anything that changes points or coins goes through `submit_answer()` / `finish_play()`.
 
-- [ ] **7.1 Game-feel spec v2** [Opus]: add a section to `game-design.md` for (a) a per-game twist so each game
+- [x] **7.1 Game-feel spec v2** (DONE 2026-12-06: game-design §3.1-3.2) [Opus]: add a section to `game-design.md` for (a) a per-game twist so each game
       plays differently, (b) stages inside a round, (c) power-ups. Decide which effects are visual only and which
       need the server (anything that changes points does). Set fps budgets.
-- [ ] **7.2 Stages inside a round** [Opus for the base, Sonnet per game]: split a round into three stages in
+- [x] **7.2 Stages inside a round** (DONE 2026-12-06: stage notices in `QuestionScene`, twists get busier per stage; no separate stage card screen) [Opus for the base, Sonnet per game]: split a round into three stages in
       `QuestionScene` (e.g. questions 1-4, 5-8, 9-10) with a short stage card between them, a faster or busier
       scene each stage, and a "big question" at the end with its own build-up. Pure pacing helper with tests
       (like `pacing.ts`), no server change.
-- [ ] **7.3 A real twist per game** [Sonnet, one PR per game, following 7.1]:
+- [x] **7.3 A real twist per game** (DONE 2026-12-06, `game-twists`; game-design §3.2. Not built: bullseye, ghost, escaping bubble) [Sonnet, one PR per game, following 7.1]:
       Fish Catch: fish speed up with the streak and a wrong tap scatters the school for a moment.
       Bubble Pop: bubbles drift up and the right one escapes off the top if you wait too long (visual only;
       the timer still decides timeouts). Target Shoot: targets move in later stages, and a bullseye zone on the
       right target gives a bigger effect. Boat Race: race a ghost of your own best run, and rival boats react
       to your streak.
-- [ ] **7.4 Power-ups** [Opus]: every 3 right answers in a row, pick one of two: shield (the next wrong answer
+- [x] **7.4 Power-ups** (DONE 2026-12-06: Big questions, shield, slow-mo: #91, #95) [Opus]: every 3 right answers in a row, pick one of two: shield (the next wrong answer
       doesn't break the streak), slow-mo (more time on the next question, capped and checked on the server),
       or double effects. The streak and time ones need `submit_answer()` support and a migration; design
       them first, then build.
-- [ ] **7.5 A new game with a real loop: Reef Defense** [Opus]: tower defense between questions. Right
+- [x] **7.5 A new game with a real loop: Reef Defense** (DONE 2026-12-06: #93) [Opus]: tower defense between questions. Right
       answers earn coral; spend it to place defenders on a path while sea urchins drift in; a wave starts after
       each question. Gives students a choice to make, not just an answer to tap. Follow the new-template recipe
       in CLAUDE.md; pure wave rules in a tested helper (like `race.ts`). Backlog #12.
-- [ ] **7.6 Typed answers in arcade games** [Opus]: the HTML answer panel over the canvas (roadmap 5, §2c),
+- [x] **7.6 Typed answers in arcade games** (DONE 2026-12-06: #92) [Opus]: the HTML answer panel over the canvas (roadmap 5, §2c),
       so typed-word and number questions stop forcing the Quiz template.
-- [ ] **7.7 Sound** [Sonnet]: a short music loop per game (Web Audio, like `sound.ts`), a volume control, and a
+- [x] **7.7 Sound** (DONE 2026-12-06: #89) [Sonnet]: a short music loop per game (Web Audio, like `sound.ts`), a volume control, and a
       tick for the last 3 seconds of the timer (backlog 9, 13). Off with mute.
-- [ ] **7.8 Check** [Sonnet]: `npm run perf` for every changed scene (stay within 5% of
+- [x] **7.8 Check** (DONE 2026-12-06: perf-baseline) [Sonnet]: `npm run perf` for every changed scene (stay within 5% of
       `perf-baseline.md`), reduced-motion pass, smoke test still green.
 
 ## Chunk 8: a better-looking, easier UI
@@ -150,11 +142,11 @@ respected, and anything that changes points or coins goes through `submit_answer
 The `cleanup-and-polish` pass removed emoji, gradients and the violet accent and left 10 taste-skill WARNs. The
 next step is to look at every screen as a student (age 8-10, often a Chromebook) and as a busy teacher.
 
-- [ ] **8.1 Screenshot audit** [Sonnet] (started in `ui-upgrade`: student home, teacher class page, Quiz): run the app with `?demo` (teacher, Ana, newcomer), screenshot every
+- [x] **8.1 Screenshot audit** (DONE 2026-12-06: #94) [Sonnet] (started in `ui-upgrade`: student home, teacher class page, Quiz): run the app with `?demo` (teacher, Ana, newcomer), screenshot every
       screen at 1366x768 (Chromebook) and 390x844 (phone), and list problems per screen in
       `context/ui-audit.md`: crowded layouts, small tap targets, too much text for kids, missing empty and loading
       states, inconsistent buttons.
-- [ ] **8.2 Student home and end screen for kids** [Opus for the design, Sonnet to build]: one big "Play next"
+- [x] **8.2 Student home and end screen for kids** (DONE 2026-12-06, `kids-home`: Play next card, streak dots, reef unlock bar, practice list folds) [Opus for the design, Sonnet to build]: one big "Play next"
       card, larger game covers, less text, the streak and reef goal as pictures rather than sentences; the
       end-of-level card celebrates first and lists what to practice second.
 - [ ] **8.3 Teacher class page and question builder** [Sonnet]: fix what 8.1 finds; the builder
@@ -163,7 +155,7 @@ next step is to look at every screen as a student (age 8-10, often a Chromebook)
       mode, remembered per device, applied through the CSS variables in `base.css :root`.
 - [x] **8.5 Split `app.css`** [Sonnet]: 4,093 lines in one file; split by area (teacher, student, reef,
       builder) with the tokens kept in one place. No visual change; compare screenshots before and after.
-- [ ] **8.6 Mobile and tablet pass** [Sonnet]: backlog #46, Fish Catch with 4 choices on a small phone
+- [x] **8.6 Mobile and tablet pass** (DONE 2026-12-06: `phone-hint`, a turn-sideways hint; the canvas stays 4:3) [Sonnet]: backlog #46, Fish Catch with 4 choices on a small phone
       (known-issues).
 
 ## Code issues to fix (found 2026-11-22)

@@ -1,6 +1,8 @@
 import { grade3 } from './grade3.mjs'
 import { grade4 } from './grade4.mjs'
 import { grade5 } from './grade5.mjs'
+import { grade6 } from './grade6.mjs'
+import { grade7 } from './grade7.mjs'
 
 export const SUBJECTS = ['math', 'reading', 'science', 'social-studies']
 
@@ -8,6 +10,8 @@ const GRADES = [
   [3, grade3],
   [4, grade4],
   [5, grade5],
+  [6, grade6],
+  [7, grade7],
 ]
 
 const slugify = (text) =>

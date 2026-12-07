@@ -9,13 +9,17 @@ import {
   strongColours,
 } from '@/games/shared/constants'
 import { comboTier, effectPlan } from '@/games/shared/juice'
+import { stageOf } from '@/games/shared/twists'
 import type { EffectPlan } from '@/games/shared/juice'
 import { createJuice } from '@/games/shared/juiceRunner'
 import type { Juice } from '@/games/shared/juiceRunner'
 import { reducedMotion } from '@/games/shared/motion'
 import { GO_MS, choiceForKey, readingMs } from '@/games/shared/pacing'
 import { createQuestionClock } from '@/games/shared/questionClock'
-import { playSound } from '@/games/sound'
+import { musicTheme } from '@/games/music'
+import { playSound, startMusic } from '@/games/sound'
+import { isTypedQuestion } from '@/lib/questionSet'
+import { isBigQuestion, SLOWMO_FACTOR } from '@/lib/scoring'
 import type { AnswerResult, GameOptions, PlayableQuestion, PlayableQuestionSet } from '@/lib/types'
 
 /** Data every question scene is started with (see startGame). */
@@ -60,6 +64,10 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
   protected round = 0
   /** Wrong answers left before the game ends, or null when lives are off. */
   protected livesLeft: number | null = null
+  /** Whether the player holds a shield (Reef Runner with lives; decided by the server). */
+  protected shield = false
+  /** Slow-mo: the next question (or, once its clock starts, this one) has SLOWMO_FACTOR times the time. */
+  protected slowmo = false
   protected locked = true
   protected choices: C[] = []
   protected noticeText!: GameObjects.Text
@@ -77,10 +85,11 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
   private firstTimer: Time.TimerEvent | null = null
   private clock!: ReturnType<typeof createQuestionClock>
   private clockRunning = false
+  private stopMusic: () => void = () => {}
   /** Question indexes in the order this round asks them. */
   private order: number[] = []
-  /** The tapped choice (or 'timeout') while its answer is being graded. */
-  private pending: C | 'timeout' | null = null
+  /** The tapped choice (or 'timeout', or 'typed') while its answer is being graded. */
+  private pending: C | 'timeout' | 'typed' | null = null
 
   /** Shown when grading fails, e.g. "Tap your answer again." */
   protected abstract readonly retryMessage: string
@@ -94,6 +103,8 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
     this.answered = 0
     this.round = 0
     this.livesLeft = data.options.lives ?? null
+    this.shield = false
+    this.slowmo = false
     this.order = this.questions.map((_, i) => i)
     this.clockRunning = false
     this.locked = true
@@ -197,7 +208,7 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
 
   /** Starts timing the question (and its timer, if the game has one). */
   protected startClock() {
-    this.clock.start(() => this.timeUp())
+    this.clock.start(() => this.timeUp(), this.slowmo ? SLOWMO_FACTOR : 1)
     this.clockRunning = true
     emitGameEvent('question-timed', { questionId: this.currentQuestion().id, round: this.round })
   }
@@ -250,14 +261,22 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
     const offFailed = onGameEvent('answer-failed', ({ questionId }) =>
       this.handleFailed(questionId),
     )
+    const offTyped = onGameEvent('typed-answer', ({ text }) => this.submitTyped(text))
     const unsubscribe = () => {
       offResult()
       offFailed()
+      offTyped()
+      // The keyboard is already gone here: just hide React's panel.
+      emitGameEvent('typed-question', null)
     }
     this.events.once(Scenes.Events.SHUTDOWN, unsubscribe)
     this.events.once(Scenes.Events.DESTROY, unsubscribe)
 
     this.clock = createQuestionClock(this, this.options.timeLimitSeconds)
+    // Each game's own tune, until the end screen.
+    this.stopMusic = startMusic(musicTheme(this.sys.settings.key))
+    this.events.once(Scenes.Events.SHUTDOWN, () => this.stopMusic())
+    this.events.once(Scenes.Events.DESTROY, () => this.stopMusic())
     this.juice = createJuice(this, this.juiceLayout())
     this.input.keyboard?.on('keydown', (event: KeyboardEvent) => this.onKey(event))
     // A tap during "Ready?" skips to "Go!"; it never answers (the choices are still locked).
@@ -269,8 +288,25 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
   private showQuestion() {
     const question = this.currentQuestion()
     emitGameEvent('question-shown', { prompt: question.prompt, choices: question.choices })
-    this.choices = this.renderQuestion(question)
+    if (isTypedQuestion(question)) {
+      // A typed word or number: React's answer panel covers the game, so there's nothing to
+      // draw or read before it ("Ready?" would sit under the panel).
+      this.choices = []
+      this.readyDone = true
+      this.setTypedPanel(question)
+    } else {
+      this.choices = this.renderQuestion(question)
+    }
     this.beginQuestion()
+    // Every fifth answer counts double on the server (submit_answer()); say so while it's asked.
+    const stage = this.newStage()
+    if (isBigQuestion(this.answered + 1) && !this.readyPhase) {
+      this.noticeText.setText('Big question! Double points').setVisible(true)
+    } else if (stage) {
+      this.noticeText.setText(`Stage ${stage} of 3`).setVisible(true)
+    } else if (this.slowmo && this.timeLimitSeconds() !== null) {
+      this.noticeText.setText('Slow-mo: more time on this one').setVisible(true)
+    }
   }
 
   /**
@@ -293,6 +329,63 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
     })
   }
 
+  /**
+   * The stage (2 or 3) this question opens, or null: a round of 6 or more questions is played in
+   * thirds (`stageOf()`, game-design §3.2), and the scenes' twists get busier each stage. Not in
+   * endless games, whose rounds repeat.
+   */
+  private newStage(): number | null {
+    const total = this.questions.length
+    if (this.options.endless || total < 6 || this.current === 0) return null
+    const stage = stageOf(this.current, total)
+    return stage !== stageOf(this.current - 1, total) ? stage + 1 : null
+  }
+
+  /** This question's time limit in seconds (slow-mo included), or null without a timer. */
+  protected timeLimitSeconds(): number | null {
+    const limit = this.options.timeLimitSeconds
+    return limit === null ? null : limit * (this.slowmo ? SLOWMO_FACTOR : 1)
+  }
+
+  /** Shows React's typed-answer panel for `question`, or hides it (null). */
+  private setTypedPanel(question: PlayableQuestion | null) {
+    // While the panel is up the keys type the answer: the game's own keys (and Phaser's
+    // preventDefault on arrows and Space) are off.
+    const keys = this.input?.keyboard
+    if (keys) {
+      keys.enabled = !question
+      if (question) keys.disableGlobalCapture()
+      else keys.enableGlobalCapture()
+    }
+    emitGameEvent(
+      'typed-question',
+      question
+        ? {
+            questionId: question.id,
+            prompt: question.prompt,
+            type: question.type === 'number' ? 'number' : 'text',
+          }
+        : null,
+    )
+  }
+
+  /** The answer panel sent a typed answer: like a tap, it locks, stops the clock and asks for a grade. */
+  private submitTyped(text: string) {
+    if (this.locked || !isTypedQuestion(this.currentQuestion())) return
+    this.locked = true
+    this.pending = 'typed'
+    this.noticeText.setVisible(false)
+    playSound('click')
+    const elapsedMs = this.elapsedMs()
+    this.stopClock()
+    emitGameEvent('answer', {
+      questionId: this.currentQuestion().id,
+      text,
+      elapsedMs,
+      ...(this.round > 0 ? { round: this.round } : {}),
+    })
+  }
+
   /** The question timer ran out: report it as a wrong answer (choice -1). */
   private timeUp() {
     if (this.locked) return
@@ -308,7 +401,7 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
     emitGameEvent('answer', {
       questionId: this.currentQuestion().id,
       choiceIndex: -1,
-      elapsedMs: (this.options.timeLimitSeconds ?? 0) * 1000,
+      elapsedMs: (this.timeLimitSeconds() ?? 0) * 1000,
       ...(this.round > 0 ? { round: this.round } : {}),
     })
   }
@@ -321,27 +414,42 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
     if (!this.isAwaiting(result.questionId)) return
     // Normally the tapped choice. After a retry the server may have graded an earlier tap
     // that did reach it, so show feedback on the choice it actually recorded.
-    const tapped = this.pending === 'timeout' ? null : this.pending
+    const typed = this.pending === 'typed'
+    const tapped = this.pending === 'timeout' || this.pending === 'typed' ? null : this.pending
     const choice = this.choices.find((c) => c.index === result.chosenIndex) ?? tapped
     this.pending = null
     this.dim(null)
     this.answered++
     this.points += result.points
-    if (!result.isCorrect && this.livesLeft !== null && this.livesLeft > 0) this.livesLeft--
+    if (!result.isCorrect && !result.shielded && this.livesLeft !== null && this.livesLeft > 0) {
+      this.livesLeft--
+    }
+    const shieldNote = result.shielded
+      ? 'Your shield saved a life!'
+      : result.shield && !this.shield
+        ? 'Shield! It saves your next life.'
+        : null
+    this.shield = result.shield ?? false
+    this.slowmo = result.slowmo ?? false
+    const note = shieldNote ?? (this.slowmo ? 'Slow-mo! More time for the next question.' : null)
 
     const tierBefore = comboTier(this.comboStreak)
     this.comboStreak = result.isCorrect ? this.comboStreak + 1 : 0
     const tier = comboTier(this.comboStreak)
     let comboPlan: EffectPlan | null = null
-    if (result.isCorrect && choice) {
+    const center = { x: GAME_WIDTH / 2, y: GAME_HEIGHT / 2 }
+    if (result.isCorrect && (choice || typed)) {
       this.score++
       playSound('correct')
-      this.onCorrect(choice, result, effectPlan('correct', tier, this.calm))
+      const plan = effectPlan('correct', tier, this.calm)
+      // A typed answer has no choice to animate: the burst plays behind the answer panel.
+      if (choice) this.onCorrect(choice, result, plan)
+      else this.juice.play(plan, { ...center, popup: this.scoreLabel(result) })
     } else {
-      if (choice) {
+      if (choice || typed) {
         playSound('wrong')
         comboPlan = effectPlan('wrong', tierBefore, this.calm)
-        this.onWrong(choice, comboPlan)
+        if (choice) this.onWrong(choice, comboPlan)
       } else {
         comboPlan = effectPlan('timeout', tierBefore, this.calm)
       }
@@ -354,6 +462,7 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
     }
     this.juice.setCombo(tier, this.comboStreak, comboPlan)
 
+    if (note) this.noticeText.setText(note).setVisible(true)
     this.afterResult?.(result)
     this.updateHud()
     emitGameEvent('score-changed', {
@@ -395,6 +504,7 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
   }
 
   private nextQuestion() {
+    this.setTypedPanel(null)
     for (const choice of this.choices) {
       this.tweens.killTweensOf(choice.container)
       choice.container.destroy()
@@ -428,9 +538,11 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
   }
 
   private finish(reason: FinishReason) {
+    this.setTypedPanel(null)
     const total = this.total()
     this.locked = true
     this.stopClock()
+    this.stopMusic()
     playSound('finish')
     this.showFinish(total, reason)
     const perfect = reason === 'complete' && this.score === total

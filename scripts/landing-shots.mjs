@@ -51,6 +51,11 @@ async function open(as, path, { width, height, scale }) {
       }
     }
   })
+  // No walkthrough in the photographs.
+  await context.addInitScript(() => {
+    localStorage.setItem('koral:tour-teacher', 'done')
+    localStorage.setItem('koral:tour-student', 'done')
+  })
   const page = await context.newPage()
   await page.goto(`${ORIGIN}${path}?as=${as}&demo`)
   await page.waitForTimeout(1200)

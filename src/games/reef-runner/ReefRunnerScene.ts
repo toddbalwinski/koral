@@ -1,5 +1,15 @@
 import { Math as PMath } from 'phaser'
 import type { GameObjects, Input, Time } from 'phaser'
+import {
+  ART,
+  buildRunnerTextures,
+  DECOR_KEYS,
+  FLOOR,
+  FLIPPER_ROOT,
+  WALL_KEYS,
+  SHELL_ORIGIN,
+} from '@/games/reef-runner/art'
+import { CARD_SHADOW_SLICE, CARD_SHADOW_SPREAD, KIT } from '@/games/shared/art'
 import { gameFont, GAME_HEIGHT as HEIGHT, GAME_WIDTH as WIDTH } from '@/games/shared/constants'
 import type { EffectPlan } from '@/games/shared/juice'
 import { cosmeticLook } from '@/lib/cosmetics'
@@ -14,7 +24,32 @@ const TURTLE_Y = FIELD_BOTTOM - 56
 /** Gates stop with their bottom edge here, just in front of the turtle's nose. */
 const GATE_STOP = TURTLE_Y - 50
 const MAX_LANES = 4
-const DECOR_COUNT = 10
+const DECOR_COUNT = 7
+/**
+ * The reef walls along both sides are closer than the floor, so they pass faster: this many times
+ * the floor's speed (parallax). Plankton specks, closer still, pass faster again. With reduced
+ * motion everything moves with the floor.
+ */
+const WALL_PARALLAX = 1.6
+const SPECK_PARALLAX = 2.4
+/** Coral pieces per wall, and sea fans per wall. */
+const WALL_PIECES = 6
+const FANS_PER_WALL = 2
+const SPECKS = 16
+/** A school of fish crosses the reef every so often (not with reduced motion). */
+const SCHOOL_EVERY_MS = { min: 6000, max: 11000 }
+const SCHOOL_MS = 7000
+/** Where each fish swims in the school, relative to the leader (facing right). */
+const SCHOOL_SHAPE = [
+  [0, 0],
+  [-26, -14],
+  [-26, 14],
+  [-50, -26],
+  [-50, 0],
+  [-50, 26],
+]
+const SCHOOL_TINTS = [0xffd34d, 0x7fd8ff, 0xff9a6b, 0xb9a4ff]
+const SCHOOL_SCALE = 1.3
 /** How long a gate takes to reach the turtle once it starts moving. */
 const APPROACH_MS = 7000
 /** How long the gate takes to rush in after an early submit. */
@@ -23,6 +58,8 @@ const DASH_MS = 300
 const SWIRL_COUNT = 10
 /** Bubbles in the HUD streak meter; the server adds +500 points per streak step, up to 4 steps. */
 const STREAK_MAX = 5
+/** The streak bubbles' size: the bubble texture is 32px across. */
+const STREAK_SCALE = 0.72
 /** A drag at least this far sideways counts as a swipe rather than a tap. */
 const SWIPE_DISTANCE = 40
 
@@ -36,10 +73,13 @@ const COLOR = {
   shellInner: 0x4caf6e,
   skin: 0x6cc785,
   flipper: 0x3f9e5b,
-  kelp: 0x2f8f4e,
   coral: 0xff7f6e,
+  /** The coral card's raised lip, and the darker lips under marked cards. */
+  coralLip: 0xd9594a,
   right: 0x1e8449,
+  rightLip: 0x14592f,
   wrong: 0xc0392b,
+  wrongLip: 0x7d241b,
 }
 
 /**
@@ -54,6 +94,8 @@ type Phase = 'ready' | 'approach' | 'dash' | 'waiting' | 'feedback' | 'done'
 
 /** One lane's card in the gate; `container` sits inside the gate's container. */
 type Lane = Choice & {
+  /** The darker edge under the card that makes it look raised. */
+  lip: GameObjects.Rectangle
   frame: GameObjects.Rectangle
   card: GameObjects.Rectangle
   text: GameObjects.Text
@@ -65,6 +107,7 @@ type Lane = Choice & {
 type Gate = {
   container: GameObjects.Container
   lanes: Lane[]
+  kelp: GameObjects.Image[]
   /** Card height; the gate's y is the middle of its cards. */
   height: number
   startY: number
@@ -104,18 +147,30 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
   private swirlAngle = 0
   private streak = 0
 
+  /** The key of the texture atlas that holds all the art but the floor (art.ts). */
+  private atlas = ''
   private floor!: GameObjects.TileSprite
-  private decor: GameObjects.Container[] = []
-  private laneStrips: GameObjects.Rectangle[] = []
+  private decor: GameObjects.Image[] = []
+  private walls: GameObjects.Image[] = []
+  private fans: GameObjects.Image[] = []
+  private specks: GameObjects.Image[] = []
+  private school: GameObjects.Container | null = null
+  private laneStrips: GameObjects.Image[] = []
   private laneLines!: GameObjects.Graphics
   private turtle!: GameObjects.Container
+  private wake: GameObjects.Particles.ParticleEmitter | null = null
+  private promptShadow!: GameObjects.NineSlice
   private promptPanel!: GameObjects.Rectangle
   private promptText!: GameObjects.Text
   private progressText!: GameObjects.Text
+  private scorePill!: GameObjects.Rectangle
   private scoreText!: GameObjects.Text
-  private banner!: GameObjects.Text
-  private swirl: GameObjects.Arc[] = []
-  private streakBubbles: GameObjects.Arc[] = []
+  /** "Ready?" and "Go!": a pill (`bannerPill`) behind the text (`bannerText`). */
+  private banner!: GameObjects.Container
+  private bannerPill!: GameObjects.Rectangle
+  private bannerText!: GameObjects.Text
+  private swirl: GameObjects.Image[] = []
+  private streakBubbles: GameObjects.Image[] = []
   private lifeIcons: GameObjects.Container[] = []
 
   constructor() {
@@ -134,7 +189,12 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
     this.readyTimer = null
     this.swirlOn = false
     this.streak = 0
+    this.wake = null
     this.decor = []
+    this.walls = []
+    this.fans = []
+    this.specks = []
+    this.school = null
     this.laneStrips = []
     this.swirl = []
     this.streakBubbles = []
@@ -147,7 +207,16 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
   }
 
   create() {
+    // A shell cosmetic only changes the shell's colors (game-design §12).
+    const look = cosmeticLook(this.options.cosmetics, 'reef-shell')
+    this.atlas = buildRunnerTextures(this, {
+      shell: (look?.shell as number) ?? COLOR.shell,
+      edge: (look?.shellEdge as number) ?? COLOR.shellEdge,
+      inner: (look?.shellInner as number) ?? COLOR.shellInner,
+    })
     this.drawReef()
+    this.createReefWalls()
+    this.createReefLife()
     this.createLanes()
     this.turtle = this.createTurtle()
     this.createSwirl()
@@ -162,11 +231,12 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
     // Recycle decorations that scroll off the bottom back to the top.
     for (const item of this.decor) {
       item.y += dy
-      if (item.y > FIELD_BOTTOM + 40) {
-        item.y -= FIELD_BOTTOM + 80
-        item.x = PMath.Between(30, WIDTH - 30)
+      if (item.y > FIELD_BOTTOM + 60) {
+        item.y -= FIELD_BOTTOM + 120
+        this.placeDecor(item)
       }
     }
+    this.moveReefLife(dy, delta)
 
     const gate = this.gate
     if (gate && this.phase === 'approach') {
@@ -190,38 +260,28 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
   // Scenery ------------------------------------------------------------------
 
   private drawReef() {
-    // One small generated texture, tiled and scrolled, for the sea floor.
-    const g = this.make.graphics({}, false)
-    g.fillStyle(COLOR.floor).fillRect(0, 0, 128, 128)
-    g.lineStyle(3, COLOR.white, 0.12)
-    g.strokeEllipse(36, 30, 48, 18).strokeEllipse(96, 84, 56, 20).strokeEllipse(20, 104, 30, 12)
-    g.fillStyle(COLOR.white, 0.08).fillCircle(80, 24, 6).fillCircle(48, 76, 4)
-    g.generateTexture('reef-floor', 128, 128)
-    g.destroy()
-    this.floor = this.add.tileSprite(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 'reef-floor')
+    this.floor = this.add.tileSprite(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, FLOOR)
 
-    // A fixed pool of rocks, starfish, and coral tufts that wrap around as the reef scrolls.
+    // A fixed pool of coral, rocks, starfish, and sea grass that wraps around as the reef scrolls.
     for (let i = 0; i < DECOR_COUNT; i++) {
-      const y = (i * (FIELD_BOTTOM + 80)) / DECOR_COUNT - 40
-      const parts =
-        i % 3 === 0
-          ? [this.add.star(0, 0, 5, 6, 14, 0xffa94d)]
-          : i % 3 === 1
-            ? [this.add.ellipse(0, 0, 34, 22, 0x6b8794), this.add.ellipse(14, 8, 18, 12, 0x5a7380)]
-            : [
-                this.add.circle(-8, 0, 9, 0xff7f6e),
-                this.add.circle(7, -6, 8, 0xff9a8a),
-                this.add.circle(6, 8, 7, 0xff7f6e),
-              ]
-      this.decor.push(this.add.container(PMath.Between(30, WIDTH - 30), y, parts).setAlpha(0.55))
+      const item = this.add.image(
+        0,
+        (i * (FIELD_BOTTOM + 120)) / DECOR_COUNT - 60,
+        this.atlas,
+        DECOR_KEYS[0],
+      )
+      this.placeDecor(item)
+      this.decor.push(item)
     }
 
     // A few ambient bubbles drifting up (none with reduced motion).
     if (this.calm) return
     for (let i = 0; i < 6; i++) {
       const bubble = this.add
-        .circle((i * 137 + 60) % WIDTH, FIELD_BOTTOM, 4 + (i % 3) * 2, COLOR.white, 0.2)
-        .setStrokeStyle(2, COLOR.white, 0.5)
+        .image((i * 137 + 60) % WIDTH, FIELD_BOTTOM, this.atlas, KIT.bubble)
+        .setScale(0.3 + (i % 3) * 0.12)
+        .setAlpha(0.8)
+        .setDepth(1)
       this.tweens.add({
         targets: bubble,
         y: -20,
@@ -233,9 +293,151 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
     }
   }
 
+  /** Turns a scenery item into a random piece at a random spot across the reef. */
+  private placeDecor(item: GameObjects.Image) {
+    item
+      .setFrame(DECOR_KEYS[PMath.Between(0, DECOR_KEYS.length - 1)])
+      .setX(PMath.Between(30, WIDTH - 30))
+      // Only a small turn, so the baked-in shadows still fall the same way.
+      .setAngle(PMath.Between(-20, 20))
+      .setScale(PMath.FloatBetween(0.6, 0.95))
+      .setAlpha(0.85)
+  }
+
+  /**
+   * Coral walls along both sides: big pieces mostly off-screen, with sea fans swaying on them.
+   * They are closer than the floor, so they pass faster (see `moveReefLife`), and each piece
+   * that scrolls off the bottom comes back at the top as a different one.
+   */
+  private createReefWalls() {
+    const span = FIELD_BOTTOM + 160
+    for (const right of [false, true]) {
+      for (let i = 0; i < WALL_PIECES; i++) {
+        const piece = this.add
+          .image(0, (i * span) / WALL_PIECES - 80, this.atlas, WALL_KEYS[0])
+          .setDepth(0.9)
+        this.placeWallPiece(piece, right)
+        this.walls.push(piece)
+      }
+      for (let i = 0; i < FANS_PER_WALL; i++) {
+        // A fan grows from its root at the wall and leans in over the reef.
+        const fan = this.add
+          .image(0, (i * span) / FANS_PER_WALL + 60, this.atlas, ART.fan)
+          .setOrigin(0.5, 0.95)
+          .setAngle(right ? -70 : 70)
+          .setDepth(0.95)
+        this.placeFan(fan, right)
+        this.fans.push(fan)
+        if (this.calm) continue
+        this.tweens.add({
+          targets: fan,
+          angle: fan.angle + (right ? -10 : 10),
+          duration: 1600 + i * 500,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        })
+      }
+    }
+  }
+
+  /** A random wall piece, its middle off the edge so only its inner side shows. */
+  private placeWallPiece(piece: GameObjects.Image, right: boolean) {
+    const inset = PMath.Between(-22, 12)
+    piece
+      .setFrame(WALL_KEYS[PMath.Between(0, WALL_KEYS.length - 1)])
+      .setX(right ? WIDTH - inset : inset)
+      .setScale(PMath.FloatBetween(0.75, 1.05))
+      .setAngle(PMath.Between(-15, 15))
+  }
+
+  private placeFan(fan: GameObjects.Image, right: boolean) {
+    const inset = PMath.Between(8, 28)
+    fan.setX(right ? WIDTH - inset : inset).setScale(PMath.FloatBetween(0.75, 1.05))
+  }
+
+  /** Plankton drifting through the water, and the fish schools (none with reduced motion). */
+  private createReefLife() {
+    if (this.calm) return
+    for (let i = 0; i < SPECKS; i++) {
+      this.specks.push(
+        this.add
+          .image(PMath.Between(0, WIDTH), PMath.Between(0, FIELD_BOTTOM), this.atlas, ART.speck)
+          .setScale(PMath.FloatBetween(0.5, 1.3))
+          .setAlpha(PMath.FloatBetween(0.35, 0.7))
+          .setDepth(1.2),
+      )
+    }
+    this.time.delayedCall(PMath.Between(2000, 4000), () => this.swimSchool())
+  }
+
+  /** Scrolls the walls, fans and plankton at their own speeds; `dy` is the floor's step. */
+  private moveReefLife(dy: number, delta: number) {
+    const near = this.calm ? dy : dy * WALL_PARALLAX
+    const span = FIELD_BOTTOM + 160
+    for (const piece of this.walls) {
+      piece.y += near
+      if (piece.y > FIELD_BOTTOM + 80) {
+        piece.y -= span
+        this.placeWallPiece(piece, piece.x > WIDTH / 2)
+      }
+    }
+    for (const fan of this.fans) {
+      fan.y += near
+      if (fan.y > FIELD_BOTTOM + 100) {
+        fan.y -= span
+        this.placeFan(fan, fan.x > WIDTH / 2)
+      }
+    }
+    // Plankton drifts a little even when the reef stops, so the water never looks frozen.
+    for (const speck of this.specks) {
+      speck.y += dy * SPECK_PARALLAX + delta * 0.012
+      if (speck.y > FIELD_BOTTOM) speck.setPosition(PMath.Between(0, WIDTH), -8)
+    }
+    if (this.school) this.school.y += dy * 0.5
+  }
+
+  /** Sends a school of fish across the reef, then plans the next one. */
+  private swimSchool() {
+    if (this.phase === 'done') return
+    if (!this.school) {
+      const fish = SCHOOL_SHAPE.map(([x, y], i) => {
+        const one = this.add.image(x, y, this.atlas, ART.fish)
+        this.tweens.add({
+          targets: one,
+          angle: { from: -10, to: 10 },
+          duration: 160 + i * 15,
+          yoyo: true,
+          repeat: -1,
+        })
+        return one
+      })
+      this.school = this.add.container(0, 0, fish).setDepth(0.8).setAlpha(0.9)
+    }
+    const school = this.school
+    const fromLeft = Math.random() < 0.5
+    const tint = SCHOOL_TINTS[PMath.Between(0, SCHOOL_TINTS.length - 1)]
+    for (const fish of school.list as GameObjects.Image[]) fish.setTint(tint)
+    school
+      .setPosition(fromLeft ? -80 : WIDTH + 80, PMath.Between(this.fieldTop + 60, TURTLE_Y - 90))
+      .setScale(fromLeft ? SCHOOL_SCALE : -SCHOOL_SCALE, SCHOOL_SCALE)
+      .setVisible(true)
+    this.tweens.add({
+      targets: school,
+      x: fromLeft ? WIDTH + 80 : -80,
+      duration: SCHOOL_MS,
+      onComplete: () => {
+        school.setVisible(false)
+        this.time.delayedCall(PMath.Between(SCHOOL_EVERY_MS.min, SCHOOL_EVERY_MS.max), () =>
+          this.swimSchool(),
+        )
+      },
+    })
+  }
+
   private createLanes() {
     for (let i = 0; i < MAX_LANES; i++) {
-      this.laneStrips.push(this.add.rectangle(0, 0, 10, 10, COLOR.white, 0).setOrigin(0))
+      this.laneStrips.push(this.add.image(0, 0, this.atlas, ART.beam).setOrigin(0).setAlpha(0))
     }
     this.laneLines = this.add.graphics()
   }
@@ -243,68 +445,75 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
   /** Sizes the lanes for the current question's choice count and prompt height. */
   private layoutLanes() {
     const width = this.laneWidth()
-    this.laneLines.clear().lineStyle(4, COLOR.white, 0.35)
+    this.laneLines.clear().fillStyle(COLOR.white, 0.3)
     for (let i = 0; i < MAX_LANES; i++) {
       const visible = i < this.laneCount
       this.laneStrips[i]
         .setVisible(visible)
         .setPosition(i * width, this.fieldTop)
-        .setSize(width, FIELD_BOTTOM - this.fieldTop)
+        .setDisplaySize(width, FIELD_BOTTOM - this.fieldTop)
       if (visible && i > 0) {
-        // Dashed divider between lanes.
-        for (let y = this.fieldTop + 8; y < FIELD_BOTTOM; y += 28) {
-          this.laneLines.lineBetween(i * width, y, i * width, Math.min(y + 14, FIELD_BOTTOM))
+        // Dotted divider between lanes.
+        for (let y = this.fieldTop + 10; y < FIELD_BOTTOM; y += 18) {
+          this.laneLines.fillCircle(i * width, y, 2.5)
         }
       }
     }
     this.highlightLane()
   }
 
+  /** Lights the turtle's lane with a beam; the light fades across when it changes lanes. */
   private highlightLane() {
-    this.laneStrips.forEach((strip, i) =>
-      strip.setFillStyle(COLOR.white, i === this.lane ? 0.16 : 0),
-    )
+    this.laneStrips.forEach((strip, i) => {
+      const alpha = i === this.lane ? 1 : 0
+      this.tweens.killTweensOf(strip)
+      if (this.calm) strip.setAlpha(alpha)
+      else this.tweens.add({ targets: strip, alpha, duration: 140 })
+    })
   }
 
   private createTurtle(): GameObjects.Container {
-    const flipper = (x: number, y: number, w: number, h: number, angle: number) =>
-      this.add.ellipse(x, y, w, h, COLOR.flipper).setAngle(angle)
-    const frontLeft = flipper(-30, -12, 34, 14, -30)
-    const frontRight = flipper(30, -12, 34, 14, 30)
-    const backLeft = flipper(-20, 26, 20, 11, 35)
-    const backRight = flipper(20, 26, 20, 11, -35)
-    const tail = this.add.triangle(0, 38, -6, 0, 6, 0, 0, 12, COLOR.flipper)
-    const head = this.add.circle(0, -40, 13, COLOR.skin)
-    const eyes = [
-      this.add.circle(-5, -45, 2.5, COLOR.navy),
-      this.add.circle(5, -45, 2.5, COLOR.navy),
-    ]
-    // A shell cosmetic only changes the shell's colors (game-design §12).
-    const look = cosmeticLook(this.options.cosmetics, 'reef-shell')
-    const shell = (look?.shell as number) ?? COLOR.shell
-    const edge = (look?.shellEdge as number) ?? COLOR.shellEdge
-    const inner = (look?.shellInner as number) ?? COLOR.shellInner
-    const shellShape = this.add.ellipse(0, 0, 54, 66, shell).setStrokeStyle(3, edge)
-    const pattern = [
-      this.add.ellipse(0, 0, 26, 32, inner),
-      this.add.circle(-14, -16, 6, inner),
-      this.add.circle(14, -16, 6, inner),
-      this.add.circle(-14, 16, 6, inner),
-      this.add.circle(14, 16, 6, inner),
-    ]
+    // Flipper images point right from their root; the left ones are mirrored.
+    const flipper = (key: string, x: number, y: number, angle: number, left: boolean) =>
+      this.add
+        .image(x, y, this.atlas, key)
+        .setOrigin(left ? 1 - FLIPPER_ROOT.x : FLIPPER_ROOT.x, FLIPPER_ROOT.y)
+        .setFlipX(left)
+        .setAngle(angle)
+    const frontLeft = flipper(ART.frontFlipper, -20, -16, 30, true)
+    const frontRight = flipper(ART.frontFlipper, 20, -16, -30, false)
+    const backLeft = flipper(ART.backFlipper, -16, 22, -35, true)
+    const backRight = flipper(ART.backFlipper, 16, 22, 35, false)
+    const head = this.add.image(0, -42, this.atlas, ART.head)
+    const shadow = this.add
+      .image(8, 12, this.atlas, KIT.shadow)
+      .setDisplaySize(96, 112)
+      .setAlpha(0.8)
+    const shell = this.add
+      .image(0, 0, this.atlas, ART.shell)
+      .setOrigin(SHELL_ORIGIN.x, SHELL_ORIGIN.y)
 
-    // Gentle paddling; a handful of looping tweens is cheap. Still with reduced motion.
-    for (const [part, swing] of this.calm
-      ? []
-      : ([
-          [frontLeft, 22],
-          [frontRight, -22],
-          [backLeft, -14],
-          [backRight, 14],
-        ] as const)) {
+    // Gentle paddling and a bobbing head; a handful of looping tweens is cheap. Still with
+    // reduced motion.
+    if (!this.calm) {
+      for (const [part, swing] of [
+        [frontLeft, -22],
+        [frontRight, 22],
+        [backLeft, 14],
+        [backRight, -14],
+      ] as const) {
+        this.tweens.add({
+          targets: part,
+          angle: part.angle + swing,
+          duration: 650,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        })
+      }
       this.tweens.add({
-        targets: part,
-        angle: part.angle + swing,
+        targets: head,
+        y: head.y - 2,
         duration: 650,
         yoyo: true,
         repeat: -1,
@@ -312,27 +521,60 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
       })
     }
 
-    return this.add
+    const turtle = this.add
       .container(this.laneX(0), TURTLE_Y, [
+        shadow,
         frontLeft,
         frontRight,
         backLeft,
         backRight,
-        tail,
         head,
-        ...eyes,
-        shellShape,
-        ...pattern,
+        shell,
       ])
       .setDepth(4)
+
+    // A trail of small bubbles behind the tail (none with reduced motion).
+    if (!this.calm) {
+      this.wake = this.add
+        .particles(0, 0, this.atlas, {
+          frame: KIT.bubble,
+          frequency: 150,
+          lifespan: 1300,
+          speedY: { min: 50, max: 90 },
+          speedX: { min: -14, max: 14 },
+          scale: { start: 0.32, end: 0.12 },
+          alpha: { start: 0.75, end: 0 },
+          maxAliveParticles: 12,
+        })
+        .setDepth(3.5)
+      this.wake.startFollow(turtle, 0, 44)
+    }
+    return turtle
+  }
+
+  /** A small turtle for the HUD's lives, in the player's shell. */
+  private lifeIcon(x: number, y: number): GameObjects.Container {
+    return this.add
+      .container(x, y, [
+        this.add
+          .image(-6, -6, this.atlas, ART.frontFlipper)
+          .setOrigin(0.9, 0.5)
+          .setFlipX(true)
+          .setAngle(30),
+        this.add.image(6, -6, this.atlas, ART.frontFlipper).setOrigin(0.1, 0.5).setAngle(-30),
+        this.add.image(0, -36, this.atlas, ART.head),
+        this.add.image(0, 0, this.atlas, ART.shell).setOrigin(SHELL_ORIGIN.x, SHELL_ORIGIN.y),
+      ])
+      .setScale(0.34)
+      .setDepth(6)
   }
 
   private createSwirl() {
     for (let i = 0; i < SWIRL_COUNT; i++) {
       this.swirl.push(
         this.add
-          .circle(0, 0, 5 + (i % 3) * 2, COLOR.white, 0.3)
-          .setStrokeStyle(2, COLOR.white, 0.9)
+          .image(0, 0, this.atlas, KIT.bubble)
+          .setScale(0.36 + (i % 3) * 0.13)
           .setDepth(5)
           .setVisible(false),
       )
@@ -351,11 +593,26 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
   }
 
   private createPromptAndHud() {
+    this.promptShadow = this.add
+      .nineslice(
+        WIDTH / 2,
+        0,
+        this.atlas,
+        KIT.cardShadow,
+        760,
+        100,
+        CARD_SHADOW_SLICE,
+        CARD_SHADOW_SLICE,
+        CARD_SHADOW_SLICE,
+        CARD_SHADOW_SLICE,
+      )
+      .setOrigin(0.5, 0)
+      .setDepth(6)
     this.promptPanel = this.add
       .rectangle(WIDTH / 2, 0, 760, 100, COLOR.white)
       .setOrigin(0.5, 0)
       .setRounded(24)
-      .setStrokeStyle(5, COLOR.teal)
+      .setStrokeStyle(3, COLOR.teal)
       .setDepth(6)
     this.promptText = this.add
       .text(WIDTH / 2, 0, '', {
@@ -369,7 +626,9 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
       .setOrigin(0.5, 0)
       .setDepth(6)
 
-    this.add.rectangle(0, FIELD_BOTTOM, WIDTH, HUD_HEIGHT, COLOR.navy).setOrigin(0).setDepth(6)
+    // A see-through bar with a bright top edge, so the reef shows through a little.
+    this.add.rectangle(0, FIELD_BOTTOM, WIDTH, HUD_HEIGHT, COLOR.navy, 0.9).setOrigin(0).setDepth(6)
+    this.add.rectangle(0, FIELD_BOTTOM, WIDTH, 2, COLOR.teal, 0.8).setOrigin(0).setDepth(6)
     const hudStyle = {
       fontFamily: gameFont(),
       fontSize: '28px',
@@ -380,16 +639,26 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
       .text(24, HEIGHT - HUD_HEIGHT / 2, '', hudStyle)
       .setOrigin(0, 0.5)
       .setDepth(6)
+    this.scorePill = this.add
+      .rectangle(WIDTH - 12, HEIGHT - HUD_HEIGHT / 2, 100, 40, COLOR.white, 0.12)
+      .setOrigin(1, 0.5)
+      .setRounded(20)
+      .setDepth(6)
     this.scoreText = this.add
-      .text(WIDTH - 24, HEIGHT - HUD_HEIGHT / 2, '', hudStyle)
+      .text(WIDTH - 28, HEIGHT - HUD_HEIGHT / 2, '', hudStyle)
       .setOrigin(1, 0.5)
       .setDepth(6)
 
     for (let i = 0; i < STREAK_MAX; i++) {
       this.streakBubbles.push(
         this.add
-          .circle(345 + (i - (STREAK_MAX - 1) / 2) * 28, HEIGHT - HUD_HEIGHT / 2, 10)
-          .setStrokeStyle(3, COLOR.white, 0.8)
+          .image(
+            345 + (i - (STREAK_MAX - 1) / 2) * 28,
+            HEIGHT - HUD_HEIGHT / 2,
+            this.atlas,
+            KIT.bubble,
+          )
+          .setScale(STREAK_SCALE)
           .setDepth(6),
       )
     }
@@ -397,29 +666,23 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
 
     // One little turtle per life, just left of the points.
     for (let i = 0; i < (this.options.lives ?? 0); i++) {
-      // Drawn, not an emoji: emoji fonts are missing on some Chromebooks.
-      this.lifeIcons.push(
-        this.add
-          .container(WIDTH - 230 - i * 34, HEIGHT - HUD_HEIGHT / 2, [
-            this.add.ellipse(-8, -7, 9, 5, COLOR.flipper).setAngle(-30),
-            this.add.ellipse(8, -7, 9, 5, COLOR.flipper).setAngle(30),
-            this.add.circle(0, -11, 4, COLOR.skin),
-            this.add.ellipse(0, 1, 16, 19, COLOR.shell).setStrokeStyle(2, COLOR.shellEdge),
-          ])
-          .setDepth(6),
-      )
+      this.lifeIcons.push(this.lifeIcon(WIDTH - 230 - i * 34, HEIGHT - HUD_HEIGHT / 2 + 2))
     }
 
-    this.banner = this.add
-      .text(WIDTH / 2, TURTLE_Y, '', {
+    this.bannerPill = this.add
+      .rectangle(0, 0, 10, 10, COLOR.navy, 0.92)
+      .setRounded(36)
+      .setStrokeStyle(3, COLOR.teal)
+    this.bannerText = this.add
+      .text(0, 0, '', {
         fontFamily: gameFont(),
         fontSize: '48px',
         fontStyle: 'bold',
         color: '#ffffff',
-        backgroundColor: '#062c55',
-        padding: { x: 28, y: 10 },
       })
       .setOrigin(0.5)
+    this.banner = this.add
+      .container(WIDTH / 2, TURTLE_Y, [this.bannerPill, this.bannerText])
       .setDepth(7)
       .setVisible(false)
 
@@ -440,12 +703,24 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
       .setVisible(false)
   }
 
+  /** Shows "Ready?" or "Go!" in the banner's pill, popping it in unless motion is reduced. */
+  private setBanner(text: string) {
+    this.bannerText.setText(text)
+    this.bannerPill.setSize(this.bannerText.width + 64, this.bannerText.height + 20)
+    if (this.calm) return
+    this.banner.setScale(0.85)
+    this.tweens.add({ targets: this.banner, scale: 1, duration: 180, ease: 'Back.easeOut' })
+  }
+
   /** Shows the prompt, growing the panel for long prompts, and returns where the lanes start. */
   private layoutPrompt(prompt: string): number {
     this.promptText.setFontSize(34).setText(prompt)
     if (this.promptText.height > 130) this.promptText.setFontSize(30)
     const height = Math.max(96, this.promptText.height + 28)
     this.promptPanel.setPosition(WIDTH / 2, 10).setSize(760, height)
+    this.promptShadow
+      .setPosition(WIDTH / 2, 10 - CARD_SHADOW_SPREAD + 6)
+      .setSize(760 + CARD_SHADOW_SPREAD * 2, height + CARD_SHADOW_SPREAD * 2)
     this.promptText.setY(10 + (height - this.promptText.height) / 2)
     return 10 + height + 8
   }
@@ -528,7 +803,7 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
 
   // Gates ----------------------------------------------------------------------
 
-  /** One coral-framed card per choice, with kelp posts between lanes. */
+  /** One raised coral-framed card per choice, with swaying kelp posts between lanes. */
   private buildGate(question: PlayableQuestion): Gate {
     const laneWidth = this.laneWidth()
     const cardWidth = laneWidth - 28
@@ -548,21 +823,43 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
     if (texts.some((t) => t.height > 120)) for (const t of texts) t.setFontSize(28)
     const height = Math.max(84, ...texts.map((t) => t.height + 28))
 
-    const kelp = this.add.graphics().lineStyle(10, COLOR.kelp)
-    for (let i = 0; i <= this.laneCount; i++) {
-      const x = PMath.Clamp(i * laneWidth, 6, WIDTH - 6)
-      const top = -height / 2 - 22
-      const bottom = height / 2 + 22
-      kelp.beginPath().moveTo(x, top)
-      for (let y = top; y <= bottom; y += 8) kelp.lineTo(x + Math.sin(y / 9) * 4, y)
-      kelp.strokePath()
+    const kelp = Array.from({ length: this.laneCount + 1 }, (_, i) =>
+      this.add
+        .image(PMath.Clamp(i * laneWidth, 10, WIDTH - 10), 0, this.atlas, ART.kelp)
+        .setDisplaySize(36, height + 48),
+    )
+    if (!this.calm) {
+      kelp.forEach((post, i) =>
+        this.tweens.add({
+          targets: post,
+          angle: { from: -3, to: 3 },
+          duration: 1400 + i * 130,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        }),
+      )
     }
 
     const lanes = texts.map((text, index): Lane => {
-      const frame = this.add
-        .rectangle(0, 0, cardWidth + 14, height + 14, COLOR.coral)
-        .setRounded(22)
-        .setStrokeStyle(3, COLOR.white)
+      const frameWidth = cardWidth + 14
+      const frameHeight = height + 14
+      const shadow = this.add
+        .nineslice(
+          0,
+          8,
+          this.atlas,
+          KIT.cardShadow,
+          frameWidth + CARD_SHADOW_SPREAD * 2,
+          frameHeight + CARD_SHADOW_SPREAD * 2,
+          CARD_SHADOW_SLICE,
+          CARD_SHADOW_SLICE,
+          CARD_SHADOW_SLICE,
+          CARD_SHADOW_SLICE,
+        )
+        .setAlpha(0.8)
+      const lip = this.add.rectangle(0, 5, frameWidth, frameHeight, COLOR.coralLip).setRounded(22)
+      const frame = this.add.rectangle(0, 0, frameWidth, frameHeight, COLOR.coral).setRounded(22)
       const card = this.add.rectangle(0, 0, cardWidth, height, COLOR.white).setRounded(16)
       const badgeX = -cardWidth / 2 + 4
       const badgeY = -height / 2 + 2
@@ -576,8 +873,16 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
         })
         .setOrigin(0.5)
       text.setPosition(0, 0)
-      const container = this.add.container(this.laneX(index), 0, [frame, card, text, badge, digit])
-      return { index, container, frame, card, text, badge, digit }
+      const container = this.add.container(this.laneX(index), 0, [
+        shadow,
+        lip,
+        frame,
+        card,
+        text,
+        badge,
+        digit,
+      ])
+      return { index, container, lip, frame, card, text, badge, digit }
     })
 
     const endY = GATE_STOP - height / 2
@@ -585,14 +890,15 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
     // little room, so keep some distance to travel (the prompt panel draws on top).
     const startY = Math.min(this.fieldTop + height / 2 + 26, endY - 80)
     const container = this.add
-      .container(0, startY, [kelp, ...lanes.map((lane) => lane.container)])
+      .container(0, startY, [...kelp, ...lanes.map((lane) => lane.container)])
       .setDepth(3)
-    return { container, lanes, height, startY, endY }
+    return { container, lanes, kelp, height, startY, endY }
   }
 
   private clearGate() {
     if (!this.gate) return
     this.tweens.killTweensOf(this.gate.container)
+    this.tweens.killTweensOf(this.gate.kelp)
     this.gate.container.destroy()
     this.gate = null
   }
@@ -666,10 +972,11 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
     this.tweens.killTweensOf(this.world)
     this.world.speed = 0.25
     this.tweens.killTweensOf(this.banner)
-    this.banner.setText('Ready?').setAlpha(1).setVisible(true)
+    this.banner.setAlpha(1).setVisible(true)
+    this.setBanner('Ready?')
     this.readyTimer?.remove()
     this.readyTimer = this.time.delayedCall(this.readingTime(), () => {
-      this.banner.setText('Go!')
+      this.setBanner('Go!')
       this.readyTimer = this.time.delayedCall(GO_MS, () => {
         this.tweens.add({ targets: this.banner, alpha: 0, duration: 250 })
         this.startApproach()
@@ -770,7 +1077,9 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
 
   protected afterResult(result: AnswerResult) {
     // The base class has already used up a life for a wrong answer.
-    if (!result.isCorrect && this.livesLeft !== null) this.fadeLife(this.livesLeft)
+    if (!result.isCorrect && !result.shielded && this.livesLeft !== null) {
+      this.fadeLife(this.livesLeft)
+    }
     this.updateStreak()
   }
 
@@ -778,7 +1087,8 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
   private markLane(lane: Lane, right: boolean) {
     const color = right ? COLOR.right : COLOR.wrong
     lane.card.setFillStyle(color)
-    lane.frame.setFillStyle(color).setStrokeStyle(5, COLOR.white)
+    lane.lip.setFillStyle(right ? COLOR.rightLip : COLOR.wrongLip)
+    lane.frame.setFillStyle(color).setStrokeStyle(4, COLOR.white)
     lane.text.setColor('#ffffff')
     lane.badge.setFillStyle(COLOR.white).setStrokeStyle(3, color)
     const mark = right ? '✓' : '✗' // taste-skill-ignore: text marks in the game font
@@ -804,7 +1114,17 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
   private updateStreak() {
     this.streakBubbles.forEach((bubble, i) => {
       const full = i < this.streak
-      bubble.setFillStyle(full ? COLOR.teal : COLOR.white, full ? 1 : 0.1)
+      const filling = full && bubble.frame.name !== ART.bubbleFull
+      bubble.setFrame(full ? ART.bubbleFull : KIT.bubble)
+      // A newly filled bubble pops in.
+      if (filling && !this.calm) {
+        this.tweens.add({
+          targets: bubble,
+          scale: { from: STREAK_SCALE * 1.5, to: STREAK_SCALE },
+          duration: 260,
+          ease: 'Back.easeOut',
+        })
+      }
     })
   }
 
@@ -852,6 +1172,7 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
         : `Question ${this.current + 1} of ${this.questions.length}`,
     )
     this.scoreText.setText(`${this.points} pts`)
+    this.scorePill.setSize(this.scoreText.width + 32, 40)
   }
 
   protected showFinish(_total: number, reason: FinishReason) {

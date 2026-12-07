@@ -1,9 +1,23 @@
 import type { GameObjects } from 'phaser'
-import { gameFont, GAME_HEIGHT as HEIGHT, GAME_WIDTH as WIDTH } from '@/games/shared/constants'
+import {
+  addAmbientBubbles,
+  addHud,
+  addPromptPanel,
+  buildAtlas,
+  HUD_COMBO_AT,
+  KIT,
+  paintSea,
+} from '@/games/shared/art'
+import type { Hud } from '@/games/shared/art'
+import { gameFont, GAME_WIDTH as WIDTH } from '@/games/shared/constants'
 import type { EffectPlan } from '@/games/shared/juice'
+import { BUBBLE_SPEED, stageOf } from '@/games/shared/twists'
 import { QuestionScene } from '@/games/shared/QuestionScene'
 import type { Choice } from '@/games/shared/QuestionScene'
 import type { AnswerResult, PlayableQuestion } from '@/lib/types'
+
+/** The prompt panel (its shadow is painted into the background). */
+const PROMPT = { x: WIDTH / 2, y: 80, width: 720, height: 110, depth: 6 }
 
 const RADIUS = 78
 const RIMS = [0xff7f6e, 0xffc94d, 0x8f7bff, 0x4fd1a5]
@@ -18,32 +32,29 @@ export class BubblePopScene extends QuestionScene<Bubble> {
   static readonly KEY = 'BubblePopScene'
 
   protected readonly retryMessage = 'Pop it again.'
+  private atlas = ''
   private promptText!: GameObjects.Text
-  private hudText!: GameObjects.Text
+  private hud!: Hud
 
   constructor() {
     super(BubblePopScene.KEY)
   }
 
   create() {
-    const bg = this.add.graphics()
-    bg.fillGradientStyle(0x1fb5c9, 0x1fb5c9, 0x062c55, 0x062c55, 1)
-    bg.fillRect(0, 0, WIDTH, HEIGHT)
-    // Sand and a few still background bubbles; drawn once.
-    bg.fillStyle(0xf3e3b5, 1).fillEllipse(WIDTH / 2, HEIGHT + 40, WIDTH * 1.4, 190)
-    bg.fillStyle(0xffffff, 0.12)
-    for (const [x, y, r] of [
-      [60, 300, 10],
-      [90, 420, 6],
-      [740, 260, 8],
-      [710, 470, 12],
-    ])
-      bg.fillCircle(x, y, r)
+    this.atlas = buildAtlas(this, 'bp-atlas', () => {})
+    paintSea(this, 'bp-sea', {
+      chrome: { prompt: PROMPT },
+      top: 0x2cc6da,
+      bottom: 0x062c55,
+      rays: 1,
+      floor: { y: 516, color: 0xf3e3b5 },
+      scenery: true,
+      seed: 4,
+    })
+    this.add.image(0, 0, 'bp-sea').setOrigin(0)
+    if (!this.calm) addAmbientBubbles(this, this.atlas, 10)
 
-    this.add
-      .rectangle(WIDTH / 2, 80, 720, 110, 0xffffff)
-      .setRounded(28)
-      .setDepth(6)
+    addPromptPanel(this, PROMPT)
     this.promptText = this.add
       .text(WIDTH / 2, 80, '', {
         fontFamily: gameFont(),
@@ -55,22 +66,15 @@ export class BubblePopScene extends QuestionScene<Bubble> {
       })
       .setOrigin(0.5)
       .setDepth(6)
-    this.hudText = this.add
-      .text(WIDTH / 2, HEIGHT - 28, '', {
-        fontFamily: gameFont(),
-        fontSize: '26px',
-        fontStyle: 'bold',
-        color: '#062c55',
-      })
-      .setOrigin(0.5)
-      .setDepth(6)
+    this.hud = addHud(this, this.juiceLayout().depth)
     this.createNotice(170)
 
     this.start()
   }
 
+  // The combo badge sits on the HUD bar, which is drawn at the effects' depth (just under it).
   protected juiceLayout() {
-    return { depth: 4, comboAt: { x: WIDTH - 90, y: HEIGHT - 28 } }
+    return { depth: 4, comboAt: HUD_COMBO_AT }
   }
 
   protected renderQuestion(question: PlayableQuestion): Bubble[] {
@@ -86,7 +90,10 @@ export class BubblePopScene extends QuestionScene<Bubble> {
     const ring = this.add
       .circle(0, 0, RADIUS, 0xffffff, 0.92)
       .setStrokeStyle(8, RIMS[index % RIMS.length])
-    const shine = this.add.ellipse(-30, -38, 30, 16, 0xffffff, 0.9).setAngle(-35)
+    // A soap-film rainbow just inside the rim, and the shine (the frame's rim sits at 56 of 64 px).
+    const film = this.add
+      .image(0, 0, this.atlas, KIT.iris)
+      .setDisplaySize((RADIUS * 2 * 64) / 56, (RADIUS * 2 * 64) / 56)
     const text = this.add
       .text(0, 2, label, {
         fontFamily: gameFont(),
@@ -101,7 +108,7 @@ export class BubblePopScene extends QuestionScene<Bubble> {
     const low = index % 2 === 0
     const container = this.add.container(x, low ? BOTTOM : TOP + 60, [
       ring,
-      shine,
+      film,
       text,
       ...this.numberBadge(-58, -56, index),
     ])
@@ -110,10 +117,12 @@ export class BubblePopScene extends QuestionScene<Bubble> {
     ring.on('pointerdown', () => this.submit(bubble))
     if (!this.calm) {
       // Drift up and down slowly, with a little sway, so a slow reader never loses an answer.
+      // Each stage of the round drifts a little faster (§3.2).
+      const speed = BUBBLE_SPEED[stageOf(this.current, this.questions.length)]
       this.tweens.add({
         targets: container,
         y: low ? TOP + 30 : BOTTOM - 20,
-        duration: 3800 + index * 600,
+        duration: (3800 + index * 600) / speed,
         yoyo: true,
         repeat: -1,
         ease: 'Sine.easeInOut',
@@ -121,7 +130,7 @@ export class BubblePopScene extends QuestionScene<Bubble> {
       this.tweens.add({
         targets: container,
         x: x + 14,
-        duration: 1700 + index * 300,
+        duration: (1700 + index * 300) / speed,
         yoyo: true,
         repeat: -1,
         ease: 'Sine.easeInOut',
@@ -174,13 +183,14 @@ export class BubblePopScene extends QuestionScene<Bubble> {
   }
 
   protected updateHud() {
-    this.hudText.setText(
-      `Question ${Math.min(this.current + 1, this.questions.length)} of ${this.questions.length}  ·  Score: ${this.score}`,
+    this.hud.setProgress(
+      `Question ${Math.min(this.current + 1, this.questions.length)} of ${this.questions.length}`,
     )
+    this.hud.setScore(`Score: ${this.score}`)
   }
 
   protected showFinish(total: number) {
     this.promptText.setText(this.score / total >= 0.8 ? 'Great job!' : 'Nice try!')
-    this.hudText.setText('All done!')
+    this.hud.setProgress('All done!')
   }
 }

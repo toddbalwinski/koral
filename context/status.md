@@ -1,11 +1,12 @@
 # Status
 
-What the product does today: `main` as of 2026-11-22 (through PR #55). Which migrations are applied to the hosted
+What the product does today: `main` as of 2026-12-06 (through PR #103). Which migrations are applied to the hosted
 project is tracked in [known-issues.md](known-issues.md) (Unverified). For how it was built see
 [changelog.md](changelog.md); for what is missing see [roadmap.md](roadmap.md) and [known-issues.md](known-issues.md).
 
 ## Teachers can
 
+- Get a short walkthrough of the class page on their first visit (replay from Account -> **Take the tour**).
 - Sign in with Google, choose the Teacher role once, and create classes (each has a join code the teacher can
   replace with a new one, or close to new students). A sidebar lists the
   classes; a class page leads with one fact from its data ("1 of 4 students hasn't played Fractions, which was due
@@ -18,16 +19,22 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
 - Build question sets in a full-screen **question builder**: a sidebar lists every question with what it still needs
   and jumps to it; each question folds to one line. Question types: multiple choice, true/false, fill in the blank
   with a word bank, fill in the blank by typing (1-5 accepted answers), a number answer ("3/4" = "0.75"), and pick
-  all that apply, put in order, and matching. Start from a sample, or add from the **question bank** (651 labelled questions, including
-  typed-number arithmetic, grades 3-5; filter by grade, subject, topic, or search). Added questions are editable copies.
+  all that apply, put in order, and matching. Start from a sample, or add from the **question bank** (1,049 labelled questions, including
+  typed-number arithmetic, grades 3-7 with Virginia SOL topics, and an SOL practice test button; filter by grade, subject, topic, or search). Added questions are editable copies.
+- Give a set a subject and tags (only the teacher sees them; New game groups sets by subject). **Save to bank** keeps
+  any question in the teacher's own bank, which they can share with every Koral teacher; the bank picker shows Koral's
+  bank, My questions, and Shared by teachers.
 - Create games from a set in a short form: question set, game (cards with cover art, description, and question
-  types; the eight arcade games are greyed out for sets with typed or pick-all questions, which play in **Quiz**), due date, difficulty preset (Relaxed / Standard / Challenge; Standard by default, a 30 s timer), and a
+  types; the arcade games are greyed out for sets they can't play (pick-all, order, match, pictures), which play in **Quiz**), due date, difficulty preset (Relaxed / Standard / Challenge; Standard by default, a 30 s timer), and a
   goal (finish the game, or at least 50-100% correct), with a sentence summarizing what students will get.
   "More options" (collapsed) holds the game name, reveal-answers, shuffles, the timer (10-60 s), the speed
-  bonus, and Reef Runner's lives, endless mode, and endless 3-star target; changing one shows "Custom". Edit settings or questions later (changes are versioned
+  bonus, Reef Runner's lives, endless mode, and endless 3-star target, and **when students can play** (an opening
+  day, a closing day, and how many tries; blank means no limit, and practicing missed questions is never limited);
+  changing one shows "Custom". Edit settings or questions later (changes are versioned
   so past results stay valid), duplicate a game into another class, preview it, or delete it.
-- Draft questions **from a worksheet** (PDF, photo or pasted text) with Claude, then check and edit them in
-  the builder (built, not yet deployed: see [worksheet-import.md](worksheet-import.md)).
+- Draft questions **from a worksheet PDF** with Claude (Sonnet 5.5), then check and edit them in
+  the builder (20 drafts a day per teacher; the function is deployed and needs the `ANTHROPIC_API_KEY` secret:
+  see [worksheet-import.md](worksheet-import.md)).
 - Import questions by pasting spreadsheet rows or loading a CSV, add an optional "why" explanation to any question,
   and download the class gradebook as CSV (with last played and why a student may need help). Add a **picture** (with a description) to any question; those play in Quiz.
 - Turn missed questions into a **review** for just the students who missed them (from Results), set a student's
@@ -43,21 +50,32 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
 
 ## Students can
 
-- Sign in, choose the Student role, and join a class with its code. Home says what to play next ("Fractions was due
-  Nov 3. You can still play it.") and shows each game as a card with cover art, best score, and Play.
-- Play assigned games (Target Shoot, Fish Catch, Boat Race, Reef Runner, Quiz) with sound (mutable), a timer when set, points when the
-  speed bonus is on, and a streak badge. Due dates show as gentle nudges, never errors.
+- Sign in, choose the Student role, and join a class with its code. Home leads with a big **Play next** card (the
+  soonest-due game not played yet) and shows each game as a card with cover art, best score, and Play; a game that
+  isn't open yet, has closed, or is out of tries is greyed and says so ("Opens Dec 9", "Closed", "No tries left").
+- Play assigned games (Target Shoot, Fish Catch, Boat Race, Reef Runner, Bubble Pop, Pearl Drop, Angler Light,
+  Reef Defense, Quiz) with sound and each game's own background music (one mute for both; a tick in a timer's last 3 s), a timer when set, points when the
+  speed bonus is on, and a streak badge. Every fifth answer is a **Big question** worth double points. Due dates show as gentle nudges, never errors.
 - **Quiz**: one question card at a time, for every question type. Tap a choice (or keys 1-4); type a word or a
   number, tick every right answer, put items in order, or match pairs, then Check. The blank fills in with the answer.
+- Answer typed word and number questions inside the arcade games too (all but Reef Runner): an answer box comes up
+  over the game.
 - Reef Runner: steer a turtle into the lane with the right answer (arrows, A/D, 1-4, tap, swipe; ↑ or swipe up
   answers early). It swims continuously from gate to gate, scores points with a streak bonus, ends on
   "Level complete!" or when lives run out, and in endless mode keeps going with a running gate count and
   a personal best.
+- Pearl Drop: answers sink as pearls; slide the clam under the right one (← →, drag, or tap a column). Angler
+  Light: the lure lights nearby fish in the dark; tap a fish, or steer and press Space.
+- Reef Defense, a real tower defense: urchins walk a winding path to the reef. Each right answer (a shell, or
+  1-4) earns a pearl; tap a rock to build a coral tower or grow it to level 3 (an unspent pearl builds itself when
+  the wave sets off). Towers fire on their own. Every answer sends a wave, bigger as the game goes on; a Big
+  question sends a boss starfish. The reef's health is the game's own ending ("Reef saved! 85% healthy").
 - Get layered feedback on every answer (squash, particle burst, score pop-up, ✓/✗ badges, a combo badge from 3 in a row),
   a "Ready?" pause before the first question (any tap or key skips it), and keys 1-4 in every game. With
   reduced motion turned on there is no shake, particles, or ambient movement.
-- See an end-of-level card: what they got right, stars (1 from 50%, 2 from 80%, 3 at 100%), "New best!", the
-  questions to practice, and coins earned (10 per question right for the first time, 5 per new star; never for
+- Get a short walkthrough of their home on their first visit (replay with **Take the tour**).
+- See an end-of-level card: what they got right, stars (1 from 50%, 2 from 80%, 3 at 100%), "New best!", then
+  "N questions to practice" (folded, and open when practicing is the next step), and coins earned (10 per question right for the first time, 5 per new star; never for
   replays). Practicing what they missed is the main button when anything was missed; Done goes back.
 - Spend coins in the **shop** (10 items across the four games at fixed prices: shells, sails, a hull, catch bubbles,
   targets, a crosshair) and wear them in the games. Hidden when the teacher turns rewards off for the class.
@@ -71,8 +89,8 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
   things (refunding the coins), explore with a free camera, run a class tour, pause building, hide names on
   fish, and show the reef full screen.
 - Do **today's review**: questions they missed come back after 1, 3, 7 and 14 days, and right answers earn coins
-  (5 each, up to 25 a day). See their **streak** (days in a row) on home and their **badges** on My progress.
-  **Cheer** a classmate's reef item once a day, and see the class's **reef goal** and how close it is.
+  (5 each, up to 25 a day). See their **streak** (a row of dots, one per day) on home and their **badges** on My progress.
+  **Cheer** a classmate's reef item once a day, and see the class's **reef goal** and the next unlock as bars showing how close they are.
 - Replay, or **practice just the questions they missed** (unscored and hidden from teachers), from the end screen or
   straight from their home screen.
 - Choose **easy-to-read letters** (Lexend) or **OpenDyslexic**, and **strong colours**, from the Reading menu
@@ -90,12 +108,11 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
 - CI (GitHub Actions) runs three jobs on every push and pull request: `Typecheck, lint, test, build`
   (also `npm audit`), `Database migrations and behavior tests` (all migrations on a fresh Postgres 16, then
   `supabase/tests/behaviors.sql`), and `Browser smoke test`.
-- `main` is protected by the "Protect Main" ruleset: pull request required, the database job must pass, the
+- `main` is protected by the "Protect Main" ruleset: pull request required, all three CI jobs must pass, the
   branch must be up to date with `main`, no force pushes or deletions. Dependabot opens weekly npm and monthly
   Actions update PRs.
 
 ## Not built yet
 
-Typed answers in the arcade games, live hosted
-mode, guest join,
-hosting/deployment. See [backlog.md](backlog.md).
+Live hosted mode, guest join, limits on who may become a teacher (P2), and
+hosting/deployment. See [roadmap.md](roadmap.md) and [backlog.md](backlog.md).

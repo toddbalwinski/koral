@@ -1,4 +1,4 @@
-// Worksheet (PDF, photo or pasted text) to draft questions, through the draft-questions edge function
+// Worksheet PDF to draft questions, through the draft-questions edge function
 // (supabase/functions/draft-questions). Its rows go through importQuestions(), the same rules as a
 // spreadsheet paste, and the teacher reviews them in the builder before anything is saved.
 import { importQuestions } from '@/lib/questionImport'
@@ -27,7 +27,7 @@ export type WorksheetDraft = {
 }
 
 export const WORKSHEET_MAX_BYTES = 10 * 1024 * 1024
-export const WORKSHEET_TYPES = 'application/pdf,image/png,image/jpeg,image/webp,image/gif'
+export const WORKSHEET_TYPE = 'application/pdf'
 
 /** The function's rows to draft questions (pure; tested). */
 export function worksheetDrafts(
@@ -65,19 +65,16 @@ function base64(file: File): Promise<string> {
   })
 }
 
-/** Sends a worksheet to the function and returns draft questions. Throws with a message for the teacher. */
+/** Sends a worksheet PDF to the function and returns draft questions. Throws with a message for the teacher. */
 export async function draftFromWorksheet(input: {
-  file?: File
-  text?: string
+  file: File
   gradeLevel: number
   count: number
 }): Promise<WorksheetDraft> {
   const body = {
     gradeLevel: input.gradeLevel,
     count: input.count,
-    ...(input.file
-      ? { file: { data: await base64(input.file), mediaType: input.file.type } }
-      : { text: input.text ?? '' }),
+    file: { data: await base64(input.file), mediaType: WORKSHEET_TYPE },
   }
   const { data, error } = await supabase.functions.invoke('draft-questions', { body })
   if (error) {

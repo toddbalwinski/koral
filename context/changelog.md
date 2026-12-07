@@ -1,10 +1,10 @@
 # Changelog
 
-Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
+Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
 ## Puffer Launch - `puffer-launch`
 
-- **Puffer Launch**, the eighth arcade game: each answer is a sandcastle. Pull the puffer fish back in the coral sling
+- **Puffer Launch**, the ninth arcade game: each answer is a sandcastle. Pull the puffer fish back in the coral sling
   and let go; a longer pull flies farther and always lands on exactly one castle (a short or forward pull springs
   back without answering). Taps on a castle and keys 1-4 launch straight at it; ← → aim and Space launches. The
   answer is sent at launch; the hit (tower tumbles, ✓, pop-up) and the score wait for the puffer to land, and the
@@ -35,8 +35,262 @@ Newest first. Dates are 2026-10 (all work shipped between Oct 13 and Oct 21).
   timing) in `puffer-launch/launch.ts`, and the tutorial flag in `tutorial.ts`, both tested.
 - Tests: DB behaviors (a teacher creates a Puffer Launch game through RLS; a student loads it, answers right,
   wrong and timed out, and finishes).
-- Enum migration `20261203000002_puffer_launch_template` (not yet applied to the hosted project). Measured at
+- Enum migration `20261207000002_puffer_launch_template` (`add value if not exists`: the hosted project already has
+  the value from an earlier run of this branch, so there it only records the migration; renamed from
+  `20261203000002` after `main` moved on). Measured at
   59.7 / 59.7 fps (WebGL, 4x throttle, two passes), 59.7 with reduced motion.
+
+## Reef Defense becomes a real tower defense - `reef-defense-td`
+
+- First of three flagship rebuilds (Reef Defense, Boat Race, Target Shoot). Urchins walk a winding path to the reef;
+  right answers earn pearls that build or grow coral towers on five rocks (tap a rock; an unspent pearl builds
+  itself when its wave sets off); towers fire on their own; each answer sends a wave and a Big question a boss
+  starfish. The reef's health is the scene's own ending; points, stars and coins are unchanged (answers only).
+- Rules in `src/games/reef-defense/defense.ts` (path, waves, tower stats, targeting, auto-build, outcome) with tests.
+  Perf: 59.6 fps (threshold 56.7).
+
+## Reef world stops pulsing - `reef-idle-phase`
+
+- Reef World items ran their idle motion (chest glints, breathing corals) on one shared clock, so a reef with many of
+  the same item swelled and shrank as one. Each item's clock is now offset by its position (`placed.ts`).
+
+## Tries: the two gaps - `tries-gaps`
+
+- Migration `20261207000001_finish_within_tries.sql`: a trigger checks the try limit again when a play finishes,
+  under a per-student, per-game advisory lock, so plays started together can't all finish past `max_attempts`
+  (practice exempt). Behaviour check: two plays started together, the second finish is refused.
+- End screen: when the game is out of tries or closed, "Play again" is replaced by the reason ("No tries left"), from
+  the same `playLock()` the home uses (recomputed after the play is saved). Component test in `EndScreen.test.tsx`.
+
+## Play limits - `play-limits`
+
+- Teachers can set, under a game's more options, an opening day, a closing day and how many tries each student
+  gets (blank = no limit). Migration `20261207000000_play_limits.sql` adds `opens_at`, `closes_at` and
+  `max_attempts` to `game_instances`; `start_play()` refuses a play before it opens, after it closes, or once the
+  student has that many finished plays. Practicing missed questions is never limited.
+- Student home: a locked game's card is greyed and says "Opens Dec 9", "Closed" or "No tries left" (`playLock()` in
+  `src/lib/playLimits.ts`, mirroring `start_play()`), and Play next skips it.
+- Hosted: the SOL bank (`20261206000006`) is loaded (1,049 rows, checksum matches the repo) and recorded as applied.
+
+## Kids' home and end screen - `kids-home`
+
+- Student home: one big **Play next** card (the soonest-due game not played yet: cover, title, due date, a large
+  Play button) replaces the sentence that named it; the streak is a row of dots (one per day, up to a week) with the
+  count; the class reef shows the next unlock as "Next: Starfish, ..." with a bar toward its star average (teachers
+  keep the full sentence).
+- End screen: the practice list folds into "N questions to practice", already open when practicing is the next
+  step, so the result and stars read first.
+- Smoke test: the tour's "Next" button is matched exactly (the card's "Play next" also contains "Next").
+
+## Virginia SOL bank and practice tests - `sol-bank`
+
+- The bank has 1,049 questions (was 651): grades 6 and 7 in every subject (math strands NS, CE, MG, PS, PFA; English
+  RV, RL, RI, LU; Science 6 and Life Science; US History 1865-present and Civics and Economics), plus Virginia
+  social studies for grades 3-5 (ancient civilizations, Virginia Studies, USI exploration). Topics name their SOL
+  strand. Math answers come from new generators (integers, ratios, percents, exponents, one- and two-step
+  equations, proportions, mean). Migration `20261206000006_question_bank_update.sql`.
+- The questions are original. VDOE's released tests may be copied by Virginia public school educators for
+  non-commercial classroom use, which doesn't cover a bank every teacher shares; a teacher can still import a
+  released test into their own class with the worksheet tool.
+- **SOL practice test:** in the bank picker, pick a grade and subject and "SOL practice test (20)" selects one
+  question per strand in turn (`practiceTest()`, unit tested; the smoke test adds one).
+
+## Grades 6 and 7 - `grades-6-7`
+
+- Classes, the question bank and saved questions accept grades 3-7 (migration `20261206000005_grades_6_7.sql`;
+  `GRADE_LEVELS` in `types.ts`, and every grade picker renders from it). Behaviour test: a grade 7 class is
+  fine, grade 8 is refused. The SOL bank content for grades 6-7 follows in `sol-bank`.
+
+## Phone hint - `phone-hint`
+
+- On a phone held upright, the game player says "Turn your phone sideways for bigger answers." (CSS only,
+  `play.css`). Sideways every arcade game fits; upright, Fish Catch's fish were about 47x20 px and overlapped.
+
+## Stages inside a round - `stages`
+
+- A round of 6 or more questions is played in thirds: stages 2 and 3 open with a "Stage 2 of 3" notice, and the
+  per-game twists get busier each stage (game-design §3.2). Not in endless games. upgrade-plan chunk 7 and 8.1
+  marked done.
+
+## Per-game twists - `game-twists`
+
+- Fish Catch: fish swim faster with the streak and a wrong tap scatters the school. Target Shoot: targets
+  sway in the second and last thirds of a round. Bubble Pop: bubbles drift faster each third. Boat Race: rivals
+  push harder while you're on a streak. Visual only, off with reduced motion where they move; rules in
+  `src/games/shared/twists.ts` and `race.ts` with tests (game-design §3.2). Perf within budget (perf-baseline).
+
+## Slow-mo, and the hosted migration history repaired - `slow-mo`
+
+- **Slow-mo:** in a timed game (not Reef Runner), 3, 6, ... right answers in a row give the next question 1.5x the time.
+  `submit_answer()` stretches its own time check and the speed-bonus window and returns `slowmo` (migration
+  `20261206000004_slowmo.sql`, `play_sessions.slowmo`); the scenes' clock (`start(onExpire, stretch)`), Reef Defense's
+  urchin, the Quiz timer and teacher previews follow it. Behaviour and unit tests.
+- Hosted migration history: deleted the stray `puffer_launch_template` record; the history now lists exactly the
+  repo's migrations (known-issues).
+
+## UI audit and the builder split - `ui-audit`
+
+- Screenshot audit of nine screens at Chromebook and phone sizes (qa-evidence.md). Fixed the student header
+  overflowing a phone (Sign out cut off, the page scrolling sideways): its page links wrap to a second row.
+- `QuestionBuilder.tsx` (876 lines) loses the answer rows to `QuestionChoices.tsx` (choices, accepted answers,
+  items, pairs, and "+ Add choice"); the builder keeps the state, focus and keyboard logic. No behaviour change.
+
+## Reef Defense - `reef-defense`
+
+- A new arcade game: one spiky urchin per question drifts along a lane toward the reef. Each coral tower carries an
+  answer; tap the right one (or press 1-4) to fire a bubble that pops the urchin. A wrong tower's bubble fizzles and
+  the right tower lights up. With a timer the urchin reaches the reef just as time runs out; without one it stops
+  short and waits. Nothing is lost when it arrives (game-design §1.6).
+- Built like the others: one painted background plus one small reef texture, one atlas (urchin, tower), a pooled
+  bubble, reduced motion (no drift, spin or bubbles; the urchin just disappears), rules in `defense.ts` (tested).
+  Plays typed questions in the answer panel too.
+- Migration `20261206000003_reef_defense_template.sql` (enum value only), cover, template card, perf harness entry:
+  59.7 fps on SwiftShader WebGL at 4x throttle.
+
+## Typed answers in the arcade games - `arcade-typed`
+
+- Typed word and number questions (no picture) now play in every arcade game except Reef Runner, which never stops
+  moving. The scene skips drawing them and sends `typed-question`; React's `TypedAnswerPanel` shows the prompt and an
+  answer box over the canvas and sends `typed-answer`. The scene times, locks and grades it like a tap (timer, speed
+  bonus, Big question, combo), and the panel shows Right / Not quite with the answer.
+- While the panel is up the game's keys are off (and Phaser's capture of arrows and Space), so the student can type.
+- `playsInArcade(question, template)` / `templateFits()` decide it; the game picker greys out only the games that
+  can't play a set. Template cards list "typed word or number". The smoke test previews Fish Catch with a typed question.
+
+## Big questions and the shield - `stages-powerups`
+
+- Every fifth answer in a play is a **Big question**: base and speed points count double (game-design §3.1).
+  Arcade games show "Big question! Double points"; Quiz labels it.
+- Reef Runner with lives: 5 right in a row earns a **shield** that absorbs the next wrong answer (no life lost).
+- Server-side in `submit_answer()` (migration `20261206000002_big_questions_shield.sql`; it now returns `big`,
+  `shield`, `shielded`), mirrored by `scoring.ts` and teacher previews; behavior and unit tests cover both.
+- Skipped from the plan: slow-mo (the server checks timing, so it would need a server-side time extension) and
+  per-game twists (each is a scene change measured against `perf-baseline.md`; left in the backlog).
+
+## Set labels, my question bank, and sharing - `teacher-bank`
+
+- Question sets have a **subject** and up to five **tags** (teacher-only; set under the title in the builder). New
+  game groups your saved sets by subject and shows their tags. Stored as `game_content.subject` / `tags`, not in the
+  question-set JSON, because `get_game_for_play` passes set-level JSON keys to students. Changed with
+  `label_question_set()`; `save_question_set()` now carries them to a new version.
+- **Save to bank** on any question keeps a copy in the teacher's own bank (`teacher_questions`; pictures stay
+  behind, since other teachers can't read the teacher's picture folder). From the question bank now has three
+  sources: Koral bank, My questions (share, unshare, delete) and Shared by teachers. Filter by grade, subject, tag
+  and search; added questions are editable copies.
+- RLS: a teacher reads their own and every shared question; students and signed-out users read none (answer keys).
+  Content can't be changed once saved (only labels and sharing), at most 2000 per teacher, and saved questions go
+  with the teacher's account.
+- Migration `20261206000001_teacher_bank.sql`, behavior tests, `src/lib/labels.ts`, `src/lib/teacherBank.ts`,
+  `SetLabelsFields`, `SavedQuestionList`; the smoke test saves a question, finds it under My questions, and adds a
+  shared one.
+
+## Background music and the timer tick - `game-music`
+
+- Every arcade game plays its own quiet loop while you play (`src/games/music.ts` builds a pentatonic tune from the
+  scene key, so it's the same each visit and different per game; `startMusic()` in `sound.ts` plays it). It stops
+  on the end screen, and the mute button silences it with the effects.
+- With a question timer, a soft tick sounds each second for the last three.
+
+## Impeccable doctor - `impeccable-doctor`
+
+- `.impeccable/design.json` (the design panel's copy of DESIGN.md) caught up with DESIGN.md: the three newer colours
+  (`on-navy-text`, `on-navy-muted`, `selection`) and the longer App-Size Title Rule.
+- Hosted: `20261206000000_game_is_mine_private` applied and recorded; known-issues updated (and `draft-questions` is v3).
+
+## First-visit walkthrough - `walkthrough`
+
+- New teachers (once they have a class) and new students (once they've joined one) get a short tour of their
+  screen: the page dims, a teal ring glides to each part, and a card says what it's for, with a step bar,
+  Back / Next / Skip tour, arrow keys and Escape. Teacher: classes, the class summary, the code, the class
+  switches, the tabs, + New game, Account. Student: home, today's review, games, the reef, coins, My progress,
+  Reading. Steps whose part isn't on screen are skipped (phone layout, no review today).
+- The tour is a native modal `<dialog>`: focus starts on Next and stays in the card, the page behind is inert,
+  each new step is announced, and focus returns to the button that started it.
+- Seen once per device (`koral:tour-<id>` in localStorage); replay from Account -> Take the tour (teacher) or
+  Take the tour on student home. No motion under reduced motion.
+- `src/lib/tour.ts` (card placement, seen flag; tested), `Tour.tsx`, `tourSteps.ts`, `styles/tour.css`, new
+  `--scrim` token. The smoke test walks both tours; other smoke steps and the landing screenshots mark them seen.
+
+## Lock down game_is_mine - `lock-game-is-mine`
+
+- Migration `20261206000000_game_is_mine_private.sql`: signed-in users can no longer call `game_is_mine()` through
+  the API (Supabase security advisor). Only security-definer functions use it, and they run as the owner.
+- The other RLS helpers (`in_class`, `is_teacher`, `teaches_class`, `is_my_student`) stay callable: 17 policies run
+  them as the signed-in user, and moving them to a private schema would mean rewriting 21 functions for no
+  real gain (they only ever answer about the caller). The advisor's remaining warnings are the intended RPCs.
+
+## Generated database types and migration deploys - `generated-types`
+
+- `src/lib/database.types.ts` is generated from the migrations (`npm run types:gen`, `scripts/gen-types.sh`,
+  Supabase CLI 3.5.0). The database CI job regenerates it and fails when the committed file differs.
+  The generated file adds what the hand-written one left out (`class_members`, relationships).
+- **Bug found by it:** placing a building on a plot and adding water left `at_x`/`at_y` out of `buy_reef_item`, so
+  PostgREST matched no function (`PGRST202`) on the hosted project. They're now sent as null. The e2e mock didn't
+  catch it because it doesn't match arguments the way PostgREST does.
+- New workflow **Deploy database**: `supabase db push` on merge to `main` when migrations change, once the
+  `SUPABASE_DB_URL` secret is set (see [deploy.md](deploy.md)).
+
+## Worksheet import: PDF only, on Sonnet - `worksheet-pdf-only`
+
+- `draft-questions` takes only a PDF and calls `claude-sonnet-5-5` (was `claude-opus-5-5`; same effort, JSON
+  schema and refusal fallback). Photo upload and pasted text are gone from the function and the builder; a
+  non-PDF is refused in the browser ("Use a PDF.") and by the function.
+- Smoke test: a PNG is refused before the PDF drafts. Redeployed to the hosted project after merge.
+
+## Repo cleanup and context refresh - `repo-cleanup`
+
+- Removed `context/reef-world-plan.md` (the finished Reef World build plan; the design and the changelog keep the
+  record) and `supabase/functions/.gitkeep`. `.gitignore` now ignores local tool installs and output (`.claude/`,
+  `.github/agents|hooks|skills/`, Impeccable mocks, `Claude outputs/`, stray `deno.lock`).
+- Brought every `context/` doc up to date with `main` and the hosted project: status (seven arcade games,
+  worksheet import deployed, three required checks), known-issues (one hosted-database entry: `goal_progress` and
+  `attempt_details` now recorded in the hosted migration history, `puffer-launch` from the unmerged `puffer-launch` branch already applied), a fresh
+  roadmap "Next up", shipped backlog items struck, the architecture migration table in filename order with the
+  three missing migrations and the privacy/draft RPCs, and the README's CI section.
+
+## Reef Runner: swimming through a reef - `reef-runner-graphics`
+
+- Coral walls line both sides of the reef (brain coral, table coral, staghorn, tube sponges) with sea fans
+  swaying on them. They pass 1.6x faster than the floor because they are closer (parallax), and each piece
+  that scrolls away comes back as a different one, so the scenery keeps changing.
+- Plankton specks drift through the water, faster still, and keep drifting while an answer is graded.
+- Every 6-11 s a school of six fish, in one of four colours, swims across the reef under the gates.
+- Reduced motion: the walls move with the floor (no parallax), the fans are still, and there are no plankton
+  or fish.
+- To keep the frame rate, the edge shading strips were removed (the walls frame the sides now), and the
+  floor has 7 decorations instead of 10.
+
+## Art update for every game - `reef-runner-graphics`
+
+- A shared art kit, `src/games/shared/art.ts`, gives all seven arcade games one look. Still all drawn in code.
+  Gameplay, grading, controls, and cosmetics are unchanged, and so are the right/wrong colours and ✓/✗ marks.
+  - **Backgrounds:** one painted texture per scene (`paintSea`): light shafts, a far reef, kelp, caustic sand
+    with ripples, shaded rocks and coral, and darker edges. Angler Light gets a deep sea with marine snow.
+  - **Prompt and HUD:** the prompt panel has a soft shadow and a teal edge. A see-through HUD bar shows progress
+    on the left and the score in a pill on the right, with the combo badge in the middle.
+  - **Target Shoot:** glossy targets with a raised lip. **Fish Catch** and **Angler Light:** fish with shading,
+    scales, a gill, a dorsal fin, and shiny eyes. **Bubble Pop:** soap-film bubbles with a rainbow rim.
+    **Pearl Drop:** glossy pearls and a painted, ridged clam. **Angler Light:** a painted angler fish whose lure
+    pulses and casts a soft light. **Boat Race:** a painted sky, sun, islands, and sea, shaded boats and finish
+    pole, lane ropes, and raised buoy cards.
+  - Ambient bubbles in every underwater game (not with reduced motion).
+- Reef Runner now builds its atlas with the kit too. Its own changes are below.
+
+## Reef Runner art update - `reef-runner-graphics`
+
+- New look for Reef Runner, still all drawn in code (`src/games/reef-runner/art.ts`). Gameplay, pacing,
+  grading, and controls are unchanged.
+  - **Reef:** a sandy floor with ripples, pebbles, and caustic sunlight. Shaded coral, rocks, starfish, sea
+    grass, and anemones, with soft shadows. Deeper water at the sides.
+  - **Turtle:** a scute shell with a highlight (shell cosmetics still recolour it), shaded flippers that paddle
+    from the shoulder, a bobbing head, a soft shadow, and a trail of bubbles.
+  - **Gate cards:** raised coral tiles with a darker lip and a soft shadow, swaying kelp posts, and a beam of
+    light up the turtle's lane.
+  - **HUD:** a see-through bar with a teal edge. Points sit in a pill, and streak bubbles are glossy and pop in
+    as they fill. "Ready?" and "Go!" show in a pill banner. Life icons use the player's shell.
+- Reduced motion turns off the new movement: the wake, kelp sway, beam fade, bubble pops, and banner pop.
+- Performance: the same average fps as before on throttled software WebGL. See perf-baseline.md, "Reef Runner
+  art update".
 
 ## Attempt history - `attempt-history`
 

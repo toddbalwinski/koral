@@ -133,6 +133,8 @@ const db: Record<string, Row[]> = {
       title: 'Times tables',
       question_set: { version: 1, title: 'Times tables', gradeLevel: 4, questions: QUESTIONS },
       archived_at: null,
+      subject: null,
+      tags: [],
       created_at: NOW,
     },
     {
@@ -143,15 +145,21 @@ const db: Record<string, Row[]> = {
         version: 1,
         title: 'Fractions of a set',
         gradeLevel: 4,
-        questions: Array.from({ length: 6 }, (_, i) => ({
-          id: `f${i + 1}`,
-          prompt: `What is 1/2 of ${(i + 2) * 2}?`,
-          choices: [`${i + 2}`, `${i + 3}`],
-          answerIndex: 0,
-          topic: 'Halves',
-        })),
+        questions: [
+          ...Array.from({ length: 6 }, (_, i) => ({
+            id: `f${i + 1}`,
+            prompt: `What is 1/2 of ${(i + 2) * 2}?`,
+            choices: [`${i + 2}`, `${i + 3}`],
+            answerIndex: 0,
+            topic: 'Halves',
+          })),
+          // Typed, so Fish Catch asks it in the answer panel over the game.
+          { id: 'f7', type: 'number', prompt: 'Type half of 20.', answer: '10', topic: 'Halves' },
+        ],
       },
       archived_at: null,
+      subject: null,
+      tags: [],
       created_at: NOW,
     },
     {
@@ -160,6 +168,8 @@ const db: Record<string, Row[]> = {
       title: 'Mixed review',
       question_set: { version: 1, title: 'Mixed review', gradeLevel: 4, questions: MIXED },
       archived_at: null,
+      subject: null,
+      tags: [],
       created_at: NOW,
     },
   ],
@@ -283,7 +293,82 @@ const db: Record<string, Row[]> = {
       }
     }),
   ),
-  question_bank: [],
+  // A few grade 6 SOL bank questions, for the SOL practice test.
+  question_bank: [
+    {
+      id: 'qb-1',
+      slug: 'g6-1',
+      grade_level: 6,
+      subject: 'math',
+      topic: 'Percents (SOL 6.NS)',
+      prompt: 'What is 10% of 50?',
+      choices: ['1', '2'],
+      answer_index: 0,
+      answer: null,
+    },
+    {
+      id: 'qb-2',
+      slug: 'g6-2',
+      grade_level: 6,
+      subject: 'math',
+      topic: 'Percents (SOL 6.NS)',
+      prompt: 'What is 50% of 80?',
+      choices: ['1', '2'],
+      answer_index: 0,
+      answer: null,
+    },
+    {
+      id: 'qb-3',
+      slug: 'g6-3',
+      grade_level: 6,
+      subject: 'math',
+      topic: 'Integers (SOL 6.NS)',
+      prompt: '−3 + 5 = ?',
+      choices: ['1', '2'],
+      answer_index: 0,
+      answer: null,
+    },
+    {
+      id: 'qb-4',
+      slug: 'g6-4',
+      grade_level: 6,
+      subject: 'math',
+      topic: 'Integers (SOL 6.NS)',
+      prompt: '4 − 9 = ?',
+      choices: ['1', '2'],
+      answer_index: 0,
+      answer: null,
+    },
+    {
+      id: 'qb-5',
+      slug: 'g6-5',
+      grade_level: 6,
+      subject: 'reading',
+      topic: 'Word meanings and roots (SOL 6.RV)',
+      prompt: '"Reluctant" most nearly means',
+      choices: ['1', '2'],
+      answer_index: 0,
+      answer: null,
+    },
+  ],
+  // A question another teacher shared (teacher_bank); the signed-in teacher's own start empty.
+  teacher_questions: [
+    {
+      id: 'tq-shared-1',
+      teacher_id: 'other-teacher',
+      question: {
+        id: 'sq1',
+        prompt: 'What is 9 x 6?',
+        choices: ['54', '56', '45'],
+        answerIndex: 0,
+      },
+      grade_level: 4,
+      subject: 'math',
+      tags: ['times tables'],
+      shared: true,
+      created_at: NOW,
+    },
+  ],
   student_cosmetics: [],
   student_equipped: [],
   // Two classmates already have fish; the signed-in student makes theirs on the first visit.
@@ -451,6 +536,15 @@ if (new URLSearchParams(location.search).has('demo')) {
     })
   }
 }
+// Ana's class also has a game that closed yesterday (start_play refuses it; the card says so).
+if (me === ANA) {
+  db.game_instances.push({
+    ...db.game_instances[0],
+    id: 'd0000000-0000-0000-0000-0000000000c1',
+    title: 'Spelling check',
+    closes_at: DUE_PAST,
+  })
+}
 if (me === NEWCOMER) {
   db.profiles.push({
     id: NEWCOMER,
@@ -549,7 +643,11 @@ class Query implements PromiseLike<Result> {
               join_code: 'KRL' + String(nextId).padStart(3, '7'),
               leaderboard_enabled: false,
             }
-          : {}
+          : this.table === 'game_content'
+            ? { teacher_id: me, subject: null, tags: [], archived_at: null }
+            : this.table === 'teacher_questions'
+              ? { teacher_id: me, grade_level: null, subject: null, tags: [], shared: false }
+              : {}
       rows = list.map((r) => ({ id: newId(), created_at: NOW, ...defaults, ...r }))
       table.push(...rows)
     } else if (this.mode === 'upsert') {
@@ -730,6 +828,8 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
       choiceIndexes: chosen_indexes as number[] | undefined,
       list: answer_list as string[] | undefined,
     })
+    // Every fifth answer in a play is a Big question, worth double (submit_answer()).
+    const big = (db.play_answers.filter((a) => a.session_id === session_id).length + 1) % 5 === 0
     const row = previous ?? {
       session_id,
       question_id,
@@ -739,7 +839,9 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
       chosen_indexes: chosen_indexes ?? null,
       answer_list: answer_list ?? null,
       is_correct: right,
-      points: right ? 1000 : 0,
+      points: right ? (big ? 2000 : 1000) : 0,
+      big,
+      shielded: false,
       answered_at: new Date().toISOString(),
       elapsed_ms: (elapsed_ms as number | undefined) ?? null,
       speed_points: 0,
@@ -755,6 +857,9 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
       explanation: row.is_correct ? null : (question.explanation ?? null),
       recorded_index: row.chosen_index,
       points: row.points,
+      big: row.big,
+      shield: false,
+      shielded: false,
     })
   },
   finish_play: ({ session_id }) => {
@@ -920,6 +1025,15 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
     return reply(klass.join_code)
   },
   start_question: () => reply(null),
+  // Like label_question_set() (teacher_bank): the current version's subject and tags.
+  label_question_set: ({ content_id, new_subject, new_tags }) => {
+    const set = db.game_content.find(
+      (c) => c.id === content_id && c.teacher_id === me && !c.archived_at,
+    )
+    if (!set) return fail('Question set not found.')
+    Object.assign(set, { subject: new_subject, tags: new_tags ?? [] })
+    return reply(null)
+  },
   // Like save_question_set(): edits in place until someone has played it, then saves a new
   // version, moves the games onto it and archives the old one (earlier results keep theirs).
   save_question_set: ({ content_id, new_title, new_question_set }) => {

@@ -38,8 +38,15 @@ function check(ok, what) {
   if (!ok) failures++
 }
 
-async function open(as, query = '') {
+async function open(as, query = '', { tour = false } = {}) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 860 } })
+  // The first-visit walkthrough covers the page; only the tour checks below see it.
+  if (!tour) {
+    await context.addInitScript(() => {
+      localStorage.setItem('koral:tour-teacher', 'done')
+      localStorage.setItem('koral:tour-student', 'done')
+    })
+  }
   await context.route(`${ORIGIN}/**`, async (route) => {
     const path = new URL(route.request().url()).pathname
     // Like a real host: files by path, and the app for every other path (deep links).
@@ -123,6 +130,11 @@ try {
     await page.getByRole('switch', { name: /Strong colours/ }).uncheck()
     await page.getByText('Reading', { exact: true }).click()
 
+    const closed = page.getByRole('button', { name: /Spelling check/ })
+    check(
+      (await closed.isDisabled()) && (await closed.innerText()).includes('Closed'),
+      'a closed game cannot be started and says Closed',
+    )
     await page
       .getByRole('button', { name: /Times tables/ })
       .first()
@@ -433,6 +445,63 @@ try {
     await context.close()
   }
 
+  // First visit: the walkthrough opens by itself, steps through the page, and can be replayed.
+  {
+    const { context, page, errors } = await open('teacher', '', { tour: true })
+    const tour = page.getByRole('dialog', { name: 'Your classes' })
+    await tour.waitFor()
+    check(true, 'a new teacher gets the walkthrough')
+    const focused = () => page.evaluate(() => document.activeElement?.textContent?.trim() ?? '')
+    check((await focused()) === 'Next', 'the walkthrough starts with focus on Next')
+    // The page behind is inert: Tab cycles the card's buttons (and, in some browsers, the browser's
+    // own controls), never the page.
+    let reachedPage = false
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press('Tab')
+      reachedPage ||= await page.evaluate(() => {
+        const el = document.activeElement
+        return !!el && el !== document.body && !el.closest('dialog.tour')
+      })
+    }
+    check(!reachedPage, 'Tab never reaches the page behind the walkthrough')
+    await page.getByRole('button', { name: 'Next', exact: true }).click()
+    await page.getByRole('dialog', { name: 'What needs your attention' }).waitFor()
+    await page.getByRole('button', { name: 'Skip tour' }).click()
+    await page.getByRole('dialog').waitFor({ state: 'detached' })
+    check(
+      (await page.evaluate(() => localStorage.getItem('koral:tour-teacher'))) === 'done',
+      'a skipped walkthrough stays closed on this device',
+    )
+    await page.getByText('Account', { exact: true }).click()
+    await page.getByRole('button', { name: 'Take the tour' }).click()
+    await page.getByRole('dialog', { name: 'Your classes' }).waitFor()
+    await page.keyboard.press('Escape')
+    await page.getByRole('dialog').waitFor({ state: 'detached' })
+    check(
+      (await focused()) === 'Account',
+      'Account -> Take the tour replays it; Escape closes it and focus goes back',
+    )
+    check(errors.length === 0, `the teacher walkthrough has no page errors (${errors.join('; ')})`)
+    await context.close()
+  }
+  {
+    const { context, page, errors } = await open('student', '', { tour: true })
+    await page.getByRole('dialog', { name: 'Your home' }).waitFor()
+    let steps = 1
+    while (
+      (await page.getByRole('button', { name: 'Next', exact: true }).count()) > 0 &&
+      steps < 10
+    ) {
+      await page.getByRole('button', { name: 'Next', exact: true }).click()
+      steps++
+    }
+    await page.getByRole('button', { name: 'Done' }).click()
+    await page.getByRole('dialog').waitFor({ state: 'detached' })
+    check(steps >= 4, `a new student walks through their home (${steps} steps)`)
+    check(errors.length === 0, `the student walkthrough has no page errors (${errors.join('; ')})`)
+    await context.close()
+  }
+
   // A student whose name the teacher flagged chooses a new one.
   {
     const { context, page, errors } = await open('student', '&flagged')
@@ -622,6 +691,32 @@ try {
       'a teacher turns missed questions into a review for the students who missed them',
     )
 
+    // Preview Fish Catch: its typed question comes up in the answer panel over the game.
+    await page
+      .locator('.game-row', { hasText: 'Fractions of a set' })
+      .first()
+      .getByRole('button', { name: 'Preview' })
+      .click()
+    await page.locator('canvas').waitFor()
+    await page.waitForTimeout(800)
+    await page.keyboard.press('Space')
+    let typedSeen = false
+    const previewDeadline = Date.now() + 90_000
+    while (Date.now() < previewDeadline && (await page.locator('.end-screen h2').count()) === 0) {
+      const panel = page.locator('.typed-panel')
+      if (await panel.getByRole('button', { name: 'Check' }).isVisible()) {
+        typedSeen = true
+        await panel.getByLabel('Your number').fill('10')
+        await panel.getByRole('button', { name: 'Check' }).click()
+        await panel.getByText('Right!').waitFor()
+      } else {
+        await page.keyboard.press('Digit1')
+      }
+      await page.waitForTimeout(400)
+    }
+    check(typedSeen, 'an arcade game asks a typed question in its answer panel')
+    await page.getByRole('button', { name: 'Done' }).click()
+
     // Supports: double time and read-aloud for one student.
     await page.getByRole('tab', { name: /Students/ }).click()
     await page.getByRole('button', { name: 'Change supports for Caleb Okafor' }).click()
@@ -689,7 +784,13 @@ try {
     )
     // Draft questions from a worksheet (the mock's draft-questions function answers with two).
     await page.getByRole('button', { name: 'From a worksheet' }).click()
-    await page.getByLabel(/Worksheet file/).setInputFiles({
+    await page.getByLabel(/Worksheet PDF/).setInputFiles({
+      name: 'sheet.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from('png'),
+    })
+    check(await page.getByText('Use a PDF.').isVisible(), 'a worksheet must be a PDF')
+    await page.getByLabel(/Worksheet PDF/).setInputFiles({
       name: 'sheet.pdf',
       mimeType: 'application/pdf',
       buffer: Buffer.from('%PDF'),
@@ -700,6 +801,38 @@ try {
       (await page.getByRole('navigation', { name: 'Questions' }).getByRole('listitem').count()) ===
         5,
       'a worksheet becomes draft questions in the builder',
+    )
+    // Label the set, keep a question in the teacher's own bank, and borrow a shared one.
+    await page.getByLabel('Tags (optional)').fill('space, review')
+    await page.getByRole('button', { name: 'Save question 2 to your bank' }).click()
+    await page.getByText('Question 2 is in your bank').waitFor()
+    check(true, 'a teacher saves a question to their own bank')
+    await page.getByRole('button', { name: 'From the question bank' }).click()
+    const picker = page.getByRole('region', { name: 'Question bank' })
+    await picker.getByRole('button', { name: 'My questions' }).click()
+    await picker.getByText('The sun is a star.').waitFor()
+    check(true, 'the saved question is under My questions')
+    await picker.getByRole('button', { name: 'Shared by teachers' }).click()
+    await picker.getByLabel(/What is 9 x 6\?/).check()
+    await picker.getByRole('button', { name: 'Add 1 question to my set' }).click()
+    check(
+      (await page.getByRole('navigation', { name: 'Questions' }).getByRole('listitem').count()) ===
+        6,
+      "a teacher adds another teacher's shared question",
+    )
+    // An SOL practice test: grade 6 math, one question per SOL strand in turn.
+    if (!(await picker.isVisible())) {
+      await page.getByRole('button', { name: 'From the question bank' }).click()
+    }
+    await picker.getByRole('button', { name: 'Koral bank' }).click()
+    await picker.getByLabel('Grade').selectOption('6')
+    await picker.getByLabel('Subject').selectOption('math')
+    await picker.getByRole('button', { name: /SOL practice test/ }).click()
+    await picker.getByRole('button', { name: 'Add 4 questions to my set' }).click()
+    check(
+      (await page.getByRole('navigation', { name: 'Questions' }).getByRole('listitem').count()) ===
+        10,
+      'a teacher adds an SOL practice test from the bank',
     )
     await page.getByRole('button', { name: 'Done' }).click()
     check(errors.length === 0, `no page errors (${errors.join('; ')})`)

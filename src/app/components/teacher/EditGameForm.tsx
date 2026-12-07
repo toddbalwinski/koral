@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { GameSetupFields } from '@/app/components/teacher/GameSetupFields'
+import { PlayLimitsFields } from '@/app/components/teacher/PlayLimitsFields'
+import { draftFromLimits, limitsFromDraft, limitsProblem } from '@/lib/playLimits'
 import { TemplatePicker } from '@/app/components/teacher/TemplatePicker'
 import { dateInputFromDueAt, dueAtFromDateInput } from '@/lib/dates'
 import { goalFromGame, switchTemplate } from '@/lib/gamePresets'
@@ -9,7 +11,7 @@ import { DEFAULT_GAME_SETTINGS } from '@/lib/gameSettings'
 import { errorMessage } from '@/lib/errors'
 import { gameSettings, updateGame } from '@/lib/games'
 import type { ClassGame } from '@/lib/games'
-import { playsInArcade, tryParseQuestionSet } from '@/lib/questionSet'
+import { templateFits, tryParseQuestionSet } from '@/lib/questionSet'
 import type { GameTemplateId } from '@/lib/types'
 
 type EditGameFormProps = {
@@ -22,6 +24,7 @@ type EditGameFormProps = {
 export function EditGameForm({ game, onSaved, onCancel }: EditGameFormProps) {
   const [title, setTitle] = useState(game.title)
   const [dueDate, setDueDate] = useState(dateInputFromDueAt(game.due_at))
+  const [limits, setLimits] = useState(() => draftFromLimits(game))
   const [template, setTemplate] = useState<GameTemplateId>(game.template)
   // Lives are stored off for other templates, so a game switched to Reef Runner
   // starts from the default rules.
@@ -43,8 +46,9 @@ export function EditGameForm({ game, onSaved, onCancel }: EditGameFormProps) {
   })
 
   // Typed and pick-all questions only play in the Quiz game.
-  const onlyQuiz = !(tryParseQuestionSet(game.questionSet)?.questions ?? []).every(playsInArcade)
-  const shown = onlyQuiz ? 'quiz' : template
+  const questions = tryParseQuestionSet(game.questionSet)?.questions ?? []
+  const fits = (t: GameTemplateId) => templateFits(t, questions)
+  const shown = fits(template) ? template : 'quiz'
 
   function pickTemplate(next: GameTemplateId) {
     setSetup({ ...setup, settings: switchTemplate(setup.settings, template, next) })
@@ -55,6 +59,8 @@ export function EditGameForm({ game, onSaved, onCancel }: EditGameFormProps) {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
+    const problem = limitsProblem(limits)
+    if (problem) return setError(problem)
     setPending(true)
     setError(null)
     try {
@@ -69,6 +75,7 @@ export function EditGameForm({ game, onSaved, onCancel }: EditGameFormProps) {
         goal: setup.goal,
         endlessStarRounds: setup.endlessStarRounds,
         dueAt,
+        limits: limitsFromDraft(limits),
       })
       onSaved()
     } catch (err) {
@@ -80,7 +87,7 @@ export function EditGameForm({ game, onSaved, onCancel }: EditGameFormProps) {
   return (
     <form className="card form" onSubmit={handleSubmit}>
       <h3>Edit game: {game.title}</h3>
-      <TemplatePicker value={shown} onChange={pickTemplate} onlyQuiz={onlyQuiz} />
+      <TemplatePicker value={shown} onChange={pickTemplate} fits={fits} />
       <small className="muted">
         Changing the game type keeps the questions and earlier scores.
       </small>
@@ -112,15 +119,18 @@ export function EditGameForm({ game, onSaved, onCancel }: EditGameFormProps) {
           dueDate === dateInputFromDueAt(game.due_at) ? game.due_at : dueAtFromDateInput(dueDate)
         }
         moreOptions={
-          <label className="field">
-            <span>Game name</span>
-            <input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              maxLength={120}
-              required
-            />
-          </label>
+          <>
+            <label className="field">
+              <span>Game name</span>
+              <input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                maxLength={120}
+                required
+              />
+            </label>
+            <PlayLimitsFields value={limits} onChange={setLimits} />
+          </>
         }
       />
       {error && (

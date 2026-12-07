@@ -13,5 +13,15 @@ dist/
 .taste-skill/
 .playwright-mcp/
 
-# Supabase CLI cache
+# Local tool installs and output (not source)
+.claude/
+.github/agents/
+.github/hooks/
+.github/skills/
+.impeccable/mocks/
+.impeccable/review/
+.impeccable/hook.cache.json
+.impeccable/questions/
+Claude outputs/
+deno.lock
 supabase/.temp/

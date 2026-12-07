@@ -1,6 +1,8 @@
 # Platform plan: from a grade 3-5 game app to a grade 3-10 teaching platform
 
-Written 2026-11-04 from a full pass over the code, schema, and these notes. [backlog.md](backlog.md) lists
+Written 2026-11-04 from a full pass over the code, schema, and these notes (status checked 2026-12-06: of
+Phase 0 only P2 is open; accommodations, mastery-by-skill, the progress page, spaced review and AI import are
+built, see [roadmap.md](roadmap.md)). [backlog.md](backlog.md) lists
 features one by one; this doc is the strategy above it: what blocks growth, in what order to build, and
 which decisions come first. Backlog numbers are `#n`; new items here are `P1`, `P2`, ... Update this doc
 when a phase lands or a decision is made.
@@ -51,7 +53,7 @@ migration widening both checks to `between 0 and 12`. Show only the grades we ha
 
 ### 2b. Content model v2 (L, needs DB) - the main unlock
 
-Partly done (`question-types`): a per-question `type` (kept `version: 1`; no type = multiple choice) with word-bank and typed blanks, numbers and pick-all, graded by type in `submit_answer()`. Ordering, matching, passages and images are still open.
+Partly done (`question-types`, `order-match`, `question-images`): a per-question `type` (kept `version: 1`; no type = multiple choice) with word-bank and typed blanks, numbers, pick-all, ordering and matching, graded by type in `submit_answer()`, plus a picture per question. Passages are still open.
 
 `QuestionSet` is `version: 1`: multiple choice only, 200-character prompts, 60-character choices, no media.
 Upper grades need:

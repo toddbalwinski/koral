@@ -1,4 +1,5 @@
 import { answerKey, parseNumber } from '@/lib/grading'
+import { GRADE_LEVELS } from '@/lib/types'
 import type {
   GameTemplateId,
   GradeLevel,
@@ -18,7 +19,7 @@ const QUESTION_TYPES: readonly QuestionType[] = [
   'match',
 ]
 
-const GRADES: readonly GradeLevel[] = [3, 4, 5]
+const GRADES = GRADE_LEVELS
 
 // Keep in sync with the checks in supabase/migrations (title, question_id).
 export const LIMITS = {
@@ -332,7 +333,7 @@ export function questionSetIssues(
     })
   }
   if (!GRADES.includes(gradeLevel as GradeLevel)) {
-    issues.push({ key: issueKey.gradeLevel, message: 'Pick grade 3, 4, or 5.' })
+    issues.push({ key: issueKey.gradeLevel, message: 'Pick a grade from 3 to 7.' })
   }
   if (!Array.isArray(questions) || questions.length === 0) {
     issues.push({ key: issueKey.questions, message: 'Add at least one question.' })
@@ -462,6 +463,17 @@ export function tryParseQuestionSet(value: unknown): QuestionSet | null {
   }
 }
 
+/**
+ * One question on its own (a teacher's saved question), validated like a question set, or null
+ * if it doesn't validate (say, saved by an older version of the app).
+ */
+export function parseSavedQuestion(value: unknown): Question | null {
+  return (
+    tryParseQuestionSet({ version: 1, title: 'Saved', gradeLevel: 3, questions: [value] })
+      ?.questions[0] ?? null
+  )
+}
+
 /** Validates the answer-free question set returned by `get_game_for_play`. */
 export function parsePlayableQuestionSet(value: unknown): PlayableQuestionSet {
   assertValid(value, false)
@@ -483,9 +495,20 @@ export function toPlayable(questionSet: QuestionSet): PlayableQuestionSet {
  * Arcade games are built around tapping one choice: multiple choice, true/false, word-bank blanks.
  * Questions with a picture play in the Quiz game too.
  */
-export function playsInArcade(question: { type?: QuestionType; image?: string }): boolean {
+export function playsInArcade(
+  question: { type?: QuestionType; image?: string },
+  template?: GameTemplateId,
+): boolean {
   // The canvas games draw text, not pictures.
-  return (question.type === undefined || question.type === 'blank') && !question.image
+  if (question.image) return false
+  if (question.type === undefined || question.type === 'blank') return true
+  // Typed answers go in an HTML panel over the game; Reef Runner never stops moving, so not there.
+  return isTypedQuestion(question) && template !== undefined && template !== 'reef-runner'
+}
+
+/** A question answered by typing a word or a number. */
+export function isTypedQuestion(question: { type?: QuestionType }): boolean {
+  return question.type === 'text' || question.type === 'number'
 }
 
 /** Whether a game template can play every question in a set (Quiz plays every type). */
@@ -493,7 +516,7 @@ export function templateFits(
   template: GameTemplateId,
   questions: readonly { type?: QuestionType; image?: string }[],
 ): boolean {
-  return template === 'quiz' || questions.every(playsInArcade)
+  return template === 'quiz' || questions.every((q) => playsInArcade(q, template))
 }
 
 export const TRUE_FALSE_CHOICES = ['True', 'False'] as const

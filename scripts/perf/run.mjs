@@ -22,6 +22,7 @@ const GAMES = [
   'bubble-pop',
   'pearl-drop',
   'angler-light',
+  'reef-defense',
   'puffer-launch',
 ]
 const RENDERERS = {

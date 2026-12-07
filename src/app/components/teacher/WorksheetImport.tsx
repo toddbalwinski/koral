@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { DraftQuestion } from '@/lib/questionSetDraft'
-import { draftFromWorksheet, WORKSHEET_MAX_BYTES, WORKSHEET_TYPES } from '@/lib/worksheetImport'
+import { draftFromWorksheet, WORKSHEET_MAX_BYTES, WORKSHEET_TYPE } from '@/lib/worksheetImport'
 import type { WorksheetDraft } from '@/lib/worksheetImport'
 
 type WorksheetImportProps = {
@@ -9,10 +9,9 @@ type WorksheetImportProps = {
   onClose: () => void
 }
 
-/** Upload a worksheet (PDF or photo) or paste its text; Claude drafts questions to review. */
+/** Upload a worksheet PDF; Claude drafts questions to review. */
 export function WorksheetImport({ gradeLevel, onAdd, onClose }: WorksheetImportProps) {
   const [file, setFile] = useState<File | null>(null)
-  const [text, setText] = useState('')
   const [count, setCount] = useState(10)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -21,6 +20,11 @@ export function WorksheetImport({ gradeLevel, onAdd, onClose }: WorksheetImportP
   function pick(next: File | undefined) {
     setError(null)
     setDraft(null)
+    if (next && next.type !== WORKSHEET_TYPE) {
+      setFile(null)
+      setError('Use a PDF.')
+      return
+    }
     if (next && next.size > WORKSHEET_MAX_BYTES) {
       setFile(null)
       setError('That file is too big. Keep it under 10 MB.')
@@ -30,11 +34,12 @@ export function WorksheetImport({ gradeLevel, onAdd, onClose }: WorksheetImportP
   }
 
   async function run() {
+    if (!file) return
     setBusy(true)
     setError(null)
     setDraft(null)
     try {
-      setDraft(await draftFromWorksheet({ file: file ?? undefined, text, gradeLevel, count }))
+      setDraft(await draftFromWorksheet({ file, gradeLevel, count }))
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     } finally {
@@ -52,19 +57,13 @@ export function WorksheetImport({ gradeLevel, onAdd, onClose }: WorksheetImportP
         </button>
       </div>
       <p className="muted">
-        Upload a worksheet as a PDF or a photo, or paste its text. Claude drafts questions from it;
-        you check and edit them here before anything is saved.
+        Upload a worksheet as a PDF. Claude drafts questions from it; you check and edit them here
+        before anything is saved.
       </p>
       <label className="field">
-        <span>Worksheet file (PDF or picture, up to 10 MB)</span>
-        <input type="file" accept={WORKSHEET_TYPES} onChange={(e) => pick(e.target.files?.[0])} />
+        <span>Worksheet PDF (up to 10 MB)</span>
+        <input type="file" accept={WORKSHEET_TYPE} onChange={(e) => pick(e.target.files?.[0])} />
       </label>
-      {!file && (
-        <label className="field">
-          <span>Or paste the worksheet's text</span>
-          <textarea rows={5} value={text} onChange={(e) => setText(e.target.value)} />
-        </label>
-      )}
       <label className="field field--inline">
         <span>How many questions</span>
         <input
@@ -79,7 +78,7 @@ export function WorksheetImport({ gradeLevel, onAdd, onClose }: WorksheetImportP
         <button
           type="button"
           className="button button--primary"
-          disabled={busy || (!file && !text.trim())}
+          disabled={busy || !file}
           onClick={() => void run()}
         >
           {busy ? 'Reading your worksheet…' : 'Draft questions'}

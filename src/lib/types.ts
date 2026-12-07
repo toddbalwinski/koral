@@ -2,7 +2,9 @@
 import type { EquippedCosmetics } from '@/lib/cosmetics'
 import type { Enums } from '@/lib/database.types'
 
-export type GradeLevel = 3 | 4 | 5
+export type GradeLevel = 3 | 4 | 5 | 6 | 7
+/** The grades Koral supports, in order (the database checks the same range). */
+export const GRADE_LEVELS: readonly GradeLevel[] = [3, 4, 5, 6, 7]
 
 export type UserRole = Enums<'user_role'>
 
@@ -192,6 +194,14 @@ export type AnswerResult = {
   explanation?: string | null
   /** Points earned for this answer (0 when wrong). */
   points: number
+  /** Every fifth answer in a play: base and speed points counted double. */
+  big?: boolean
+  /** Reef Runner with lives: whether the player holds a shield after this answer. */
+  shield?: boolean
+  /** This wrong answer was absorbed by the shield, so it cost no life. */
+  shielded?: boolean
+  /** Timed games: the next question gets SLOWMO_FACTOR times the time (earned by a streak). */
+  slowmo?: boolean
 }
 
 /** Progress a game reports back to React after each answer. */

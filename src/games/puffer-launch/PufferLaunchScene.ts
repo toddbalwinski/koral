@@ -142,6 +142,8 @@ export class PufferLaunchScene extends QuestionScene<Castle> {
   /** "Pull lower to fly higher!", the first time a game has answers stacked up. */
   private hint!: GameObjects.Text
   private hinted = false
+  /** Arcade questions drawn so far (typed ones are answered in React's panel, not here). */
+  private drawn = 0
   /** The physics puffer after a hit, and the pieces knocked off castles. */
   private flyer: Physics.Matter.Image | null = null
   private debris: Physics.Matter.Image[] = []
@@ -164,6 +166,7 @@ export class PufferLaunchScene extends QuestionScene<Castle> {
     this.scenery = []
     this.loose = []
     this.hinted = false
+    this.drawn = 0
     this.flyer = null
     this.tutorial = null
     this.tutorialOffered = false
@@ -622,7 +625,12 @@ export class PufferLaunchScene extends QuestionScene<Castle> {
   protected advance(result: AnswerResult, next: () => void) {
     // The usual pause after a result, counted from the moment the puffer lands.
     const pause = result.isCorrect ? 800 : 1500
-    this.time.delayedCall(msUntil(this.landsAt, this.time.now) + pause, next)
+    this.time.delayedCall(msUntil(this.landsAt, this.time.now) + pause, () => {
+      // Clear this question's pieces whatever comes next (a typed question draws nothing here).
+      this.clearPhysics()
+      this.hint.setVisible(false)
+      next()
+    })
   }
 
   protected retry() {
@@ -643,12 +651,14 @@ export class PufferLaunchScene extends QuestionScene<Castle> {
    * first question's "Ready?" (the question's clock hasn't started, so there's no rush).
    */
   protected beginQuestion() {
-    if (!this.tutorialOffered && this.answered === 0 && !tutorialSeen()) {
+    // On the first question drawn here: a typed question is answered in React's panel, which
+    // would cover the demo (and its "Got it!") while it kept the game locked.
+    if (!this.tutorialOffered && this.choices.length > 0 && !tutorialSeen()) {
       this.tutorialOffered = true
       this.showTutorial()
       return
     }
-    this.tutorialOffered = true
+    if (this.choices.length > 0) this.tutorialOffered = true
     super.beginQuestion()
   }
 
@@ -772,7 +782,8 @@ export class PufferLaunchScene extends QuestionScene<Castle> {
     this.clearPhysics()
     this.promptText.setText(question.prompt)
     this.updateHud()
-    this.layout = pickLayout(this.answered, this.labelsFit(question.choices))
+    // Counted in questions drawn here, so the first one (the tutorial's) is always a row.
+    this.layout = pickLayout(this.drawn++, this.labelsFit(question.choices))
     this.slots = layoutSlots(this.layout, question.choices.length, GROUND_Y)
     this.landsAt = 0
     this.aiming = false

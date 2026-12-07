@@ -1,10 +1,25 @@
 import type { GameObjects } from 'phaser'
-import { gameFont, GAME_HEIGHT as HEIGHT, GAME_WIDTH as WIDTH } from '@/games/shared/constants'
+import {
+  addAmbientBubbles,
+  addHud,
+  addPromptPanel,
+  buildAtlas,
+  HUD_COMBO_AT,
+  KIT,
+  mix,
+  paintSea,
+} from '@/games/shared/art'
+import type { Hud } from '@/games/shared/art'
+import { gameFont, GAME_WIDTH as WIDTH } from '@/games/shared/constants'
 import type { EffectPlan } from '@/games/shared/juice'
 import { cosmeticLook } from '@/lib/cosmetics'
+import { fishSwimMs } from '@/games/shared/twists'
 import { QuestionScene } from '@/games/shared/QuestionScene'
 import type { Choice } from '@/games/shared/QuestionScene'
 import type { AnswerResult, PlayableQuestion } from '@/lib/types'
+
+/** The prompt panel (its shadow is painted into the background). */
+const PROMPT = { x: WIDTH / 2, y: 80, width: 720, height: 110, depth: 6 }
 
 const COLORS = [0xff7f6e, 0xffc94d, 0x8f7bff, 0x4fd1a5]
 
@@ -19,22 +34,29 @@ export class FishCatchScene extends QuestionScene<Fish> {
   static readonly KEY = 'FishCatchScene'
 
   protected readonly retryMessage = 'Catch it again.'
+  private atlas = ''
   private promptText!: GameObjects.Text
-  private hudText!: GameObjects.Text
+  private hud!: Hud
 
   constructor() {
     super(FishCatchScene.KEY)
   }
 
   create() {
-    const bg = this.add.graphics()
-    bg.fillGradientStyle(0x7fdbe8, 0x7fdbe8, 0x0b4f8a, 0x0b4f8a, 1)
-    bg.fillRect(0, 0, WIDTH, HEIGHT)
+    this.atlas = buildAtlas(this, 'fc-atlas', () => {})
+    paintSea(this, 'fc-sea', {
+      chrome: { prompt: PROMPT },
+      top: 0x8fe3ee,
+      bottom: 0x0b4f8a,
+      rays: 1.3,
+      floor: { y: 512, color: 0xf3e3b5 },
+      scenery: true,
+      seed: 3,
+    })
+    this.add.image(0, 0, 'fc-sea').setOrigin(0)
+    if (!this.calm) addAmbientBubbles(this, this.atlas, 8)
 
-    this.add
-      .rectangle(WIDTH / 2, 80, 720, 110, 0xffffff)
-      .setRounded(28)
-      .setDepth(6)
+    addPromptPanel(this, PROMPT)
     this.promptText = this.add
       .text(WIDTH / 2, 80, '', {
         fontFamily: gameFont(),
@@ -46,22 +68,15 @@ export class FishCatchScene extends QuestionScene<Fish> {
       })
       .setOrigin(0.5)
       .setDepth(6)
-    this.hudText = this.add
-      .text(WIDTH / 2, HEIGHT - 28, '', {
-        fontFamily: gameFont(),
-        fontSize: '26px',
-        fontStyle: 'bold',
-        color: '#ffffff',
-      })
-      .setOrigin(0.5)
+    this.hud = addHud(this, this.juiceLayout().depth)
     this.createNotice(170)
 
     this.start()
   }
 
-  // The HUD line is centred, so the combo badge sits at the bottom right.
+  // The combo badge sits on the HUD bar, which is drawn at the effects' depth (just under it).
   protected juiceLayout() {
-    return { depth: 4, comboAt: { x: WIDTH - 90, y: HEIGHT - 28 } }
+    return { depth: 4, comboAt: HUD_COMBO_AT }
   }
 
   protected renderQuestion(question: PlayableQuestion): Fish[] {
@@ -72,11 +87,19 @@ export class FishCatchScene extends QuestionScene<Fish> {
   }
 
   private createFish(label: string, index: number, y: number): Fish {
-    const body = this.add
-      .ellipse(0, 0, 190, 80, COLORS[index % COLORS.length])
-      .setStrokeStyle(4, 0xffffff)
-    const tail = this.add.triangle(-105, 0, 0, 0, 40, -34, 40, 34, COLORS[index % COLORS.length])
-    const eye = this.add.circle(52, -12, 7, 0x062c55)
+    const color = COLORS[index % COLORS.length]
+    const fin = mix(color, 0x000000, 0.18)
+    const body = this.add.ellipse(0, 0, 190, 80, color).setStrokeStyle(4, 0xffffff)
+    const tail = this.add.triangle(-105, 0, 0, 0, 40, -34, 40, 34, fin)
+    // Swept back along the top of the body.
+    const dorsal = this.add.triangle(-5, -47, 50, 26, 0, 26, 10, 0, fin)
+    // Light, scales and a gill, laid over whatever colour the body is (it turns red when wrong).
+    const shade = this.add.image(0, 0, this.atlas, KIT.fishShade).setDisplaySize(190, 80)
+    const eye = [
+      this.add.circle(52, -12, 10, 0xffffff),
+      this.add.circle(54, -12, 6, 0x062c55),
+      this.add.circle(52, -14, 2, 0xffffff),
+    ]
     const text = this.add
       .text(0, 2, label, {
         fontFamily: gameFont(),
@@ -87,7 +110,7 @@ export class FishCatchScene extends QuestionScene<Fish> {
       .setOrigin(0.5)
     if (text.width > 110) text.setScale(110 / text.width)
     const fromLeft = index % 2 === 0
-    const shape = this.add.container(0, 0, [tail, body, eye])
+    const shape = this.add.container(0, 0, [tail, dorsal, body, shade, ...eye])
     if (!fromLeft) shape.setScale(-1, 1) // face left
     // Start on screen (not off the edge) so every answer is tappable right away.
     const container = this.add.container(fromLeft ? 130 : WIDTH - 130, y, [
@@ -102,7 +125,7 @@ export class FishCatchScene extends QuestionScene<Fish> {
     this.tweens.add({
       targets: container,
       x: fromLeft ? WIDTH - 130 : 130,
-      duration: 5000 + index * 700,
+      duration: fishSwimMs(5000 + index * 700, this.comboStreak),
       yoyo: true,
       repeat: -1,
       ease: 'Sine.easeInOut',
@@ -148,6 +171,20 @@ export class FishCatchScene extends QuestionScene<Fish> {
     // Stop swimming so the wobble reads.
     this.tweens.killTweensOf(container)
     fish.body.setFillStyle(0xe5484d)
+    // The rest of the school darts away for a moment, then swims on.
+    if (!this.calm) {
+      for (const other of this.choices) {
+        if (other === fish) continue
+        this.tweens.add({
+          targets: other.container,
+          y: other.container.y + (other.index < fish.index ? -26 : 26),
+          duration: 160,
+          yoyo: true,
+          hold: 220,
+          ease: 'Quad.easeOut',
+        })
+      }
+    }
     this.juice.play(plan, {
       x: container.x,
       y: container.y,
@@ -171,14 +208,15 @@ export class FishCatchScene extends QuestionScene<Fish> {
   }
 
   protected updateHud() {
-    this.hudText.setText(
-      `Question ${Math.min(this.current + 1, this.questions.length)} of ${this.questions.length}  ·  Score: ${this.score}`,
+    this.hud.setProgress(
+      `Question ${Math.min(this.current + 1, this.questions.length)} of ${this.questions.length}`,
     )
+    this.hud.setScore(`Score: ${this.score}`)
   }
 
   protected showFinish(total: number) {
     this.promptText.setText(this.score / total >= 0.8 ? 'Great job!' : 'Nice try!')
-    this.hudText.setText('All done!')
+    this.hud.setProgress('All done!')
     // The score, stars, and buttons are on the end screen (React, game-design §7).
   }
 }

@@ -59,7 +59,7 @@ export function LandingPage() {
             Turn the worksheets you already teach with into games your class wants to play.
           </h1>
           <p className="lp-lede">
-            Classroom games for grades 3–5, made from your own questions, with results that show who
+            Classroom games for grades 3–7, made from your own questions, with results that show who
             needs help.
           </p>
           <div className="lp-actions">
@@ -104,7 +104,10 @@ export function LandingPage() {
               </p>
               <ul>
                 <li>Paste rows from Google Sheets or Excel, or load a CSV.</li>
-                <li>Pick from 651 ready-made grade 3–5 questions, sorted by subject and topic.</li>
+                <li>
+                  Pick from 1,049 ready-made grade 3–7 questions written to the Virginia SOL, or a
+                  ready SOL practice test.
+                </li>
                 <li>
                   Eight question types, from multiple choice and true/false to typed numbers,
                   ordering and matching, with optional pictures and explanations.
@@ -127,7 +130,7 @@ export function LandingPage() {
             <div className="lp-copy">
               <h3>Students play it as a game.</h3>
               <p>
-                The same questions play as a quiz or one of eight arcade games. Students see what is
+                The same questions play as a quiz or one of nine arcade games. Students see what is
                 due, practise what they missed, and come back for a short daily review.
               </p>
               <ul>
@@ -200,7 +203,7 @@ export function LandingPage() {
           </h2>
           <dl>
             <div>
-              <dt>Built for grades 3–5</dt>
+              <dt>Built for grades 3–7</dt>
               <dd>Short, plain wording, big tap targets, and read-aloud on every question.</dd>
             </div>
             <div>

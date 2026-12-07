@@ -76,6 +76,24 @@ const COVERS: Record<GameTemplateId, ReactElement> = {
       <ellipse cx="126" cy="74" rx="16" ry="8" fill="#ffc94d" opacity="0.7" />
     </>
   ),
+  'reef-defense': (
+    <>
+      <rect width="160" height="100" fill="#0a4a80" />
+      <rect y="84" width="160" height="16" fill="#f0dfb0" />
+      <path d="M0 84 Q14 40 28 84 Z" fill="#ff7f6e" />
+      <path d="M14 84 Q30 52 42 84 Z" fill="#8f7bff" />
+      <rect x="66" y="56" width="16" height="28" rx="6" fill="#ff8f6e" />
+      <rect x="110" y="56" width="16" height="28" rx="6" fill="#ff8f6e" />
+      <circle cx="74" cy="56" r="7" fill="#ffd0c2" />
+      <circle cx="118" cy="56" r="7" fill="#ffd0c2" />
+      <circle cx="96" cy="38" r="5" fill="#e6f8fb" opacity="0.8" />
+      <circle cx="122" cy="26" r="11" fill="#7a4fd1" />
+      <path
+        d="M122 10 L124 15 L131 13 L128 19 L136 22 L129 25 L134 31 L127 31 L126 38 L121 33 L116 38 L115 31 L108 31 L113 25 L106 22 L114 19 L111 13 L118 15 Z"
+        fill="#7a4fd1"
+      />
+    </>
+  ),
   'puffer-launch': (
     <>
       <rect width="160" height="100" fill="#2bb3c0" />

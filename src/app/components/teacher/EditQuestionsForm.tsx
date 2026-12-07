@@ -3,12 +3,14 @@ import { QuestionBuilder } from '@/app/components/teacher/QuestionBuilder'
 import { useQuestionSetDraft } from '@/app/hooks/useQuestionSetDraft'
 import { errorMessage } from '@/lib/errors'
 import { draftFrom } from '@/lib/questionSetDraft'
-import { saveQuestionSet } from '@/lib/questionSets'
+import type { Labels } from '@/lib/labels'
+import { labelQuestionSet, saveQuestionSet } from '@/lib/questionSets'
 import type { QuestionSet } from '@/lib/types'
 
 type EditQuestionsFormProps = {
   contentId: string
   questionSet: QuestionSet
+  labels: Labels
   onSaved: () => void
   onCancel: () => void
 }
@@ -17,10 +19,11 @@ type EditQuestionsFormProps = {
 export function EditQuestionsForm({
   contentId,
   questionSet,
+  labels,
   onSaved,
   onCancel,
 }: EditQuestionsFormProps) {
-  const editor = useQuestionSetDraft(() => draftFrom(questionSet, { copy: false }))
+  const editor = useQuestionSetDraft(() => draftFrom(questionSet, { copy: false, labels }))
   const [dirty, setDirty] = useState(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -31,7 +34,11 @@ export function EditQuestionsForm({
     if (!validated) return
     setPending(true)
     try {
-      await saveQuestionSet(contentId, validated)
+      const savedId = await saveQuestionSet(contentId, validated)
+      const { subject, tags } = editor.draft
+      if (subject !== labels.subject || tags.join('\n') !== labels.tags.join('\n')) {
+        await labelQuestionSet(savedId, { subject, tags })
+      }
       onSaved()
     } catch (err) {
       setError(errorMessage(err))

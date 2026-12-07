@@ -11,12 +11,14 @@ type EndScreenProps = {
   explanations?: Record<string, string>
   onPractice: () => void
   onPlayAgain: () => void
+  /** Shown instead of Play again when the game can't be played again (out of tries, closed). */
+  playAgainLock?: string | null
   onDone: () => void
 }
 
 /**
  * The end-of-level card (context/game-design.md §7): what the student got right, stars,
- * "New best!", what to practice, coins last. No shop link, no upsell; Done goes back.
+ * "New best!", then what to practice (folded unless practice is the next step), coins last. No shop link, no upsell; Done goes back.
  */
 export function EndScreen({
   model,
@@ -26,6 +28,7 @@ export function EndScreen({
   explanations = {},
   onPractice,
   onPlayAgain,
+  playAgainLock = null,
   onDone,
 }: EndScreenProps) {
   const practiceFirst = model?.primary === 'practice'
@@ -61,8 +64,15 @@ export function EndScreen({
           )}
           {model.newBest && <p className="end-screen-best">New best!</p>}
           {model.practice && (
-            <div className="end-screen-practice">
-              <p>Questions to practice:</p>
+            // Celebrate first: the list is one line to open, already open when practice is the next step.
+            <details className="end-screen-practice" open={practiceFirst}>
+              <summary>
+                {model.practice.prompts.length + model.practice.more}{' '}
+                {model.practice.prompts.length + model.practice.more === 1
+                  ? 'question'
+                  : 'questions'}{' '}
+                to practice
+              </summary>
               <ul>
                 {model.practice.prompts.map((prompt) => (
                   <li key={prompt}>
@@ -74,7 +84,7 @@ export function EndScreen({
                 ))}
                 {model.practice.more > 0 && <li>and {model.practice.more} more</li>}
               </ul>
-            </div>
+            </details>
           )}
           {model.coins && (
             <p className="end-screen-coins">
@@ -94,9 +104,13 @@ export function EndScreen({
             Practice {missedCount} missed
           </button>
         )}
-        <button type="button" className="button button--secondary" onClick={onPlayAgain}>
-          Play again
-        </button>
+        {playAgainLock ? (
+          <span className="end-screen-lock">{playAgainLock}</span>
+        ) : (
+          <button type="button" className="button button--secondary" onClick={onPlayAgain}>
+            Play again
+          </button>
+        )}
         <button
           type="button"
           className={practiceFirst ? 'button button--secondary' : 'button button--primary'}

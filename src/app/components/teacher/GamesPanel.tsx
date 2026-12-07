@@ -83,6 +83,7 @@ export function GamesPanel({
           <button
             type="button"
             className="button button--primary"
+            data-tour="new-game"
             onClick={() => setEditing({ kind: 'new' })}
           >
             + New game
@@ -130,6 +131,7 @@ export function GamesPanel({
           key={editing.game.id}
           contentId={editing.game.content_id}
           questionSet={editing.questionSet}
+          labels={editing.game.labels}
           onCancel={() => setEditing(null)}
           onSaved={closeAndRefresh}
         />

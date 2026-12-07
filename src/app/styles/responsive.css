@@ -151,12 +151,16 @@
     display: none;
   }
 
+  /* Two rows on a phone: logo, Reading and Sign out, then the page links (it overflowed in one). */
   .app-header {
+    flex-wrap: wrap;
     gap: 8px;
   }
 
   .app-header-nav {
-    margin-left: 4px;
+    order: 3;
+    width: 100%;
+    margin: 0;
   }
 
   .app-header-nav a {
@@ -378,17 +382,7 @@
   gap: 6px;
 }
 
-/* Student home: the streak, and today's review of missed questions. */
-.streak-chip {
-  justify-self: start;
-  margin: 0;
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: var(--pill-warning-bg);
-  color: var(--pill-warning-ink);
-  font-weight: 600;
-}
-
+/* Student home: today's review of missed questions. */
 .review-card {
   display: grid;
   gap: 8px;

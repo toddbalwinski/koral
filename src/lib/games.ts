@@ -1,4 +1,7 @@
 import type { Json, Tables } from '@/lib/database.types'
+import type { PlayLimits } from '@/lib/playLimits'
+import { asSubject } from '@/lib/labels'
+import type { Labels } from '@/lib/labels'
 import { DEFAULT_GOAL } from '@/lib/gamePresets'
 import type { Goal } from '@/lib/gamePresets'
 import { settingsForTemplate } from '@/lib/gameSettings'
@@ -24,6 +27,8 @@ export type FinishedPlay = PlaySession & { score: number; completed_at: string }
 export type ClassGame = GameInstance & {
   /** Raw JSON; validate with parseQuestionSet() before playing. */
   questionSet: Json
+  /** The question set's teacher-only subject and tags. */
+  labels: Labels
 }
 
 /** What a student loads to play a game: no answer key. */
@@ -43,7 +48,7 @@ export type PlayableGame = {
 }
 
 const GAME_COLUMNS =
-  'id, class_id, content_id, template, title, reveal_answers, shuffle_questions, shuffle_choices, speed_bonus, time_limit_seconds, lives, endless, due_at, created_at, goal_percent, goal_finish_percent, endless_star_rounds, student_ids'
+  'id, class_id, content_id, template, title, reveal_answers, shuffle_questions, shuffle_choices, speed_bonus, time_limit_seconds, lives, endless, due_at, opens_at, closes_at, max_attempts, created_at, goal_percent, goal_finish_percent, endless_star_rounds, student_ids'
 
 /** Games in these classes, without content. Works for teachers and students. */
 export async function listGamesForClasses(classIds: string[]): Promise<GameInstance[]> {
@@ -61,13 +66,14 @@ export async function listGamesForClasses(classIds: string[]): Promise<GameInsta
 export async function listTeacherGames(classId: string): Promise<ClassGame[]> {
   const { data, error } = await supabase
     .from('game_instances')
-    .select(`${GAME_COLUMNS}, game_content(question_set)`)
+    .select(`${GAME_COLUMNS}, game_content(question_set, subject, tags)`)
     .eq('class_id', classId)
     .order('created_at', { ascending: false })
   if (error) throw error
   return data.map(({ game_content, ...game }) => ({
     ...game,
     questionSet: game_content?.question_set ?? null,
+    labels: { subject: asSubject(game_content?.subject), tags: game_content?.tags ?? [] },
   }))
 }
 
@@ -115,6 +121,8 @@ export async function createClassGame(input: {
   endlessStarRounds?: number
   /** ISO timestamp, or null for no due date. */
   dueAt: string | null
+  /** Opening day, closing day and tries; none when left out. */
+  limits?: PlayLimits
   /** Only these students (a review for a group); the whole class when left out. */
   studentIds?: string[]
 }): Promise<void> {
@@ -128,6 +136,7 @@ export async function createClassGame(input: {
     ...settingsColumns(settings),
     ...goalColumns(input.goal, input.endlessStarRounds),
     due_at: input.dueAt,
+    ...input.limits,
     student_ids: input.studentIds ?? null,
   })
   if (error) throw error
@@ -144,6 +153,7 @@ export async function updateGame(
     goal: Goal
     endlessStarRounds: number
     dueAt: string | null
+    limits: PlayLimits
   },
 ): Promise<void> {
   const settings = settingsForTemplate(changes.template, changes.settings)
@@ -156,6 +166,7 @@ export async function updateGame(
       ...settingsColumns(settings),
       ...goalColumns(changes.goal, changes.endlessStarRounds),
       due_at: changes.dueAt,
+      ...changes.limits,
     })
     .eq('id', gameId)
   if (error) throw error
@@ -270,6 +281,10 @@ export async function submitAnswer(
     correctText: data.correct_text,
     explanation: data.explanation,
     points: data.points,
+    big: data.big,
+    shield: data.shield,
+    shielded: data.shielded,
+    slowmo: data.slowmo,
   }
 }
 

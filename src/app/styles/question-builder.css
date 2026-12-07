@@ -197,6 +197,19 @@ body:has(dialog.builder[open]) {
   align-items: start;
 }
 
+/* Subject and tags, under the title and grade. */
+.builder-labels {
+  display: grid;
+  grid-template-columns: 14rem minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  margin-top: 12px;
+}
+
+.builder-bank-note:empty {
+  display: none;
+}
+
 .builder-title input {
   font-size: 20px;
   font-weight: 600;
@@ -469,7 +482,8 @@ body:has(dialog.builder[open]) {
     padding: 20px 16px 96px;
   }
 
-  .builder-meta {
+  .builder-meta,
+  .builder-labels {
     grid-template-columns: 1fr;
   }
 

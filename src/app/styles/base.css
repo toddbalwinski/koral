@@ -34,6 +34,7 @@
   --on-navy-text: #cfe0ee;
   --on-navy-muted: #9fc0d6;
   --selection: #cfeaf3;
+  --scrim: rgb(6 44 85 / 0.55);
 
   --radius-card: 16px;
   --radius-inner: 10px;

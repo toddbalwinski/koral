@@ -124,8 +124,10 @@ export async function buyReefItem(
   const { data, error } = await supabase.rpc('buy_reef_item', {
     target_class: classId,
     item_id: itemId,
-    at_x: at?.x,
-    at_y: at?.y,
+    // Send null, not undefined: at_x/at_y have no SQL default, and an omitted key matches no
+    // function. Generated types can't express nullable Postgres arguments, hence the casts.
+    at_x: (at?.x ?? null) as number,
+    at_y: (at?.y ?? null) as number,
     on_plot: plotId,
   })
   if (error) throw error

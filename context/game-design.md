@@ -75,6 +75,50 @@ Used by every rule below. All of them are computed on the server from stored row
   and Boat Race add keys **1-4** to choose (each choice shows its number badge, like Reef Runner's lanes),
   and any key skips "Ready?". Focus stays on the canvas while the game is open.
 
+### 3.1 Big questions and the shield
+
+- **Big question:** every fifth answer in a play (5th, 10th, ...; timeouts count) is worth double: its base and
+  speed points are doubled, then Reef Runner's streak bonus is added. Arcade games say "Big question! Double
+  points" while it is asked; Quiz labels it next to "Question k of N". Stars and coins are unchanged (they
+  count right answers, not points).
+- **Shield (Reef Runner with lives):** 5, 10, ... right answers in a row earn a shield, one at a time. It absorbs
+  the next wrong answer, so that answer costs no life (it still scores 0 and resets the streak). The game shows
+  "Shield!" when it is earned and "Your shield saved a life!" when it is used.
+- **Slow-mo (timed games, not Reef Runner):** 3, 6, ... right answers in a row give the next question 1.5x the time
+  limit (the speed-bonus window stretches with it). The game says "Slow-mo! More time for the next question." and
+  the slowed question says so too. A timeout or wrong answer breaks the run.
+- All three are decided in `submit_answer()` (`play_answers.big`/`shielded`, `play_sessions.shield`) and mirrored by
+  `answerPoints({ big })`, `isBigQuestion()` and `previewRound()`. Neither is random (§13).
+
+### 3.2 Per-game twists
+
+Each arcade game plays a little differently. All of it is visual: points, timeouts and stars stay with the
+server. The rules live in `src/games/shared/twists.ts` (Boat Race's in `race.ts`), with tests. With reduced
+motion, the moving twists are off. A round of 6 or more questions splits into thirds (`stageOf()`); the first
+question of stages 2 and 3 says "Stage 2 of 3" / "Stage 3 of 3" in the notice (a Big question's notice wins).
+Endless games have no stages.
+
+- **Fish Catch:** the fish swim faster with the streak (up to 40% faster at 4 in a row), and a wrong tap
+  makes the rest of the school dart away for a moment.
+- **Target Shoot:** the targets keep still in the first third, then sway sideways (24 px, then 48 px).
+- **Bubble Pop:** the bubbles drift faster each third (1x, 1.25x, 1.5x).
+- **Boat Race:** the rival boats push harder while you're on a streak (+4% pace per answer, up to 3), so
+  the race stays close.
+
+**Game outcomes beyond the score.** The rebuilt games (Reef Defense first, then Boat Race and Target Shoot) have
+real play between questions: building, steering, aiming. That skill only decides the game's own ending (the reef's
+health, a race place, a boss beaten), shown in the scene; points, stars and coins still come from answers alone,
+so nobody earns by skill instead of learning (decided 2026-12-07). Their rules live in each game's own module
+(`reef-defense/defense.ts`), with tests.
+
+- **Reef Defense:** right answers earn pearls that build or grow towers on five rocks; towers fire on their own;
+  every answer sends a wave (2-6 urchins, tougher as the game goes on), a Big question adds a boss; no wave
+  spawns while the student is reading. Reduced motion keeps the walking (it is the game) but drops the spin,
+  shots, pops and the pearl's flight.
+
+Not built: a bullseye zone (games don't know the right answer until it's graded), a ghost of your best run
+(needs the best run's answers), and the right bubble escaping (same reason as the bullseye).
+
 ## 4. Juice catalogue
 
 Implemented by `src/games/shared/juice.ts` (node A1): `comboTier(streak)` and
@@ -91,8 +135,8 @@ ask for a plan and run it.
 | 5-7    | 2    | "5 in a row" |
 | 8+     | 3    | "8 in a row" |
 
-Tiers are visual only. Points are unchanged: Reef Runner keeps its server-side streak bonus (+500 per step,
-max +2000) and no other game gains one.
+Tiers are visual only. Reef Runner keeps its server-side streak bonus (+500 per step, max +2000) and no
+other game gains one; the only other point change is the Big question (§3.1).
 
 ### 4.2 Events
 
@@ -391,7 +435,7 @@ apps used by 3-5 year olds). Reject any change that adds:
 - **Frame rate:** 60 fps on a low-end Chromebook; each scene stays within 5% of its fps in
   [perf-baseline.md](perf-baseline.md) (`npm run perf`, both renderers). Reef Runner has the least headroom
   (about 47 fps on software WebGL today), so its effects use the smallest particle counts that read well.
-- **Accessibility:** keyboard play (§3), reduced motion (§4.3), ✓/✗ not colour alone, sound stays mutable.
+- **Accessibility:** keyboard play (§3), reduced motion (§4.3), ✓/✗ not colour alone, sound and music stay mutable (one button).
 - **Privacy (COPPA):** no new personal data. Only nickname, class membership, game results, coins, and
   cosmetic choices.
 - **Open item F, hosted database:** migrations are applied to the hosted Supabase project by hand and it

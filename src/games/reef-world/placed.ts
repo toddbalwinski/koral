@@ -121,7 +121,9 @@ export function createPlaced(scene: Scene): PlacedLayer {
         const near = insideRect(area, art.x, art.y)
         if (art.visible !== near) art.setVisible(near)
         const idle = BUILDINGS[itemId]?.idle
-        if (near && idle) idle(art, t, calm)
+        // Each thing runs on its own clock (offset by where it sits): in step, a reef full of
+        // glinting chests and breathing corals pulses as one.
+        if (near && idle) idle(art, t + art.x * 7 + art.y * 13, calm)
       }
     },
     apply(live) {

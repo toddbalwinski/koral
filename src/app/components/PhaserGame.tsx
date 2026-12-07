@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { emitGameEvent, onGameEvent } from '@/games/EventBus'
 import { startGame } from '@/games/startGame'
+import { TypedAnswerPanel } from '@/app/components/TypedAnswerPanel'
 import type { EquippedCosmetics } from '@/lib/cosmetics'
 import type {
   AnswerResult,
@@ -113,5 +114,12 @@ export function PhaserGame({
     [onQuestionTimed],
   )
 
-  return <div ref={containerRef} className="phaser-game" />
+  return (
+    <>
+      {/* Only on a phone held upright (play.css), where the 4:3 game is too small to tap well. */}
+      <p className="phone-turn-hint">Turn your phone sideways for bigger answers.</p>
+      <div ref={containerRef} className="phaser-game" />
+      <TypedAnswerPanel />
+    </>
+  )
 }

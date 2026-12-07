@@ -5,7 +5,7 @@ const rows = buildBank()
 
 describe('question bank content', () => {
   it('has a healthy amount of content for every grade and subject', () => {
-    for (const grade of [3, 4, 5]) {
+    for (const grade of [3, 4, 5, 6, 7]) {
       for (const subject of SUBJECTS) {
         const n = rows.filter((r) => r.grade_level === grade && r.subject === subject).length
         expect(n, `grade ${grade} ${subject}`).toBeGreaterThanOrEqual(30)

@@ -2,6 +2,8 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { GameSetupFields } from '@/app/components/teacher/GameSetupFields'
 import { QuestionBuilder } from '@/app/components/teacher/QuestionBuilder'
+import { PlayLimitsFields } from '@/app/components/teacher/PlayLimitsFields'
+import { NO_LIMITS, limitsFromDraft, limitsProblem } from '@/lib/playLimits'
 import { TemplatePicker } from '@/app/components/teacher/TemplatePicker'
 import { useAsync } from '@/app/hooks/useAsync'
 import { useQuestionSetDraft } from '@/app/hooks/useQuestionSetDraft'
@@ -11,7 +13,8 @@ import { dueAtFromDateInput } from '@/lib/dates'
 import { errorMessage } from '@/lib/errors'
 import { createClassGame } from '@/lib/games'
 import { draftFrom, emptyDraft, hasContent, questionNeeds } from '@/lib/questionSetDraft'
-import { playsInArcade } from '@/lib/questionSet'
+import { templateFits } from '@/lib/questionSet'
+import { subjectLabel, SUBJECTS } from '@/lib/labels'
 import { createQuestionSet, listQuestionSets } from '@/lib/questionSets'
 import { SAMPLE_QUESTION_SETS } from '@/lib/sampleQuestionSets'
 import type { GameTemplateId, GradeLevel } from '@/lib/types'
@@ -39,6 +42,7 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
   const [template, setTemplate] = useState<GameTemplateId>(GAME_TEMPLATE_LIST[0].id)
   const [setup, setSetup] = useState(() => defaultGameSetup(GAME_TEMPLATE_LIST[0].id))
   const [dueDate, setDueDate] = useState('')
+  const [limits, setLimits] = useState(NO_LIMITS)
   // The game name follows the question set title until the teacher types their own.
   const [customTitle, setCustomTitle] = useState<string | null>(null)
   const setTitle = saved ? saved.title : editor.draft.title
@@ -47,14 +51,17 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
   const [error, setError] = useState<string | null>(null)
   const [builderOpen, setBuilderOpen] = useState(false)
 
-  // Typed, pick-all, order, match and picture questions only play in the Quiz game.
-  const onlyQuiz = saved
-    ? !saved.questionSet!.questions.every(playsInArcade)
-    : source === NEW &&
-      editor.draft.questions.some(
-        (q) => (q.type !== 'choice' && q.type !== 'blank') || q.image !== '',
-      )
-  const game = onlyQuiz ? 'quiz' : template
+  // Pick-all, order, match and picture questions only play in the Quiz game (templateFits).
+  const questions = saved
+    ? saved.questionSet!.questions
+    : source === NEW
+      ? editor.draft.questions.map((q) => ({
+          type: q.type === 'choice' ? undefined : q.type,
+          image: q.image || undefined,
+        }))
+      : []
+  const fits = (t: GameTemplateId) => templateFits(t, questions)
+  const game = fits(template) ? template : 'quiz'
   const questionCount = editor.draft.questions.length
   const notReady = editor.draft.questions.filter((q) => questionNeeds(q) !== null).length
 
@@ -85,6 +92,8 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     setError(null)
+    const problem = limitsProblem(limits)
+    if (problem) return setError(problem)
     let contentId = saved?.id
     const validated = contentId ? null : editor.validate()
     if (!contentId && !validated) {
@@ -95,7 +104,7 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
     setPending(true)
     try {
       if (validated) {
-        contentId = await createQuestionSet(validated)
+        contentId = await createQuestionSet(validated, editor.draft)
         // If creating the game fails below, a retry reuses this saved set.
         setPicked(`saved:${contentId}`)
         sets.reload()
@@ -110,6 +119,7 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
         goal: setup.goal,
         endlessStarRounds: setup.endlessStarRounds,
         dueAt: dueAtFromDateInput(dueDate),
+        limits: limitsFromDraft(limits),
       })
       onCreated()
     } catch (err) {
@@ -124,16 +134,26 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
       <label className="field">
         <span>Questions</span>
         <select value={source} onChange={(e) => pickSource(e.target.value)}>
-          {savedSets.length > 0 && (
-            <optgroup label="Your question sets">
-              {savedSets.map((s) => (
-                <option key={s.id} value={`saved:${s.id}`}>
-                  {s.title} (grade {s.questionSet!.gradeLevel}, {s.questionSet!.questions.length}{' '}
-                  questions)
-                </option>
-              ))}
-            </optgroup>
-          )}
+          {/* Your sets, grouped by subject (sets without one last), with their tags. */}
+          {[...SUBJECTS.map((s) => s.id), null].map((subject) => {
+            const group = savedSets.filter((s) => s.subject === subject)
+            if (group.length === 0) return null
+            const label = subject
+              ? `Your ${subjectLabel(subject).toLowerCase()} sets`
+              : savedSets.length === group.length
+                ? 'Your question sets'
+                : 'Your other sets'
+            return (
+              <optgroup key={subject ?? 'none'} label={label}>
+                {group.map((s) => (
+                  <option key={s.id} value={`saved:${s.id}`}>
+                    {s.title} (grade {s.questionSet!.gradeLevel}, {s.questionSet!.questions.length}{' '}
+                    questions{s.tags.length > 0 ? `; ${s.tags.join(', ')}` : ''})
+                  </option>
+                ))}
+              </optgroup>
+            )
+          })}
           <option value={NEW}>Write new questions</option>
           <optgroup label="Start from a sample (copied so you can edit it)">
             {SAMPLE_QUESTION_SETS.map((set, i) => (
@@ -187,7 +207,7 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
         />
       )}
 
-      <TemplatePicker value={game} onChange={pickTemplate} onlyQuiz={onlyQuiz} />
+      <TemplatePicker value={game} onChange={pickTemplate} fits={fits} />
       <label className="field">
         <span>Due date (optional)</span>
         <input
@@ -196,7 +216,9 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
           onChange={(e) => setDueDate(e.target.value)}
           className="field-date"
         />
-        <small>Students see "Due" on the game. They can still play after it.</small>
+        <small>
+          Students see "Due" on the game. To stop play after it, set a closing day below.
+        </small>
       </label>
       <GameSetupFields
         template={game}
@@ -204,15 +226,18 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
         onChange={setSetup}
         dueAt={dueAtFromDateInput(dueDate)}
         moreOptions={
-          <label className="field">
-            <span>Game name</span>
-            <input
-              value={title}
-              onChange={(e) => setCustomTitle(e.target.value)}
-              placeholder="Same as the question set title"
-              maxLength={120}
-            />
-          </label>
+          <>
+            <label className="field">
+              <span>Game name</span>
+              <input
+                value={title}
+                onChange={(e) => setCustomTitle(e.target.value)}
+                placeholder="Same as the question set title"
+                maxLength={120}
+              />
+            </label>
+            <PlayLimitsFields value={limits} onChange={setLimits} />
+          </>
         }
       />
       {editor.errors.size > 0 && source === NEW && (

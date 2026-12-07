@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { playLock } from '@/lib/playLimits'
 import type { FormEvent } from 'react'
 import { AppHeader } from '@/app/components/AppHeader'
 import { LeaderboardDialog } from '@/app/components/LeaderboardDialog'
@@ -9,6 +10,8 @@ import { REVIEW_COINS, todaysReview } from '@/lib/review'
 import { LazyGamePlayer } from '@/app/components/LazyGamePlayer'
 import { Link } from '@/app/components/Link'
 import { ShopDialog } from '@/app/components/ShopDialog'
+import { Tour } from '@/app/components/Tour'
+import { STUDENT_TOUR } from '@/app/components/tourSteps'
 import { ReefPage } from '@/app/pages/ReefPage'
 import { useAsync } from '@/app/hooks/useAsync'
 import { ProgressPage } from '@/app/pages/ProgressPage'
@@ -27,6 +30,7 @@ import { cleanName } from '@/lib/names'
 import { setMyName } from '@/lib/profiles'
 import type { Profile } from '@/lib/profiles'
 import { buyCosmetic, equipCosmetic, loadMyCosmetics } from '@/lib/shop'
+import { tourSeen } from '@/lib/tour'
 
 const CLASS_KEY = 'koral:student-class'
 
@@ -258,6 +262,16 @@ export function StudentHome({
     return (sessions.data ?? []).filter((s) => s.game_instance_id === gameId)
   }
 
+  /** Why the game can't be started now ("Closed", ...), or null. Practice is never locked. */
+  function lockOf(game: GameInstance) {
+    return playLock(game, playsOf(game.id).length)
+  }
+
+  function lockOfId(gameId: string) {
+    const game = (games.data ?? []).find((g) => g.id === gameId)
+    return game ? lockOf(game) : null
+  }
+
   function bestScore(gameId: string) {
     const plays = playsOf(gameId)
     if (plays.length === 0) return null
@@ -286,8 +300,18 @@ export function StudentHome({
   const error = classes.error ?? games.error
 
   const classList = classes.data ?? []
+  // First visit to home with a class joined: the walkthrough opens once (Tour in the top bar
+  // replays it).
+  const hasClass = classList.length > 0
+  const [tourAsked, setTouring] = useState(false)
+  const [tourClosed, setTourClosed] = useState(false)
+  const endTour = useCallback(() => {
+    setTouring(false)
+    setTourClosed(true)
+  }, [])
+  const touring = tourAsked || (path === '/' && hasClass && !tourClosed && !tourSeen('student'))
   const allGames = [...(games.data ?? [])].sort(byDueDate)
-  const nextGame = allGames.find((g) => !bestScore(g.id))
+  const nextGame = allGames.find((g) => !bestScore(g.id) && !lockOf(g))
   const shownClass = classList.find((c) => c.id === pickedClass) ?? classList[0]
   const toPlay = (classId: string) =>
     allGames.filter((g) => g.class_id === classId && !bestScore(g.id)).length
@@ -298,13 +322,7 @@ export function StudentHome({
       ? 'Type the code your teacher gave you to join your class.'
       : allGames.length === 0
         ? 'No games yet. Your teacher will add some soon.'
-        : !nextGame
-          ? 'You’ve played every game. Play one again to beat your best.'
-          : nextGame.due_at && isPast(nextGame.due_at)
-            ? `${nextGame.title} was due ${formatShortDate(nextGame.due_at)}. You can still play it.`
-            : nextGame.due_at
-              ? `${nextGame.title} is next. It’s due ${formatShortDate(nextGame.due_at)}.`
-              : `${nextGame.title} is waiting for you.`
+        : 'You’ve played every game. Play one again to beat your best.'
 
   // The reef shop for one of the student's classes (rewards and the reef on).
   const reefClassId = match('/reef/:classId', path)?.classId
@@ -357,11 +375,43 @@ export function StudentHome({
     <div className="app-shell">
       <AppHeader profile={profile} />
       <main className="column student-home">
-        <header className="title-row">
+        <header className="title-row" data-tour="greeting">
           <h1 className="greeting">Hi, {firstName}</h1>
-          <p className="lede">{lede}</p>
-          {days.current >= 2 && <p className="streak-chip">{days.current} days in a row</p>}
+          {/* With a game to play, the big card below says it; otherwise one line says what's next. */}
+          {!nextGame && <p className="lede">{lede}</p>}
+          {days.current >= 2 && (
+            <p className="streak-dots" aria-label={`${days.current} days in a row`}>
+              {Array.from({ length: Math.min(days.current, 7) }, (_, i) => (
+                <span key={i} className="streak-dot" aria-hidden="true" />
+              ))}
+              <span className="streak-count" aria-hidden="true">
+                {days.current}
+              </span>
+            </p>
+          )}
         </header>
+        {nextGame && !classes.loading && (
+          <button
+            type="button"
+            className="play-next"
+            onClick={() => void play(nextGame)}
+            disabled={opening !== null}
+          >
+            <GameCover template={nextGame.template} className="play-next-cover" />
+            <span className="play-next-body">
+              <span className="play-next-label">Play next</span>
+              <span className="play-next-title">{nextGame.title}</span>
+              {nextGame.due_at && (
+                <span className="play-next-due">
+                  {isPast(nextGame.due_at) ? 'Was due' : 'Due'} {formatShortDate(nextGame.due_at)}
+                </span>
+              )}
+              <span className="button button--primary">
+                {opening === nextGame.id ? 'Opening…' : 'Play'}
+              </span>
+            </span>
+          </button>
+        )}
         {profile.name_flagged && <NewNameCard profile={profile} onChanged={onProfileChange} />}
         {joinedMessage && (
           <p className="success" role="status">
@@ -380,7 +430,7 @@ export function StudentHome({
         )}
 
         {(review.data ?? []).length > 0 && (
-          <section className="review-card" aria-labelledby="review-title">
+          <section className="review-card" aria-labelledby="review-title" data-tour="review">
             <h2 className="section-title" id="review-title">
               Today's review
             </h2>
@@ -473,18 +523,19 @@ export function StudentHome({
                   {classGames.length === 0 ? (
                     <p className="empty-state">No games yet. Check back soon!</p>
                   ) : (
-                    <ul className="play-grid">
+                    <ul className="play-grid" data-tour="games">
                       {classGames.map((game) => {
                         const best = bestScore(game.id)
                         // Gentle nudge only: past due and not played yet. Never red.
                         const overdue = !best && game.due_at !== null && isPast(game.due_at)
+                        const lock = lockOf(game)
                         return (
                           <li key={game.id} className="play-item">
                             <button
                               type="button"
                               className="play-card"
                               onClick={() => void play(game)}
-                              disabled={opening !== null}
+                              disabled={opening !== null || lock !== null}
                             >
                               <GameCover template={game.template} className="play-card-cover" />
                               <span className="play-card-body">
@@ -510,12 +561,19 @@ export function StudentHome({
                                       `Best: ${best.score} of ${best.total}`
                                     )}
                                   </span>
-                                  <span className="button button--primary button--small">
-                                    {opening === game.id
-                                      ? 'Opening…'
-                                      : best
-                                        ? 'Play again'
-                                        : 'Play'}
+                                  <span
+                                    className={
+                                      lock
+                                        ? 'play-card-lock'
+                                        : 'button button--primary button--small'
+                                    }
+                                  >
+                                    {lock ??
+                                      (opening === game.id
+                                        ? 'Opening…'
+                                        : best
+                                          ? 'Play again'
+                                          : 'Play')}
                                   </span>
                                 </span>
                               </span>
@@ -557,7 +615,11 @@ export function StudentHome({
             aria-label="Coins and classes"
           >
             {rewardsOn && mine.data && (
-              <section className="panel-tonal rewards-panel" aria-labelledby="coins-title">
+              <section
+                className="panel-tonal rewards-panel"
+                aria-labelledby="coins-title"
+                data-tour="coins"
+              >
                 <h2 className="section-title" id="coins-title">
                   Your coins
                 </h2>
@@ -579,6 +641,15 @@ export function StudentHome({
                 classes.reload()
               }}
             />
+            {hasClass && (
+              <button
+                type="button"
+                className="button button--ghost button--small tour-again"
+                onClick={() => setTouring(true)}
+              >
+                Take the tour
+              </button>
+            )}
           </aside>
         </div>
         {shopOpen && mine.data && (
@@ -625,6 +696,7 @@ export function StudentHome({
           showCoins={playing.showCoins}
           newRound={(onlyIds) => studentRound(playing.gameId, onlyIds, { review: playing.review })}
           practiceIds={playing.practiceIds}
+          playAgainLock={lockOfId(playing.gameId)}
           onSaved={() => {
             sessions.reload()
             practice.reload()
@@ -636,6 +708,7 @@ export function StudentHome({
           }}
         />
       )}
+      {touring && !playing && <Tour id="student" steps={STUDENT_TOUR} onClose={endTour} />}
     </div>
   )
 }

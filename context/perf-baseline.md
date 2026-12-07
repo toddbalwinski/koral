@@ -68,16 +68,20 @@ before the run ended); the others restarted twice.
 
 Same method, 60 s per game. Threshold = 95% of the baseline mean.
 
-| Game          | WebGL avg fps            | Threshold | Canvas avg fps |
-| ------------- | ------------------------ | --------- | -------------- |
-| Target Shoot  | 56.3 / 57.1              | 55.8      | 60.0           |
-| Fish Catch    | 59.6                     | 56.4      | 60.0           |
-| Boat Race     | 58.6                     | 55.8      | 60.0           |
-| Reef Runner   | 49.1                     | 45.0      | 60.0           |
-| Bubble Pop    | 60 (20 s run)            | 56.4      | not measured   |
-| Pearl Drop    | 59.9 (2026-12-02)        | 56.9      | not measured   |
-| Angler Light  | 59.9 (2026-12-02)        | 56.9      | not measured   |
-| Puffer Launch | 59.7 / 59.7 (2026-12-06) | 56.8      | not measured   |
+| Game          | WebGL avg fps                    | Threshold | Canvas avg fps |
+| ------------- | -------------------------------- | --------- | -------------- |
+| Target Shoot  | 56.3 / 57.1                      | 55.8      | 60.0           |
+| Fish Catch    | 59.6                             | 56.4      | 60.0           |
+| Boat Race     | 58.6                             | 55.8      | 60.0           |
+| Reef Runner   | 49.1                             | 45.0      | 60.0           |
+| Bubble Pop    | 60 (20 s run)                    | 56.4      | not measured   |
+| Pearl Drop    | 59.9 (2026-12-02)                | 56.9      | not measured   |
+| Angler Light  | 59.9 (2026-12-02)                | 56.9      | not measured   |
+| Reef Defense  | 59.6 (2026-12-07, tower defense) | 56.7      | not measured   |
+| Puffer Launch | 59.7 / 59.7 (2026-12-06)         | 56.8      | not measured   |
+
+Per-game twists (2026-12-06, 30 s runs): Target Shoot 59.5, Fish Catch 59.6, Boat Race 59.5, Bubble Pop 59.3, all
+above their thresholds and with no errors.
 
 All within 5%. Target Shoot has the least margin now (about 3.5% below its baseline on WebGL); keep its effects as
 they are or cheaper. Reef Runner got faster: the kit's burst replaced its 10-bubble swirl burst.
@@ -132,3 +136,60 @@ scene: buildings (vector Graphics) are hidden outside the camera's view plus a m
 Graphics each frame wherever it is (the full reef was 27.7 fps before); and the 70 plot shelves are baked into 27
 textures (one per district and size) instead of live shapes (the empty world had dropped to 52.5). Invisible
 hit-area rectangles are hidden too; a shape with zero alpha is still drawn.
+
+## Reef Runner art update (2026-12-02)
+
+Same method, Reef Runner only, measured against `main` on the same machine the same day.
+
+| Build (WebGL SwiftShader, 4x throttle) | Avg fps (passes) | Worst in play | p95     |
+| -------------------------------------- | ---------------- | ------------- | ------- |
+| `main` before the update               | 51.8 / 51.7      | 33.4-66.7 ms  | 33.4 ms |
+| Art update                             | 52.3 / 51.7      | 83.3-100 ms   | 33.4 ms |
+| Art update, reduced motion             | 52.2             | 83.3 ms       | 33.4 ms |
+| Art update, default GPU renderer       | 59.9             | 33.4 ms       | 16.8 ms |
+
+Average frame rate is unchanged, and above the >= 45.0 floor. Lessons for the other scenes:
+
+- **Full-screen layers are what cost.** A full-screen vignette dropped the scene to 41.6 fps. The update keeps
+  only two 110 px edge strips. The caustic light is baked into the tiled floor texture, not drawn as its own
+  layer.
+- **One atlas, not many small textures.** Every picture except the tiling floor is drawn into a single canvas
+  atlas (`src/games/reef-runner/art.ts`). With separate textures the scene was 46.5 fps, with stalls the first
+  time each texture was drawn.
+
+One stall remains: a single 83-100 ms frame at the first answer of each game (two long frames 120 ms apart,
+answer then result). A CPU profile shows the main thread idle through it, so it is the software GPU process.
+It is not the swirl, the card dimming, the wake, or the juice texture (each was ruled out by turning it off).
+It is once per game. Check it on a real Chromebook (D5).
+
+## Art update for every game (2026-12-02)
+
+Same method, 40 s per game. `main` and this branch were built into separate folders and measured one after the
+other on the same machine.
+
+| Game (WebGL SwiftShader, 4x throttle) | `main` fps | Branch, first try | Branch, final | Change (final) |
+| ------------------------------------- | ---------- | ----------------- | ------------- | -------------- |
+| Target Shoot                          | 58.2       | 56.6              | 58.5          | +0.5%          |
+| Fish Catch                            | 59.3       | 56.6              | 58.9          | -0.7%          |
+| Boat Race                             | 58.3       | 54.2              | 58.5          | +0.3%          |
+| Reef Runner                           | 50.5       | 50.1              | 50.1          | -0.8%          |
+| Bubble Pop                            | 59.3       | 54.9              | 58.9          | -0.7%          |
+| Pearl Drop                            | 59.6       | 58.7              | 58.7          | -1.5%          |
+| Angler Light                          | 59.6       | 55.2              | 58.0          | -2.7%          |
+
+On the first try, Boat Race, Bubble Pop and Angler Light were 7% slower, over the 5% limit. The cause was layers
+that never move but were drawn every frame: the HUD bar and the prompt panel's shadow (a nine-slice). Painting
+both into the scene's background texture (`paintChrome` in `src/games/shared/art.ts`) fixed it. Boat Race's
+buoys also dropped their per-card shadow. The white prompt panel stays a live object, so effects still draw
+under it (game-design §4.4). Pearl Drop and Reef Runner were not changed by that fix and were not re-measured.
+
+The worst single frame is 67-100 ms in most games on both builds: a one-time stall in the software GPU
+process (see "Reef Runner art update" above).
+
+### Reef Runner reef walls and fish (2026-12-02)
+
+Same method, 60 s passes. The first version (7 wall pieces a side, the edge shading strips, 10 floor
+decorations) ran at 45.0 and 47.0 fps, under the >= 48.0 limit (5% below `main`'s 50.5 measured that day).
+The coral walls are big images, and on software WebGL every pixel drawn costs. The final version has 6 pieces
+a side, drawn smaller, no edge strips (the walls do that job), and 7 floor decorations: **52.0 / 52.4 / 52.2 fps**,
+worst frame 83 ms, p95 33.4 ms. Reduced motion measured 48.1 on the first version, which had more to draw.

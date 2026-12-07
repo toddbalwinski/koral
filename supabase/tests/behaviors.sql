@@ -55,7 +55,7 @@ insert into public.game_instances (id, class_id, content_id, template, title, li
 
 -- Templates and seed data ------------------------------------------------------------------
 do $$ begin
-  assert enum_range(null::public.game_template)::text = '{target-shoot,fish-catch,boat-race,reef-runner,quiz,bubble-pop,pearl-drop,angler-light,puffer-launch}',
+  assert enum_range(null::public.game_template)::text = '{target-shoot,fish-catch,boat-race,reef-runner,quiz,bubble-pop,pearl-drop,angler-light,reef-defense,puffer-launch}',
     'game_template values changed: ' || enum_range(null::public.game_template)::text;
   assert (select count(*) from public.question_bank) >= 500, 'question bank is not seeded';
   assert (select count(*) from public.question_bank where answer is not null and choices = '[]'::jsonb
@@ -63,7 +63,7 @@ do $$ begin
   perform pg_temp.expect_error($q$ insert into public.question_bank (slug, grade_level, subject, topic, prompt, choices, answer_index, answer)
     values ('bad', 3, 'math', 't', 'p', '["a","b"]', 0, '5') $q$, 'question_bank_shape');
   assert not exists (
-    select 1 from generate_series(3, 5) g(grade) cross join unnest(array['math','reading','science','social-studies']) s(subject)
+    select 1 from generate_series(3, 7) g(grade) cross join unnest(array['math','reading','science','social-studies']) s(subject)
     where (select count(*) from public.question_bank q where q.grade_level = g.grade and q.subject = s.subject) < 30
   ), 'a grade/subject has fewer than 30 bank questions';
 end $$;
@@ -216,26 +216,34 @@ begin
   -- Endless: round 1 asks the same questions again; the streak carries on and caps at 3000.
   select * into r from public.submit_answer(s, 'q1', 0, null, 1);
   assert r.points = 2500, 'fourth in a row should score 2500, got ' || r.points;
+  -- The fifth answer is a Big question: its 1000 counts double, then +2000 streak. Five in a row
+  -- with lives on earns a shield.
   select * into r from public.submit_answer(s, 'q2', 1, null, 1);
-  assert r.points = 3000, 'fifth in a row should score 3000, got ' || r.points;
+  assert r.big and r.points = 4000, 'the fifth answer is a big question worth 4000, got ' || r.points;
+  assert r.shield and not r.shielded, 'five in a row should earn a shield';
   select * into r from public.submit_answer(s, 'q3', 2, null, 1);
+  assert not r.big and r.shield, 'only every fifth answer is big; the shield stays';
   assert r.points = 3000, 'the streak bonus should cap at +2000, got ' || r.points;
   -- A retry in the same round returns the original result.
   select * into r from public.submit_answer(s, 'q1', 1, null, 1);
   assert r.is_correct and r.recorded_index = 0 and r.points = 2500, 'a repeat answer must return the original result';
-  -- A wrong answer scores 0, uses a life, and resets the streak.
+  -- A wrong answer scores 0 and resets the streak; the shield takes it, so no life is used.
   select * into r from public.submit_answer(s, 'q1', 1, null, 2);
-  assert not r.is_correct and r.points = 0, 'a wrong answer should score 0';
+  assert not r.is_correct and r.points = 0 and r.shielded and not r.shield, 'the shield should absorb a wrong answer';
+  select * into r from public.submit_answer(s, 'q1', 1, null, 2);
+  assert r.shielded, 'a retry returns the shielded result';
   select * into r from public.submit_answer(s, 'q2', 1, null, 2);
   assert r.points = 1000, 'the streak should reset after a wrong answer, got ' || r.points;
   perform public.submit_answer(s, 'q3', 0, null, 2);
-  -- Two wrong answers used both lives: new answers are refused, retries still work.
-  perform pg_temp.expect_error(format('select * from public.submit_answer(%L, ''q1'', 0, null, 3)', s), 'no lives left');
+  select * into r from public.submit_answer(s, 'q1', 1, null, 3);
+  assert r.big and r.points = 0 and not r.shielded, 'a wrong big question scores 0 and uses a life';
+  -- Two unshielded wrong answers used both lives: new answers are refused, retries still work.
+  perform pg_temp.expect_error(format('select * from public.submit_answer(%L, ''q2'', 1, null, 3)', s), 'no lives left');
   select * into r from public.submit_answer(s, 'q3', 2, null, 2);
   assert r.recorded_index = 0, 'a retry must work after the lives run out';
   -- total grows past the question count when an endless play answers more than that.
   done := public.finish_play(s);
-  assert done.score = 7 and done.total = 9 and done.points = 14000,
+  assert done.score = 7 and done.total = 10 and done.points = 15000,
     'finish_play totals wrong: ' || done.score || '/' || done.total || ' ' || done.points;
 end $$;
 
@@ -250,6 +258,7 @@ begin
   perform public.submit_answer(s, 'q2', 0, null);
   select * into r from public.submit_answer(s, 'q3', 2, null);
   assert r.is_correct and r.points = 1000, 'other templates have no lives or streak bonus, got ' || r.points;
+  assert not r.shield and not r.big, 'no shield without lives';
 end $$;
 reset role;
 
@@ -266,7 +275,7 @@ begin
   perform public.submit_answer(s, 'q3', 2, null, 0);
   perform public.finish_play(s);                    -- Ben: 3/3 correct, 4500 points
   select * into first_row from public.class_leaderboard('9a000000-0000-0000-0000-000000000003') limit 1;
-  assert first_row.student_name = 'Ana P.' and first_row.points = 14000, 'Ana should lead the Reef Runner board on points';
+  assert first_row.student_name = 'Ana P.' and first_row.points = 15000, 'Ana should lead the Reef Runner board on points';
 end $$;
 reset role;
 
@@ -557,6 +566,19 @@ do $$ begin
   assert (select count(*) from public.game_content) = 0, 'students must not read question sets (answer keys)';
   perform pg_temp.expect_error(
     $q$ select public.save_question_set('c1000000-0000-0000-0000-000000000001', 'x', '{}') $q$, 'not found');
+end $$;
+reset role;
+
+-- Grades 3 to 7 (Virginia SOL middle school): a grade 7 class is fine, grade 8 is not.
+select pg_temp.act_as(:teacher) \g /dev/null
+set role authenticated;
+do $$
+declare k uuid;
+begin
+  insert into public.classes (name, grade_level) values ('Seventh', 7) returning id into k;
+  delete from public.classes where id = k;
+  perform pg_temp.expect_error($q$ insert into public.classes (name, grade_level) values ('Eighth', 8) $q$,
+    'classes_grade_level_check');
 end $$;
 reset role;
 
@@ -891,7 +913,7 @@ do $$ begin
     select 1 from public.play_answers pa
     join public.play_sessions ps on ps.id = pa.session_id
     join public.game_instances gi on gi.id = ps.game_instance_id
-    where gi.template::text = 'reef-runner' and pa.is_correct and pa.streak_points <> pa.points - 1000
+    where gi.template::text = 'reef-runner' and pa.is_correct and pa.streak_points <> pa.points - case when pa.big then 2000 else 1000 end
   ), 'Reef Runner streak bonus not stored';
   assert exists (select 1 from public.play_answers where streak_points = 2000),
     'the capped streak bonus (+2000) should be stored';
@@ -899,8 +921,8 @@ do $$ begin
   assert not exists (
     select 1 from public.play_answers
     where speed_points is not null
-      and points - speed_points - streak_points not in (case when is_correct then 1000 else 0 end,
-                                                        case when is_correct then 500 else 0 end)
+      and (points - streak_points) / case when big then 2 else 1 end - speed_points / case when big then 2 else 1 end
+        not in (case when is_correct then 1000 else 0 end, case when is_correct then 500 else 0 end)
   ), 'points must split into base + speed + streak';
   assert not exists (select 1 from public.play_answers where speed_points is null or streak_points is null),
     'new answers always store their points split';
@@ -1881,6 +1903,211 @@ do $$ begin
     'a released draft no longer counts toward the day';
 end $$;
 
+-- Set labels and the teacher question bank ---------------------------------------------------
+\set tom '''66666666-6666-6666-6666-666666666666'''
+\set labelled '''c1000000-0000-0000-0000-0000000000d1'''
+insert into auth.users (id, email, raw_user_meta_data) values (:tom, 'tom@test', '{"full_name":"Tom Other"}');
+update public.profiles set role = 'teacher' where id = :tom;
+insert into public.game_content (id, teacher_id, title, question_set) values (:labelled, :teacher, 'Labelled',
+  '{"version":1,"title":"Labelled","gradeLevel":3,"questions":[{"id":"l1","prompt":"a","choices":["x","y"],"answerIndex":0}]}');
+
+select pg_temp.act_as(:teacher) \g /dev/null
+set role authenticated;
+do $$
+declare
+  new_id uuid;
+begin
+  perform public.label_question_set('c1000000-0000-0000-0000-0000000000d1', 'math', array['fractions', 'unit 3']);
+  assert (select subject = 'math' and tags = array['fractions', 'unit 3'] from public.game_content
+    where id = 'c1000000-0000-0000-0000-0000000000d1'), 'labels saved';
+  perform pg_temp.expect_error($q$ select public.label_question_set('c1000000-0000-0000-0000-0000000000d1', 'art', null) $q$, 'game_content_subject_check');
+  perform pg_temp.expect_error($q$ select public.label_question_set('c1000000-0000-0000-0000-0000000000d1', null,
+    array['a','b','c','d','e','f']) $q$, 'game_content_tags_check');
+  perform pg_temp.expect_error($q$ select public.label_question_set('c1000000-0000-0000-0000-0000000000d1', null,
+    array[' padded']) $q$, 'game_content_tags_check');
+end $$;
+reset role;
+
+-- A played set keeps its labels when saving makes a new version.
+insert into public.play_sessions (game_instance_id, student_id, total, content_id)
+  values (:untimed, :ana, 1, :labelled);
+select pg_temp.act_as(:teacher) \g /dev/null
+set role authenticated;
+do $$
+declare
+  new_id uuid;
+begin
+  new_id := public.save_question_set('c1000000-0000-0000-0000-0000000000d1', 'Labelled 2',
+    '{"version":1,"title":"Labelled 2","gradeLevel":3,"questions":[{"id":"l2","prompt":"b","choices":["x","y"],"answerIndex":1}]}');
+  assert new_id <> 'c1000000-0000-0000-0000-0000000000d1', 'a played set gets a new version';
+  assert (select subject = 'math' and tags = array['fractions', 'unit 3'] from public.game_content where id = new_id),
+    'the new version keeps the labels';
+  perform pg_temp.expect_error($q$ select public.label_question_set('c1000000-0000-0000-0000-0000000000d1', 'math', null) $q$,
+    'not found');
+end $$;
+reset role;
+
+select pg_temp.act_as(:tom) \g /dev/null
+set role authenticated;
+do $$ begin
+  perform pg_temp.expect_error($q$ select public.label_question_set('c1000000-0000-0000-0000-000000000001', 'math', null) $q$,
+    'not found');
+end $$;
+reset role;
+
+-- Saving, sharing and reading saved questions.
+select pg_temp.act_as(:teacher) \g /dev/null
+set role authenticated;
+do $$ begin
+  insert into public.teacher_questions (question, grade_level, subject, tags)
+    values ('{"id":"m1","prompt":"Mine only","choices":["a","b"],"answerIndex":0}', 3, 'math', '{}');
+  insert into public.teacher_questions (question, grade_level, subject, tags, shared)
+    values ('{"id":"s1","prompt":"Shared one","choices":["a","b"],"answerIndex":1}', 3, 'science', array['rocks'], true);
+  assert (select count(*) from public.teacher_questions) = 2, 'a teacher reads their own questions';
+  update public.teacher_questions set tags = array['mine'] where question ->> 'prompt' = 'Mine only';
+  assert (select tags = array['mine'] from public.teacher_questions where question ->> 'prompt' = 'Mine only'),
+    'a teacher relabels their question';
+  perform pg_temp.expect_error($q$ update public.teacher_questions set question = '{"prompt":"x"}' $q$, 'permission denied');
+  perform pg_temp.expect_error($q$ insert into public.teacher_questions (question) values ('{"prompt":""}') $q$,
+    'teacher_questions_question_check');
+  perform pg_temp.expect_error($q$ insert into public.teacher_questions (teacher_id, question)
+    values ('66666666-6666-6666-6666-666666666666', '{"prompt":"x"}') $q$, 'row-level security');
+end $$;
+reset role;
+
+select pg_temp.act_as(:tom) \g /dev/null
+set role authenticated;
+do $$ begin
+  assert (select count(*) from public.teacher_questions) = 1
+    and (select question ->> 'prompt' from public.teacher_questions) = 'Shared one',
+    'another teacher reads only the shared question';
+  update public.teacher_questions set shared = false;
+  delete from public.teacher_questions;
+end $$;
+reset role;
+do $$ begin
+  assert (select count(*) from public.teacher_questions where shared) = 1,
+    'another teacher can''t unshare or delete someone else''s question';
+end $$;
+
+select pg_temp.act_as(:ana) \g /dev/null
+set role authenticated;
+do $$ begin
+  assert (select count(*) from public.teacher_questions) = 0, 'students never read saved questions (answer keys)';
+  perform pg_temp.expect_error($q$ insert into public.teacher_questions (question) values ('{"prompt":"x"}') $q$,
+    'row-level security');
+end $$;
+reset role;
+
+set role anon;
+do $$ begin
+  perform pg_temp.expect_error('select count(*) from public.teacher_questions', 'permission denied');
+end $$;
+reset role;
+
+-- Deleting a teacher removes their saved questions.
+do $$ begin
+  insert into public.teacher_questions (teacher_id, question) values ('66666666-6666-6666-6666-666666666666', '{"prompt":"x"}');
+  delete from auth.users where id = '66666666-6666-6666-6666-666666666666';
+  assert not exists (select 1 from public.teacher_questions where teacher_id = '66666666-6666-6666-6666-666666666666'),
+    'saved questions go with the teacher';
+end $$;
+
+-- Slow-mo: 3 right in a row in a timed game gives the next question 1.5x the time --------------
+insert into public.game_content (id, teacher_id, title, question_set) values ('c4000000-0000-0000-0000-000000000004', :teacher, 'Four',
+  '{"version":1,"title":"Four","gradeLevel":3,"questions":[
+    {"id":"q1","prompt":"a","choices":["x","y"],"answerIndex":0},
+    {"id":"q2","prompt":"b","choices":["x","y"],"answerIndex":0},
+    {"id":"q3","prompt":"c","choices":["x","y"],"answerIndex":0},
+    {"id":"q4","prompt":"d","choices":["x","y"],"answerIndex":0}]}');
+insert into public.game_instances (id, class_id, content_id, template, title, speed_bonus, time_limit_seconds)
+  values ('9a000000-0000-0000-0000-000000000044', :klass, 'c4000000-0000-0000-0000-000000000004', 'fish-catch', 'Four', true, 10);
+select pg_temp.act_as(:ana) \g /dev/null
+set role authenticated;
+do $$
+declare
+  s uuid := public.start_play('9a000000-0000-0000-0000-000000000044');
+  r record;
+begin
+  select * into r from public.submit_answer(s, 'q1', 0, 0);
+  assert not r.slowmo, 'one right answer earns no slow-mo';
+  perform public.submit_answer(s, 'q2', 0, 0);
+  select * into r from public.submit_answer(s, 'q3', 0, 0);
+  assert r.slowmo, 'three right in a row earn slow-mo';
+  select * into r from public.submit_answer(s, 'q3', 1, 0);
+  assert r.slowmo, 'a retry returns the slow-mo state';
+  -- 10 s into a slowed 15 s window: 1000 * (1 - (10/15) / 2) = 667, where 10 s would give 500.
+  select * into r from public.submit_answer(s, 'q4', 0, 10000);
+  assert r.points = 667 and not r.slowmo, 'the slowed question uses the longer window, got ' || r.points;
+end $$;
+do $$
+declare
+  s uuid := public.start_play('9a000000-0000-0000-0000-000000000002');
+  r record;
+begin
+  perform public.submit_answer(s, 'q1', 1, null);
+  perform public.submit_answer(s, 'q2', 0, null);
+  select * into r from public.submit_answer(s, 'q3', 2, null);
+  assert not r.slowmo, 'untimed games have no slow-mo';
+end $$;
+reset role;
+
+-- Availability window and attempt limit (practice is never limited) --------------------------------
+update public.game_instances set max_attempts = (
+  select count(*) from public.play_sessions ps
+  where ps.game_instance_id = '9a000000-0000-0000-0000-000000000001' and ps.student_id = :ana
+    and ps.practice_ids is null and ps.completed_at is not null
+) where id = '9a000000-0000-0000-0000-000000000001';
+select pg_temp.act_as(:ana) \g /dev/null
+set role authenticated;
+do $$ begin
+  perform pg_temp.expect_error($q$ select public.start_play('9a000000-0000-0000-0000-000000000001') $q$, 'no tries left');
+  perform public.start_play('9a000000-0000-0000-0000-000000000001', array['q1']);
+end $$;
+reset role;
+update public.game_instances set max_attempts = null, opens_at = now() + interval '1 day'
+where id = '9a000000-0000-0000-0000-000000000001';
+select pg_temp.act_as(:ana) \g /dev/null
+set role authenticated;
+do $$ begin
+  perform pg_temp.expect_error($q$ select public.start_play('9a000000-0000-0000-0000-000000000001') $q$, 'not open yet');
+end $$;
+reset role;
+update public.game_instances set opens_at = null, closes_at = now() - interval '1 minute'
+where id = '9a000000-0000-0000-0000-000000000001';
+select pg_temp.act_as(:ana) \g /dev/null
+set role authenticated;
+do $$ begin
+  perform pg_temp.expect_error($q$ select public.start_play('9a000000-0000-0000-0000-000000000001') $q$, 'is closed');
+  perform public.start_play('9a000000-0000-0000-0000-000000000001', array['q1']);
+end $$;
+reset role;
+update public.game_instances set closes_at = null where id = '9a000000-0000-0000-0000-000000000001';
+do $$ begin
+  perform pg_temp.expect_error($q$ update public.game_instances set opens_at = now(), closes_at = now() - interval '1 day' where id = '9a000000-0000-0000-0000-000000000001' $q$, 'game_instances_window');
+  perform pg_temp.expect_error($q$ update public.game_instances set max_attempts = 0 where id = '9a000000-0000-0000-0000-000000000001' $q$, 'game_instances_max_attempts');
+end $$;
+
+-- Two plays started together can't both finish past the limit (checked again as a play finishes).
+update public.game_instances set max_attempts = 1 + (
+  select count(*) from public.play_sessions ps
+  where ps.game_instance_id = '9a000000-0000-0000-0000-000000000001' and ps.student_id = :ana
+    and ps.practice_ids is null and ps.completed_at is not null
+) where id = '9a000000-0000-0000-0000-000000000001';
+select pg_temp.act_as(:ana) \g /dev/null
+set role authenticated;
+do $$
+declare
+  a uuid := public.start_play('9a000000-0000-0000-0000-000000000001');
+  b uuid := public.start_play('9a000000-0000-0000-0000-000000000001');
+begin
+  perform public.finish_play(a);
+  perform pg_temp.expect_error(format('select public.finish_play(%L)', b), 'no tries left');
+  perform public.finish_play(public.start_play('9a000000-0000-0000-0000-000000000001', array['q1']));
+end $$;
+reset role;
+update public.game_instances set max_attempts = null where id = '9a000000-0000-0000-0000-000000000001';
+
 -- Puffer Launch: a teacher creates the game (as the app does, through RLS), a student plays it ----
 select pg_temp.act_as(:teacher) \g /dev/null
 set role authenticated;
@@ -1920,6 +2147,12 @@ do $$ begin
   assert has_function_privilege('authenticated', 'public.in_class(uuid)', 'execute')
     and has_function_privilege('authenticated', 'public.is_teacher()', 'execute'),
     'signed-in users still need the RLS helpers for policies';
+end $$;
+
+-- game_is_mine() is only for the security-definer functions that run as the owner.
+do $$ begin
+  assert not has_function_privilege('authenticated', 'public.game_is_mine(uuid)', 'execute'),
+    'signed-in users must not call game_is_mine directly';
 end $$;
 
 \echo All database checks passed.

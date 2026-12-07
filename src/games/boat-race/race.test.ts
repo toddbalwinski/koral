@@ -42,4 +42,10 @@ describe('boat race pacing', () => {
       for (let q = 0; q < n; q++) expect(computerGain(2, q, n) * n).toBeLessThan(1)
     }
   })
+
+  it('pushes the rivals harder while the player is on a streak, capped at three', () => {
+    const calm = computerGain(0, 2, 10)
+    expect(computerGain(0, 2, 10, 2)).toBeCloseTo(calm + 0.008)
+    expect(computerGain(0, 2, 10, 9)).toBeCloseTo(computerGain(0, 2, 10, 3))
+  })
 })

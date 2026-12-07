@@ -39,6 +39,55 @@ describe('previewRound', () => {
     expect(await round.finish()).toMatchObject({ score: 3, total: 3, points: 4500 })
   })
 
+  it('doubles every fifth answer and shields a wrong answer after five in a row, like the server', async () => {
+    const round = previewRound(questionSet, reef)
+    const results = []
+    for (let r = 0; r < 3; r++) {
+      results.push(await round.grade({ questionId: 'q1', choiceIndex: 1, round: r }))
+      results.push(await round.grade({ questionId: 'q2', choiceIndex: 0, round: r }))
+    }
+    expect(results.map((x) => x.points)).toEqual([1000, 1500, 2000, 2500, 4000, 3000])
+    expect(results[4]).toMatchObject({ big: true, shield: true })
+    // Two wrong answers: the shield takes the first, the second uses a life; one life left.
+    const first = await round.grade({ questionId: 'q1', choiceIndex: 0, round: 3 })
+    expect(first).toMatchObject({ shielded: true, shield: false })
+    const second = await round.grade({ questionId: 'q2', choiceIndex: 1, round: 3 })
+    expect(second.shielded).toBe(false)
+    await expect(round.grade({ questionId: 'q1', choiceIndex: 1, round: 4 })).resolves.toBeTruthy()
+  })
+
+  it('gives the next question more time after 3 right in a timed game, like the server', async () => {
+    const four: QuestionSet = {
+      ...questionSet,
+      questions: [1, 2, 3, 4].map((n) => ({
+        id: `q${n}`,
+        prompt: 'p',
+        choices: ['a', 'b'],
+        answerIndex: 0,
+      })),
+    }
+    const timed = {
+      ...reef,
+      template: 'fish-catch',
+      endless: false,
+      speed_bonus: true,
+      time_limit_seconds: 10,
+    } as const
+    const round = previewRound(four, timed)
+    const slow = []
+    for (const id of ['q1', 'q2', 'q3']) {
+      slow.push((await round.grade({ questionId: id, choiceIndex: 0, elapsedMs: 0 })).slowmo)
+    }
+    expect(slow).toEqual([false, false, true])
+    // 10 s into a 15 s window instead of 10 s: 667 points, not 500.
+    const fourth = await round.grade({ questionId: 'q4', choiceIndex: 0, elapsedMs: 10_000 })
+    expect(fourth).toMatchObject({ points: 667, slowmo: false })
+    // Reef Runner has no timer, so no slow-mo.
+    const reefRound = previewRound(four, reef)
+    for (const id of ['q1', 'q2']) await reefRound.grade({ questionId: id, choiceIndex: 0 })
+    expect((await reefRound.grade({ questionId: 'q3', choiceIndex: 0 })).slowmo).toBe(false)
+  })
+
   it('returns the original result for a retry in the same round', async () => {
     const round = previewRound(questionSet, reef)
     await round.grade({ questionId: 'q1', choiceIndex: 0 })

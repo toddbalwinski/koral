@@ -28,6 +28,7 @@ const TEMPLATES: GameTemplateId[] = [
   'bubble-pop',
   'pearl-drop',
   'angler-light',
+  'reef-defense',
   'puffer-launch',
 ]
 const TIMED: GameTemplateId[] = [
@@ -37,6 +38,7 @@ const TIMED: GameTemplateId[] = [
   'bubble-pop',
   'pearl-drop',
   'angler-light',
+  'reef-defense',
   'puffer-launch',
 ]
 
