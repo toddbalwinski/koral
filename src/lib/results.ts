@@ -106,8 +106,9 @@ const rankValue = (play: FinishedPlay, rankBy: RankBy): number =>
   rankBy === 'points' ? (play.points ?? 0) : ratio(play)
 
 /**
- * Each student's best play (highest percent or points, most recent on ties) and most
- * recent play of one game. Class accuracy uses best plays; the grid uses most recent.
+ * Each student's best play (highest percent or points, earliest on ties, like
+ * class_leaderboard(), so both show the same play) and most recent play of one game. Class
+ * accuracy uses best plays; the grid uses most recent.
  * Use the same `rankBy` the leaderboard uses: points when the game has a speed bonus.
  */
 export function pickPlays(plays: readonly FinishedPlay[], rankBy: RankBy = 'percent') {
@@ -118,7 +119,7 @@ export function pickPlays(plays: readonly FinishedPlay[], rankBy: RankBy = 'perc
     if (
       !currentBest ||
       rankValue(play, rankBy) > rankValue(currentBest, rankBy) ||
-      (rankValue(play, rankBy) === rankValue(currentBest, rankBy) && isNewer(play, currentBest))
+      (rankValue(play, rankBy) === rankValue(currentBest, rankBy) && isNewer(currentBest, play))
     ) {
       best.set(play.student_id, play)
     }

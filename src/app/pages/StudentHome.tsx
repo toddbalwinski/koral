@@ -17,7 +17,7 @@ import { useAsync } from '@/app/hooks/useAsync'
 import { ProgressPage } from '@/app/pages/ProgressPage'
 import { StudyPage } from '@/app/pages/StudyPage'
 import { match, navigate, usePath } from '@/app/router'
-import { GAME_TEMPLATES } from '@/games/templates'
+import { templateInfo } from '@/games/templates'
 import { joinClass, listClasses } from '@/lib/classes'
 import { byDueDate, formatShortDate, isPast } from '@/lib/dates'
 import { errorMessage } from '@/lib/errors'
@@ -541,7 +541,7 @@ export function StudentHome({
                               <span className="play-card-body">
                                 <span className="play-card-title">{game.title}</span>
                                 <span className="play-card-meta">
-                                  {GAME_TEMPLATES[game.template].name}
+                                  {templateInfo(game.template).name}
                                   {game.due_at &&
                                     !overdue &&
                                     ` · Due ${formatShortDate(game.due_at)}`}
@@ -555,7 +555,7 @@ export function StudentHome({
                                       </span>
                                     ) : !best ? (
                                       'Not played yet'
-                                    ) : GAME_TEMPLATES[game.template].scoring === 'points' ? (
+                                    ) : templateInfo(game.template).scoring === 'points' ? (
                                       `Best: ${bestPoints(game.id).toLocaleString()} points`
                                     ) : (
                                       `Best: ${best.score} of ${best.total}`

@@ -1,7 +1,7 @@
 import { Link } from '@/app/components/Link'
 import { StarGlyph } from '@/app/components/StarGlyph'
 import { ColumnChart } from '@/app/components/teacher/ColumnChart'
-import { GAME_TEMPLATES } from '@/games/templates'
+import { templateInfo } from '@/games/templates'
 import { formatShortDate } from '@/lib/dates'
 import type { FinishedPlay, GameInstance } from '@/lib/games'
 import { badges } from '@/lib/badges'
@@ -158,9 +158,7 @@ export function ProgressPage({
                     <tr key={game.id}>
                       <td>
                         {game.title}
-                        <span className="table-sub muted">
-                          {GAME_TEMPLATES[game.template].name}
-                        </span>
+                        <span className="table-sub muted">{templateInfo(game.template).name}</span>
                       </td>
                       <td className="num">{gamePlays.length}</td>
                       <td className="num">
