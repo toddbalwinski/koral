@@ -2,6 +2,19 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Virginia SOL bank and practice tests - `sol-bank`
+
+- The bank has 1,049 questions (was 651): grades 6 and 7 in every subject (math strands NS, CE, MG, PS, PFA; English
+  RV, RL, RI, LU; Science 6 and Life Science; US History 1865-present and Civics and Economics), plus Virginia
+  social studies for grades 3-5 (ancient civilizations, Virginia Studies, USI exploration). Topics name their SOL
+  strand. Math answers come from new generators (integers, ratios, percents, exponents, one- and two-step
+  equations, proportions, mean). Migration `20261206000006_question_bank_update.sql`.
+- The questions are original. VDOE's released tests may be copied by Virginia public school educators for
+  non-commercial classroom use, which doesn't cover a bank every teacher shares; a teacher can still import a
+  released test into their own class with the worksheet tool.
+- **SOL practice test:** in the bank picker, pick a grade and subject and "SOL practice test (20)" selects one
+  question per strand in turn (`practiceTest()`, unit tested; the smoke test adds one).
+
 ## Grades 6 and 7 - `grades-6-7`
 
 - Classes, the question bank and saved questions accept grades 3-7 (migration `20261206000005_grades_6_7.sql`;

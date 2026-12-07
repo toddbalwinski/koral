@@ -90,3 +90,31 @@ export function topicsFor(
     .map(([topic, count]) => ({ topic, count }))
     .sort((a, b) => a.topic.localeCompare(b.topic))
 }
+
+/** Questions in an SOL practice test (a round, not a full-length SOL test). */
+export const PRACTICE_TEST_SIZE = 20
+
+/**
+ * An SOL practice test for one grade and subject: one question from each topic in turn (the SOL
+ * strands named in the topic, e.g. "Percents (SOL 6.NS)"), so every strand is covered before any
+ * topic gives a second question.
+ */
+export function practiceTest(
+  bank: readonly BankQuestion[],
+  grade: GradeLevel,
+  subject: BankSubject,
+  size = PRACTICE_TEST_SIZE,
+): BankQuestion[] {
+  const byTopic = new Map<string, BankQuestion[]>()
+  for (const q of bank) {
+    if (q.gradeLevel === grade && q.subject === subject) {
+      byTopic.set(q.topic, [...(byTopic.get(q.topic) ?? []), q])
+    }
+  }
+  const topics = [...byTopic.values()]
+  const out: BankQuestion[] = []
+  for (let round = 0; out.length < size && topics.some((qs) => round < qs.length); round++) {
+    for (const qs of topics) if (round < qs.length && out.length < size) out.push(qs[round])
+  }
+  return out
+}

@@ -812,6 +812,20 @@ try {
         6,
       "a teacher adds another teacher's shared question",
     )
+    // An SOL practice test: grade 6 math, one question per SOL strand in turn.
+    if (!(await picker.isVisible())) {
+      await page.getByRole('button', { name: 'From the question bank' }).click()
+    }
+    await picker.getByRole('button', { name: 'Koral bank' }).click()
+    await picker.getByLabel('Grade').selectOption('6')
+    await picker.getByLabel('Subject').selectOption('math')
+    await picker.getByRole('button', { name: /SOL practice test/ }).click()
+    await picker.getByRole('button', { name: 'Add 4 questions to my set' }).click()
+    check(
+      (await page.getByRole('navigation', { name: 'Questions' }).getByRole('listitem').count()) ===
+        10,
+      'a teacher adds an SOL practice test from the bank',
+    )
     await page.getByRole('button', { name: 'Done' }).click()
     check(errors.length === 0, `no page errors (${errors.join('; ')})`)
     await context.close()

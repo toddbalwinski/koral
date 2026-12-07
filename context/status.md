@@ -19,8 +19,8 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
 - Build question sets in a full-screen **question builder**: a sidebar lists every question with what it still needs
   and jumps to it; each question folds to one line. Question types: multiple choice, true/false, fill in the blank
   with a word bank, fill in the blank by typing (1-5 accepted answers), a number answer ("3/4" = "0.75"), and pick
-  all that apply, put in order, and matching. Start from a sample, or add from the **question bank** (651 labelled questions, including
-  typed-number arithmetic, grades 3-5; filter by grade, subject, topic, or search). Added questions are editable copies.
+  all that apply, put in order, and matching. Start from a sample, or add from the **question bank** (1,049 labelled questions, including
+  typed-number arithmetic, grades 3-7 with Virginia SOL topics, and an SOL practice test button; filter by grade, subject, topic, or search). Added questions are editable copies.
 - Give a set a subject and tags (only the teacher sees them; New game groups sets by subject). **Save to bank** keeps
   any question in the teacher's own bank, which they can share with every Koral teacher; the bank picker shows Koral's
   bank, My questions, and Shared by teachers.

@@ -276,4 +276,34 @@ What is the highest court in the United States? | the Supreme Court | Congress |
     kind: 'number',
     generate: () => multiDigitMultiplication(12, 45),
   },
+  {
+    subject: 'social-studies',
+    topic: 'Virginia Studies: geography and First Peoples (SOL VS)',
+    lines: `
+The capital of Virginia is | Richmond | Jamestown | Norfolk | Williamsburg
+Virginia's five regions include the Coastal Plain, Piedmont, Blue Ridge, Valley and Ridge, and | Appalachian Plateau | Great Plains | Rocky Mountains | Sahara
+The Coastal Plain is also called | Tidewater | the Piedmont | the Valley | the Plateau
+The largest body of water on Virginia's coast is the | Chesapeake Bay | Lake Erie | Gulf of Mexico | Hudson Bay
+The Powhatan people lived in the | Coastal Plain | Appalachian Plateau | Blue Ridge only | Great Plains
+The Monacan people lived in the | Piedmont | Atlantic Ocean | Chesapeake Bay | Rocky Mountains
+The fall line is where rivers have | waterfalls and rapids | no water | frozen ice | salt water only
+The Shenandoah Valley is in the | Valley and Ridge region | Coastal Plain | Chesapeake Bay | Piedmont only
+`,
+  },
+  {
+    subject: 'social-studies',
+    topic: 'Virginia Studies: Jamestown to the Revolution (SOL VS)',
+    lines: `
+Jamestown was founded in | 1607 | 1776 | 1492 | 1865
+Jamestown was the first permanent | English settlement in North America | Spanish fort | French city | Dutch farm
+The Virginia Company of London sent settlers to | make a profit | find dinosaurs | build a railroad | start a school
+Captain John Smith made the rule | "He that will not work shall not eat" | "Give me liberty" | "We the People" | "Remember the Alamo"
+Pocahontas was the daughter of | Chief Powhatan | John Rolfe | King James | George Washington
+John Rolfe grew a cash crop that saved Jamestown: | tobacco | cotton | wheat | rice
+The capital of Virginia moved from Jamestown to | Williamsburg | Boston | Philadelphia | New York
+Patrick Henry said | "Give me liberty or give me death!" | "I have a dream" | "Four score and seven years ago" | "Ask not what your country can do for you"
+The final major battle of the Revolution was won at | Yorktown | Jamestown | Bunker Hill | Gettysburg
+Thomas Jefferson wrote the | Declaration of Independence | Gettysburg Address | Emancipation Proclamation | Bill of Rights
+`,
+  },
 ]

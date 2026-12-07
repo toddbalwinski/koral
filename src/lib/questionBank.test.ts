@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { filterBank, topicsFor } from '@/lib/questionBank'
+import { filterBank, practiceTest, topicsFor } from '@/lib/questionBank'
 import type { BankQuestion } from '@/lib/questionBank'
 import { questionSetIssues } from '@/lib/questionSet'
 import { addBankQuestions, draftToCandidate, emptyDraft } from '@/lib/questionSetDraft'
@@ -54,6 +54,28 @@ describe('question bank helpers', () => {
       { topic: 'Weather', count: 1 },
     ])
     expect(topicsFor(bank, null, 'math')).toEqual([{ topic: 'Fractions', count: 2 }])
+  })
+})
+
+describe('practiceTest', () => {
+  const many: BankQuestion[] = ['A', 'B', 'C'].flatMap((topic) =>
+    Array.from({ length: topic === 'C' ? 2 : 10 }, (_, i) => ({
+      ...bank[0],
+      id: `${topic}${i}`,
+      gradeLevel: 6 as const,
+      topic: `${topic} (SOL 6.NS)`,
+    })),
+  )
+
+  it('takes one question from each topic in turn, up to the size', () => {
+    const test = practiceTest(many, 6, 'math', 7)
+    expect(test.map((q) => q.id)).toEqual(['A0', 'B0', 'C0', 'A1', 'B1', 'C1', 'A2'])
+  })
+
+  it('stops when the grade and subject run out, and ignores other grades', () => {
+    expect(practiceTest(many, 6, 'math', 50)).toHaveLength(22)
+    expect(practiceTest(many, 7, 'math')).toEqual([])
+    expect(practiceTest(many, 6, 'reading')).toEqual([])
   })
 })
 

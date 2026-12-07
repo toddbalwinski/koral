@@ -2,7 +2,14 @@ import { useMemo, useState } from 'react'
 import { SavedQuestionList } from '@/app/components/teacher/SavedQuestionList'
 import { useAsync } from '@/app/hooks/useAsync'
 import { errorMessage } from '@/lib/errors'
-import { BANK_SUBJECTS, filterBank, listQuestionBank, topicsFor } from '@/lib/questionBank'
+import {
+  BANK_SUBJECTS,
+  filterBank,
+  listQuestionBank,
+  practiceTest,
+  PRACTICE_TEST_SIZE,
+  topicsFor,
+} from '@/lib/questionBank'
 import type { BankQuestion, BankSubject } from '@/lib/questionBank'
 import { GRADE_LEVELS } from '@/lib/types'
 import type { GradeLevel, Question } from '@/lib/types'
@@ -65,6 +72,14 @@ export function QuestionBankPicker({
     if (next.has(id)) next.delete(id)
     else next.add(id)
     setPicked(next)
+  }
+
+  /** Selects an SOL practice test for the grade and subject: one question per strand in turn. */
+  function pickPracticeTest() {
+    if (grade === null || subject === null || !all) return
+    setTopic(null)
+    setSearch('')
+    setPicked(new Set(practiceTest(all, grade, subject).map((q) => q.id)))
   }
 
   function selectShown() {
@@ -176,6 +191,19 @@ export function QuestionBankPicker({
                   disabled={shown.length === 0}
                 >
                   Select all {shown.length} shown
+                </button>
+                <button
+                  type="button"
+                  className="button button--secondary button--small"
+                  onClick={pickPracticeTest}
+                  disabled={grade === null || subject === null}
+                  title={
+                    grade === null || subject === null
+                      ? 'Pick a grade and a subject first'
+                      : undefined
+                  }
+                >
+                  SOL practice test ({PRACTICE_TEST_SIZE})
                 </button>
                 <button
                   type="button"
