@@ -118,6 +118,11 @@ so nobody earns by skill instead of learning (decided 2026-12-07). Their rules l
   Fish kinds arrive over the waves: fast pink ones, red ones that split in two, armoured eels, and a pufferfish
   boss every fifth wave. Until a player taps a pad, pearls build darts and upgrades by themselves (keyboard play).
   Reduced motion keeps the swimming (it is the game) but drops shots, rings, pops and the pearl's flight.
+- **Reef Runner** (plays like the lane runners kids know): after a gate's reading time, pearls to collect and
+  eels or pufferfish to dodge come out from under the gate and down the lanes, until the gate is 90 px from the
+  turtle. A pearl adds one to the run's count, a hazard knocks one loose (never below 0); the finish line says how
+  many were collected. Rules in `reef-runner/pickups.ts`, art from the Kenney Fish Pack. Reduced motion keeps
+  them moving (they are the game) but drops the pop and the turtle's blink.
 
 Not built: a bullseye zone (games don't know the right answer until it's graded), a ghost of your best run
 (needs the best run's answers), and the right bubble escaping (same reason as the bullseye).

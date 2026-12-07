@@ -32,8 +32,8 @@ import {
   within,
 } from '@/games/reef-defense/defense'
 import type { FishKind, PadState, TowerKind } from '@/games/reef-defense/defense'
-import type { ART } from '@/games/reef-defense/art'
-import { artKey, loadArt } from '@/games/reef-defense/art'
+import type { ART } from '@/games/shared/kenney'
+import { artKey, loadArt } from '@/games/shared/kenney'
 
 /** The prompt panel (its shadow is painted into the background). */
 const PROMPT = { x: WIDTH / 2, y: 66, width: 760, height: 92, depth: 6 }

@@ -32,7 +32,7 @@ Server grades answers (RPCs in supabase/migrations); scenes only emit `answer` e
   background per scene with `paintSea`, everything else in one atlas with `buildAtlas` and its `KIT` frames, and
   `addPromptPanel` / `addHud` for the shared prompt panel and HUD bar); scenes import from there
   instead of redefining them. Real art is Kenney CC0 sprites in `src/games/assets/kenney/` (bundled; copy in only the
-  images a game uses, renamed, and add the pack to `CREDITS.md`); a game loads them in `preload()` (see `reef-defense/art.ts`). `src/lib/` Supabase access + shared types. `database.types.ts` is generated from the migrations (`npm run types:gen`; CI fails when it's stale).
+  images a game uses, renamed, and add the pack to `CREDITS.md`); a game loads them in `preload()` (`shared/kenney.ts`: `loadArt(scene, names)`, `artKey(name)`). `src/lib/` Supabase access + shared types. `database.types.ts` is generated from the migrations (`npm run types:gen`; CI fails when it's stale).
 - `supabase/migrations/` schema + RLS. Change schema via a new migration, then run `npm run types:gen` (with `DATABASE_URL` set to a database after `npm run test:db`) and commit the result. Generated types make every RPC argument non-null: pass `null` explicitly (cast, with a comment) rather than leaving a key out, since an omitted argument without a SQL default matches no function.
 
 ## Rules
