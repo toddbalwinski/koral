@@ -1,6 +1,6 @@
 # Koral
 
-Game platform for educators (grades 3–5): teachers turn worksheets into Phaser games; students join classes by code and play. Capstone project.
+Game platform for educators (grades 3–7; Virginia SOL-aligned bank): teachers turn worksheets into Phaser games; students join classes by code and play. Capstone project.
 
 Stack: Vite + React 19 + TypeScript, Phaser 4 (lazy-loaded), Supabase (auth, Postgres + RLS).
 Server grades answers (RPCs in supabase/migrations); scenes only emit `answer` events and wait for `answer-result`. See target-shoot scene as the reference.
@@ -39,6 +39,7 @@ Server grades answers (RPCs in supabase/migrations); scenes only emit `answer` e
 - Pages are lazy per visitor (`App.tsx`): don't import `TeacherDashboard`, `StudentHome`, `LandingPage` or
   `SignInPage` eagerly from shared code, or they rejoin the main bundle (~450 kB; check `npm run build`).
 - Phaser stays out of the main bundle: import `@/games/startGame` only from lazy code; UI uses `@/games/templates`. Modules the UI imports eagerly (`EventBus.ts`, `reef-world/plots.ts`, `sound.ts`) may only `import type` from `phaser`.
+- Grades: `GRADE_LEVELS` (3-7) in `src/lib/types.ts`, mirrored by the `grade_level` checks on `classes`, `question_bank` and `teacher_questions`; grade pickers render from it.
 - `QuestionSet` (src/lib/types.ts) is the contract between content and every game; validate with `parseQuestionSet()`.
 - Question types: a question may carry `type`. None = multiple choice / true-false; `blank` = word-bank fill-in (a choice question whose prompt has `___`); `text` (typed word, 1-5 `answers`), `number` (typed, `answer` like "3/4", compared by value) `multi` (pick all, `answerIndexes`), `order` (`items` in the right order) and `match` (`pairs`); order and match are answered with a list (`answer_list`) and shuffled by `get_game_for_play`. Only multiple choice, true/false and `blank` without a picture (`image`) play in the Phaser games (`playsInArcade()`), plus `text`/`number` in every arcade game but Reef Runner (`templateFits()`): `QuestionScene` skips drawing them and React's `TypedAnswerPanel` asks them over the canvas (`typed-question` / `typed-answer` events); the rest play in the React-only Quiz template (`QuizStage`), which `GamePlayer` also uses when a set no longer fits its arcade game (`templateFits()`). Grading rules live in `submit_answer()` and are mirrored by `src/lib/grading.ts`; change both together.
 - A question's optional `explanation` reaches students only through `submit_answer()` (after a wrong answer, when answers are shown); keep it off the allow-list below.

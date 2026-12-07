@@ -4,6 +4,7 @@ import { useAsync } from '@/app/hooks/useAsync'
 import { errorMessage } from '@/lib/errors'
 import { BANK_SUBJECTS, filterBank, listQuestionBank, topicsFor } from '@/lib/questionBank'
 import type { BankQuestion, BankSubject } from '@/lib/questionBank'
+import { GRADE_LEVELS } from '@/lib/types'
 import type { GradeLevel, Question } from '@/lib/types'
 
 type QuestionBankPickerProps = {
@@ -112,9 +113,11 @@ export function QuestionBankPicker({
                 }
               >
                 <option value="">All grades</option>
-                <option value={3}>Grade 3</option>
-                <option value={4}>Grade 4</option>
-                <option value={5}>Grade 5</option>
+                {GRADE_LEVELS.map((g) => (
+                  <option key={g} value={g}>
+                    Grade {g}
+                  </option>
+                ))}
               </select>
             </label>
             <label className="field">

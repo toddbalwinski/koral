@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { createClass } from '@/lib/classes'
 import type { ClassRow } from '@/lib/classes'
 import { errorMessage } from '@/lib/errors'
+import { GRADE_LEVELS } from '@/lib/types'
 import type { GradeLevel } from '@/lib/types'
 
 type NewClassFormProps = {
@@ -44,9 +45,11 @@ export function NewClassForm({ onCreated, onCancel }: NewClassFormProps) {
       <label className="field">
         <span>Grade</span>
         <select value={grade} onChange={(e) => setGrade(Number(e.target.value) as GradeLevel)}>
-          <option value={3}>Grade 3</option>
-          <option value={4}>Grade 4</option>
-          <option value={5}>Grade 5</option>
+          {GRADE_LEVELS.map((g) => (
+            <option key={g} value={g}>
+              Grade {g}
+            </option>
+          ))}
         </select>
       </label>
       {error && (

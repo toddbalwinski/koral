@@ -25,6 +25,7 @@ import {
 } from '@/lib/questionSetDraft'
 import type { DraftQuestion, Kind, QuestionSetDraft } from '@/lib/questionSetDraft'
 import { saveToBank } from '@/lib/teacherBank'
+import { GRADE_LEVELS } from '@/lib/types'
 import type { GradeLevel } from '@/lib/types'
 
 /** The remove glyph on a row (the button carries an aria-label). */
@@ -491,9 +492,11 @@ export function QuestionBuilder({
                   }
                   {...errorProps(issueKey.gradeLevel)}
                 >
-                  <option value={3}>Grade 3</option>
-                  <option value={4}>Grade 4</option>
-                  <option value={5}>Grade 5</option>
+                  {GRADE_LEVELS.map((g) => (
+                    <option key={g} value={g}>
+                      Grade {g}
+                    </option>
+                  ))}
                 </select>
                 {fieldError(issueKey.gradeLevel)}
               </label>

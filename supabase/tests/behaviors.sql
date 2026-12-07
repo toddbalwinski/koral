@@ -569,6 +569,19 @@ do $$ begin
 end $$;
 reset role;
 
+-- Grades 3 to 7 (Virginia SOL middle school): a grade 7 class is fine, grade 8 is not.
+select pg_temp.act_as(:teacher) \g /dev/null
+set role authenticated;
+do $$
+declare k uuid;
+begin
+  insert into public.classes (name, grade_level) values ('Seventh', 7) returning id into k;
+  delete from public.classes where id = k;
+  perform pg_temp.expect_error($q$ insert into public.classes (name, grade_level) values ('Eighth', 8) $q$,
+    'classes_grade_level_check');
+end $$;
+reset role;
+
 -- Must 2: a class gets a unique 6-character code; a student joins with it and is on the roster.
 select pg_temp.act_as(:teacher) \g /dev/null
 set role authenticated;
