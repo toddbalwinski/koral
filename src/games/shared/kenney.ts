@@ -33,6 +33,21 @@ import mast from '@/games/assets/kenney/pirate/mast.png'
 import seaRock from '@/games/assets/kenney/pirate/rock.png'
 import palmA from '@/games/assets/kenney/pirate/palm-a.png'
 import palmB from '@/games/assets/kenney/pirate/palm-b.png'
+import galleryWall from '@/games/assets/kenney/gallery/bg-wood.png'
+import curtain from '@/games/assets/kenney/gallery/curtain.png'
+import curtainTop from '@/games/assets/kenney/gallery/curtain-top.png'
+import galleryGrass from '@/games/assets/kenney/gallery/grass1.png'
+import galleryWaterBack from '@/games/assets/kenney/gallery/water1.png'
+import galleryWaterFront from '@/games/assets/kenney/gallery/water2.png'
+import galleryCloud from '@/games/assets/kenney/gallery/cloud1.png'
+import galleryTree from '@/games/assets/kenney/gallery/tree-pine.png'
+import stick from '@/games/assets/kenney/gallery/stick-metal.png'
+import duckYellow from '@/games/assets/kenney/gallery/duck-yellow.png'
+import duckBrown from '@/games/assets/kenney/gallery/duck-brown.png'
+import duckWhite from '@/games/assets/kenney/gallery/duck-white.png'
+import duckTarget from '@/games/assets/kenney/gallery/duck-outline-target-yellow.png'
+import duckBack from '@/games/assets/kenney/gallery/duck-back.png'
+import crosshair from '@/games/assets/kenney/gallery/crosshair-white-large.png'
 
 export const ART = {
   pathSand,
@@ -67,6 +82,21 @@ export const ART = {
   seaRock,
   palmA,
   palmB,
+  galleryWall,
+  curtain,
+  curtainTop,
+  galleryGrass,
+  galleryWaterBack,
+  galleryWaterFront,
+  galleryCloud,
+  galleryTree,
+  stick,
+  duckYellow,
+  duckBrown,
+  duckWhite,
+  duckTarget,
+  duckBack,
+  crosshair,
 }
 
 export type ArtName = keyof typeof ART

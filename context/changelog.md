@@ -2,6 +2,14 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Target Shoot: a shooting gallery - `target-shoot-art`
+
+- Rebuilt as a carnival shooting gallery with Kenney Shooting Gallery art: a wooden stall with curtains, answer
+  targets on metal sticks behind the grass, water rows in front. While a question is open, ducks glide along the
+  water; tapping one knocks it over for the game's duck count (a bullseye duck counts 2, faster each stage). The
+  finish says how many were hit. Answers, points and cosmetics (ring colours, crosshair colour) are unchanged.
+  Rules in `target-shoot/gallery.ts` with tests. Perf: 59.5 fps (baseline 58.5).
+
 ## Boat Race: a top-down race round an island - `boat-race-art`
 
 - Rebuilt like the racers kids know, with Kenney Pirate Pack ships: laps round an island, right answers fill the

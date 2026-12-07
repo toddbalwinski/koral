@@ -1,17 +1,22 @@
 import { Geom } from 'phaser'
 import type { GameObjects, Input } from 'phaser'
 import {
-  addAmbientBubbles,
   addHud,
   addPromptPanel,
   buildAtlas,
   HUD_COMBO_AT,
   KIT,
   mix,
-  paintSea,
+  paint,
+  paintChrome,
 } from '@/games/shared/art'
 import type { Hud } from '@/games/shared/art'
-import { gameFont, GAME_WIDTH as WIDTH } from '@/games/shared/constants'
+import { gameFont, GAME_HEIGHT as HEIGHT, GAME_WIDTH as WIDTH } from '@/games/shared/constants'
+import { artKey, loadArt } from '@/games/shared/kenney'
+import type { ArtName } from '@/games/shared/kenney'
+import { playSound } from '@/games/sound'
+import { duckAt, duckLine, duckSpeed, duckValue, SPAWN_MS } from '@/games/target-shoot/gallery'
+import type { DuckKind } from '@/games/target-shoot/gallery'
 import type { EffectPlan } from '@/games/shared/juice'
 import { cosmeticLook } from '@/lib/cosmetics'
 import { stageOf, TARGET_SWAY } from '@/games/shared/twists'
@@ -20,10 +25,36 @@ import type { Choice } from '@/games/shared/QuestionScene'
 import type { AnswerResult, PlayableQuestion } from '@/lib/types'
 
 /** The prompt panel (its shadow is painted into the background). */
-const PROMPT = { x: WIDTH / 2, y: 96, width: 720, height: 128, depth: 6 }
+const PROMPT = { x: WIDTH / 2, y: 78, width: 640, height: 100, depth: 6 }
 
-const TARGET_Y = 330
-const TARGET_RADIUS = 68
+const TARGET_Y = 268
+const TARGET_RADIUS = 66
+/** The stall's rows, back to front: grass, then water the ducks float on, then the front water. */
+const GRASS_Y = 372
+const WATER_Y = 420
+const FRONT_Y = 470
+const DUCK_Y = 452
+const HUD_TOP = HEIGHT - 48
+const DUCK_ART: Record<DuckKind, ArtName> = {
+  yellow: 'duckYellow',
+  brown: 'duckBrown',
+  white: 'duckWhite',
+  target: 'duckTarget',
+}
+const GALLERY_ART: ArtName[] = [
+  'galleryWall',
+  'curtain',
+  'curtainTop',
+  'galleryGrass',
+  'galleryWaterBack',
+  'galleryWaterFront',
+  'galleryCloud',
+  'galleryTree',
+  'stick',
+  'duckBack',
+  'crosshair',
+  ...Object.values(DUCK_ART),
+]
 
 const COLOR = {
   navy: 0x062c55,
@@ -37,7 +68,14 @@ const COLOR = {
 
 type Target = Choice & { ring: GameObjects.Arc }
 
-/** Multiple-choice "target shoot": one question at a time, one target per choice. */
+type Duck = { art: GameObjects.Image; kind: DuckKind; live: boolean }
+
+/**
+ * Target Shoot: a shooting gallery in the style kids know, with Kenney's stall art. Answer targets
+ * stand on sticks behind the grass; tap the right one (or press its number). While a question is
+ * open, ducks glide along the water: shoot them for the game's own duck count (a bullseye duck
+ * counts 2). Points come from answers alone.
+ */
 export class TargetShootScene extends QuestionScene<Target> {
   static readonly KEY = 'TargetShootScene'
 
@@ -45,31 +83,57 @@ export class TargetShootScene extends QuestionScene<Target> {
   private atlas = ''
   private promptText!: GameObjects.Text
   private hud!: Hud
-  private crosshair!: GameObjects.Container
+  private crosshair!: GameObjects.Image
+  private ducks: Duck[] = []
+  private duckCount = 0
+  private ducksSent = 0
+  private spawnIn = 0
+  private over = false
+  private duckText!: GameObjects.Text
 
   constructor() {
     super(TargetShootScene.KEY)
   }
 
+  preload() {
+    loadArt(this, GALLERY_ART)
+  }
+
   create() {
+    this.ducks = []
+    this.duckCount = 0
+    this.ducksSent = 0
+    this.spawnIn = 600
+    this.over = false
     this.atlas = buildAtlas(this, 'ts-atlas', () => {})
     this.drawBackground()
 
     addPromptPanel(this, PROMPT)
     this.promptText = this.add
-      .text(WIDTH / 2, 96, '', {
+      .text(WIDTH / 2, PROMPT.y, '', {
         fontFamily: gameFont(),
-        fontSize: '46px',
+        fontSize: '42px',
         fontStyle: 'bold',
         color: '#062c55',
         align: 'center',
-        wordWrap: { width: 660 },
+        wordWrap: { width: 600 },
       })
       .setOrigin(0.5)
       .setDepth(6)
 
+    this.duckText = this.add
+      .text(84, 138, '', {
+        fontFamily: gameFont(),
+        fontSize: '20px',
+        fontStyle: 'bold',
+        color: '#062c55',
+        backgroundColor: '#fff3d6',
+        padding: { x: 10, y: 5 },
+      })
+      .setDepth(6)
+    this.showDucks()
     this.hud = addHud(this, this.juiceLayout().depth)
-    this.createNotice(196)
+    this.createNotice(150)
 
     this.createCrosshair()
     this.input.on('pointerdown', (pointer: Input.Pointer) =>
@@ -84,39 +148,144 @@ export class TargetShootScene extends QuestionScene<Target> {
     return { depth: 4, comboAt: HUD_COMBO_AT }
   }
 
+  /**
+   * The stall: one painted texture for the wooden back wall (with a tree and a cloud cut-out) and the
+   * prompt's shadow, then tile-sprite rows of grass and water and the curtains in front.
+   */
   private drawBackground() {
-    paintSea(this, 'ts-sea', {
-      chrome: { prompt: PROMPT },
-      top: 0x4cc3e0,
-      bottom: 0x0b4f8a,
-      rays: 1,
-      floor: { y: 476, color: COLOR.sand },
-      scenery: true,
-      seed: 2,
+    paint(this, 'ts2-wall', WIDTH, HEIGHT, (ctx) => {
+      const img = (name: ArtName) =>
+        this.textures.get(artKey(name)).getSourceImage() as HTMLImageElement
+      const wall = img('galleryWall')
+      for (let x = 0; x < WIDTH; x += wall.width) {
+        for (let y = 0; y < HEIGHT; y += wall.height) ctx.drawImage(wall, x, y)
+      }
+      ctx.drawImage(img('galleryTree'), 96, 150, 120, 236)
+      ctx.drawImage(img('galleryTree'), 600, 170, 104, 210)
+      ctx.drawImage(img('galleryCloud'), 470, 150, 150, 74)
+      paintChrome(ctx, { prompt: PROMPT })
     })
-    this.add.image(0, 0, 'ts-sea').setOrigin(0)
-    // Ambient bubbles drifting up (none with reduced motion).
-    if (!this.calm) addAmbientBubbles(this, this.atlas, 10)
+    this.add.image(0, 0, 'ts2-wall').setOrigin(0)
+    const row = (y: number, key: ArtName, depth: number, scale: number) =>
+      this.add
+        .tileSprite(0, y, WIDTH, HUD_TOP - y, artKey(key))
+        .setOrigin(0)
+        .setTileScale(scale)
+        .setDepth(depth)
+    row(GRASS_Y, 'galleryGrass', 2, 0.7)
+    row(WATER_Y, 'galleryWaterBack', 3, 0.6)
+    row(FRONT_Y, 'galleryWaterFront', 4.2, 0.6).setTilePosition(40, 0)
+    // Curtains: a valance along the top and one drape at each side.
+    this.add
+      .tileSprite(0, 0, WIDTH, 40, artKey('curtainTop'))
+      .setOrigin(0)
+      .setTileScale(0.64)
+      .setDepth(5.5)
+    this.add.image(0, 0, artKey('curtain')).setOrigin(0.2, 0).setScale(0.55).setDepth(5.5)
+    this.add
+      .image(WIDTH, 0, artKey('curtain'))
+      .setFlipX(true)
+      .setOrigin(0.8, 0)
+      .setScale(0.55)
+      .setDepth(5.5)
   }
 
   private createCrosshair() {
     // A crosshair cosmetic only changes its color (game-design §12).
     const color =
       (cosmeticLook(this.options.cosmetics, 'target-cursor')?.color as number) ?? COLOR.white
-    const ring = this.add.circle(0, 0, 20).setStrokeStyle(4, color)
-    const lines = this.add.graphics().lineStyle(4, color)
-    lines
-      .lineBetween(-30, 0, -10, 0)
-      .lineBetween(10, 0, 30, 0)
-      .lineBetween(0, -30, 0, -10)
-      .lineBetween(0, 10, 0, 30)
-    const dot = this.add.circle(0, 0, 3, COLOR.coral)
-    this.crosshair = this.add.container(-100, -100, [ring, lines, dot]).setDepth(10)
+    this.crosshair = this.add
+      .image(-100, -100, artKey('crosshair'))
+      .setScale(0.6)
+      .setTint(color)
+      .setDepth(10)
 
     this.input.setDefaultCursor('none')
     this.input.on('pointermove', (pointer: Input.Pointer) => {
       this.crosshair.setPosition(pointer.worldX, pointer.worldY)
     })
+  }
+
+  // Ducks --------------------------------------------------------------------------------
+
+  update(_time: number, delta: number) {
+    if (this.over) return
+    if (!this.locked) {
+      this.spawnIn -= delta
+      if (this.spawnIn <= 0) {
+        this.spawnIn = SPAWN_MS
+        this.sendDuck()
+      }
+    }
+    const dx = (duckSpeed(stageOf(this.current, this.questions.length)) * delta) / 1000
+    for (const duck of this.ducks) {
+      if (!duck.live) continue
+      duck.art.x += dx
+      if (duck.art.x > WIDTH + 60) {
+        duck.live = false
+        duck.art.setVisible(false)
+      }
+    }
+  }
+
+  private sendDuck() {
+    const kind = duckAt(this.ducksSent++)
+    let duck = this.ducks.find((d) => !d.live && !d.art.visible)
+    if (!duck) {
+      const art = this.add.image(0, 0, artKey('duckYellow')).setDepth(3.5)
+      const made: Duck = { art, kind, live: false }
+      art.setInteractive({ useHandCursor: false, pixelPerfect: false })
+      art.on('pointerdown', () => this.shootDuck(made))
+      this.ducks.push(made)
+      duck = made
+    }
+    duck.kind = kind
+    duck.live = true
+    this.tweens.killTweensOf(duck.art)
+    duck.art
+      .setTexture(artKey(DUCK_ART[kind]))
+      .setScale(0.62)
+      .setAngle(0)
+      .setAlpha(1)
+      .setPosition(-60, DUCK_Y)
+      .setVisible(true)
+    if (!this.calm) {
+      this.tweens.add({
+        targets: duck.art,
+        angle: { from: -4, to: 4 },
+        duration: 500,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      })
+    }
+  }
+
+  private shootDuck(duck: Duck) {
+    if (!duck.live || this.over) return
+    duck.live = false
+    this.duckCount += duckValue(duck.kind)
+    this.showDucks()
+    playSound('click')
+    this.tweens.killTweensOf(duck.art)
+    duck.art.setTexture(artKey('duckBack'))
+    if (this.calm) {
+      duck.art.setVisible(false)
+      return
+    }
+    // The duck flips down behind the front water, like a knocked-over gallery duck.
+    this.tweens.add({
+      targets: duck.art,
+      y: DUCK_Y + 50,
+      scaleY: 0.2,
+      duration: 260,
+      ease: 'Quad.easeIn',
+      onComplete: () => duck.art.setVisible(false),
+    })
+  }
+
+  private showDucks() {
+    this.duckText.setText(`Ducks: ${this.duckCount}`)
   }
 
   private shotRipple(x: number, y: number) {
@@ -167,8 +336,13 @@ export class TargetShootScene extends QuestionScene<Target> {
     const maxTextWidth = r * 0.95
     if (text.width > maxTextWidth) text.setScale(maxTextWidth / text.width)
 
+    const stick = this.add
+      .image(0, r - 8, artKey('stick'))
+      .setOrigin(0.5, 0)
+      .setScale(0.9, 1.6)
     const container = this.add
       .container(x, y, [
+        stick,
         lip,
         ring,
         ...rings,
@@ -177,6 +351,7 @@ export class TargetShootScene extends QuestionScene<Target> {
         ...this.numberBadge(-r * 0.75, -r * 0.75, index),
       ])
       .setScale(0)
+      .setDepth(1)
     const target: Target = { index, container, ring }
 
     // Shapes use a top-left local origin, so the hit circle is centred at (r, r).
@@ -207,7 +382,7 @@ export class TargetShootScene extends QuestionScene<Target> {
     }
     this.tweens.add({
       targets: container,
-      y: y - 18,
+      y: y - 14,
       duration: 1100 + index * 140,
       delay: index * 120,
       yoyo: true,
@@ -268,8 +443,15 @@ export class TargetShootScene extends QuestionScene<Target> {
   }
 
   protected showFinish(total: number) {
+    this.over = true
+    for (const duck of this.ducks) {
+      duck.live = false
+      duck.art.setVisible(false)
+    }
     const great = this.score / total >= 0.8
-    this.promptText.setText(great ? 'Great job!' : 'Nice try!')
+    this.promptText.setText(
+      `${great ? 'Great job!' : 'Nice try!'} ${duckLine(this.duckCount)} hit.`,
+    )
     this.hud.setProgress('All done!')
 
     // The score, stars, and buttons are on the end screen (React, game-design §7).

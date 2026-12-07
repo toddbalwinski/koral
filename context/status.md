@@ -60,6 +60,8 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
   number, tick every right answer, put items in order, or match pairs, then Check. The blank fills in with the answer.
 - Answer typed word and number questions inside the arcade games too (all but Reef Runner): an answer box comes up
   over the game.
+- Target Shoot: a shooting gallery stall (Kenney art). Tap the target with the right answer; while a question is
+  open, shoot the ducks gliding along the water for a duck count.
 - Boat Race: a top-down race round an island (Kenney pirate ships). Right answers fill your sails; switch
   between the inner and outer line (Space, ↑/↓, tap the sea) to catch wind gusts and miss rocks. The lap and
   place show as you sail; the finish says your place.
