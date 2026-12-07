@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { EndScreen } from '@/app/components/EndScreen'
 import { QuizStage } from '@/app/components/QuizStage'
 import { isMuted, setMuted } from '@/games/sound'
-import { GAME_TEMPLATES } from '@/games/templates'
+import { GAME_TEMPLATES, playableTemplate } from '@/games/templates'
 import { errorMessage } from '@/lib/errors'
 import { reportError } from '@/lib/errorReporting'
 import { retrying } from '@/lib/retry'
@@ -85,7 +85,7 @@ export type GamePlayerProps = {
 /** Full-screen overlay that plays one game and shows the result with replay controls. */
 export function GamePlayer({
   title,
-  template,
+  template: savedTemplate,
   questionSet,
   shuffleQuestions = false,
   shuffleChoices = false,
@@ -104,6 +104,8 @@ export function GamePlayer({
   playAgainLock = null,
   onClose,
 }: GamePlayerProps) {
+  // A template this version doesn't know (see isKnownTemplate) plays as Quiz.
+  const template = playableTemplate(savedTemplate)
   const info = GAME_TEMPLATES[template]
   const showPoints = speedBonus || info.scoring === 'points'
   const [round, setRound] = useState(0)

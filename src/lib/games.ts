@@ -8,7 +8,7 @@ import { settingsForTemplate } from '@/lib/gameSettings'
 import type { GameSettings } from '@/lib/gameSettings'
 import { parsePlayableQuestionSet } from '@/lib/questionSet'
 import { DEFAULT_ENDLESS_STAR_ROUNDS } from '@/lib/stars'
-import { allPages } from '@/lib/paging'
+import { allPages, byId, newestFirst, readInBatches } from '@/lib/paging'
 import { supabase } from '@/lib/supabase'
 import type {
   AnswerResult,
@@ -53,13 +53,24 @@ const GAME_COLUMNS =
 /** Games in these classes, without content. Works for teachers and students. */
 export async function listGamesForClasses(classIds: string[]): Promise<GameInstance[]> {
   if (classIds.length === 0) return []
-  const { data, error } = await supabase
-    .from('game_instances')
-    .select(GAME_COLUMNS)
-    .in('class_id', classIds)
-    .order('created_at', { ascending: false })
-  if (error) throw error
-  return data
+  // In batches, so a long list of classes never makes the request URL too long.
+  return readInBatches(
+    classIds,
+    async (ids) => {
+      const { data, error } = await supabase
+        .from('game_instances')
+        .select(GAME_COLUMNS)
+        .in('class_id', ids)
+        .order('created_at', { ascending: false })
+        .order('id')
+      if (error) throw error
+      return data
+    },
+    newestFirst(
+      (game) => game.created_at,
+      (a, b) => byId(a.id, b.id),
+    ),
+  )
 }
 
 /** A teacher's games in one class, with their question sets (RLS only allows the owner). */
@@ -190,18 +201,29 @@ export async function listPlaySessions(
   { practice = false } = {},
 ): Promise<FinishedPlay[]> {
   if (gameIds.length === 0) return []
-  // Paged: a class passes 1000 plays within a semester, and the cut-off is silent.
-  const rows = await allPages((from, to) => {
-    const finished = supabase
-      .from('play_sessions')
-      .select('*')
-      .in('game_instance_id', gameIds)
-      .not('completed_at', 'is', null)
-    return (practice ? finished.not('practice_ids', 'is', null) : finished.is('practice_ids', null))
-      .order('completed_at', { ascending: false })
-      .order('id')
-      .range(from, to)
-  })
+  // Paged: a class passes 1000 plays within a semester, and the cut-off is silent. In batches of
+  // games: a class with hundreds of games would make one request URL too long.
+  const rows = await readInBatches(
+    gameIds,
+    (ids) =>
+      allPages((from, to) => {
+        const finished = supabase
+          .from('play_sessions')
+          .select('*')
+          .in('game_instance_id', ids)
+          .not('completed_at', 'is', null)
+        return (
+          practice ? finished.not('practice_ids', 'is', null) : finished.is('practice_ids', null)
+        )
+          .order('completed_at', { ascending: false })
+          .order('id')
+          .range(from, to)
+      }),
+    newestFirst(
+      (play) => play.completed_at ?? '',
+      (a, b) => byId(a.id, b.id),
+    ),
+  )
   return rows.filter(isFinished)
 }
 

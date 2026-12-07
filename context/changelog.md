@@ -40,6 +40,20 @@ Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to t
   `20261203000002` after `main` moved on). Measured at
   59.7 / 59.7 fps (WebGL, 4x throttle, two passes), 59.7 with reduced motion.
 
+## Known-issues sweep - `known-issues`
+
+- `listPlaySessions()` and `listGamesForClasses()` read their ids in batches of 100 (`readInBatches()` in
+  `paging.ts`, merged back into one query's order), like `listPlayAnswers()`: a class with hundreds of games no
+  longer risks a request URL the gateway refuses.
+- Results now picks a student's best play the way the leaderboard does (earliest on ties), so both screens show
+  the same play's points and time.
+- A game whose template this version doesn't know (one saved by another branch on the shared database, like the
+  hosted "TEST 1" class's Puffer Launch game) crashed the teacher dashboard, student home and progress page right
+  after sign-in. It now lists and plays as a Quiz (`isKnownTemplate()` / `playableTemplate()` / `templateInfo()` in
+  `templates.ts`), with a test that renders the games list with one.
+- `known-issues.md` brought up to date: grades 3-7 and the SOL bank are in, the arcade games' twists, the two
+  fixes above, and why the typed-answer lowercasing difference stays.
+
 ## Target Shoot: a shooting gallery - `target-shoot-art`
 
 - Rebuilt as a carnival shooting gallery with Kenney Shooting Gallery art: a wooden stall with curtains, answer
