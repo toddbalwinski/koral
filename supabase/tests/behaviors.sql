@@ -2052,6 +2052,42 @@ begin
 end $$;
 reset role;
 
+-- Availability window and attempt limit (practice is never limited) --------------------------------
+update public.game_instances set max_attempts = (
+  select count(*) from public.play_sessions ps
+  where ps.game_instance_id = '9a000000-0000-0000-0000-000000000001' and ps.student_id = :ana
+    and ps.practice_ids is null and ps.completed_at is not null
+) where id = '9a000000-0000-0000-0000-000000000001';
+select pg_temp.act_as(:ana) \g /dev/null
+set role authenticated;
+do $$ begin
+  perform pg_temp.expect_error($q$ select public.start_play('9a000000-0000-0000-0000-000000000001') $q$, 'no tries left');
+  perform public.start_play('9a000000-0000-0000-0000-000000000001', array['q1']);
+end $$;
+reset role;
+update public.game_instances set max_attempts = null, opens_at = now() + interval '1 day'
+where id = '9a000000-0000-0000-0000-000000000001';
+select pg_temp.act_as(:ana) \g /dev/null
+set role authenticated;
+do $$ begin
+  perform pg_temp.expect_error($q$ select public.start_play('9a000000-0000-0000-0000-000000000001') $q$, 'not open yet');
+end $$;
+reset role;
+update public.game_instances set opens_at = null, closes_at = now() - interval '1 minute'
+where id = '9a000000-0000-0000-0000-000000000001';
+select pg_temp.act_as(:ana) \g /dev/null
+set role authenticated;
+do $$ begin
+  perform pg_temp.expect_error($q$ select public.start_play('9a000000-0000-0000-0000-000000000001') $q$, 'is closed');
+  perform public.start_play('9a000000-0000-0000-0000-000000000001', array['q1']);
+end $$;
+reset role;
+update public.game_instances set closes_at = null where id = '9a000000-0000-0000-0000-000000000001';
+do $$ begin
+  perform pg_temp.expect_error($q$ update public.game_instances set opens_at = now(), closes_at = now() - interval '1 day' where id = '9a000000-0000-0000-0000-000000000001' $q$, 'game_instances_window');
+  perform pg_temp.expect_error($q$ update public.game_instances set max_attempts = 0 where id = '9a000000-0000-0000-0000-000000000001' $q$, 'game_instances_max_attempts');
+end $$;
+
 -- RLS helpers are for signed-in users only (security advisor) -----------------------------------
 do $$ begin
   assert not has_function_privilege('anon', 'public.in_class(uuid)', 'execute')

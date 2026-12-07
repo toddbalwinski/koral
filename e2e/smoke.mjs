@@ -130,6 +130,11 @@ try {
     await page.getByRole('switch', { name: /Strong colours/ }).uncheck()
     await page.getByText('Reading', { exact: true }).click()
 
+    const closed = page.getByRole('button', { name: /Spelling check/ })
+    check(
+      (await closed.isDisabled()) && (await closed.innerText()).includes('Closed'),
+      'a closed game cannot be started and says Closed',
+    )
     await page
       .getByRole('button', { name: /Times tables/ })
       .first()

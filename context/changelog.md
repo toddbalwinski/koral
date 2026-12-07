@@ -2,6 +2,16 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Play limits - `play-limits`
+
+- Teachers can set, under a game's more options, an opening day, a closing day and how many tries each student
+  gets (blank = no limit). Migration `20261207000000_play_limits.sql` adds `opens_at`, `closes_at` and
+  `max_attempts` to `game_instances`; `start_play()` refuses a play before it opens, after it closes, or once the
+  student has that many finished plays. Practicing missed questions is never limited.
+- Student home: a locked game's card is greyed and says "Opens Dec 9", "Closed" or "No tries left" (`playLock()` in
+  `src/lib/playLimits.ts`, mirroring `start_play()`), and Play next skips it.
+- Hosted: the SOL bank (`20261206000006`) is loaded (1,049 rows, checksum matches the repo) and recorded as applied.
+
 ## Kids' home and end screen - `kids-home`
 
 - Student home: one big **Play next** card (the soonest-due game not played yet: cover, title, due date, a large
