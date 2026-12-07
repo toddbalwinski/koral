@@ -155,7 +155,7 @@ next step is to look at every screen as a student (age 8-10, often a Chromebook)
       mode, remembered per device, applied through the CSS variables in `base.css :root`.
 - [x] **8.5 Split `app.css`** [Sonnet]: 4,093 lines in one file; split by area (teacher, student, reef,
       builder) with the tokens kept in one place. No visual change; compare screenshots before and after.
-- [ ] **8.6 Mobile and tablet pass** [Sonnet]: backlog #46, Fish Catch with 4 choices on a small phone
+- [x] **8.6 Mobile and tablet pass** (DONE 2026-12-06: `phone-hint`, a turn-sideways hint; the canvas stays 4:3) [Sonnet]: backlog #46, Fish Catch with 4 choices on a small phone
       (known-issues).
 
 ## Code issues to fix (found 2026-11-22)

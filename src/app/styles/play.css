@@ -53,6 +53,28 @@
   overflow: hidden;
 }
 
+.phone-turn-hint {
+  display: none;
+}
+
+/* A phone held upright: the game is about 200px tall and its answers overlap, so suggest turning it. */
+@media (orientation: portrait) and (max-width: 600px) {
+  .game-player-stage {
+    align-content: center;
+  }
+
+  .phone-turn-hint {
+    display: block;
+    margin: 0 0 12px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: #fff3d6;
+    color: #062c55;
+    font-weight: 600;
+    text-align: center;
+  }
+}
+
 .game-player-footer {
   min-height: 56px;
   color: #cfe0ee;

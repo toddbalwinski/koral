@@ -116,6 +116,8 @@ export function PhaserGame({
 
   return (
     <>
+      {/* Only on a phone held upright (play.css), where the 4:3 game is too small to tap well. */}
+      <p className="phone-turn-hint">Turn your phone sideways for bigger answers.</p>
       <div ref={containerRef} className="phaser-game" />
       <TypedAnswerPanel />
     </>

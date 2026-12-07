@@ -30,7 +30,9 @@
   the full flows were verified against a mock API and the SQL in a local Postgres. Not yet tried on the hosted
   project at all: the UI pass, the question builder, the new question types, the Quiz game, teacher insights and
   student profiles, CSV import/export, read-aloud, explanations, and practice from home.
-- Fish Catch with 4 choices on small phone screens.
+- Arcade games on a phone held upright: the 4:3 canvas is about 200 px tall, so Fish Catch's 4 fish are small
+  and overlap. A hint asks the player to turn the phone sideways (`phone-turn-hint`), where every game fits;
+  the canvas itself doesn't change shape.
 - Offline answers (`offline-answers`) retry for about 2 minutes, then fall back to "Oops, tap again". Checked
   with the mock and Playwright's offline mode, not on real school Wi-Fi. With a timer on, an answer that arrives
   more than 5 s past the limit still counts as timed out (the server's timing check can't tell a slow network
