@@ -1,10 +1,14 @@
 // Worksheet PDF -> draft questions, for the question builder.
 // Deploy:  supabase functions deploy draft-questions
-// Secret:  supabase secrets set ANTHROPIC_API_KEY=...   (never a VITE_* variable)
+// Secrets (never a VITE_* variable), either one:
+//   supabase secrets set GEMINI_API_KEY=...      Google Gemini (used when set; model: GEMINI_MODEL,
+//                                                default gemini-flash-latest, see gemini.ts)
+//   supabase secrets set ANTHROPIC_API_KEY=...   Claude (used when there is no Gemini key)
 // The browser turns the returned rows into questions with importQuestions() and the teacher reviews
 // them before saving; nothing here reaches students.
 import Anthropic from 'npm:@anthropic-ai/sdk'
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { DEFAULT_GEMINI_MODEL, draftWithGemini } from './gemini.ts'
 
 const MAX_BYTES = 10 * 1024 * 1024
 const MAX_QUESTIONS = 30
@@ -107,9 +111,10 @@ Deno.serve(async (req) => {
   }
 
   // Before the claim, so a missing secret doesn't use up a teacher's daily allowance.
+  const geminiKey = Deno.env.get('GEMINI_API_KEY')
   const apiKey = Deno.env.get('ANTHROPIC_API_KEY')
-  if (!apiKey) {
-    console.error('draft-questions: ANTHROPIC_API_KEY is not set')
+  if (!geminiKey && !apiKey) {
+    console.error('draft-questions: neither GEMINI_API_KEY nor ANTHROPIC_API_KEY is set')
     return reply({ error: 'Drafting from worksheets is not set up yet.' }, 503)
   }
 
@@ -128,9 +133,55 @@ Deno.serve(async (req) => {
     return reply(body, status)
   }
 
+  let text: string
+  if (geminiKey) {
+    const model = Deno.env.get('GEMINI_MODEL') || DEFAULT_GEMINI_MODEL
+    const result = await draftWithGemini({
+      apiKey: geminiKey,
+      model,
+      system: instructions(gradeLevel, count),
+      prompt: `Write up to ${count} questions.`,
+      pdfBase64: file.data,
+      schema: SCHEMA,
+      maxOutputTokens: 16000,
+    })
+    if (!result.ok) {
+      console.error('draft-questions:', model, result.detail)
+      return giveBack({ error: result.error }, result.status)
+    }
+    // Token use per draft, for checking what drafting costs (Supabase function logs).
+    console.log('draft-questions: gemini usage', model, JSON.stringify(result.usage))
+    text = result.text
+  } else {
+    const claude = await draftWithClaude(apiKey!, gradeLevel, count, file.data)
+    if ('error' in claude) return giveBack({ error: claude.error }, claude.status)
+    text = claude.text
+  }
+
+  let parsed: { questions?: unknown; notes?: unknown }
+  try {
+    parsed = JSON.parse(text)
+  } catch {
+    return giveBack({ error: 'The draft came back incomplete. Try fewer questions.' }, 502)
+  }
+  const questions = Array.isArray(parsed.questions) ? parsed.questions.slice(0, count) : []
+  return reply({
+    questions,
+    notes: typeof parsed.notes === 'string' ? parsed.notes : '',
+    leftToday: claim.data,
+  })
+})
+
+/** Drafts with Claude: the JSON text, or the teacher's message and status for a failure. */
+async function draftWithClaude(
+  apiKey: string,
+  gradeLevel: number,
+  count: number,
+  data: string,
+): Promise<{ text: string } | { error: string; status: number }> {
   const pdf: Anthropic.Beta.BetaContentBlockParam = {
     type: 'document',
-    source: { type: 'base64', media_type: 'application/pdf', data: file.data },
+    source: { type: 'base64', media_type: 'application/pdf', data },
   }
 
   // Edge functions are stopped after about 150 s: give up first, with one retry, so the teacher
@@ -156,43 +207,32 @@ Deno.serve(async (req) => {
   } catch (error) {
     // Most specific first. Keys and request shape are our problem, not the teacher's.
     if (error instanceof Anthropic.RateLimitError) {
-      return giveBack({ error: 'The question writer is busy. Try again in a minute.' }, 429)
+      return { error: 'The question writer is busy. Try again in a minute.', status: 429 }
     }
     if (error instanceof Anthropic.BadRequestError) {
       // Usually a file Claude can't open (encrypted or damaged PDF, too many pages).
       console.error('draft-questions: request refused', error.message)
-      return giveBack({ error: "We couldn't open this PDF. Try another file." }, 422)
+      return { error: "We couldn't open this PDF. Try another file.", status: 422 }
     }
     if (
       error instanceof Anthropic.AuthenticationError ||
       error instanceof Anthropic.PermissionDeniedError
     ) {
       console.error('draft-questions: check ANTHROPIC_API_KEY', error.message)
-      return giveBack({ error: 'Drafting from worksheets is not set up yet.' }, 503)
+      return { error: 'Drafting from worksheets is not set up yet.', status: 503 }
     }
     console.error('draft-questions: Claude call failed', error)
-    return giveBack({ error: "We couldn't reach the question writer. Try again in a minute." }, 502)
+    return { error: "We couldn't reach the question writer. Try again in a minute.", status: 502 }
   }
   // Token use per draft, for checking what drafting costs (Supabase function logs).
   console.log('draft-questions: usage', JSON.stringify(response.usage))
 
   if (response.stop_reason === 'refusal') {
-    return giveBack({ error: "We couldn't read this worksheet. Try another PDF." }, 422)
+    return { error: "We couldn't read this worksheet. Try another PDF.", status: 422 }
   }
   if (response.stop_reason === 'max_tokens') {
-    return giveBack({ error: 'The draft came back incomplete. Try fewer questions.' }, 502)
+    return { error: 'The draft came back incomplete. Try fewer questions.', status: 502 }
   }
   const out = response.content.find((b) => b.type === 'text')
-  let parsed: { questions?: unknown; notes?: unknown }
-  try {
-    parsed = JSON.parse(out && out.type === 'text' ? out.text : '')
-  } catch {
-    return giveBack({ error: 'The draft came back incomplete. Try fewer questions.' }, 502)
-  }
-  const questions = Array.isArray(parsed.questions) ? parsed.questions.slice(0, count) : []
-  return reply({
-    questions,
-    notes: typeof parsed.notes === 'string' ? parsed.notes : '',
-    leftToday: claim.data,
-  })
-})
+  return { text: out && out.type === 'text' ? out.text : '' }
+}

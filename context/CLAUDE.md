@@ -79,6 +79,10 @@ Server grades answers (RPCs in supabase/migrations); scenes only emit `answer` e
   which record them in the history; SQL pasted in the editor doesn't. Note what's applied in `context/known-issues.md`.
 - Edge functions live in `supabase/functions/` (Deno, not linted or type-checked by CI; run `npx deno check --node-modules-dir=none index.ts` in the function's folder and delete the `deno.lock` it leaves). `draft-questions` must call `claim_worksheet_draft()` before spending API credit, and gives it back with
   `release_worksheet_draft()` (service role only) when the call yields nothing.
-- Never put secrets in `VITE_*`. Any AI provider key (`draft-questions` uses `ANTHROPIC_API_KEY`) belongs in a Supabase edge function secret.
+- Never put secrets in `VITE_*`. Any AI provider key belongs in a Supabase edge function secret: `draft-questions` uses
+  `GEMINI_API_KEY` (Gemini, `gemini.ts`; model from `GEMINI_MODEL`) when set, else `ANTHROPIC_API_KEY` (Claude).
+- Demo mode: `npm run demo` serves the app on the e2e mock (`?demo&as=teacher|student`), shared across tabs through
+  localStorage, with a demo bar to switch roles and reset (`context/demo.md`). A new table or RPC the demo uses
+  needs the mock too; mark read-only RPCs in `READ_ONLY_RPCS` so reading never reloads the other tabs.
 
 Start with [README.md](README.md) in this folder: it indexes status, changelog, architecture, roadmap, backlog, and known issues, and says how to keep them current.
