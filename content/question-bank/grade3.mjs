@@ -225,4 +225,20 @@ Saving money means | keeping it for later | spending it right away | giving it a
     kind: 'number',
     generate: () => addSubtract(12, 33),
   },
+  {
+    subject: 'social-studies',
+    topic: 'Ancient civilizations (SOL 3)',
+    lines: `
+The ancient Egyptians built huge stone tombs called | pyramids | castles | igloos | skyscrapers
+Ancient Egypt grew along the | Nile River | Amazon River | Mississippi River | Thames River
+Ancient China built a long wall to keep out invaders: the | Great Wall | Berlin Wall | Hadrian's Wall | Wall Street
+Ancient Greece is known for starting | democracy | the telephone | the Internet | baseball
+The first Olympic Games were held in ancient | Greece | Rome | China | Mali
+Ancient Rome built roads, bridges and water channels called | aqueducts | pyramids | pagodas | igloos
+The empire of Mali grew rich from trading | gold and salt | oil | cars | computers
+The ancient Chinese invented | paper | the airplane | the light bulb | the telephone
+Rome was a republic, which means citizens | chose their leaders | had a king forever | had no laws | did not vote
+Mali was in which part of the world? | West Africa | South America | Europe | Australia
+`,
+  },
 ]

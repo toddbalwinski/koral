@@ -285,3 +285,152 @@ export const volume = (count, seed = 11) =>
       ).map(String),
     }
   })
+
+// Grades 6-7 (Virginia SOL middle-school math). Negative numbers show with a true minus sign (−) in
+// prompts and choices; typed answers are plain ("-3"), which is what students type.
+const signed = (n) => (n < 0 ? `−${-n}` : String(n))
+
+/** Integer addition and subtraction (6.NS / 6.CE). */
+export const integerAddSub = (count, seed = 12, typed = false) =>
+  collect(count, seed, (r) => {
+    const a = int(r, -12, 12)
+    const b = int(r, -12, 12)
+    if (a === 0 || b === 0) throw new Error('skip zero')
+    const minus = r() < 0.5
+    const v = minus ? a - b : a + b
+    const q = `${signed(a)} ${minus ? '−' : '+'} ${b < 0 ? `(${signed(b)})` : b} = ?`
+    if (typed) return { q, a: String(v), w: [] }
+    return { q, a: signed(v), w: wrongs(v, [-v, v + 2, v - 2, a + b + 1, a - b - 1]).map(signed) }
+  })
+
+/** Integer multiplication and division (7.CE). */
+export const integerMulDiv = (count, seed = 13, typed = false) =>
+  collect(count, seed, (r) => {
+    const a = int(r, -9, 9)
+    const b = int(r, -9, 9)
+    if (a === 0 || b === 0 || (a > 0 && b > 0)) throw new Error('skip')
+    const divide = r() < 0.5
+    const p = a * b
+    const [q, v] = divide
+      ? [`${signed(p)} ÷ ${b < 0 ? `(${signed(b)})` : b} = ?`, a]
+      : [`${signed(a)} × ${b < 0 ? `(${signed(b)})` : b} = ?`, p]
+    if (typed) return { q, a: String(v), w: [] }
+    return { q, a: signed(v), w: wrongs(v, [-v, v + 1, v - 1, v + 2]).map(signed) }
+  })
+
+/** Unit rates (6.NS ratios). */
+export const unitRates = (count, seed = 14) =>
+  collect(count, seed, (r) => {
+    const [thing, unit, each] = [
+      ['notebooks', 'dollars', 'per notebook'],
+      ['miles', 'hours', 'miles per hour'],
+      ['pages', 'minutes', 'pages per minute'],
+      ['apples', 'bags', 'apples per bag'],
+    ][int(r, 0, 3)]
+    const rate = int(r, 2, 12)
+    const n = int(r, 2, 9)
+    const total = rate * n
+    const q =
+      unit === 'dollars'
+        ? `${n} notebooks cost ${total} dollars. How many dollars per notebook?`
+        : `${total} ${thing} in ${n} ${unit}. How many ${each}?`
+    return {
+      q,
+      a: String(rate),
+      w: wrongs(rate, [rate + 1, rate - 1, total - n, n, rate * 2], positive).map(String),
+    }
+  })
+
+/** Percent of a number (6.NS / 7.CE). */
+export const percentOf = (count, seed = 15) =>
+  collect(count, seed, (r) => {
+    const p = [10, 20, 25, 50, 75, 5, 30, 40][int(r, 0, 7)]
+    const base = int(r, 1, 12) * 20
+    const v = (p * base) / 100
+    if (!Number.isInteger(v)) throw new Error('skip')
+    return {
+      q: `What is ${p}% of ${base}?`,
+      a: String(v),
+      w: wrongs(v, [v * 2, v + 10, base - v, v / 2, p], (x) => x > 0 && Number.isInteger(x)).map(
+        String,
+      ),
+    }
+  })
+
+/** Whole-number exponents and perfect squares (6.NS). */
+export const exponents = (count, seed = 16) =>
+  collect(count, seed, (r) => {
+    const b = int(r, 2, 12)
+    const e = b <= 5 ? int(r, 2, 3) : 2
+    const v = b ** e
+    return {
+      q: `${b}${e === 2 ? '²' : '³'} = ?`,
+      a: String(v),
+      w: wrongs(v, [b * e, v + b, v - b, (b + 1) ** e], positive).map(String),
+    }
+  })
+
+/** One-step equations (6.PFA). */
+export const oneStepEquations = (count, seed = 17) =>
+  collect(count, seed, (r) => {
+    const x = int(r, 2, 15)
+    const k = int(r, 2, 9)
+    const [q, wrongList] = [
+      [`x + ${k} = ${x + k}. What is x?`, [x + 2 * k, k, x + 1]],
+      [`x − ${k} = ${signed(x - k)}. What is x?`, [x - 2 * k, k, x - 1]],
+      [`${k}x = ${k * x}. What is x?`, [k * x - k, k, x + 1]],
+      [`x ÷ ${k} = ${x}. What is x?`, [x, x + k, k * x + k]],
+    ][int(r, 0, 3)]
+    const v = q.startsWith('x ÷') ? x * k : x
+    return { q, a: String(v), w: wrongs(v, [...wrongList, v + 1, v - 1], positive).map(String) }
+  })
+
+/** Two-step equations (7.PFA). */
+export const twoStepEquations = (count, seed = 18) =>
+  collect(count, seed, (r) => {
+    const x = int(r, -6, 10)
+    const k = int(r, 2, 6)
+    const c = int(r, 1, 12)
+    const rhs = k * x + c
+    return {
+      q: `${k}x + ${c} = ${signed(rhs)}. What is x?`,
+      a: signed(x),
+      w: wrongs(x, [-x, x + 1, x - 1, (rhs + c) / k, rhs - c], (n) => Number.isInteger(n)).map(
+        signed,
+      ),
+    }
+  })
+
+/** Proportions (7.PFA proportional relationships). */
+export const proportions = (count, seed = 19) =>
+  collect(count, seed, (r) => {
+    const a = int(r, 2, 6)
+    const b = a * int(r, 2, 4) + (r() < 0.5 ? 0 : 1)
+    const m = int(r, 2, 5)
+    const v = b * m
+    return {
+      q: `${a}/${b} = ${a * m}/x. What is x?`,
+      a: String(v),
+      w: wrongs(v, [b + m, a * m + b, v + m, v - b], positive).map(String),
+    }
+  })
+
+/** Mean of a small data set (6.PS). */
+export const meanOfData = (count, seed = 20) =>
+  collect(count, seed, (r) => {
+    const n = int(r, 3, 5)
+    const data = Array.from({ length: n }, () => int(r, 1, 20))
+    const sum = data.reduce((s, x) => s + x, 0)
+    if (sum % n !== 0) throw new Error('skip')
+    const v = sum / n
+    const sorted = [...data].sort((x, y) => x - y)
+    return {
+      q: `What is the mean of ${data.join(', ')}?`,
+      a: String(v),
+      w: wrongs(
+        v,
+        [sum, sorted[Math.floor(n / 2)], v + 1, v - 1, sorted[n - 1] - sorted[0]],
+        positive,
+      ).map(String),
+    }
+  })

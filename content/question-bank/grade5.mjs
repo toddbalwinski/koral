@@ -249,4 +249,20 @@ Scarcity means | there is not enough to meet everyone's wants | there is plenty 
     kind: 'number',
     generate: () => orderOfOperations(12, 60),
   },
+  {
+    subject: 'social-studies',
+    topic: 'Exploration and American Indians (SOL USI)',
+    lines: `
+The Inuit lived in the | Arctic | desert Southwest | Eastern Woodlands | Great Plains
+The Lakota lived on the Great Plains and hunted | bison | whales | penguins | camels
+The Pueblo people built homes from | adobe | ice | brick from factories | steel
+The Iroquois lived in the | Eastern Woodlands | Arctic | desert Southwest | Pacific Islands
+Christopher Columbus sailed for | Spain | England | France | Portugal only
+Samuel de Champlain founded Quebec for | France | Spain | England | Mexico
+Explorers wanted to find a faster route to | Asia | Antarctica | Africa's interior | the Moon
+Jacques Cartier explored the | St. Lawrence River | Nile River | Amazon River | Mississippi Delta only
+Archaeologists study the past by looking at | artifacts | weather reports | phone books | maps of Mars
+Cahokia was a large city built by the | Mississippian people | Inuit | Spanish | English
+`,
+  },
 ]

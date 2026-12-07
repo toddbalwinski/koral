@@ -195,6 +195,7 @@ Helper predicates for RLS: `is_teacher()`, `teaches_class()`, `in_class()`, `is_
 | `20261203000001_attempt_details`                    | `play_answers.elapsed_ms`, `speed_points`, `streak_points`; `submit_answer` records them                             |
 | `20261206000000_game_is_mine_private`               | `game_is_mine()` no longer callable through the API (only definer functions use it)                                  |
 | `20261206000001_teacher_bank`                       | Set subject/tags (`label_question_set`), `teacher_questions` (own bank, shareable with teachers)                     |
+| `20261206000006_question_bank_update`               | Bank content: 1,049 questions, grades 6-7 and Virginia SOL topics                                                    |
 | `20261206000005_grades_6_7`                         | Classes, the bank and saved questions accept grades 3-7 (was 3-5)                                                    |
 | `20261206000004_slowmo`                             | Slow-mo: 3 right in a row in a timed game gives the next question 1.5x the time; `submit_answer` returns `slowmo`    |
 | `20261206000003_reef_defense_template`              | `reef-defense` game template enum value                                                                              |

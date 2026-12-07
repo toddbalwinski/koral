@@ -104,7 +104,10 @@ export function LandingPage() {
               </p>
               <ul>
                 <li>Paste rows from Google Sheets or Excel, or load a CSV.</li>
-                <li>Pick from 651 ready-made grade 3–5 questions, sorted by subject and topic.</li>
+                <li>
+                  Pick from 1,049 ready-made grade 3–7 questions written to the Virginia SOL, or a
+                  ready SOL practice test.
+                </li>
                 <li>
                   Eight question types, from multiple choice and true/false to typed numbers,
                   ordering and matching, with optional pictures and explanations.

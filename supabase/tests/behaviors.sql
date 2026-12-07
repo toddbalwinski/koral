@@ -63,7 +63,7 @@ do $$ begin
   perform pg_temp.expect_error($q$ insert into public.question_bank (slug, grade_level, subject, topic, prompt, choices, answer_index, answer)
     values ('bad', 3, 'math', 't', 'p', '["a","b"]', 0, '5') $q$, 'question_bank_shape');
   assert not exists (
-    select 1 from generate_series(3, 5) g(grade) cross join unnest(array['math','reading','science','social-studies']) s(subject)
+    select 1 from generate_series(3, 7) g(grade) cross join unnest(array['math','reading','science','social-studies']) s(subject)
     where (select count(*) from public.question_bank q where q.grade_level = g.grade and q.subject = s.subject) < 30
   ), 'a grade/subject has fewer than 30 bank questions';
 end $$;
