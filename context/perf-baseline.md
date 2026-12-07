@@ -68,16 +68,16 @@ before the run ended); the others restarted twice.
 
 Same method, 60 s per game. Threshold = 95% of the baseline mean.
 
-| Game         | WebGL avg fps     | Threshold | Canvas avg fps |
-| ------------ | ----------------- | --------- | -------------- |
-| Target Shoot | 56.3 / 57.1       | 55.8      | 60.0           |
-| Fish Catch   | 59.6              | 56.4      | 60.0           |
-| Boat Race    | 58.6              | 55.8      | 60.0           |
-| Reef Runner  | 49.1              | 45.0      | 60.0           |
-| Bubble Pop   | 60 (20 s run)     | 56.4      | not measured   |
-| Pearl Drop   | 59.9 (2026-12-02) | 56.9      | not measured   |
-| Angler Light | 59.9 (2026-12-02) | 56.9      | not measured   |
-| Reef Defense | 59.7 (2026-12-06) | 56.7      | not measured   |
+| Game         | WebGL avg fps                    | Threshold | Canvas avg fps |
+| ------------ | -------------------------------- | --------- | -------------- |
+| Target Shoot | 56.3 / 57.1                      | 55.8      | 60.0           |
+| Fish Catch   | 59.6                             | 56.4      | 60.0           |
+| Boat Race    | 58.6                             | 55.8      | 60.0           |
+| Reef Runner  | 49.1                             | 45.0      | 60.0           |
+| Bubble Pop   | 60 (20 s run)                    | 56.4      | not measured   |
+| Pearl Drop   | 59.9 (2026-12-02)                | 56.9      | not measured   |
+| Angler Light | 59.9 (2026-12-02)                | 56.9      | not measured   |
+| Reef Defense | 59.6 (2026-12-07, tower defense) | 56.7      | not measured   |
 
 Per-game twists (2026-12-06, 30 s runs): Target Shoot 59.5, Fish Catch 59.6, Boat Race 59.5, Bubble Pop 59.3, all
 above their thresholds and with no errors.

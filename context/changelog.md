@@ -2,6 +2,15 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Reef Defense becomes a real tower defense - `reef-defense-td`
+
+- First of three flagship rebuilds (Reef Defense, Boat Race, Target Shoot). Urchins walk a winding path to the reef;
+  right answers earn pearls that build or grow coral towers on five rocks (tap a rock; an unspent pearl builds
+  itself when its wave sets off); towers fire on their own; each answer sends a wave and a Big question a boss
+  starfish. The reef's health is the scene's own ending; points, stars and coins are unchanged (answers only).
+- Rules in `src/games/reef-defense/defense.ts` (path, waves, tower stats, targeting, auto-build, outcome) with tests.
+  Perf: 59.6 fps (threshold 56.7).
+
 ## Reef world stops pulsing - `reef-idle-phase`
 
 - Reef World items ran their idle motion (chest glints, breathing corals) on one shared clock, so a reef with many of

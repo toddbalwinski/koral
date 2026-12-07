@@ -105,6 +105,17 @@ Endless games have no stages.
 - **Boat Race:** the rival boats push harder while you're on a streak (+4% pace per answer, up to 3), so
   the race stays close.
 
+**Game outcomes beyond the score.** The rebuilt games (Reef Defense first, then Boat Race and Target Shoot) have
+real play between questions: building, steering, aiming. That skill only decides the game's own ending (the reef's
+health, a race place, a boss beaten), shown in the scene; points, stars and coins still come from answers alone,
+so nobody earns by skill instead of learning (decided 2026-12-07). Their rules live in each game's own module
+(`reef-defense/defense.ts`), with tests.
+
+- **Reef Defense:** right answers earn pearls that build or grow towers on five rocks; towers fire on their own;
+  every answer sends a wave (2-6 urchins, tougher as the game goes on), a Big question adds a boss; no wave
+  spawns while the student is reading. Reduced motion keeps the walking (it is the game) but drops the spin,
+  shots, pops and the pearl's flight.
+
 Not built: a bullseye zone (games don't know the right answer until it's graded), a ghost of your best run
 (needs the best run's answers), and the right bubble escaping (same reason as the bullseye).
 
