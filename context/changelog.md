@@ -2,6 +2,16 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Kids' home and end screen - `kids-home`
+
+- Student home: one big **Play next** card (the soonest-due game not played yet: cover, title, due date, a large
+  Play button) replaces the sentence that named it; the streak is a row of dots (one per day, up to a week) with the
+  count; the class reef shows the next unlock as "Next: Starfish, ..." with a bar toward its star average (teachers
+  keep the full sentence).
+- End screen: the practice list folds into "N questions to practice", already open when practicing is the next
+  step, so the result and stars read first.
+- Smoke test: the tour's "Next" button is matched exactly (the card's "Play next" also contains "Next").
+
 ## Virginia SOL bank and practice tests - `sol-bank`
 
 - The bank has 1,049 questions (was 651): grades 6 and 7 in every subject (math strands NS, CE, MG, PS, PFA; English

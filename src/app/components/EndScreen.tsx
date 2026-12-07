@@ -16,7 +16,7 @@ type EndScreenProps = {
 
 /**
  * The end-of-level card (context/game-design.md §7): what the student got right, stars,
- * "New best!", what to practice, coins last. No shop link, no upsell; Done goes back.
+ * "New best!", then what to practice (folded unless practice is the next step), coins last. No shop link, no upsell; Done goes back.
  */
 export function EndScreen({
   model,
@@ -61,8 +61,15 @@ export function EndScreen({
           )}
           {model.newBest && <p className="end-screen-best">New best!</p>}
           {model.practice && (
-            <div className="end-screen-practice">
-              <p>Questions to practice:</p>
+            // Celebrate first: the list is one line to open, already open when practice is the next step.
+            <details className="end-screen-practice" open={practiceFirst}>
+              <summary>
+                {model.practice.prompts.length + model.practice.more}{' '}
+                {model.practice.prompts.length + model.practice.more === 1
+                  ? 'question'
+                  : 'questions'}{' '}
+                to practice
+              </summary>
               <ul>
                 {model.practice.prompts.map((prompt) => (
                   <li key={prompt}>
@@ -74,7 +81,7 @@ export function EndScreen({
                 ))}
                 {model.practice.more > 0 && <li>and {model.practice.more} more</li>}
               </ul>
-            </div>
+            </details>
           )}
           {model.coins && (
             <p className="end-screen-coins">

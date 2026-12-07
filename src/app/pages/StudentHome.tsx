@@ -311,13 +311,7 @@ export function StudentHome({
       ? 'Type the code your teacher gave you to join your class.'
       : allGames.length === 0
         ? 'No games yet. Your teacher will add some soon.'
-        : !nextGame
-          ? 'You’ve played every game. Play one again to beat your best.'
-          : nextGame.due_at && isPast(nextGame.due_at)
-            ? `${nextGame.title} was due ${formatShortDate(nextGame.due_at)}. You can still play it.`
-            : nextGame.due_at
-              ? `${nextGame.title} is next. It’s due ${formatShortDate(nextGame.due_at)}.`
-              : `${nextGame.title} is waiting for you.`
+        : 'You’ve played every game. Play one again to beat your best.'
 
   // The reef shop for one of the student's classes (rewards and the reef on).
   const reefClassId = match('/reef/:classId', path)?.classId
@@ -372,9 +366,41 @@ export function StudentHome({
       <main className="column student-home">
         <header className="title-row" data-tour="greeting">
           <h1 className="greeting">Hi, {firstName}</h1>
-          <p className="lede">{lede}</p>
-          {days.current >= 2 && <p className="streak-chip">{days.current} days in a row</p>}
+          {/* With a game to play, the big card below says it; otherwise one line says what's next. */}
+          {!nextGame && <p className="lede">{lede}</p>}
+          {days.current >= 2 && (
+            <p className="streak-dots" aria-label={`${days.current} days in a row`}>
+              {Array.from({ length: Math.min(days.current, 7) }, (_, i) => (
+                <span key={i} className="streak-dot" aria-hidden="true" />
+              ))}
+              <span className="streak-count" aria-hidden="true">
+                {days.current}
+              </span>
+            </p>
+          )}
         </header>
+        {nextGame && !classes.loading && (
+          <button
+            type="button"
+            className="play-next"
+            onClick={() => void play(nextGame)}
+            disabled={opening !== null}
+          >
+            <GameCover template={nextGame.template} className="play-next-cover" />
+            <span className="play-next-body">
+              <span className="play-next-label">Play next</span>
+              <span className="play-next-title">{nextGame.title}</span>
+              {nextGame.due_at && (
+                <span className="play-next-due">
+                  {isPast(nextGame.due_at) ? 'Was due' : 'Due'} {formatShortDate(nextGame.due_at)}
+                </span>
+              )}
+              <span className="button button--primary">
+                {opening === nextGame.id ? 'Opening…' : 'Play'}
+              </span>
+            </span>
+          </button>
+        )}
         {profile.name_flagged && <NewNameCard profile={profile} onChanged={onProfileChange} />}
         {joinedMessage && (
           <p className="success" role="status">
