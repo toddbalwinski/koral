@@ -2,202 +2,127 @@ import type { GameObjects } from 'phaser'
 import {
   addHud,
   addPromptPanel,
-  buildAtlas,
   HUD_COMBO_AT,
   mix,
   paint,
   paintChrome,
   rgba,
-  roundRect,
 } from '@/games/shared/art'
 import type { Ctx, Hud } from '@/games/shared/art'
 import { gameFont, GAME_HEIGHT as HEIGHT, GAME_WIDTH as WIDTH } from '@/games/shared/constants'
-import { computerGain, playerGain, playerPlace } from '@/games/boat-race/race'
+import {
+  answerBoost,
+  CENTERS,
+  CRUISE,
+  FINISH_TITLE,
+  GUST,
+  LAP,
+  lapsDone,
+  LINES,
+  MARKS,
+  marksPassed,
+  PLACE,
+  playerPlace,
+  pointAt,
+  RADIUS,
+  rivalLine,
+  rivalSpeed,
+  ROCK,
+} from '@/games/boat-race/race'
+import type { Boost, Line } from '@/games/boat-race/race'
 import type { EffectPlan } from '@/games/shared/juice'
+import { artKey, loadArt } from '@/games/shared/kenney'
+import type { ArtName } from '@/games/shared/kenney'
 import { cosmeticLook } from '@/lib/cosmetics'
 import { QuestionScene } from '@/games/shared/QuestionScene'
 import type { Choice } from '@/games/shared/QuestionScene'
+import { playSound } from '@/games/sound'
 import type { AnswerResult, PlayableQuestion } from '@/lib/types'
 
-// Layout (800x600): prompt on top, a four-lane race course in the middle, answer buoys below.
-const START_X = 110
-/** Where the finish line is drawn. Boats stop short of it during the race and sprint across at the end. */
-const LINE_X = 722
-const RACE_END_X = 640
-const LANE_Y = [176, 238, 300, 362]
+// Layout (800x600): prompt on top, the island course in the middle, answer buoys below.
 const BUTTON_Y = 492
 const BUTTON_COLORS = [0xff7f6e, 0xffc94d, 0x8f7bff, 0x4fd1a5]
-
-// Boat 0 is the player (front lane); the other three are computer boats.
-const BOAT_COLORS = [0xff4d6d, 0x3aa8ff, 0xffc94d, 0x4fd1a5]
-
-const NAVY = 0x062c55
-const SPRAY_POOL = 16
-
-const HORIZON = 140
-/** The prompt panel (its shadow is painted into the background). */
 const PROMPT = { x: WIDTH / 2, y: 62, width: 640, height: 84, depth: 7 }
+/** Taps above this (on the sea) switch lines; below are the answer buoys. */
+const SEA_BOTTOM = 440
+const SHIP_SCALE = 0.5
+/** How fast a ship slides between the inner and outer line (px/s). */
+const LINE_SPEED = 160
+const RIVAL_ART: ArtName[] = ['shipRed', 'shipGreen', 'shipBlue']
+const SPRAY_POOL = 14
+const NAVY = 0x062c55
 
-/** The still course: sky, sun, islands, sea with sparkles, lane ropes and the start line. */
-function paintCourse(ctx: Ctx) {
-  const sky = ctx.createLinearGradient(0, 0, 0, HORIZON)
-  sky.addColorStop(0, rgba(0x5ab8ec))
-  sky.addColorStop(1, rgba(0xdff6ff))
-  ctx.fillStyle = sky
-  ctx.fillRect(0, 0, WIDTH, HORIZON)
-  const sun = ctx.createRadialGradient(758, 56, 10, 758, 56, 90)
-  sun.addColorStop(0, 'rgba(255,246,190,0.8)')
-  sun.addColorStop(1, 'rgba(255,246,190,0)')
-  ctx.fillStyle = sun
-  ctx.fillRect(640, 0, 160, HORIZON)
-  ctx.fillStyle = rgba(0xfff6c8)
+/** A stadium (the course's shape) at `r` px from the centre line's circles. */
+function stadium(ctx: Ctx, r: number) {
+  const [a, b] = CENTERS
   ctx.beginPath()
-  ctx.arc(758, 56, 24, 0, Math.PI * 2)
-  ctx.fill()
+  ctx.arc(a.x, a.y, r, Math.PI / 2, (Math.PI * 3) / 2)
+  ctx.lineTo(b.x, b.y - r)
+  ctx.arc(b.x, b.y, r, -Math.PI / 2, Math.PI / 2)
+  ctx.closePath()
+}
 
-  // Islands on the horizon, lit from the right.
-  for (const [x, w, h, tone] of [
-    [150, 200, 22, 0x5aa88a],
-    [300, 120, 12, 0x4a9478],
-    [610, 260, 30, 0x5aa88a],
-  ]) {
-    const land = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0)
-    land.addColorStop(0, rgba(mix(tone, 0x000000, 0.2)))
-    land.addColorStop(1, rgba(mix(tone, 0xffffff, 0.2)))
-    ctx.fillStyle = land
-    ctx.beginPath()
-    ctx.ellipse(x, HORIZON + 2, w / 2, h, 0, Math.PI, 0)
-    ctx.fill()
-  }
-  const sea = ctx.createLinearGradient(0, HORIZON, 0, HEIGHT)
-  sea.addColorStop(0, rgba(0x48cfe4))
-  sea.addColorStop(0.45, rgba(0x1f8fc0))
-  sea.addColorStop(1, rgba(0x0b4f8a))
-  ctx.fillStyle = sea
-  ctx.fillRect(0, HORIZON, WIDTH, HEIGHT - HORIZON)
-  // Haze where the sea meets the sky.
-  const haze = ctx.createLinearGradient(0, HORIZON - 8, 0, HORIZON + 14)
-  haze.addColorStop(0, 'rgba(255,255,255,0)')
-  haze.addColorStop(0.5, 'rgba(255,255,255,0.45)')
-  haze.addColorStop(1, 'rgba(255,255,255,0)')
-  ctx.fillStyle = haze
-  ctx.fillRect(0, HORIZON - 8, WIDTH, 22)
-  // Sparkles on the water, sparser further down.
-  let seed = 7
+/** The still course, drawn once: open sea, the lighter racing channel, the island, the start line. */
+function paintCourse(ctx: Ctx) {
+  ctx.fillStyle = rgba(0x3d9ad1)
+  ctx.fillRect(0, 0, WIDTH, HEIGHT)
+  // A few calm ripples on the open sea (fixed, so every game looks the same).
+  let seed = 11
   const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
-  ctx.fillStyle = 'rgba(255,255,255,0.35)'
-  for (let i = 0; i < 70; i++) {
-    const y = HORIZON + 8 + rand() ** 1.6 * 300
+  ctx.strokeStyle = 'rgba(255,255,255,0.18)'
+  ctx.lineWidth = 2
+  for (let i = 0; i < 40; i++) {
+    const x = rand() * WIDTH
+    const y = 110 + rand() * 340
     ctx.beginPath()
-    ctx.ellipse(rand() * WIDTH, y, 3 + rand() * 6, 1, 0, 0, Math.PI * 2)
-    ctx.fill()
+    ctx.arc(x, y, 8, Math.PI * 1.15, Math.PI * 1.85)
+    ctx.stroke()
   }
-
-  // Lanes: a faint band each, with a rope of floats between them.
-  ctx.fillStyle = 'rgba(255,255,255,0.07)'
-  for (const y of LANE_Y) ctx.fillRect(0, y - 24, WIDTH, 48)
-  for (const y of LANE_Y.slice(0, -1).map((lane) => lane + 31)) {
-    for (let x = 6, k = 0; x < WIDTH; x += 16, k++) {
-      ctx.fillStyle = k % 2 ? 'rgba(255,255,255,0.7)' : 'rgba(255,90,100,0.7)'
-      ctx.beginPath()
-      ctx.ellipse(x, y, 4, 2.5, 0, 0, Math.PI * 2)
-      ctx.fill()
+  // The channel: a lighter band with a dashed centre line between the two racing lines.
+  stadium(ctx, RADIUS + 50)
+  ctx.fillStyle = rgba(0x6fc7e8)
+  ctx.fill()
+  stadium(ctx, RADIUS - 50)
+  ctx.fillStyle = rgba(0x3d9ad1)
+  ctx.fill()
+  ctx.setLineDash([14, 12])
+  ctx.strokeStyle = 'rgba(255,255,255,0.55)'
+  ctx.lineWidth = 3
+  stadium(ctx, RADIUS)
+  ctx.stroke()
+  ctx.setLineDash([])
+  // The island, in Kenney's flat sand colours.
+  stadium(ctx, RADIUS - 40)
+  ctx.fillStyle = rgba(0xe3c98f)
+  ctx.fill()
+  stadium(ctx, RADIUS - 46)
+  ctx.fillStyle = rgba(0xf3e3bb)
+  ctx.fill()
+  // The start and finish line across the bottom straight.
+  const x = (CENTERS[0].x + CENTERS[1].x) / 2
+  const y0 = CENTERS[0].y + RADIUS - 50
+  for (let row = 0; row < 10; row++) {
+    for (let col = 0; col < 2; col++) {
+      ctx.fillStyle = (row + col) % 2 ? '#ffffff' : rgba(NAVY)
+      ctx.fillRect(x - 10 + col * 10, y0 + row * 10, 10, 10)
     }
   }
-  ctx.fillStyle = 'rgba(255,255,255,0.8)'
-  for (let y = 150; y < 390; y += 20) ctx.fillRect(START_X - 62, y, 6, 12)
   paintChrome(ctx, { prompt: PROMPT })
 }
 
-/** A soft cloud of overlapping puffs. */
-function paintCloud(ctx: Ctx) {
-  for (const [x, y, r] of [
-    [32, 36, 17],
-    [58, 26, 22],
-    [86, 32, 18],
-    [104, 38, 13],
-    [66, 40, 18],
-  ]) {
-    const puff = ctx.createRadialGradient(x - r * 0.3, y - r * 0.4, 2, x, y, r)
-    puff.addColorStop(0, 'rgba(255,255,255,1)')
-    puff.addColorStop(1, 'rgba(225,240,250,0.95)')
-    ctx.fillStyle = puff
+/** A wind gust: three white chevrons pointing along the course (it is rotated to the heading). */
+function paintGust(ctx: Ctx) {
+  ctx.strokeStyle = '#ffffff'
+  ctx.lineWidth = 5
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  for (const x of [8, 22, 36]) {
     ctx.beginPath()
-    ctx.arc(x, y, r, 0, Math.PI * 2)
-    ctx.fill()
+    ctx.moveTo(x, 6)
+    ctx.lineTo(x + 10, 18)
+    ctx.lineTo(x, 30)
+    ctx.stroke()
   }
-}
-
-/** The chequered finish flag line, on a shaded pole. */
-function paintFinish(ctx: Ctx) {
-  const pole = ctx.createLinearGradient(0, 0, 6, 0)
-  pole.addColorStop(0, rgba(0xdfe8ef))
-  pole.addColorStop(1, rgba(0x8a9aa6))
-  ctx.fillStyle = pole
-  ctx.fillRect(0, 0, 6, 264)
-  for (let row = 0; row < 22; row++) {
-    for (let col = 0; col < 2; col++) {
-      ctx.fillStyle = (row + col) % 2 === 0 ? '#ffffff' : rgba(NAVY)
-      ctx.fillRect(6 + col * 12, 2 + row * 12, 12, 12)
-    }
-  }
-  const shade = ctx.createLinearGradient(6, 0, 30, 0)
-  shade.addColorStop(0, 'rgba(0,0,0,0)')
-  shade.addColorStop(1, 'rgba(0,0,0,0.18)')
-  ctx.fillStyle = shade
-  ctx.fillRect(6, 2, 24, 264)
-}
-
-/** A sailing boat facing right; `sail` (the player's sail cosmetic) paints the sail in bands. */
-function paintBoat(ctx: Ctx, color: number, sail?: number[]) {
-  // Hull, shaded from the waterline down, with a white stripe along the top edge.
-  const hull = ctx.createLinearGradient(0, 34, 0, 54)
-  hull.addColorStop(0, rgba(mix(color, 0xffffff, 0.15)))
-  hull.addColorStop(1, rgba(mix(color, 0x000000, 0.3)))
-  ctx.fillStyle = hull
-  ctx.beginPath()
-  ctx.moveTo(4, 34)
-  ctx.lineTo(92, 34)
-  ctx.quadraticCurveTo(86, 50, 76, 54)
-  ctx.lineTo(18, 54)
-  ctx.closePath()
-  ctx.fill()
-  ctx.fillStyle = '#ffffff'
-  ctx.fillRect(4, 34, 88, 4)
-  // Cabin with a window, and the mast.
-  ctx.fillStyle = rgba(0xf4f8fb)
-  roundRect(ctx, 28, 18, 26, 17, 4)
-  ctx.fill()
-  ctx.fillStyle = rgba(NAVY)
-  ctx.beginPath()
-  ctx.arc(41, 26, 4, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.fillRect(68, 4, 3, 31)
-  // Sail: (72,6)-(72,32)-(92,32), shaded toward the leech.
-  ctx.save()
-  ctx.beginPath()
-  ctx.moveTo(72, 6)
-  ctx.lineTo(72, 32)
-  ctx.lineTo(92, 32)
-  ctx.closePath()
-  ctx.clip()
-  if (sail) {
-    sail.forEach((band, k) => {
-      ctx.fillStyle = rgba(band)
-      ctx.fillRect(72, 6 + (26 * k) / sail.length, 20, 26 / sail.length + 0.5)
-    })
-  } else {
-    ctx.fillStyle = '#ffffff'
-    ctx.fillRect(72, 6, 20, 26)
-    ctx.fillStyle = rgba(color)
-    ctx.fillRect(72, 22, 20, 10)
-  }
-  const cloth = ctx.createLinearGradient(72, 0, 92, 0)
-  cloth.addColorStop(0, 'rgba(0,0,0,0)')
-  cloth.addColorStop(1, 'rgba(0,0,0,0.15)')
-  ctx.fillStyle = cloth
-  ctx.fillRect(72, 6, 20, 26)
-  ctx.restore()
 }
 
 type Buoy = Choice & {
@@ -206,59 +131,87 @@ type Buoy = Choice & {
   lip: GameObjects.Rectangle
 }
 
-type Boat = {
-  container: GameObjects.Container
-  /** Share of the course covered so far (0 to 1 over the whole game). */
-  progress: number
+type Ship = {
+  art: GameObjects.Container | GameObjects.Image
+  /** Distance sailed along the centre line (px). */
+  s: number
+  /** Offset from the centre line: slides toward LINES[line]. */
+  offset: number
+  line: Line
+  boost: Boost
+  boostUntil: number
 }
 
 /**
- * Multiple-choice "boat race": your boat races three others. Every question is a stretch of
- * the course; a right answer sends you ahead, a wrong one barely moves you, and the other
- * boats keep a steady pace, so the more you get right the better you place.
- *
- * Kept cheap to draw: every picture is generated once into a texture, the water is two
- * scrolling tile sprites, and spray and confetti reuse a small pool of images.
+ * Boat Race: a top-down racer in the style kids know. Four Kenney pirate ships sail laps round an
+ * island. Right answers fill your sails (a speed boost, longer for a Big question); between answers
+ * switch between the inner and outer line (Space, ↑/↓, or tap the sea) to catch wind gusts and miss
+ * rocks. Rivals keep a steady pace with a little rubber band. The placing is the game's own ending;
+ * points come from answers alone.
  */
 export class BoatRaceScene extends QuestionScene<Buoy> {
   static readonly KEY = 'BoatRaceScene'
 
   protected readonly retryMessage = 'Tap your answer again.'
-  private atlas = ''
   private promptText!: GameObjects.Text
+  private raceText!: GameObjects.Text
   private hud!: Hud
-  private boats: Boat[] = []
-  private waveBack?: GameObjects.TileSprite
-  private waveFront?: GameObjects.TileSprite
-  private spray: GameObjects.Image[] = []
+  private player!: Ship
+  private rivals: Ship[] = []
+  private youLabel!: GameObjects.Text
+  private gusts: GameObjects.Image[] = []
+  private spray: GameObjects.Arc[] = []
   private nextSpray = 0
+  private sprayIn = 0
+  private racing = false
+  private over = false
+  private raceLine = ''
 
   constructor() {
     super(BoatRaceScene.KEY)
   }
 
+  preload() {
+    loadArt(this, [...RIVAL_ART, 'hull', 'sail', 'mast', 'seaRock', 'palmA', 'palmB'])
+  }
+
   create() {
-    this.makeTextures()
-    this.boats = []
+    this.rivals = []
+    this.gusts = []
     this.spray = []
     this.nextSpray = 0
+    this.sprayIn = 0
+    this.racing = false
+    this.over = false
+    this.raceLine = ''
 
-    this.add.image(0, 0, 'br-bg').setOrigin(0, 0)
-    this.addClouds()
-    this.waveBack = this.add
-      .tileSprite(0, 142, WIDTH, 256, 'br-wave')
-      .setOrigin(0, 0)
-      .setAlpha(0.22)
-    this.add.image(LINE_X, 266, this.atlas, 'br-finish')
+    paint(this, 'br2-course', WIDTH, HEIGHT, paintCourse)
+    paint(this, 'br2-gust', 48, 36, paintGust)
+    this.add.image(0, 0, 'br2-course').setOrigin(0)
+    this.addIsland()
+    this.addMarks()
 
-    // Back lanes first so the player's boat is drawn in front.
-    for (const lane of [1, 2, 3, 0]) this.boats[lane] = this.createBoat(lane)
-
-    this.waveFront = this.add
-      .tileSprite(0, 392, WIDTH, 64, 'br-wave')
-      .setOrigin(0, 0)
-      .setAlpha(0.45)
+    RIVAL_ART.forEach((key, i) => {
+      const line = (i % 2) as Line
+      const art = this.add.image(0, 0, artKey(key)).setScale(SHIP_SCALE).setDepth(2)
+      // Rivals start a little behind the line, staggered, so the player starts in front.
+      this.rivals.push(this.ship(art, -30 - i * 34, line))
+    })
+    this.player = this.ship(this.createPlayerArt(), 0, 1)
+    this.youLabel = this.add
+      .text(0, 0, 'YOU', {
+        fontFamily: gameFont(),
+        fontSize: '14px',
+        fontStyle: 'bold',
+        color: '#ffffff',
+      })
+      .setOrigin(0.5)
+      .setStroke('#062c55', 4)
       .setDepth(3)
+    for (let i = 0; i < SPRAY_POOL; i++) {
+      this.spray.push(this.add.circle(0, 0, 4, 0xffffff).setDepth(1.5).setVisible(false))
+    }
+    this.placeShips()
 
     addPromptPanel(this, PROMPT)
     this.promptText = this.add
@@ -272,12 +225,41 @@ export class BoatRaceScene extends QuestionScene<Buoy> {
       })
       .setOrigin(0.5)
       .setDepth(7)
+    this.raceText = this.add
+      .text(14, 114, '', {
+        fontFamily: gameFont(),
+        fontSize: '20px',
+        fontStyle: 'bold',
+        color: '#062c55',
+        backgroundColor: '#fff3d6',
+        padding: { x: 10, y: 5 },
+      })
+      .setDepth(7)
+    this.add
+      .text(WIDTH - 14, 114, 'Space or tap the sea: switch line', {
+        fontFamily: gameFont(),
+        fontSize: '15px',
+        color: '#ffffff',
+      })
+      .setOrigin(1, 0)
+      .setStroke('#062c55', 4)
+      .setDepth(7)
     this.hud = addHud(this, this.juiceLayout().depth)
-    this.createNotice(154)
+    this.createNotice(160)
+    this.showRace()
 
-    for (let i = 0; i < SPRAY_POOL; i++) {
-      this.spray.push(this.add.image(0, 0, this.atlas, 'br-dot').setDepth(6).setVisible(false))
+    const keyboard = this.input.keyboard
+    if (keyboard) {
+      keyboard.addCapture('SPACE,UP,DOWN')
+      keyboard.on('keydown', (event: KeyboardEvent) => {
+        if (event.repeat) return
+        if (['Space', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyS'].includes(event.code))
+          this.switchLine()
+      })
     }
+    this.input.on('pointerdown', (pointer: { y: number }, over: unknown[]) => {
+      if (over.length === 0 && pointer.y > 104 && pointer.y < SEA_BOTTOM) this.switchLine()
+    })
 
     this.start()
   }
@@ -288,159 +270,211 @@ export class BoatRaceScene extends QuestionScene<Buoy> {
     return { depth: 6, comboAt: HUD_COMBO_AT }
   }
 
-  update(_time: number, delta: number) {
-    if (this.calm) return
-    if (this.waveBack) this.waveBack.tilePositionX += delta * 0.018
-    if (this.waveFront) this.waveFront.tilePositionX += delta * 0.045
+  // The race starts once the first question is open to answer ("Ready?" is over).
+  protected startClock() {
+    super.startClock()
+    if (!this.over) this.racing = true
   }
 
-  // ---- textures: drawn once, then used as cheap images -----------------------------------
+  // Course -------------------------------------------------------------------------------
 
-  private makeTextures() {
-    // The still course: one full-screen texture.
-    paint(this, 'br-bg', WIDTH, HEIGHT, paintCourse)
+  private addIsland() {
+    const [a, b] = CENTERS
+    for (const [x, y, key, s] of [
+      [a.x + 10, a.y - 8, 'palmA', 0.9],
+      [a.x + 70, a.y + 18, 'palmB', 0.7],
+      [(a.x + b.x) / 2, a.y - 4, 'palmA', 1],
+      [b.x - 80, b.y + 14, 'palmB', 0.8],
+      [b.x - 6, b.y - 10, 'palmA', 0.85],
+    ] as const) {
+      this.add.image(x, y, artKey(key)).setScale(s).setDepth(0.5)
+    }
+  }
 
-    // The wave line tiles as it scrolls, so it is its own small texture.
-    if (!this.textures.exists('br-wave')) {
-      const g = this.make.graphics({ x: 0, y: 0 }, false)
-      g.lineStyle(2.5, 0xffffff, 0.85)
-      g.beginPath()
-      for (let x = 0; x <= 128; x += 4) {
-        const y = 32 + 4 * Math.sin((x / 128) * Math.PI * 4)
-        if (x === 0) g.moveTo(x, y)
-        else g.lineTo(x, y)
+  /** Each mark: a rock on one line and a gust on the other. */
+  private addMarks() {
+    for (const mark of MARKS) {
+      const gustAt = pointAt(mark.s, LINES[mark.gust])
+      const rockAt = pointAt(mark.s, LINES[1 - mark.gust])
+      this.add.image(rockAt.x, rockAt.y, artKey('seaRock')).setScale(0.6).setDepth(1)
+      const gust = this.add
+        .image(gustAt.x, gustAt.y, 'br2-gust')
+        .setRotation(gustAt.heading)
+        .setAlpha(0.85)
+        .setDepth(1)
+      this.gusts.push(gust)
+      if (!this.calm) {
+        this.tweens.add({
+          targets: gust,
+          alpha: 0.4,
+          scale: 1.12,
+          duration: 700,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        })
       }
-      g.strokePath()
-      g.generateTexture('br-wave', 128, 64)
-      g.destroy()
     }
+  }
 
-    // Everything else in one atlas. Hull and sail cosmetics only recolor the player's boat
-    // (game-design §12), so they are part of its key.
-    const hull = cosmeticLook(this.options.cosmetics, 'boat-hull')?.hull as number | undefined
-    const sail = cosmeticLook(this.options.cosmetics, 'boat-sail')?.sail as number[] | undefined
-    this.atlas = buildAtlas(this, `br-atlas-${hull}-${sail?.join('.')}`, (add) => {
-      add('br-cloud', 128, 56, paintCloud)
-      add('br-finish', 30, 264, paintFinish)
-      add('br-dot', 12, 12, (ctx) => {
-        ctx.fillStyle = '#ffffff'
-        ctx.beginPath()
-        ctx.arc(6, 6, 5.5, 0, Math.PI * 2)
-        ctx.fill()
-      })
-      BOAT_COLORS.forEach((boatColor, i) => {
-        const color = i === 0 && hull !== undefined ? hull : boatColor
-        add(`br-boat-${i}`, 96, 58, (ctx) => paintBoat(ctx, color, i === 0 ? sail : undefined))
-      })
+  // Ships --------------------------------------------------------------------------------
+
+  private ship(art: Ship['art'], s: number, line: Line): Ship {
+    return { art, s, offset: LINES[line], line, boost: GUST, boostUntil: 0 }
+  }
+
+  /** The player's ship from parts, so hull and sail cosmetics only change their colours (§12). */
+  private createPlayerArt() {
+    const hullTint = cosmeticLook(this.options.cosmetics, 'boat-hull')?.hull as number | undefined
+    const stripes = cosmeticLook(this.options.cosmetics, 'boat-sail')?.sail as number[] | undefined
+    const hull = this.add.image(0, 0, artKey('hull'))
+    if (hullTint !== undefined) hull.setTint(mix(hullTint, 0xffffff, 0.35))
+    const sail = this.add.image(0, -6, stripes ? this.stripedSail(stripes) : artKey('sail'))
+    const mast = this.add.image(0, -24, artKey('mast'))
+    return this.add.container(0, 0, [hull, sail, mast]).setScale(SHIP_SCALE).setDepth(2.5)
+  }
+
+  /**
+   * The Kenney sail with a sail cosmetic's stripes multiplied over it (so the cloth keeps its shading),
+   * made once per set of colours.
+   */
+  private stripedSail(colors: number[]): string {
+    const key = `br2-sail-${colors.join('.')}`
+    if (this.textures.exists(key)) return key
+    const source = this.textures.get(artKey('sail')).getSourceImage() as HTMLImageElement
+    const canvas = this.textures.createCanvas(key, source.width, source.height)
+    const ctx = canvas?.getContext()
+    if (!canvas || !ctx) return artKey('sail')
+    ctx.drawImage(source, 0, 0)
+    ctx.globalCompositeOperation = 'multiply'
+    const band = source.width / colors.length
+    colors.forEach((color, i) => {
+      ctx.fillStyle = rgba(color)
+      ctx.fillRect(Math.floor(i * band), 0, Math.ceil(band), source.height)
     })
+    ctx.globalCompositeOperation = 'destination-in'
+    ctx.drawImage(source, 0, 0)
+    canvas.refresh()
+    return key
   }
 
-  private addClouds() {
-    if (this.calm) {
-      this.add.image(180, 96, this.atlas, 'br-cloud').setAlpha(0.8)
-      return
-    }
-    ;[
-      { y: 30, duration: 52000, from: -140 },
-      { y: 104, duration: 74000, from: 320 },
-    ].forEach(({ y, duration, from }) => {
-      const cloud = this.add.image(from, y, this.atlas, 'br-cloud').setAlpha(0.85)
-      this.tweens.add({ targets: cloud, x: WIDTH + 140, duration, repeat: -1 })
-    })
+  private switchLine() {
+    if (this.over) return
+    this.player.line = this.player.line === 0 ? 1 : 0
+    playSound('click')
   }
 
-  // ---- boats -----------------------------------------------------------------------------
-
-  private createBoat(index: number): Boat {
-    const lane = index === 0 ? 3 : index - 1
-    const hull = this.add.image(0, 0, this.atlas, `br-boat-${index}`).setScale(0.85)
-    const parts: GameObjects.GameObject[] = [hull]
-    if (index === 0) {
-      // Only the player's boat is labelled; the rest would crowd the lanes.
-      parts.push(
-        this.add
-          .text(0, 38, '▲ YOU', {
-            fontFamily: gameFont(),
-            fontSize: '15px',
-            fontStyle: 'bold',
-            color: '#ffffff',
-          })
-          .setOrigin(0.5)
-          .setStroke('#062c55', 4),
-      )
-    }
-    const container = this.add.container(START_X, LANE_Y[lane], parts)
-    if (!this.calm) {
-      this.tweens.add({
-        targets: hull,
-        y: 3,
-        duration: 900 + index * 130,
-        yoyo: true,
-        repeat: -1,
-        ease: 'Sine.easeInOut',
+  update(time: number, delta: number) {
+    const dt = Math.min(delta, 50) / 1000
+    if (this.racing) {
+      const p = this.player
+      const before = p.s
+      p.s += CRUISE * (time < p.boostUntil ? p.boost.factor : 1) * dt
+      // What the player meets depends on the line it is nearest.
+      const line: Line = p.offset < 0 ? 0 : 1
+      for (const met of marksPassed(before, p.s, line)) {
+        this.meet(met.kind, met.mark, time)
+      }
+      this.rivals.forEach((r, i) => {
+        r.s += rivalSpeed(i, r.s, p.s) * dt
+        // Rivals steer for the next mark's gust (most of the time).
+        const next = MARKS.findIndex((m) => m.s > r.s % LAP)
+        r.line = rivalLine(i, next === -1 ? 0 : next)
       })
+      if (time < p.boostUntil && p.boost.factor > 1) this.wake(dt)
+      this.showRace()
     }
-    return { container, progress: 0 }
+    for (const ship of [this.player, ...this.rivals]) {
+      const target = LINES[ship.line]
+      const step = LINE_SPEED * dt
+      ship.offset += Math.max(-step, Math.min(step, target - ship.offset))
+    }
+    this.placeShips()
   }
 
-  private raceX(progress: number) {
-    return START_X + Math.min(progress, 1) * (RACE_END_X - START_X)
+  private placeShips() {
+    for (const ship of [this.player, ...this.rivals]) {
+      const at = pointAt(ship.s, ship.offset)
+      // In the art the bow (the pointed end) faces down; the heading is measured from +x.
+      ship.art.setPosition(at.x, at.y).setRotation(at.heading - Math.PI / 2)
+    }
+    this.youLabel.setPosition(this.player.art.x, this.player.art.y - 30)
   }
 
-  /** A short burst of spray behind the player's boat. */
-  private puff(x: number, y: number, count: number, tint = 0xffffff) {
+  private meet(kind: 'gust' | 'rock', mark: number, time: number) {
+    const p = this.player
+    if (kind === 'gust') {
+      // A gust never cuts short a stronger boost already running.
+      if (!(time < p.boostUntil && p.boost.factor > GUST.factor)) {
+        p.boost = GUST
+        p.boostUntil = time + GUST.ms
+      }
+      playSound('correct')
+      if (!this.calm) {
+        this.tweens.add({ targets: this.gusts[mark], scale: 1.6, duration: 160, yoyo: true })
+      }
+    } else {
+      p.boost = ROCK
+      p.boostUntil = time + ROCK.ms
+      playSound('wrong')
+      if (!this.calm) {
+        this.tweens.add({
+          targets: p.art,
+          scale: SHIP_SCALE * 0.85,
+          duration: 90,
+          yoyo: true,
+          repeat: 2,
+        })
+      }
+    }
+  }
+
+  /** White spray behind the player's ship while its sails are full. */
+  private wake(dt: number) {
     if (this.calm) return
-    for (let i = 0; i < count; i++) {
-      const dot = this.spray[this.nextSpray++ % this.spray.length]
-      this.tweens.killTweensOf(dot)
-      dot
-        .setPosition(x, y)
-        .setTint(tint)
-        .setAlpha(0.9)
-        .setScale(0.5 + Math.random() * 0.6)
-        .setVisible(true)
-      this.tweens.add({
-        targets: dot,
-        x: x - 30 - Math.random() * 50,
-        y: y - 20 + Math.random() * 30,
-        alpha: 0,
-        duration: 500 + Math.random() * 300,
-        onComplete: () => dot.setVisible(false),
-      })
+    this.sprayIn -= dt
+    if (this.sprayIn > 0) return
+    this.sprayIn = 0.08
+    const dot = this.spray[this.nextSpray++ % this.spray.length]
+    const at = pointAt(this.player.s - 22, this.player.offset + (Math.random() - 0.5) * 14)
+    this.tweens.killTweensOf(dot)
+    dot.setPosition(at.x, at.y).setAlpha(0.9).setScale(1).setVisible(true)
+    this.tweens.add({
+      targets: dot,
+      alpha: 0,
+      scale: 0.3,
+      duration: 500,
+      onComplete: () => dot.setVisible(false),
+    })
+  }
+
+  private place() {
+    return playerPlace(
+      this.player.s,
+      this.rivals.map((r) => r.s),
+    )
+  }
+
+  private showRace() {
+    const lap = Math.min(lapsDone(this.player.s) + 1, 99)
+    const line = `Lap ${lap} · ${PLACE[this.place()]}`
+    if (line !== this.raceLine) {
+      this.raceLine = line
+      this.raceText.setText(line)
     }
   }
 
   protected afterResult(result: AnswerResult) {
-    const questions = this.questions.length
-    const [player, ...computer] = this.boats
-    player.progress += playerGain(result.isCorrect, questions)
-    computer.forEach((boat, i) => {
-      boat.progress += computerGain(i, this.current, questions, this.comboStreak)
-    })
-
-    this.boats.forEach((boat, i) => {
-      this.tweens.add({
-        targets: boat.container,
-        x: this.raceX(boat.progress),
-        duration: i === 0 && result.isCorrect ? 800 : 1100,
-        ease: 'Cubic.easeOut',
-      })
-    })
-
-    const { x, y } = player.container
-    if (result.isCorrect) {
-      this.puff(x - 40, y + 20, 8)
-      if (!this.calm) {
-        this.tweens.add({ targets: player.container, angle: -7, duration: 220, yoyo: true })
-      }
-    } else if (!this.calm) {
-      this.tweens.add({ targets: player.container, y: y + 6, duration: 90, yoyo: true, repeat: 3 })
-    }
+    if (!result.isCorrect || this.over) return
+    const boost = answerBoost(result.big === true)
+    this.player.boost = boost
+    this.player.boostUntil = this.time.now + boost.ms
   }
 
-  // ---- answer buoys ----------------------------------------------------------------------
+  // Answer buoys ---------------------------------------------------------------------------
 
   protected renderQuestion(question: PlayableQuestion): Buoy[] {
+    for (const c of this.choices) c.container.destroy()
     this.promptText.setText(question.prompt)
     this.updateHud()
     const count = question.choices.length
@@ -503,8 +537,8 @@ export class BoatRaceScene extends QuestionScene<Buoy> {
 
   protected onCorrect(buoy: Buoy, result: AnswerResult, plan: EffectPlan) {
     buoy.body.setStrokeStyle(8, 0x2ecc71)
-    const player = this.boats[0].container
-    // The buoy squashes and bursts; the points pop up over your boat.
+    const player = this.player.art
+    // The buoy squashes and bursts; the points pop up over your ship.
     this.juice.play(plan, {
       x: buoy.container.x,
       y: buoy.container.y,
@@ -514,11 +548,7 @@ export class BoatRaceScene extends QuestionScene<Buoy> {
     })
     this.juice.play(
       { ...plan, squash: null, particles: null, badge: null },
-      {
-        x: player.x,
-        y: player.y - 56,
-        popup: this.scoreLabel(result),
-      },
+      { x: player.x, y: player.y - 50, popup: this.scoreLabel(result) },
     )
   }
 
@@ -552,43 +582,36 @@ export class BoatRaceScene extends QuestionScene<Buoy> {
     this.hud.setScore(`Score: ${this.score}`)
   }
 
-  // ---- finish ----------------------------------------------------------------------------
+  // Finish ---------------------------------------------------------------------------------
 
   protected showFinish() {
+    this.racing = false
+    this.over = true
+    const place = this.place()
+    this.showRace()
+    for (const c of this.choices) c.container.setVisible(false)
     this.promptText.setText('Race over!')
     this.hud.setProgress('All done!')
-
-    // Rank by distance covered; the player wins ties.
-    const ranking = [...this.boats].sort(
-      (a, b) => b.progress - a.progress || (a === this.boats[0] ? -1 : b === this.boats[0] ? 1 : 0),
-    )
-    ranking.forEach((boat, place) => {
-      this.tweens.add({
-        targets: boat.container,
-        x: 738 - place * 22,
-        duration: 1000 + place * 350,
-        ease: 'Sine.easeInOut',
-      })
-    })
-
-    const [player, ...computer] = this.boats
-    const place = playerPlace(
-      player.progress,
-      computer.map((boat) => boat.progress),
-    )
-    const titles = ['You won!', 'Second place!', 'Third place!', 'Fourth place. Try again!']
-    this.time.delayedCall(1500, () => this.showBanner(titles[place]))
+    this.time.delayedCall(this.calm ? 200 : 700, () => this.showBanner(FINISH_TITLE[place]))
   }
 
   /** The race result; the score and buttons are on the end screen (React, game-design §7). */
   private showBanner(title: string) {
-    const panel = this.add.container(WIDTH / 2, 452, [
-      this.add.rectangle(0, 0, 520, 84, 0xffffff).setRounded(30).setStrokeStyle(5, 0x1fb5c9),
+    const laps = lapsDone(this.player.s)
+    const panel = this.add.container(WIDTH / 2, 492, [
+      this.add.rectangle(0, 0, 560, 96, 0xffffff).setRounded(30).setStrokeStyle(5, 0x1fb5c9),
       this.add
-        .text(0, 0, title, {
+        .text(0, -14, title, {
           fontFamily: gameFont(),
-          fontSize: '42px',
+          fontSize: '40px',
           fontStyle: 'bold',
+          color: '#062c55',
+        })
+        .setOrigin(0.5),
+      this.add
+        .text(0, 26, `${laps} ${laps === 1 ? 'lap' : 'laps'} sailed`, {
+          fontFamily: gameFont(),
+          fontSize: '20px',
           color: '#062c55',
         })
         .setOrigin(0.5),

@@ -40,6 +40,39 @@ Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to t
   `20261203000002` after `main` moved on). Measured at
   59.7 / 59.7 fps (WebGL, 4x throttle, two passes), 59.7 with reduced motion.
 
+## Target Shoot: a shooting gallery - `target-shoot-art`
+
+- Rebuilt as a carnival shooting gallery with Kenney Shooting Gallery art: a wooden stall with curtains, answer
+  targets on metal sticks behind the grass, water rows in front. While a question is open, ducks glide along the
+  water; tapping one knocks it over for the game's duck count (a bullseye duck counts 2, faster each stage). The
+  finish says how many were hit. Answers, points and cosmetics (ring colours, crosshair colour) are unchanged.
+  Rules in `target-shoot/gallery.ts` with tests. Perf: 59.5 fps (baseline 58.5).
+
+## Boat Race: a top-down race round an island - `boat-race-art`
+
+- Rebuilt like the racers kids know, with Kenney Pirate Pack ships: laps round an island, right answers fill the
+  sails (a boost, longer for a Big question), and each lap has four marks with a wind gust on one line and a
+  rock on the other (switch with Space, ↑/↓ or a tap on the sea). Rivals keep it close with a rubber band. The
+  lap and place show while racing; the finish says the place. Points, stars and coins are unchanged.
+- Sail cosmetics paint their stripes onto the Kenney sail; the hull cosmetic tints the hull. Reef Defense now
+  loads only its own images. Rules and a race simulation in `race.ts` tests. Perf: 58.9 fps (baseline 58.5).
+
+## Reef Runner: pearls to collect, creatures to dodge - `reef-runner-pickups`
+
+- Between gates (after the reading time), Kenney pearls, eels and pufferfish come down the lanes: collect pearls,
+  dodge the creatures (a hit knocks a pearl loose). The count shows in the field and on the finish line; points,
+  lives and the streak are unchanged. Rules in `reef-runner/pickups.ts` with tests. The Kenney loader moved to
+  `src/games/shared/kenney.ts` (`loadArt(scene, names)`). Perf: 60 fps (40 s pass).
+
+## Reef Defense: real art and genre play - `reef-defense-art`
+
+- First game on real art: Kenney CC0 sprites (Tower Defense Top-Down and Fish Pack), bundled under
+  `src/games/assets/kenney/` with the licences and `CREDITS.md`; only the images used are copied in.
+- Plays like the tower defense games kids know: a sandy trail on a grid, seven build pads, four towers (dart, cannon
+  with splash, bubble net that slows, rocket that ignores armour) with upgrades to level 3 and selling for half,
+  waves on a countdown with an early-send button, and fish kinds that arrive over the waves (fast, splitting,
+  armoured, a pufferfish boss every fifth wave). Points, stars and coins are unchanged. Perf: 59.4 fps.
+
 ## Reef Defense becomes a real tower defense - `reef-defense-td`
 
 - First of three flagship rebuilds (Reef Defense, Boat Race, Target Shoot). Urchins walk a winding path to the reef;

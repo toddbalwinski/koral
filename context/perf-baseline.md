@@ -68,17 +68,17 @@ before the run ended); the others restarted twice.
 
 Same method, 60 s per game. Threshold = 95% of the baseline mean.
 
-| Game          | WebGL avg fps                    | Threshold | Canvas avg fps |
-| ------------- | -------------------------------- | --------- | -------------- |
-| Target Shoot  | 56.3 / 57.1                      | 55.8      | 60.0           |
-| Fish Catch    | 59.6                             | 56.4      | 60.0           |
-| Boat Race     | 58.6                             | 55.8      | 60.0           |
-| Reef Runner   | 49.1                             | 45.0      | 60.0           |
-| Bubble Pop    | 60 (20 s run)                    | 56.4      | not measured   |
-| Pearl Drop    | 59.9 (2026-12-02)                | 56.9      | not measured   |
-| Angler Light  | 59.9 (2026-12-02)                | 56.9      | not measured   |
-| Reef Defense  | 59.6 (2026-12-07, tower defense) | 56.7      | not measured   |
-| Puffer Launch | 59.7 / 59.7 (2026-12-06)         | 56.8      | not measured   |
+| Game          | WebGL avg fps                           | Threshold | Canvas avg fps |
+| ------------- | --------------------------------------- | --------- | -------------- |
+| Target Shoot  | 56.3 / 57.1                             | 55.8      | 60.0           |
+| Fish Catch    | 59.6                                    | 56.4      | 60.0           |
+| Boat Race     | 58.6                                    | 55.8      | 60.0           |
+| Reef Runner   | 49.1                                    | 45.0      | 60.0           |
+| Bubble Pop    | 60 (20 s run)                           | 56.4      | not measured   |
+| Pearl Drop    | 59.9 (2026-12-02)                       | 56.9      | not measured   |
+| Angler Light  | 59.9 (2026-12-02)                       | 56.9      | not measured   |
+| Reef Defense  | 59.4 (2026-12-07, Kenney art, 4 towers) | 56.7      | not measured   |
+| Puffer Launch | 59.7 / 59.7 (2026-12-06)                | 56.8      | not measured   |
 
 Per-game twists (2026-12-06, 30 s runs): Target Shoot 59.5, Fish Catch 59.6, Boat Race 59.5, Bubble Pop 59.3, all
 above their thresholds and with no errors.
@@ -193,3 +193,20 @@ decorations) ran at 45.0 and 47.0 fps, under the >= 48.0 limit (5% below `main`'
 The coral walls are big images, and on software WebGL every pixel drawn costs. The final version has 6 pieces
 a side, drawn smaller, no edge strips (the walls do that job), and 7 floor decorations: **52.0 / 52.4 / 52.2 fps**,
 worst frame 83 ms, p95 33.4 ms. Reduced motion measured 48.1 on the first version, which had more to draw.
+
+### Reef Runner pickups (2026-12-07)
+
+One 40 s WebGL pass at 4x throttle with the runner layer (pooled pickup images, Kenney Fish Pack art): **60.0 fps**,
+worst frame 33 ms, p95 16.8 ms. Faster than the 52.2 recorded above on the same harness; the pickups add at most a
+handful of small images.
+
+### Boat Race top-down rebuild (2026-12-07)
+
+One 40 s WebGL pass at 4x throttle: **58.9 fps** (baseline 58.5), p95 16.7 ms. One painted course texture,
+nine small Kenney images, a pooled 14-dot wake. Reef Defense re-measured after it switched to loading only its
+own images: 59.3.
+
+### Target Shoot gallery (2026-12-07)
+
+One 40 s WebGL pass at 4x throttle: **59.5 fps** (baseline 58.5), p95 16.7 ms. One painted wall texture, three
+tile-sprite rows, pooled ducks.

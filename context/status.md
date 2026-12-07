@@ -60,16 +60,22 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
   number, tick every right answer, put items in order, or match pairs, then Check. The blank fills in with the answer.
 - Answer typed word and number questions inside the arcade games too (all but Reef Runner): an answer box comes up
   over the game.
+- Target Shoot: a shooting gallery stall (Kenney art). Tap the target with the right answer; while a question is
+  open, shoot the ducks gliding along the water for a duck count.
+- Boat Race: a top-down race round an island (Kenney pirate ships). Right answers fill your sails; switch
+  between the inner and outer line (Space, ↑/↓, tap the sea) to catch wind gusts and miss rocks. The lap and
+  place show as you sail; the finish says your place.
 - Reef Runner: steer a turtle into the lane with the right answer (arrows, A/D, 1-4, tap, swipe; ↑ or swipe up
-  answers early). It swims continuously from gate to gate, scores points with a streak bonus, ends on
+  answers early). Between gates, collect pearls and dodge eels and pufferfish coming down the lanes. It swims continuously from gate to gate, scores points with a streak bonus, ends on
   "Level complete!" or when lives run out, and in endless mode keeps going with a running gate count and
   a personal best.
 - Pearl Drop: answers sink as pearls; slide the clam under the right one (← →, drag, or tap a column). Angler
   Light: the lure lights nearby fish in the dark; tap a fish, or steer and press Space.
-- Reef Defense, a real tower defense: urchins walk a winding path to the reef. Each right answer (a shell, or
-  1-4) earns a pearl; tap a rock to build a coral tower or grow it to level 3 (an unspent pearl builds itself when
-  the wave sets off). Towers fire on their own. Every answer sends a wave, bigger as the game goes on; a Big
-  question sends a boss starfish. The reef's health is the game's own ending ("Reef saved! 85% healthy").
+- Reef Defense, a tower defense with real (Kenney CC0) art: fish swim a sandy trail to the reef in waves (a
+  countdown, or send the next one early). Right answers (a shell, or 1-4) pay pearls; tap a pad to build a dart,
+  cannon, bubble net or rocket tower, tap a tower to upgrade or sell it. New fish over the waves (fast, splitting,
+  armoured, a pufferfish boss every fifth wave). Keyboard players' pearls build by themselves. The reef's health is
+  the game's own ending ("Reef saved from 4 waves! 85% healthy").
 - Get layered feedback on every answer (squash, particle burst, score pop-up, ✓/✗ badges, a combo badge from 3 in a row),
   a "Ready?" pause before the first question (any tap or key skips it), and keys 1-4 in every game. With
   reduced motion turned on there is no shake, particles, or ambient movement.
