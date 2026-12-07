@@ -14,7 +14,10 @@
 ## Unverified
 
 - Hosted project (checked 2026-12-06): every migration on `main` is applied, through
-  `20261206000004_slowmo` (each applied with the MCP tool right after its PR merged), and the history table records
+  `20261206000005_grades_6_7` (each applied with the MCP tool right after its PR merged; **not yet applied:**
+  `20261206000006_question_bank_update`, the 1,049-question SOL bank, too large for the MCP tool: run `supabase db push`
+  or turn on the Deploy database workflow. Until then the hosted bank has the 651 grade 3-5 questions, which match
+  the repo row for row), and the history table records
   exactly the repo's migrations, each under its repo version (checked 2026-12-06: identical lists), so the Deploy
   database workflow can be turned on (see [deploy.md](deploy.md)). The stray `20261203000002_puffer_launch_template`
   record (from the unmerged `puffer-launch` branch) was deleted from the history on 2026-12-06. The hosted enum keeps
