@@ -111,10 +111,13 @@ health, a race place, a boss beaten), shown in the scene; points, stars and coin
 so nobody earns by skill instead of learning (decided 2026-12-07). Their rules live in each game's own module
 (`reef-defense/defense.ts`), with tests.
 
-- **Reef Defense:** right answers earn pearls that build or grow towers on five rocks; towers fire on their own;
-  every answer sends a wave (2-6 urchins, tougher as the game goes on), a Big question adds a boss; no wave
-  spawns while the student is reading. Reduced motion keeps the walking (it is the game) but drops the spin,
-  shots, pops and the pearl's flight.
+- **Reef Defense** (plays like the tower defense games kids know, in our own sea world, with Kenney CC0 art): fish
+  swim a sandy trail to the reef in waves that start on an 8 s countdown or early with the wave button. A right
+  answer pays 3 pearls (6 for a Big question). Tap a pad to build one of four towers (dart: fast; cannon: splash;
+  bubble net: slows; rocket: long range, ignores armour), tap a tower to upgrade it to level 3 or sell it for half.
+  Fish kinds arrive over the waves: fast pink ones, red ones that split in two, armoured eels, and a pufferfish
+  boss every fifth wave. Until a player taps a pad, pearls build darts and upgrades by themselves (keyboard play).
+  Reduced motion keeps the swimming (it is the game) but drops shots, rings, pops and the pearl's flight.
 
 Not built: a bullseye zone (games don't know the right answer until it's graded), a ghost of your best run
 (needs the best run's answers), and the right bubble escaping (same reason as the bullseye).

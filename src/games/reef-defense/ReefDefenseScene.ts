@@ -1,448 +1,653 @@
 import type { GameObjects } from 'phaser'
-import {
-  addAmbientBubbles,
-  addHud,
-  addPromptPanel,
-  buildAtlas,
-  drawCoral,
-  drawRock,
-  HUD_COMBO_AT,
-  KIT,
-  mix,
-  paint,
-  paintSea,
-  rgba,
-  softShadow,
-} from '@/games/shared/art'
-import type { Ctx, Hud } from '@/games/shared/art'
-import { gameFont, GAME_WIDTH as WIDTH } from '@/games/shared/constants'
+import { addHud, addPromptPanel, HUD_COMBO_AT, paintSea } from '@/games/shared/art'
+import type { Hud } from '@/games/shared/art'
+import { gameFont, GAME_HEIGHT as HEIGHT, GAME_WIDTH as WIDTH } from '@/games/shared/constants'
 import type { EffectPlan } from '@/games/shared/juice'
 import { QuestionScene } from '@/games/shared/QuestionScene'
 import type { Choice } from '@/games/shared/QuestionScene'
 import type { AnswerResult, PlayableQuestion } from '@/lib/types'
 import {
-  autoSpot,
+  answerPearls,
+  autoSpend,
+  CELL,
+  cellCenter,
+  FISH,
+  GRID,
+  hitDamage,
   hurtReef,
-  MAX_LEVEL,
-  PATH,
+  PADS,
   PATH_LENGTH,
-  PEARL_HEAL,
   pickTarget,
   pointAt,
   REEF_HEALTH,
   reefOutcome,
-  SPOTS,
+  sellValue,
+  START_PEARLS,
+  TOWER_KINDS,
   towerStats,
-  urchinColor,
+  trailCells,
+  upgradeCost,
+  WAVE_GAP_S,
   waveFor,
+  within,
 } from '@/games/reef-defense/defense'
-import type { UrchinSpec } from '@/games/reef-defense/defense'
+import type { FishKind, PadState, TowerKind } from '@/games/reef-defense/defense'
+import type { ART } from '@/games/reef-defense/art'
+import { artKey, loadArt } from '@/games/reef-defense/art'
 
 /** The prompt panel (its shadow is painted into the background). */
-const PROMPT = { x: WIDTH / 2, y: 70, width: 740, height: 96, depth: 6 }
-const FLOOR_Y = 446
-/** The answer shells along the sand, above the HUD bar. */
-const SHELL_Y = 500
-/** A pearl not spent by the time its wave sets off is spent automatically (keyboard players). */
-const WAVE_DELAY_MS = 2000
-/** The path texture covers just the path's box, not the whole screen. */
-const PATH_BOX = { x: 80, y: 170, w: 720, h: 260 }
+const PROMPT = { x: WIDTH / 2, y: 66, width: 760, height: 92, depth: 6 }
+/** The answer shells along the bottom, above the HUD bar. */
+const SHELL_Y = 512
 const COLOR = { right: 0x2ecc71, wrong: 0xe5484d, plaque: 0xffffff, ink: '#062c55' }
+const MENU_DEPTH = 9
+const BASE_ART: Record<TowerKind, keyof typeof ART> = {
+  dart: 'baseA',
+  cannon: 'baseB',
+  net: 'baseC',
+  rocket: 'baseD',
+}
+const HEAD_ART: Record<TowerKind, keyof typeof ART> = {
+  dart: 'headDart',
+  cannon: 'headCannon',
+  net: 'headNet',
+  rocket: 'headRocket',
+}
+const SHOT_ART: Record<TowerKind, keyof typeof ART> = {
+  dart: 'shotDart',
+  cannon: 'shotCannon',
+  net: 'bubble',
+  rocket: 'shotRocket',
+}
+const FISH_ART: Record<FishKind, keyof typeof ART> = {
+  green: 'fishGreen',
+  pink: 'fishPink',
+  eel: 'fishEel',
+  red: 'fishRed',
+  orange: 'fishOrange',
+  puffer: 'fishPuffer',
+}
 
 type Shell = Choice & { plaque: GameObjects.Rectangle; text: GameObjects.Text }
 
-type Urchin = {
+type Fish = {
   id: number
-  spec: UrchinSpec
+  kind: FishKind
   hp: number
   distance: number
   x: number
   y: number
-  body: GameObjects.Container
-  /** The spinning picture (the health bar above it stays level). */
+  slowUntil: number
+  slow: number
   art: GameObjects.Image
-  bar: GameObjects.Rectangle
+  bar: GameObjects.Rectangle | null
 }
 
-type Tower = { level: number; art: GameObjects.Image | null; cooldown: number }
-
-/** Draws the urchin's body in light grey, so `setTint` gives each wave its colour. */
-function drawUrchin(ctx: Ctx) {
-  const c = 48
-  ctx.save()
-  ctx.translate(c, c)
-  ctx.fillStyle = rgba(0xe8e8f0)
-  for (let i = 0; i < 14; i++) {
-    const a = (i / 14) * Math.PI * 2
-    ctx.beginPath()
-    ctx.moveTo(Math.cos(a - 0.16) * 24, Math.sin(a - 0.16) * 24)
-    ctx.lineTo(Math.cos(a) * 46, Math.sin(a) * 46)
-    ctx.lineTo(Math.cos(a + 0.16) * 24, Math.sin(a + 0.16) * 24)
-    ctx.fill()
-  }
-  const body = ctx.createRadialGradient(-8, -10, 4, 0, 0, 30)
-  body.addColorStop(0, rgba(0xffffff))
-  body.addColorStop(1, rgba(0xb8b8c8))
-  ctx.fillStyle = body
-  ctx.beginPath()
-  ctx.arc(0, 0, 28, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.restore()
-}
-
-/** The boss: a crown-of-thorns starfish, thick arms and thorns. */
-function drawStarfish(ctx: Ctx) {
-  ctx.save()
-  ctx.translate(64, 64)
-  softShadow(ctx, 6, 2, 4)
-  const arms = 9
-  ctx.fillStyle = rgba(0x8f3fbf)
-  ctx.beginPath()
-  for (let i = 0; i <= arms * 2; i++) {
-    const a = (i / (arms * 2)) * Math.PI * 2
-    const r = i % 2 === 0 ? 60 : 30
-    ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r)
-  }
-  ctx.fill()
-  ctx.fillStyle = rgba(0xd59cf0)
-  for (let i = 0; i < arms; i++) {
-    const a = (i / arms) * Math.PI * 2
-    ctx.beginPath()
-    ctx.arc(Math.cos(a) * 40, Math.sin(a) * 40, 4, 0, Math.PI * 2)
-    ctx.fill()
-  }
-  ctx.fillStyle = rgba(0xb565e0)
-  ctx.beginPath()
-  ctx.arc(0, 0, 24, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.restore()
-}
-
-/** A coral tower: a rounded column with polyps on top, lit from the left. */
-function drawTower(ctx: Ctx) {
-  const coral = 0xff8f6e
-  ctx.save()
-  softShadow(ctx, 8, 3, 5)
-  const body = ctx.createLinearGradient(20, 0, 90, 0)
-  body.addColorStop(0, rgba(mix(coral, 0xffffff, 0.25)))
-  body.addColorStop(1, rgba(mix(coral, 0x000000, 0.25)))
-  ctx.fillStyle = body
-  ctx.beginPath()
-  ctx.roundRect(25, 30, 60, 116, 18)
-  ctx.fill()
-  ctx.fillStyle = rgba(mix(coral, 0xffffff, 0.55))
-  for (const [x, y, r] of [
-    [36, 30, 13],
-    [56, 20, 15],
-    [76, 30, 13],
-  ]) {
-    ctx.beginPath()
-    ctx.arc(x, y, r, 0, Math.PI * 2)
-    ctx.fill()
-  }
-  ctx.restore()
-}
-
-/** A flat rock a tower can stand on. */
-function drawSpot(ctx: Ctx) {
-  drawRock(ctx, 45, 50, 84, 36)
-}
-
-/** A pearl: white with a pink sheen. */
-function drawPearl(ctx: Ctx) {
-  const g = ctx.createRadialGradient(13, 12, 2, 16, 16, 16)
-  g.addColorStop(0, rgba(0xffffff))
-  g.addColorStop(1, rgba(0xf3d6e4))
-  ctx.fillStyle = g
-  ctx.beginPath()
-  ctx.arc(16, 16, 14, 0, Math.PI * 2)
-  ctx.fill()
-}
-
-/** The sandy trail the urchins walk, painted once into its own small texture. */
-function drawPath(ctx: Ctx) {
-  ctx.save()
-  ctx.translate(-PATH_BOX.x, -PATH_BOX.y)
-  ctx.lineJoin = 'round'
-  ctx.lineCap = 'round'
-  const trace = () => {
-    ctx.beginPath()
-    PATH.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)))
-    ctx.stroke()
-  }
-  ctx.strokeStyle = 'rgba(6,44,85,0.25)'
-  ctx.lineWidth = 64
-  trace()
-  ctx.strokeStyle = rgba(0xe9d6a0)
-  ctx.lineWidth = 54
-  trace()
-  ctx.strokeStyle = 'rgba(255,255,255,0.35)'
-  ctx.lineWidth = 3
-  ctx.setLineDash([10, 14])
-  trace()
-  ctx.restore()
+type Pad = PadState & {
+  marker: GameObjects.Container
+  base: GameObjects.Image | null
+  head: GameObjects.Image | null
+  pips: GameObjects.Arc[]
+  cooldown: number
 }
 
 /**
- * Reef Defense: a real tower defense. Urchins walk a winding path to the reef. Each right answer
- * earns a pearl: tap a rock to build a coral tower there or grow it (or it builds itself when the
- * wave sets off). Towers fire on their own. Every answer sends a wave; a Big question sends a
- * boss starfish. The reef's health is the game's own ending; points come from answers alone.
+ * Reef Defense: a tower defense in the style kids know. Fish swim a sandy trail to the reef in
+ * waves that start on a countdown (or early with "Send now"). Right answers pay pearls; tap a pad to
+ * build one of four towers (dart, cannon, bubble net, rocket), tap a tower to upgrade or sell it.
+ * Towers aim and fire on their own. Keyboard players' pearls build and upgrade by themselves. The
+ * reef's health is the game's own ending; points come from answers alone.
  */
 export class ReefDefenseScene extends QuestionScene<Shell> {
   static readonly KEY = 'ReefDefenseScene'
 
   protected readonly retryMessage = 'Tap your shell again.'
-  private atlas = ''
   private promptText!: GameObjects.Text
   private pearlText!: GameObjects.Text
+  private waveButton!: GameObjects.Container
+  private waveLabel!: GameObjects.Text
   private hud!: Hud
-  private urchins: Urchin[] = []
-  private towers: Tower[] = []
-  private spotArt: GameObjects.Image[] = []
+  private fish: Fish[] = []
+  private pads: Pad[] = []
   private shots: GameObjects.Image[] = []
-  private pearls = 0
+  private rings: GameObjects.Arc[] = []
+  private menu: GameObjects.Container | null = null
+  private pearls = START_PEARLS
   private health = REEF_HEALTH
+  private wave = 0
+  /** Seconds until the next wave sets off; null while a wave is still coming in or before play. */
+  private countdown: number | null = null
+  private spawning = 0
   private nextId = 0
   private over = false
+  /** Until the player taps a pad, pearls spend themselves (keyboard players). */
+  private autoBuild = true
 
   constructor() {
     super(ReefDefenseScene.KEY)
   }
 
+  preload() {
+    loadArt(this)
+  }
+
   create() {
-    this.urchins = []
-    this.towers = SPOTS.map(() => ({ level: 0, art: null, cooldown: 0 }))
-    this.spotArt = []
+    this.fish = []
+    this.pads = []
     this.shots = []
-    this.pearls = 0
+    this.rings = []
+    this.menu = null
+    this.pearls = START_PEARLS
     this.health = REEF_HEALTH
+    this.wave = 0
+    this.countdown = null
+    this.spawning = 0
     this.over = false
+    this.autoBuild = true
 
-    this.atlas = buildAtlas(this, 'rd2-atlas', (add) => {
-      add('urchin', 96, 96, drawUrchin)
-      add('boss', 128, 128, drawStarfish)
-      add('tower', 110, 150, drawTower)
-      add('spot', 92, 60, drawSpot)
-      add('pearl', 32, 32, drawPearl)
-    })
-    paintSea(this, 'rd2-sea', {
+    paintSea(this, 'rd3-sea', {
       chrome: { prompt: PROMPT },
-      top: 0x7fd6e6,
-      bottom: 0x0a4a80,
-      rays: 1.1,
-      floor: { y: FLOOR_Y, color: 0xf0dfb0 },
+      top: 0x5cc4dc,
+      bottom: 0x0b5a8c,
+      rays: 0.8,
+      floor: null,
       scenery: false,
-      seed: 11,
+      seed: 7,
     })
-    this.add.image(0, 0, 'rd2-sea').setOrigin(0)
-    paint(this, 'rd2-path', PATH_BOX.w, PATH_BOX.h, drawPath)
-    this.add.image(PATH_BOX.x, PATH_BOX.y, 'rd2-path').setOrigin(0).setDepth(0.5)
-    // The reef the towers guard, on the left (one small texture, painted once).
-    paint(this, 'rd2-reef', 150, 300, (ctx) => {
-      drawRock(ctx, 60, 300, 130, 100)
-      drawCoral(ctx, 35, 240, 140, 0xff7f6e)
-      drawCoral(ctx, 90, 260, 120, 0xffc94d)
-      drawCoral(ctx, 60, 300, 160, 0x8f7bff)
-    })
-    this.add
-      .image(-10, FLOOR_Y + 6, 'rd2-reef')
-      .setOrigin(0, 1)
-      .setDepth(3)
-    if (!this.calm) addAmbientBubbles(this, this.atlas, 5)
-
-    // Rock spots: tap one to spend a pearl there.
-    SPOTS.forEach((spot, i) => {
-      const rock = this.add
-        .image(spot.x, spot.y + 18, this.atlas, 'spot')
-        .setDepth(1)
-        .setInteractive({ useHandCursor: true })
-      rock.on('pointerdown', () => this.spendPearl(i))
-      this.spotArt.push(rock)
-    })
+    this.add.image(0, 0, 'rd3-sea').setOrigin(0)
+    this.layMap()
 
     addPromptPanel(this, PROMPT)
     this.promptText = this.add
       .text(WIDTH / 2, PROMPT.y, '', {
         fontFamily: gameFont(),
-        fontSize: '36px',
+        fontSize: '34px',
         fontStyle: 'bold',
         color: COLOR.ink,
         align: 'center',
-        wordWrap: { width: 690 },
+        wordWrap: { width: 720 },
       })
       .setOrigin(0.5)
       .setDepth(6)
     this.pearlText = this.add
-      .text(16, 128, '', {
+      .text(GRID.x + 4, GRID.y + 4, '', {
         fontFamily: gameFont(),
         fontSize: '22px',
         fontStyle: 'bold',
         color: COLOR.ink,
         backgroundColor: '#fff3d6',
-        padding: { x: 12, y: 6 },
+        padding: { x: 10, y: 5 },
       })
-      .setOrigin(0, 0)
-      .setDepth(5)
-      .setVisible(false)
+      .setDepth(7)
+    this.createWaveButton()
     this.hud = addHud(this, this.juiceLayout().depth)
-    this.createNotice(160)
-    // One free tower, so the first wave isn't a walkover.
-    this.build(0)
+    this.createNotice(GRID.y + 60)
+    this.showPearls()
 
     this.start()
   }
 
-  // The combo badge sits on the HUD bar, which is drawn at the effects' depth (just under it).
+  // The combo badge sits on the HUD bar, drawn at the effects' depth.
   protected juiceLayout() {
     return { depth: 4, comboAt: HUD_COMBO_AT }
   }
 
+  // Map -----------------------------------------------------------------------------------
+
+  private layMap() {
+    const tile = (CELL / 64) * 1.02
+    const onTrail = new Set<string>()
+    for (const [c, r] of trailCells()) {
+      onTrail.add(`${c},${r}`)
+      if (c < 0 || c >= GRID.cols) continue
+      const at = cellCenter(c, r)
+      this.add.image(at.x, at.y, artKey('pathSand')).setScale(tile).setDepth(0.5)
+    }
+    // Seaweed and rocks on a few open cells (fixed, so every game looks the same).
+    const decor: [number, number, keyof typeof ART, number][] = [
+      [0, 0, 'weedGreen', 0.7],
+      [2, 3, 'rockA', 0.6],
+      [6, 6, 'weedPink', 0.7],
+      [10, 6, 'rockA', 0.55],
+      [12, 5, 'weedOrange', 0.7],
+      [14, 6, 'weedGreen', 0.6],
+      [8, 0, 'weedPink', 0.55],
+      [13, 0, 'rockA', 0.5],
+      [9, 3, 'weedOrange', 0.5],
+    ]
+    for (const [c, r, key, s] of decor) {
+      if (onTrail.has(`${c},${r}`)) continue
+      const at = cellCenter(c, r)
+      this.add
+        .image(at.x, at.y + 8, artKey(key))
+        .setScale(s)
+        .setDepth(1)
+    }
+    // The reef the trail leads to: a coral bed at the left edge.
+    const reefAt = cellCenter(0, 5)
+    for (const [dx, dy, key, s] of [
+      [-30, 10, 'weedPink', 1.1],
+      [-6, 22, 'weedOrange', 1],
+      [-34, 40, 'weedGreen', 1.1],
+      [-14, 46, 'rockA', 0.9],
+    ] as const) {
+      this.add
+        .image(reefAt.x + dx, reefAt.y + dy, artKey(key))
+        .setScale(s)
+        .setDepth(3)
+    }
+
+    PADS.forEach((at, i) => {
+      const ring = this.add
+        .circle(0, 0, 19, 0xffffff, 0.22)
+        .setStrokeStyle(3, 0xffffff, 0.75)
+        .setInteractive({ useHandCursor: true })
+      const plus = this.add
+        .text(0, -1, '+', { fontFamily: gameFont(), fontSize: '26px', fontStyle: 'bold' })
+        .setOrigin(0.5)
+      const marker = this.add.container(at.x, at.y, [ring, plus]).setDepth(1.2)
+      const pad: Pad = {
+        kind: null,
+        level: 0,
+        marker,
+        base: null,
+        head: null,
+        pips: [],
+        cooldown: 0,
+      }
+      ring.on('pointerdown', () => this.openMenu(i))
+      this.pads.push(pad)
+    })
+  }
+
   // Waves ---------------------------------------------------------------------------------
 
-  update(_time: number, delta: number) {
-    if (this.over) return
-    const dt = Math.min(delta, 50) / 1000
-    for (const u of [...this.urchins]) {
-      u.distance += u.spec.speed * dt
-      const p = pointAt(u.distance)
-      u.x = p.x
-      u.y = p.y
-      u.body.setPosition(p.x, p.y)
-      if (!this.calm) u.art.angle += dt * (u.spec.boss ? 20 : 60)
-      if (u.distance >= PATH_LENGTH) {
-        this.health = hurtReef(this.health, u.spec.damage)
-        this.removeUrchin(u, false)
-        this.updateHud()
-      }
-    }
-    for (const [i, t] of this.towers.entries()) {
-      if (t.level === 0) continue
-      t.cooldown -= delta
-      if (t.cooldown > 0) continue
-      const stats = towerStats(t.level)
-      const from = { x: SPOTS[i].x, y: SPOTS[i].y - 20 }
-      const target = pickTarget(from, stats.range, this.urchins)
-      if (!target) continue
-      t.cooldown = stats.cooldownMs
-      this.shoot(from, target, stats.damage)
+  private createWaveButton() {
+    const at = cellCenter(14, 6)
+    const plate = this.add
+      .rectangle(0, 0, 150, 40, 0x062c55, 0.9)
+      .setRounded(20)
+      .setStrokeStyle(3, 0xfff3a0)
+      .setInteractive({ useHandCursor: true })
+    this.waveLabel = this.add
+      .text(0, 0, '', { fontFamily: gameFont(), fontSize: '19px', fontStyle: 'bold' })
+      .setOrigin(0.5)
+    plate.on('pointerdown', () => this.sendWave())
+    this.waveButton = this.add.container(at.x - 20, at.y, [plate, this.waveLabel]).setDepth(7)
+    this.showWaveButton()
+  }
+
+  private showWaveButton() {
+    const ready = this.countdown !== null && !this.over
+    this.waveButton.setVisible(ready)
+    if (ready) this.waveLabel.setText(`Wave ${this.wave + 1} in ${Math.ceil(this.countdown!)}  ▶`)
+  }
+
+  // The first wave's countdown starts once the first question is open to answer.
+  protected startClock() {
+    super.startClock()
+    if (this.wave === 0 && this.countdown === null && this.spawning === 0) {
+      this.countdown = WAVE_GAP_S
     }
   }
 
-  /** Sends wave `n` down the path, one urchin at a time. */
-  private sendWave(n: number, big: boolean) {
-    const wave = waveFor(n, big)
-    const tint = urchinColor(n)
-    wave.urchins.forEach((spec, i) =>
-      this.time.delayedCall(i * wave.spacingMs, () => !this.over && this.spawn(spec, tint)),
+  private sendWave() {
+    if (this.over || this.countdown === null) return
+    this.countdown = null
+    this.wave++
+    const wave = waveFor(this.wave)
+    this.spawning = wave.fish.length
+    wave.fish.forEach((kind, i) =>
+      this.time.delayedCall(i * wave.spacingMs, () => {
+        if (this.over) return
+        this.spawn(kind, 0)
+        this.spawning--
+      }),
     )
+    this.showWaveButton()
+    this.updateHud()
   }
 
-  private spawn(spec: UrchinSpec, tint: number) {
-    const start = pointAt(0)
-    const art = spec.boss
-      ? this.add.image(0, 0, this.atlas, 'boss').setScale(0.7)
-      : this.add.image(0, 0, this.atlas, 'urchin').setTint(tint).setScale(0.55)
-    const width = spec.boss ? 70 : 40
-    const back = this.add.rectangle(0, spec.boss ? -54 : -34, width, 6, 0x062c55, 0.6)
-    const bar = this.add
-      .rectangle(-width / 2, spec.boss ? -54 : -34, width, 6, COLOR.right)
-      .setOrigin(0, 0.5)
-    const body = this.add.container(start.x, start.y, [art, back, bar]).setDepth(2)
-    this.urchins.push({
+  private spawn(kind: FishKind, distance: number) {
+    const stats = FISH[kind]
+    const p = pointAt(distance)
+    const art = this.add
+      .image(p.x, p.y, artKey(FISH_ART[kind]))
+      .setScale(stats.scale)
+      .setDepth(kind === 'puffer' ? 2.2 : 2)
+    const bar =
+      stats.hp >= 8
+        ? this.add
+            .rectangle(p.x - 20, p.y - 30 * stats.scale, 40, 5, COLOR.right)
+            .setOrigin(0, 0.5)
+            .setDepth(2.3)
+        : null
+    this.fish.push({
       id: this.nextId++,
-      spec,
-      hp: spec.hp,
-      distance: 0,
-      x: start.x,
-      y: start.y,
-      body,
+      kind,
+      hp: stats.hp,
+      distance,
+      x: p.x,
+      y: p.y,
+      slowUntil: 0,
+      slow: 1,
       art,
       bar,
     })
   }
 
-  /** A bubble from the tower to the urchin; the hit lands at once, the bubble is the picture. */
-  private shoot(from: { x: number; y: number }, target: Urchin, damage: number) {
-    target.hp -= damage
-    target.bar.setScale(Math.max(0, target.hp / target.spec.hp), 1)
-    if (target.hp <= 0) this.removeUrchin(target, true)
+  update(time: number, delta: number) {
+    if (this.over) return
+    const dt = Math.min(delta, 50) / 1000
+    if (this.countdown !== null) {
+      this.countdown -= dt
+      if (this.countdown <= 0) this.sendWave()
+      else this.showWaveButton()
+    } else if (this.wave > 0 && this.spawning === 0 && this.fish.length === 0) {
+      this.countdown = WAVE_GAP_S
+      this.showWaveButton()
+    }
+
+    for (const f of [...this.fish]) {
+      const stats = FISH[f.kind]
+      const slow = time < f.slowUntil ? f.slow : 1
+      f.distance += stats.speed * slow * dt
+      const p = pointAt(f.distance)
+      f.x = p.x
+      f.y = p.y
+      // The art faces right: flip it to swim left, otherwise turn it to face the way it swims.
+      const left = Math.cos(p.angle) < -0.1
+      f.art
+        .setPosition(p.x, p.y)
+        .setFlipX(left)
+        .setRotation(left ? p.angle - Math.PI : p.angle)
+        .setTint(slow < 1 ? 0xb8e8ff : 0xffffff)
+      f.bar?.setPosition(p.x - 20, p.y - 30 * stats.scale)
+      if (f.distance >= PATH_LENGTH) {
+        this.health = hurtReef(this.health, stats.damage)
+        this.removeFish(f)
+        this.updateHud()
+      }
+    }
+
+    for (const pad of this.pads) {
+      if (!pad.kind) continue
+      pad.cooldown -= delta
+      if (pad.cooldown > 0) continue
+      const stats = towerStats(pad.kind, pad.level)
+      const from = pad.marker
+      const target = pickTarget(from, stats.range, this.fish)
+      if (!target) continue
+      pad.cooldown = stats.cooldownMs
+      pad.head?.setRotation(Math.atan2(target.y - from.y, target.x - from.x) + Math.PI / 2)
+      this.fire(pad.kind, stats, { x: from.x, y: from.y }, target, time)
+    }
+  }
+
+  private fire(
+    kind: TowerKind,
+    stats: ReturnType<typeof towerStats>,
+    from: { x: number; y: number },
+    target: Fish,
+    time: number,
+  ) {
+    const hit = stats.splash > 0 ? within(target, stats.splash, this.fish) : [target]
+    for (const f of hit) {
+      if (stats.slowMs > 0) {
+        f.slowUntil = time + stats.slowMs
+        f.slow = stats.slow
+      }
+      const damage = hitDamage(stats.damage, FISH[f.kind].armour, stats.pierce)
+      if (damage === 0) continue
+      f.hp -= damage
+      if (f.bar) f.bar.setScale(Math.max(0, f.hp / FISH[f.kind].hp), 1)
+      if (f.hp <= 0) this.pop(f)
+    }
     if (this.calm) return
     const shot =
       this.shots.find((s) => !s.visible) ??
-      this.shots[this.shots.push(this.add.image(0, 0, this.atlas, KIT.bubble).setDepth(2.5)) - 1]
-    shot.setPosition(from.x, from.y).setScale(0.45).setAlpha(1).setVisible(true)
+      this.shots[this.shots.push(this.add.image(0, 0, artKey('shotDart')).setDepth(2.5)) - 1]
+    shot
+      .setTexture(artKey(SHOT_ART[kind]))
+      .setPosition(from.x, from.y)
+      .setScale(kind === 'net' ? 0.45 : 0.8)
+      .setRotation(Math.atan2(target.y - from.y, target.x - from.x) + Math.PI / 2)
+      .setVisible(true)
     this.tweens.add({
       targets: shot,
       x: target.x,
       y: target.y,
-      duration: 160,
-      onComplete: () => shot.setVisible(false),
+      duration: kind === 'rocket' ? 240 : 150,
+      onComplete: () => {
+        shot.setVisible(false)
+        if (stats.splash > 0) this.ring(target.x, target.y, stats.splash, kind === 'net')
+      },
     })
   }
 
-  private removeUrchin(u: Urchin, popped: boolean) {
-    this.urchins = this.urchins.filter((o) => o !== u)
+  /** A quick ring where a cannonball or bubble net lands. */
+  private ring(x: number, y: number, radius: number, net: boolean) {
+    const ring =
+      this.rings.find((r) => !r.visible) ??
+      this.rings[this.rings.push(this.add.circle(0, 0, 10).setDepth(2.4)) - 1]
+    ring
+      .setPosition(x, y)
+      .setRadius(radius)
+      .setFillStyle(net ? 0xb8e8ff : 0xffd37a, 0.35)
+      .setScale(0.3)
+      .setAlpha(1)
+      .setVisible(true)
+    this.tweens.add({
+      targets: ring,
+      scale: 1,
+      alpha: 0,
+      duration: 260,
+      onComplete: () => ring.setVisible(false),
+    })
+  }
+
+  /** A fish is popped: it may split, then fades. */
+  private pop(f: Fish) {
+    if (!this.fish.includes(f)) return
+    this.removeFish(f, true)
+    FISH[f.kind].splitsInto.forEach((kind, i) => this.spawn(kind, Math.max(0, f.distance - i * 14)))
+  }
+
+  private removeFish(f: Fish, popped = false) {
+    this.fish = this.fish.filter((o) => o !== f)
+    f.bar?.destroy()
     if (!popped || this.calm) {
-      u.body.destroy()
+      f.art.destroy()
       return
     }
     this.tweens.add({
-      targets: u.body,
-      scale: 1.4,
+      targets: f.art,
+      scale: f.art.scale * 1.4,
       alpha: 0,
-      duration: 220,
-      onComplete: () => u.body.destroy(),
+      duration: 200,
+      onComplete: () => f.art.destroy(),
     })
   }
 
-  // Pearls and towers ---------------------------------------------------------------------
+  // Building ------------------------------------------------------------------------------
 
-  /** Spends a pearl on spot `i`: builds there, or grows the tower; at the top level, heals the reef. */
-  private spendPearl(i: number) {
-    if (this.pearls === 0 || this.over) return
-    if (this.towers[i].level >= MAX_LEVEL) return
-    this.pearls--
-    this.build(i)
-    this.showPearls()
-  }
-
-  private build(i: number) {
-    const t = this.towers[i]
-    t.level++
-    t.art ??= this.add
-      .image(SPOTS[i].x, SPOTS[i].y + 10, this.atlas, 'tower')
-      .setOrigin(0.5, 1)
+  private build(i: number, kind: TowerKind) {
+    const pad = this.pads[i]
+    const cost = towerStats(kind, 1).cost
+    if (pad.kind || this.pearls < cost || this.over) return
+    this.pearls -= cost
+    pad.kind = kind
+    pad.level = 1
+    pad.marker.setVisible(false)
+    pad.base = this.add
+      .image(pad.marker.x, pad.marker.y, artKey(BASE_ART[kind]))
+      .setScale(0.72)
       .setDepth(1.5)
-    t.art.setScale(0.36 + t.level * 0.08)
+      .setInteractive({ useHandCursor: true })
+    pad.base.on('pointerdown', () => this.openMenu(i))
+    pad.head = this.add
+      .image(pad.marker.x, pad.marker.y, artKey(HEAD_ART[kind]))
+      .setScale(0.72)
+      .setDepth(1.6)
+    this.drawPips(pad)
     if (!this.calm) {
-      this.tweens.add({ targets: t.art, scaleY: { from: 0.2, to: t.art.scaleY }, duration: 260 })
-    }
-  }
-
-  /** Unspent pearls go where `autoSpot` says, or heal the reef once every tower is grown. */
-  private spendLeftovers() {
-    while (this.pearls > 0) {
-      this.pearls--
-      const i = autoSpot(this.towers.map((t) => t.level))
-      if (i === -1) this.health = Math.min(REEF_HEALTH, this.health + PEARL_HEAL)
-      else this.build(i)
+      this.tweens.add({
+        targets: [pad.base, pad.head],
+        scale: { from: 0.3, to: 0.72 },
+        duration: 220,
+      })
     }
     this.showPearls()
-    this.updateHud()
+  }
+
+  private upgrade(i: number) {
+    const pad = this.pads[i]
+    const cost = pad.kind && upgradeCost(pad.kind, pad.level)
+    if (!pad.kind || cost === null || cost === undefined || this.pearls < cost) return
+    this.pearls -= cost
+    pad.level++
+    this.drawPips(pad)
+    this.showPearls()
+  }
+
+  private sell(i: number) {
+    const pad = this.pads[i]
+    if (!pad.kind) return
+    this.pearls += sellValue(pad.kind, pad.level)
+    pad.base?.destroy()
+    pad.head?.destroy()
+    pad.pips.forEach((p) => p.destroy())
+    Object.assign(pad, { kind: null, level: 0, base: null, head: null, pips: [], cooldown: 0 })
+    pad.marker.setVisible(true)
+    this.showPearls()
+  }
+
+  /** Level pips under a tower: one gold dot per level. */
+  private drawPips(pad: Pad) {
+    pad.pips.forEach((p) => p.destroy())
+    pad.pips = Array.from({ length: pad.level }, (_, k) =>
+      this.add
+        .circle(pad.marker.x + (k - (pad.level - 1) / 2) * 11, pad.marker.y + 25, 4, 0xffd447)
+        .setStrokeStyle(1.5, 0x062c55)
+        .setDepth(1.7),
+    )
+  }
+
+  /** Keyboard players' pearls build and upgrade by themselves until they tap a pad. */
+  private autoSpendPearls() {
+    if (!this.autoBuild) return
+    for (
+      let step = autoSpend(this.pads, this.pearls);
+      step;
+      step = autoSpend(this.pads, this.pearls)
+    ) {
+      if (step.build) this.build(step.pad, step.build)
+      else this.upgrade(step.pad)
+    }
   }
 
   private showPearls() {
-    const growable = this.towers.some((t) => t.level < MAX_LEVEL)
-    this.pearlText
-      .setText(
-        this.pearls === 1 ? '1 pearl: tap a rock to build' : `${this.pearls} pearls: tap rocks`,
+    this.pearlText.setText(`Pearls: ${this.pearls}`)
+  }
+
+  // Build menu: a small card over the pad, with a range ring. Tapping outside closes it.
+  private openMenu(i: number) {
+    if (this.over) return
+    this.autoBuild = false
+    this.closeMenu()
+    const pad = this.pads[i]
+    const items: { label: string; cost: number | null; act: () => void; icon?: TowerKind }[] =
+      pad.kind === null
+        ? TOWER_KINDS.map((kind) => ({
+            label: towerStats(kind, 1).name,
+            cost: towerStats(kind, 1).cost,
+            icon: kind,
+            act: () => this.build(i, kind),
+          }))
+        : [
+            {
+              label:
+                upgradeCost(pad.kind, pad.level) === null
+                  ? 'Top level'
+                  : `Upgrade to ${pad.level + 1}`,
+              cost: upgradeCost(pad.kind, pad.level),
+              act: () => this.upgrade(i),
+            },
+            {
+              label: `Sell (+${sellValue(pad.kind, pad.level)})`,
+              cost: 0,
+              act: () => this.sell(i),
+            },
+          ]
+    const rowH = 44
+    const w = 196
+    const h = items.length * rowH + 16
+    const x = Math.min(Math.max(pad.marker.x, w / 2 + 8), WIDTH - w / 2 - 8)
+    const above = pad.marker.y - 34 - h / 2
+    const y = above - h / 2 < GRID.y ? pad.marker.y + 34 + h / 2 : above
+    const parts: GameObjects.GameObject[] = []
+    // Taps anywhere else close the menu.
+    const shade = this.add
+      .rectangle(WIDTH / 2 - x, HEIGHT / 2 - y, WIDTH, HEIGHT, 0x000000, 0.001)
+      .setInteractive()
+    shade.on('pointerdown', () => this.closeMenu())
+    parts.push(shade)
+    if (pad.kind) {
+      const range = towerStats(pad.kind, pad.level).range
+      parts.push(
+        this.add
+          .circle(pad.marker.x - x, pad.marker.y - y, range, 0xffffff, 0.12)
+          .setStrokeStyle(2, 0xffffff, 0.6),
       )
-      .setVisible(this.pearls > 0 && growable)
-    for (const [i, rock] of this.spotArt.entries()) {
-      const open = this.pearls > 0 && this.towers[i].level < MAX_LEVEL
-      rock.setTint(open ? 0xfff3a0 : 0xffffff)
     }
+    parts.push(this.add.rectangle(0, 0, w, h, 0xffffff).setRounded(16).setStrokeStyle(3, 0x1fb5c9))
+    items.forEach((item, k) => {
+      const ry = -h / 2 + 8 + rowH * k + rowH / 2
+      const affordable = item.cost === null ? false : this.pearls >= item.cost
+      const row = this.add
+        .rectangle(0, ry, w - 12, rowH - 6, affordable ? 0xe6f7fb : 0xf0f0f0)
+        .setRounded(10)
+      const label = this.add
+        .text(item.icon ? -w / 2 + 46 : -w / 2 + 16, ry, item.label, {
+          fontFamily: gameFont(),
+          fontSize: '18px',
+          fontStyle: 'bold',
+          color: COLOR.ink,
+        })
+        .setOrigin(0, 0.5)
+      const price = this.add
+        .text(w / 2 - 14, ry, item.cost ? `${item.cost} ●` : '', {
+          fontFamily: gameFont(),
+          fontSize: '18px',
+          fontStyle: 'bold',
+          color: '#b05a8a',
+        })
+        .setOrigin(1, 0.5)
+      parts.push(row, label, price)
+      if (item.icon) {
+        parts.push(
+          this.add.image(-w / 2 + 26, ry, artKey(BASE_ART[item.icon])).setScale(0.42),
+          this.add.image(-w / 2 + 26, ry, artKey(HEAD_ART[item.icon])).setScale(0.42),
+        )
+      }
+      if (affordable) {
+        row.setInteractive({ useHandCursor: true })
+        row.on('pointerdown', () => {
+          item.act()
+          this.closeMenu()
+        })
+      } else {
+        row.setAlpha(0.6)
+        label.setAlpha(0.5)
+        price.setAlpha(0.5)
+      }
+    })
+    this.menu = this.add.container(x, y, parts).setDepth(MENU_DEPTH)
+  }
+
+  private closeMenu() {
+    this.menu?.destroy()
+    this.menu = null
   }
 
   // Questions -----------------------------------------------------------------------------
@@ -496,23 +701,26 @@ export class ReefDefenseScene extends QuestionScene<Shell> {
       popup: this.scoreLabel(result),
       popupAt: { x: shell.container.x, y: shell.container.y - 60 },
     })
-    this.earnPearl(shell)
+    this.earnPearls(shell, answerPearls(result.big === true))
   }
 
-  /** The pearl flies from the shell to the pearl counter. */
-  private earnPearl(shell: Shell) {
+  /** The pearls fly from the shell to the counter. */
+  private earnPearls(shell: Shell, amount: number) {
     const add = () => {
-      this.pearls++
+      this.pearls += amount
       this.showPearls()
+      this.autoSpendPearls()
     }
     if (this.calm) return add()
     const pearl = this.add
-      .image(shell.container.x, shell.container.y, this.atlas, 'pearl')
-      .setDepth(7)
+      .image(shell.container.x, shell.container.y, artKey('bubble'))
+      .setScale(0.6)
+      .setTint(0xffe4f2)
+      .setDepth(8)
     this.tweens.add({
       targets: pearl,
-      x: 40,
-      y: 145,
+      x: this.pearlText.x + 40,
+      y: this.pearlText.y + 14,
       duration: 450,
       ease: 'Quad.easeIn',
       onComplete: () => {
@@ -543,44 +751,35 @@ export class ReefDefenseScene extends QuestionScene<Shell> {
     })
   }
 
-  // Every answer sends a wave (after a moment to place the pearl); none after the last answer.
-  protected afterResult(result: AnswerResult) {
-    const n = this.answered - 1
-    if (this.answered >= this.questions.length) return
-    this.time.delayedCall(WAVE_DELAY_MS, () => {
-      if (this.over) return
-      this.spendLeftovers()
-      this.sendWave(n, result.big === true)
-    })
-  }
-
   protected updateHud() {
     this.hud.setProgress(
-      `Wave ${Math.min(this.current + 1, this.questions.length)} of ${this.questions.length}`,
+      `Question ${Math.min(this.current + 1, this.questions.length)} of ${this.questions.length}`,
     )
     this.hud.setScore(`Reef ${this.health}%`)
   }
 
   protected showFinish() {
-    this.spendLeftovers()
     this.over = true
-    // A current sweeps the last urchins away.
-    for (const u of this.urchins) {
-      if (this.calm) u.body.destroy()
+    this.closeMenu()
+    this.countdown = null
+    this.showWaveButton()
+    // A current sweeps the last fish away.
+    for (const f of this.fish) {
+      f.bar?.destroy()
+      if (this.calm) f.art.destroy()
       else
         this.tweens.add({
-          targets: u.body,
+          targets: f.art,
           x: WIDTH + 80,
           alpha: 0,
           duration: 900,
           ease: 'Quad.easeIn',
-          onComplete: () => u.body.destroy(),
+          onComplete: () => f.art.destroy(),
         })
     }
-    this.urchins = []
+    this.fish = []
     for (const c of this.choices) c.container.setVisible(false)
-    this.pearlText.setVisible(false)
-    this.promptText.setText(reefOutcome(this.health))
-    this.hud.setProgress('All waves done!')
+    this.promptText.setText(reefOutcome(this.health, this.wave))
+    this.hud.setProgress('Game over')
   }
 }

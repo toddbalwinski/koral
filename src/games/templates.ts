@@ -81,8 +81,10 @@ export const GAME_TEMPLATES: Record<GameTemplateId, GameTemplateInfo> = {
   'reef-defense': {
     id: 'reef-defense',
     name: 'Reef Defense',
-    description: 'Build coral towers with right answers and stop the urchins reaching the reef.',
-    howToPlay: 'Tap the tower with the right answer (or press its number) to pop the urchin.',
+    description:
+      'Right answers pay pearls; build and upgrade towers to stop the fish reaching the reef.',
+    howToPlay:
+      'Tap the shell with the right answer (or press its number) for pearls, then tap a pad to build a tower.',
     scoring: 'correct',
     worksWith: 'Multiple choice, true/false, fill in the blank, typed word or number',
   },
