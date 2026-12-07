@@ -9,6 +9,7 @@ import {
   strongColours,
 } from '@/games/shared/constants'
 import { comboTier, effectPlan } from '@/games/shared/juice'
+import { stageOf } from '@/games/shared/twists'
 import type { EffectPlan } from '@/games/shared/juice'
 import { createJuice } from '@/games/shared/juiceRunner'
 import type { Juice } from '@/games/shared/juiceRunner'
@@ -298,8 +299,11 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
     }
     this.beginQuestion()
     // Every fifth answer counts double on the server (submit_answer()); say so while it's asked.
+    const stage = this.newStage()
     if (isBigQuestion(this.answered + 1) && !this.readyPhase) {
       this.noticeText.setText('Big question! Double points').setVisible(true)
+    } else if (stage) {
+      this.noticeText.setText(`Stage ${stage} of 3`).setVisible(true)
     } else if (this.slowmo && this.timeLimitSeconds() !== null) {
       this.noticeText.setText('Slow-mo: more time on this one').setVisible(true)
     }
@@ -323,6 +327,18 @@ export abstract class QuestionScene<C extends Choice> extends Scene {
       elapsedMs,
       ...(this.round > 0 ? { round: this.round } : {}),
     })
+  }
+
+  /**
+   * The stage (2 or 3) this question opens, or null: a round of 6 or more questions is played in
+   * thirds (`stageOf()`, game-design §3.2), and the scenes' twists get busier each stage. Not in
+   * endless games, whose rounds repeat.
+   */
+  private newStage(): number | null {
+    const total = this.questions.length
+    if (this.options.endless || total < 6 || this.current === 0) return null
+    const stage = stageOf(this.current, total)
+    return stage !== stageOf(this.current - 1, total) ? stage + 1 : null
   }
 
   /** This question's time limit in seconds (slow-mo included), or null without a timer. */

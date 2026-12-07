@@ -94,7 +94,9 @@ Used by every rule below. All of them are computed on the server from stored row
 
 Each arcade game plays a little differently. All of it is visual: points, timeouts and stars stay with the
 server. The rules live in `src/games/shared/twists.ts` (Boat Race's in `race.ts`), with tests. With reduced
-motion, the moving twists are off. A round splits into thirds (`stageOf()`).
+motion, the moving twists are off. A round of 6 or more questions splits into thirds (`stageOf()`); the first
+question of stages 2 and 3 says "Stage 2 of 3" / "Stage 3 of 3" in the notice (a Big question's notice wins).
+Endless games have no stages.
 
 - **Fish Catch:** the fish swim faster with the streak (up to 40% faster at 4 in a row), and a wrong tap
   makes the rest of the school dart away for a moment.
