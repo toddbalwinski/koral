@@ -198,3 +198,9 @@ worst frame 83 ms, p95 33.4 ms. Reduced motion measured 48.1 on the first versio
 One 40 s WebGL pass at 4x throttle with the runner layer (pooled pickup images, Kenney Fish Pack art): **60.0 fps**,
 worst frame 33 ms, p95 16.8 ms. Faster than the 52.2 recorded above on the same harness; the pickups add at most a
 handful of small images.
+
+### Boat Race top-down rebuild (2026-12-07)
+
+One 40 s WebGL pass at 4x throttle: **58.9 fps** (baseline 58.5), p95 16.7 ms. One painted course texture,
+nine small Kenney images, a pooled 14-dot wake. Reef Defense re-measured after it switched to loading only its
+own images: 59.3.

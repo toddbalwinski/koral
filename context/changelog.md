@@ -2,6 +2,15 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Boat Race: a top-down race round an island - `boat-race-art`
+
+- Rebuilt like the racers kids know, with Kenney Pirate Pack ships: laps round an island, right answers fill the
+  sails (a boost, longer for a Big question), and each lap has four marks with a wind gust on one line and a
+  rock on the other (switch with Space, ↑/↓ or a tap on the sea). Rivals keep it close with a rubber band. The
+  lap and place show while racing; the finish says the place. Points, stars and coins are unchanged.
+- Sail cosmetics paint their stripes onto the Kenney sail; the hull cosmetic tints the hull. Reef Defense now
+  loads only its own images. Rules and a race simulation in `race.ts` tests. Perf: 58.9 fps (baseline 58.5).
+
 ## Reef Runner: pearls to collect, creatures to dodge - `reef-runner-pickups`
 
 - Between gates (after the reading time), Kenney pearls, eels and pufferfish come down the lanes: collect pearls,

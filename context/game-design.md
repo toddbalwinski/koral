@@ -102,8 +102,8 @@ Endless games have no stages.
   makes the rest of the school dart away for a moment.
 - **Target Shoot:** the targets keep still in the first third, then sway sideways (24 px, then 48 px).
 - **Bubble Pop:** the bubbles drift faster each third (1x, 1.25x, 1.5x).
-- **Boat Race:** the rival boats push harder while you're on a streak (+4% pace per answer, up to 3), so
-  the race stays close.
+- **Boat Race:** the rivals keep the race close with a rubber band (a rival well ahead eases off up to 5%,
+  one well behind pushes up to 30%); see "Game outcomes beyond the score" below.
 
 **Game outcomes beyond the score.** The rebuilt games (Reef Defense first, then Boat Race and Target Shoot) have
 real play between questions: building, steering, aiming. That skill only decides the game's own ending (the reef's
@@ -123,6 +123,13 @@ so nobody earns by skill instead of learning (decided 2026-12-07). Their rules l
   turtle. A pearl adds one to the run's count, a hazard knocks one loose (never below 0); the finish line says how
   many were collected. Rules in `reef-runner/pickups.ts`, art from the Kenney Fish Pack. Reduced motion keeps
   them moving (they are the game) but drops the pop and the turtle's blink.
+- **Boat Race** (plays like the top-down racers kids know, with Kenney Pirate Pack ships): four ships sail laps
+  of a loop round an island from the first question's "Go". A right answer fills the sails (2x speed for 3 s,
+  5 s for a Big question). Four marks a lap put a wind gust on one racing line and a rock on the other; switch
+  lines with Space, ↑/↓ or a tap on the sea (gust 1.5x for 1 s, rock 0.6x for 0.9 s). Rivals sail steady paces
+  (0.98, 1.07, 1.15 of cruise) and mostly take the gusts. The HUD pill shows the lap and place; the finish says
+  the place and laps sailed. Tested in `race.ts`: a perfect, well-steered game wins and a poor one comes last.
+  The player's ship is built from parts so the sail cosmetics paint their stripes and the hull cosmetic tints.
 
 Not built: a bullseye zone (games don't know the right answer until it's graded), a ghost of your best run
 (needs the best run's answers), and the right bubble escaping (same reason as the bullseye).

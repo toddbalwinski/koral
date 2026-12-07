@@ -24,6 +24,15 @@ import weedPink from '@/games/assets/kenney/fish/seaweed-pink-a.png'
 import weedOrange from '@/games/assets/kenney/fish/seaweed-orange-a.png'
 import weedGreen from '@/games/assets/kenney/fish/seaweed-green-a.png'
 import rockA from '@/games/assets/kenney/fish/rock-a.png'
+import shipRed from '@/games/assets/kenney/pirate/ship-red.png'
+import shipGreen from '@/games/assets/kenney/pirate/ship-green.png'
+import shipBlue from '@/games/assets/kenney/pirate/ship-blue.png'
+import hull from '@/games/assets/kenney/pirate/hull.png'
+import sail from '@/games/assets/kenney/pirate/sail.png'
+import mast from '@/games/assets/kenney/pirate/mast.png'
+import seaRock from '@/games/assets/kenney/pirate/rock.png'
+import palmA from '@/games/assets/kenney/pirate/palm-a.png'
+import palmB from '@/games/assets/kenney/pirate/palm-b.png'
 
 export const ART = {
   pathSand,
@@ -49,6 +58,15 @@ export const ART = {
   weedOrange,
   weedGreen,
   rockA,
+  shipRed,
+  shipGreen,
+  shipBlue,
+  hull,
+  sail,
+  mast,
+  seaRock,
+  palmA,
+  palmB,
 }
 
 export type ArtName = keyof typeof ART
