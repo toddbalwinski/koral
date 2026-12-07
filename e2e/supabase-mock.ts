@@ -536,6 +536,15 @@ if (new URLSearchParams(location.search).has('demo')) {
     })
   }
 }
+// Ana's class also has a game that closed yesterday (start_play refuses it; the card says so).
+if (me === ANA) {
+  db.game_instances.push({
+    ...db.game_instances[0],
+    id: 'd0000000-0000-0000-0000-0000000000c1',
+    title: 'Spelling check',
+    closes_at: DUE_PAST,
+  })
+}
 if (me === NEWCOMER) {
   db.profiles.push({
     id: NEWCOMER,

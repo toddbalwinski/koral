@@ -20,8 +20,8 @@ Sizes: S = under a day, M = 1-3 days, L = a week or more. "Needs DB" = new migra
 ## B. Game settings and play
 
 9. ~~Per-question timer~~ DONE (branch srikar-speed-bonus-sounds-truefalse-timer); server-side enforcement and per-student extra time done (`class-safety`, `teaching-loop`). Follow-up: audible tick for the last 3 seconds.
-10. **Attempts allowed / lock after due date** (S, needs DB): per-game max plays; teacher choice whether late play is allowed.
-11. **Game availability window** (S, needs DB): opens_at / closes_at beside due_at.
+10. ~~**Attempts allowed / lock after due date**~~ DONE (`play-limits`: `max_attempts`; a closing day on the due date locks it): per-game max plays; teacher choice whether late play is allowed.
+11. ~~**Game availability window**~~ DONE (`play-limits`: `opens_at` / `closes_at`): opens_at / closes_at beside due_at.
 12. **More templates** (M each): ~~boat race~~ DONE. ~~reef runner~~ DONE (`reef-runner`). ~~bubble pop~~ DONE (`bubble-pop`). ~~pearl drop, angler light~~ DONE (`new-games`). Next ideas: treasure dive (path + boss), tower defense (planned as Reef Defense, upgrade-plan 7.5), memory match. Also per-game twists, stages and power-ups (chunk 7). Each needs the migration + a scene (see CLAUDE.md; boat-race is the richest example).
 13. ~~Sound effects + mute~~ DONE. Follow-ups: background music, volume control, reduced-motion option.
 14. **Difficulty ramp / adaptive practice** (M): serve more of the questions a student keeps missing.

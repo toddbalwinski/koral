@@ -354,3 +354,13 @@
   font-weight: 700;
   color: var(--pill-warning-ink);
 }
+
+/* A game the student can't start now (not open yet, closed, or out of tries). */
+.play-card:disabled .play-card-cover {
+  filter: grayscale(0.6);
+}
+
+.play-card-lock {
+  font-weight: 600;
+  color: var(--muted);
+}

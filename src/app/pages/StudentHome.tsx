@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { playLock } from '@/lib/playLimits'
 import type { FormEvent } from 'react'
 import { AppHeader } from '@/app/components/AppHeader'
 import { LeaderboardDialog } from '@/app/components/LeaderboardDialog'
@@ -261,6 +262,11 @@ export function StudentHome({
     return (sessions.data ?? []).filter((s) => s.game_instance_id === gameId)
   }
 
+  /** Why the game can't be started now ("Closed", ...), or null. Practice is never locked. */
+  function lockOf(game: GameInstance) {
+    return playLock(game, playsOf(game.id).length)
+  }
+
   function bestScore(gameId: string) {
     const plays = playsOf(gameId)
     if (plays.length === 0) return null
@@ -300,7 +306,7 @@ export function StudentHome({
   }, [])
   const touring = tourAsked || (path === '/' && hasClass && !tourClosed && !tourSeen('student'))
   const allGames = [...(games.data ?? [])].sort(byDueDate)
-  const nextGame = allGames.find((g) => !bestScore(g.id))
+  const nextGame = allGames.find((g) => !bestScore(g.id) && !lockOf(g))
   const shownClass = classList.find((c) => c.id === pickedClass) ?? classList[0]
   const toPlay = (classId: string) =>
     allGames.filter((g) => g.class_id === classId && !bestScore(g.id)).length
@@ -517,13 +523,14 @@ export function StudentHome({
                         const best = bestScore(game.id)
                         // Gentle nudge only: past due and not played yet. Never red.
                         const overdue = !best && game.due_at !== null && isPast(game.due_at)
+                        const lock = lockOf(game)
                         return (
                           <li key={game.id} className="play-item">
                             <button
                               type="button"
                               className="play-card"
                               onClick={() => void play(game)}
-                              disabled={opening !== null}
+                              disabled={opening !== null || lock !== null}
                             >
                               <GameCover template={game.template} className="play-card-cover" />
                               <span className="play-card-body">
@@ -549,12 +556,19 @@ export function StudentHome({
                                       `Best: ${best.score} of ${best.total}`
                                     )}
                                   </span>
-                                  <span className="button button--primary button--small">
-                                    {opening === game.id
-                                      ? 'Opening…'
-                                      : best
-                                        ? 'Play again'
-                                        : 'Play'}
+                                  <span
+                                    className={
+                                      lock
+                                        ? 'play-card-lock'
+                                        : 'button button--primary button--small'
+                                    }
+                                  >
+                                    {lock ??
+                                      (opening === game.id
+                                        ? 'Opening…'
+                                        : best
+                                          ? 'Play again'
+                                          : 'Play')}
                                   </span>
                                 </span>
                               </span>

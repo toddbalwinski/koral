@@ -311,6 +311,7 @@ export type Database = {
       game_instances: {
         Row: {
           class_id: string
+          closes_at: string | null
           content_id: string
           created_at: string
           due_at: string | null
@@ -320,6 +321,8 @@ export type Database = {
           goal_percent: number | null
           id: string
           lives: number | null
+          max_attempts: number | null
+          opens_at: string | null
           reveal_answers: boolean
           shuffle_choices: boolean
           shuffle_questions: boolean
@@ -332,6 +335,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           class_id: string
+          closes_at?: string | null
           content_id: string
           created_at?: string
           due_at?: string | null
@@ -341,6 +345,8 @@ export type Database = {
           goal_percent?: number | null
           id?: string
           lives?: number | null
+          max_attempts?: number | null
+          opens_at?: string | null
           reveal_answers?: boolean
           shuffle_choices?: boolean
           shuffle_questions?: boolean
@@ -352,6 +358,7 @@ export type Database = {
         }
         Update: {
           class_id?: string
+          closes_at?: string | null
           content_id?: string
           created_at?: string
           due_at?: string | null
@@ -361,6 +368,8 @@ export type Database = {
           goal_percent?: number | null
           id?: string
           lives?: number | null
+          max_attempts?: number | null
+          opens_at?: string | null
           reveal_answers?: boolean
           shuffle_choices?: boolean
           shuffle_questions?: boolean
