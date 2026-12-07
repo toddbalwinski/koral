@@ -2,6 +2,15 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Reef Defense: real art and genre play - `reef-defense-art`
+
+- First game on real art: Kenney CC0 sprites (Tower Defense Top-Down and Fish Pack), bundled under
+  `src/games/assets/kenney/` with the licences and `CREDITS.md`; only the images used are copied in.
+- Plays like the tower defense games kids know: a sandy trail on a grid, seven build pads, four towers (dart, cannon
+  with splash, bubble net that slows, rocket that ignores armour) with upgrades to level 3 and selling for half,
+  waves on a countdown with an early-send button, and fish kinds that arrive over the waves (fast, splitting,
+  armoured, a pufferfish boss every fifth wave). Points, stars and coins are unchanged. Perf: 59.4 fps.
+
 ## Reef Defense becomes a real tower defense - `reef-defense-td`
 
 - First of three flagship rebuilds (Reef Defense, Boat Race, Target Shoot). Urchins walk a winding path to the reef;
