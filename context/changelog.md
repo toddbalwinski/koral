@@ -2,6 +2,11 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Reef world stops pulsing - `reef-idle-phase`
+
+- Reef World items ran their idle motion (chest glints, breathing corals) on one shared clock, so a reef with many of
+  the same item swelled and shrank as one. Each item's clock is now offset by its position (`placed.ts`).
+
 ## Tries: the two gaps - `tries-gaps`
 
 - Migration `20261207000001_finish_within_tries.sql`: a trigger checks the try limit again when a play finishes,
