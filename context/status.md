@@ -61,7 +61,7 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
 - Answer typed word and number questions inside the arcade games too (all but Reef Runner): an answer box comes up
   over the game.
 - Reef Runner: steer a turtle into the lane with the right answer (arrows, A/D, 1-4, tap, swipe; ↑ or swipe up
-  answers early). It swims continuously from gate to gate, scores points with a streak bonus, ends on
+  answers early). Between gates, collect pearls and dodge eels and pufferfish coming down the lanes. It swims continuously from gate to gate, scores points with a streak bonus, ends on
   "Level complete!" or when lives run out, and in endless mode keeps going with a running gate count and
   a personal best.
 - Pearl Drop: answers sink as pearls; slide the clam under the right one (← →, drag, or tap a column). Angler

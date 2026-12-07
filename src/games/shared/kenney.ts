@@ -1,4 +1,4 @@
-// Reef Defense art: Kenney CC0 sprites (see src/games/assets/kenney/CREDITS.md), bundled by Vite
+// Kenney CC0 sprites shared by the games (see src/games/assets/kenney/CREDITS.md), bundled by Vite
 // so the CSP needs no new origin.
 import type { Scene } from 'phaser'
 import pathSand from '@/games/assets/kenney/td/path-sand.png'
@@ -51,12 +51,12 @@ export const ART = {
   rockA,
 }
 
-export const artKey = (name: keyof typeof ART) => `rd-${name}`
+export type ArtName = keyof typeof ART
+export const artKey = (name: ArtName) => `kenney-${name}`
 
-/** Queues every image in the scene's preload (Phaser skips keys it already has). */
-export function loadArt(scene: Scene) {
-  for (const [name, url] of Object.entries(ART)) {
-    const key = artKey(name as keyof typeof ART)
-    if (!scene.textures.exists(key)) scene.load.image(key, url)
+/** Queues the named images (all by default) in a scene's preload; textures already loaded are skipped. */
+export function loadArt(scene: Scene, names = Object.keys(ART) as ArtName[]) {
+  for (const name of names) {
+    if (!scene.textures.exists(artKey(name))) scene.load.image(artKey(name), ART[name])
   }
 }

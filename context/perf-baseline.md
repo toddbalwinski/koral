@@ -192,3 +192,9 @@ decorations) ran at 45.0 and 47.0 fps, under the >= 48.0 limit (5% below `main`'
 The coral walls are big images, and on software WebGL every pixel drawn costs. The final version has 6 pieces
 a side, drawn smaller, no edge strips (the walls do that job), and 7 floor decorations: **52.0 / 52.4 / 52.2 fps**,
 worst frame 83 ms, p95 33.4 ms. Reduced motion measured 48.1 on the first version, which had more to draw.
+
+### Reef Runner pickups (2026-12-07)
+
+One 40 s WebGL pass at 4x throttle with the runner layer (pooled pickup images, Kenney Fish Pack art): **60.0 fps**,
+worst frame 33 ms, p95 16.8 ms. Faster than the 52.2 recorded above on the same harness; the pickups add at most a
+handful of small images.

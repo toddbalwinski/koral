@@ -2,6 +2,13 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Reef Runner: pearls to collect, creatures to dodge - `reef-runner-pickups`
+
+- Between gates (after the reading time), Kenney pearls, eels and pufferfish come down the lanes: collect pearls,
+  dodge the creatures (a hit knocks a pearl loose). The count shows in the field and on the finish line; points,
+  lives and the streak are unchanged. Rules in `reef-runner/pickups.ts` with tests. The Kenney loader moved to
+  `src/games/shared/kenney.ts` (`loadArt(scene, names)`). Perf: 60 fps (40 s pass).
+
 ## Reef Defense: real art and genre play - `reef-defense-art`
 
 - First game on real art: Kenney CC0 sprites (Tower Defense Top-Down and Fish Pack), bundled under
