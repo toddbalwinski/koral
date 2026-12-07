@@ -26,6 +26,10 @@ const cosmetics: EquippedCosmetics = Object.fromEntries(
     .map((c) => [c.slot, c.id]),
 )
 
+// Puffer Launch shows a how-to-play demo on a device's first play; the harness measures play, so
+// it skips the demo unless tutorial=1 asks for it.
+if (params.get('tutorial') !== '1') localStorage.setItem('koral.tutorial.puffer-launch', '1')
+
 const questionSet: PlayableQuestionSet = {
   version: 1,
   title: 'Perf',

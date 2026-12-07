@@ -32,7 +32,7 @@ src/games/               Phaser code (must not import from src/app)
   shared/                QuestionScene (base class for games), constants, questionClock (timer + elapsed time),
                          juice.ts + juiceRunner.ts (effect plans and their Phaser runner), motion.ts (reduced motion)
   sound.ts               synthesized sound effects + mute state
-  target-shoot/, fish-catch/, boat-race/, reef-runner/, bubble-pop/, pearl-drop/, angler-light/   the seven scenes (pearl-drop and angler-light have their rules in pearls.ts / angler.ts) (boat-race also has race.ts, its pacing rules)
+  target-shoot/, fish-catch/, boat-race/, reef-runner/, bubble-pop/, pearl-drop/, angler-light/, reef-defense/, puffer-launch/   the nine scenes (pearl-drop, angler-light, reef-defense and puffer-launch have their rules in pearls.ts / angler.ts / defense.ts / launch.ts; puffer-launch also has art.ts, its canvas-painted textures, and tutorial.ts, its first-play flag, and is the only scene with physics: Matter, set in its own scene config) (boat-race also has race.ts, its pacing rules)
   reef-world/            the explorable class reef (not a game template): ReefWorldScene + startReefWorld (lazy),
                          layers (sea, ridges, shafts, water themes), swim + input (movement, keys/touch/tap),
                          ambient (pooled life) + frameGuard (auto low detail), plots (pure placement rules),
@@ -195,6 +195,7 @@ Helper predicates for RLS: `is_teacher()`, `teaches_class()`, `in_class()`, `is_
 | `20261203000001_attempt_details`                    | `play_answers.elapsed_ms`, `speed_points`, `streak_points`; `submit_answer` records them                             |
 | `20261206000000_game_is_mine_private`               | `game_is_mine()` no longer callable through the API (only definer functions use it)                                  |
 | `20261206000001_teacher_bank`                       | Set subject/tags (`label_question_set`), `teacher_questions` (own bank, shareable with teachers)                     |
+| `20261207000002_puffer_launch_template`             | `puffer-launch` game template enum value (`if not exists`: already on the hosted project)                            |
 | `20261207000001_finish_within_tries`                | Trigger re-checks `max_attempts` as a play finishes, under a per-student, per-game lock                              |
 | `20261207000000_play_limits`                        | `opens_at`, `closes_at`, `max_attempts` on games; `start_play` refuses plays outside them (practice exempt)          |
 | `20261206000006_question_bank_update`               | Bank content: 1,049 questions, grades 6-7 and Virginia SOL topics                                                    |

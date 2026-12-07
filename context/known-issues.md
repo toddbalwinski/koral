@@ -22,9 +22,11 @@
   exactly the repo's migrations, each under its repo version (checked 2026-12-06: identical lists), so the Deploy
   database workflow can be turned on (see [deploy.md](deploy.md)). The stray `20261203000002_puffer_launch_template`
   record (from the unmerged `puffer-launch` branch) was deleted from the history on 2026-12-06. The hosted enum keeps
-  the `puffer-launch` value (Postgres can't drop one), and one test game in class "TEST 1" uses it. Until `puffer-launch` is merged it lists and plays as a Quiz
-  (`playableTemplate()`); before 2026-12-07 it crashed the teacher dashboard and student home after sign-in. If that branch is merged, give its migration a new timestamp and
-  `add value if not exists`. `koral-purge-old-data` runs daily at
+  the `puffer-launch` value (Postgres can't drop one), and one test game in class "TEST 1" uses it. Code without
+  Puffer Launch lists and plays it as a Quiz (`playableTemplate()`); before 2026-12-07 it crashed the teacher
+  dashboard and student home after sign-in. `puffer-launch` has its migration as
+  `20261207000002_puffer_launch_template` with `add value if not exists`, so applying it there only records it.
+  `koral-purge-old-data` runs daily at
   03:15 UTC; the functions' owner (`postgres`) may delete from `auth.users`; `draft-questions` v3 (PDF only, Sonnet 5.5)
   is deployed and answers "not set up yet" until `ANTHROPIC_API_KEY` is set as a function secret. Not yet
   exercised there with real accounts: renaming/flagging, deleting a student's data, and a failed draft being

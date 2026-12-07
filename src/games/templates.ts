@@ -90,6 +90,15 @@ export const GAME_TEMPLATES: Record<GameTemplateId, GameTemplateInfo> = {
     scoring: 'correct',
     worksWith: 'Multiple choice, true/false, fill in the blank, typed word or number',
   },
+  'puffer-launch': {
+    id: 'puffer-launch',
+    name: 'Puffer Launch',
+    description: 'Launch the puffer fish at the sandcastle with the right answer.',
+    howToPlay:
+      'Pull the puffer back and let go: pull harder to fly farther, lower to fly higher. Or tap an answer, or aim with ← → and press Space.',
+    scoring: 'correct',
+    worksWith: 'Multiple choice, true/false, fill in the blank (word bank)',
+  },
   quiz: {
     id: 'quiz',
     name: 'Quiz',

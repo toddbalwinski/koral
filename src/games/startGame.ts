@@ -3,6 +3,7 @@ import type { Scene } from 'phaser'
 import { AnglerLightScene } from '@/games/angler-light/AnglerLightScene'
 import { BubblePopScene } from '@/games/bubble-pop/BubblePopScene'
 import { PearlDropScene } from '@/games/pearl-drop/PearlDropScene'
+import { PufferLaunchScene } from '@/games/puffer-launch/PufferLaunchScene'
 import { BoatRaceScene } from '@/games/boat-race/BoatRaceScene'
 import { FishCatchScene } from '@/games/fish-catch/FishCatchScene'
 import { ReefDefenseScene } from '@/games/reef-defense/ReefDefenseScene'
@@ -22,6 +23,7 @@ const SCENES: Record<ArcadeTemplateId, SceneClass> = {
   'pearl-drop': PearlDropScene,
   'angler-light': AnglerLightScene,
   'reef-defense': ReefDefenseScene,
+  'puffer-launch': PufferLaunchScene,
 }
 
 /** Boots a Phaser game for `template` inside `parent`. Call `game.destroy(true)` to tear down. */

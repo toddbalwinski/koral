@@ -94,6 +94,25 @@ const COVERS: Record<GameTemplateId, ReactElement> = {
       />
     </>
   ),
+  'puffer-launch': (
+    <>
+      <rect width="160" height="100" fill="#2bb3c0" />
+      <rect y="80" width="160" height="20" fill="#f3d58a" />
+      <path d="M30 80 L30 62 M30 64 L20 48 M30 64 L40 48" stroke="#ff7f6e" strokeWidth="6" />
+      <path
+        d="M50 44 Q76 6 104 34"
+        stroke="#fff"
+        strokeWidth="2"
+        strokeDasharray="3 5"
+        fill="none"
+      />
+      <circle cx="50" cy="44" r="10" fill="#ffc94d" stroke="#e0a52e" strokeWidth="3" />
+      <circle cx="54" cy="41" r="2.5" fill="#062c55" />
+      <rect x="96" y="56" width="40" height="24" fill="#f3d58a" stroke="#c99a3e" strokeWidth="2" />
+      <rect x="104" y="38" width="24" height="18" fill="#f3d58a" stroke="#c99a3e" strokeWidth="2" />
+      <path d="M116 38 L116 24 L126 28 L116 32" stroke="#8a5a2b" strokeWidth="2" fill="#8f7bff" />
+    </>
+  ),
   quiz: (
     <>
       <rect width="160" height="100" fill="#e6f8fb" />
