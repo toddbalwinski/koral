@@ -22,8 +22,9 @@ export const GAME_TEMPLATES: Record<GameTemplateId, GameTemplateInfo> = {
   'target-shoot': {
     id: 'target-shoot',
     name: 'Target Shoot',
-    description: 'Tap the target with the right answer.',
-    howToPlay: 'Tap the target with the right answer.',
+    description: 'A shooting gallery: hit the target with the right answer, and the ducks for fun.',
+    howToPlay:
+      'Tap the target with the right answer (or press its number). Tap the ducks on the water to count them.',
     scoring: 'correct',
     worksWith: 'Multiple choice, true/false, fill in the blank, typed word or number',
   },

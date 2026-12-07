@@ -204,3 +204,8 @@ handful of small images.
 One 40 s WebGL pass at 4x throttle: **58.9 fps** (baseline 58.5), p95 16.7 ms. One painted course texture,
 nine small Kenney images, a pooled 14-dot wake. Reef Defense re-measured after it switched to loading only its
 own images: 59.3.
+
+### Target Shoot gallery (2026-12-07)
+
+One 40 s WebGL pass at 4x throttle: **59.5 fps** (baseline 58.5), p95 16.7 ms. One painted wall texture, three
+tile-sprite rows, pooled ducks.

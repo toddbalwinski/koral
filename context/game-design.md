@@ -100,7 +100,8 @@ Endless games have no stages.
 
 - **Fish Catch:** the fish swim faster with the streak (up to 40% faster at 4 in a row), and a wrong tap
   makes the rest of the school dart away for a moment.
-- **Target Shoot:** the targets keep still in the first third, then sway sideways (24 px, then 48 px).
+- **Target Shoot:** the targets keep still in the first third, then sway sideways (24 px, then 48 px), and the
+  gallery's ducks glide 1.2x and 1.4x faster.
 - **Bubble Pop:** the bubbles drift faster each third (1x, 1.25x, 1.5x).
 - **Boat Race:** the rivals keep the race close with a rubber band (a rival well ahead eases off up to 5%,
   one well behind pushes up to 30%); see "Game outcomes beyond the score" below.
@@ -130,6 +131,12 @@ so nobody earns by skill instead of learning (decided 2026-12-07). Their rules l
   (0.98, 1.07, 1.15 of cruise) and mostly take the gusts. The HUD pill shows the lap and place; the finish says
   the place and laps sailed. Tested in `race.ts`: a perfect, well-steered game wins and a poor one comes last.
   The player's ship is built from parts so the sail cosmetics paint their stripes and the hull cosmetic tints.
+- **Target Shoot** (plays like a carnival shooting gallery, with Kenney Shooting Gallery art): answer targets
+  stand on sticks behind the grass row; while a question is open a duck sets off along the water every 1.5 s.
+  Tapping a duck knocks it over for the game's own duck count (every fifth is a bullseye duck worth 2); the
+  finish says how many were hit. Ducks are pointer-only extras; keys 1-4 still answer. Rules in
+  `target-shoot/gallery.ts`. Reduced motion keeps the ducks gliding (they are the game) but drops their wobble
+  and the knock-over.
 
 Not built: a bullseye zone (games don't know the right answer until it's graded), a ghost of your best run
 (needs the best run's answers), and the right bubble escaping (same reason as the bullseye).
