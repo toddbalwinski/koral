@@ -21,7 +21,8 @@ Living notes for Koral. Read these before starting work; update them when you fi
 | [authoring-script.md](authoring-script.md)   | Run the timed teacher usability test (10-question game in under 5 minutes)                                    |
 | [game-design.md](game-design.md)             | Build game feel, stars, coins, goals, presets, the class reef, or cosmetics (the spec; cite its sections)     |
 | [upgrade-plan.md](upgrade-plan.md)           | See the chunked plan: what is done, and what is left for the games and the UI (tasks tagged Opus or Sonnet)   |
-| [worksheet-import.md](worksheet-import.md)   | Understand the worksheet-to-questions tool (edge function + Claude, deployed)                                 |
+| [worksheet-import.md](worksheet-import.md)   | Understand the worksheet-to-questions tool (edge function + Gemini or Claude, deployed)                       |
+| [demo.md](demo.md)                           | Demo the teacher and student side (`npm run demo`: no sign-in, shared across tabs, a 10-minute script)        |
 | [reef-world-design.md](reef-world-design.md) | Understand the explorable reef world: districts, plots, buildings, avatars, the tour                          |
 
 ## Keeping these up to date

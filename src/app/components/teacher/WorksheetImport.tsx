@@ -9,7 +9,7 @@ type WorksheetImportProps = {
   onClose: () => void
 }
 
-/** Upload a worksheet PDF; Claude drafts questions to review. */
+/** Upload a worksheet PDF; an AI model (Gemini or Claude, see draft-questions) drafts questions to review. */
 export function WorksheetImport({ gradeLevel, onAdd, onClose }: WorksheetImportProps) {
   const [file, setFile] = useState<File | null>(null)
   const [count, setCount] = useState(10)
@@ -57,7 +57,7 @@ export function WorksheetImport({ gradeLevel, onAdd, onClose }: WorksheetImportP
         </button>
       </div>
       <p className="muted">
-        Upload a worksheet as a PDF. Claude drafts questions from it; you check and edit them here
+        Upload a worksheet as a PDF. AI drafts questions from it; you check and edit them here
         before anything is saved.
       </p>
       <label className="field">

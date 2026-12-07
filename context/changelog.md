@@ -2,6 +2,20 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Demo mode and Gemini - `demo-gemini`
+
+- **`npm run demo`**: the real app on the in-memory database (`e2e/supabase-mock.ts`) at
+  `http://localhost:5199/?demo&as=teacher`, no sign-in or network. In demo mode the class is shared by every tab
+  through localStorage: a play finished in the student tab shows in the teacher tab, which reloads when you switch to
+  it (only after a write; reading never reloads the other tabs, `READ_ONLY_RPCS`). A demo bar (bottom right) switches
+  teacher/student in one tab and resets the demo. Each tab keeps its role across reloads (sessionStorage). The smoke
+  test doesn't set `?demo`, so it is unchanged. Guide and a 10-minute script: `context/demo.md`.
+- **Gemini for worksheet import**: `draft-questions` calls Google Gemini when the `GEMINI_API_KEY` secret is set
+  (`gemini.ts`: REST `models.generateContent`, PDF inline, `responseJsonSchema`; model `GEMINI_MODEL`, default
+  `gemini-flash-latest`), else Claude as before. Same prompt, schema, teacher messages and draft give-back. Tested
+  against a stand-in fetch (22 checks) and the real endpoint with a fake key; not yet with a real key. The import
+  screen now says "AI drafts questions". Privacy note: use a paid-tier Gemini key.
+
 ## Puffer Launch - `puffer-launch`
 
 - **Puffer Launch**, the ninth arcade game: each answer is a sandcastle. Pull the puffer fish back in the coral sling

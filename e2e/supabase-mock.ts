@@ -413,7 +413,22 @@ const db: Record<string, Row[]> = {
 /** Coins: earned when a play finishes (play_rewards), spent in the shop. */
 let coins = 0
 
-const as = new URLSearchParams(location.search).get('as') ?? 'student'
+// ?demo (npm run demo): this tab stays in the demo, as teacher or student, across reloads and in-app
+// links (which drop the query string). sessionStorage is per tab, so two tabs can be two roles.
+const DEMO_ROLE = 'koral-demo-as'
+const params = new URLSearchParams(location.search)
+if (params.has('demo')) {
+  sessionStorage.setItem(
+    DEMO_ROLE,
+    params.get('as') === 'student'
+      ? 'student'
+      : params.get('as') === 'teacher'
+        ? 'teacher'
+        : (sessionStorage.getItem(DEMO_ROLE) ?? 'teacher'),
+  )
+}
+const demoAs = sessionStorage.getItem(DEMO_ROLE)
+const as = params.get('as') ?? demoAs ?? 'student'
 const role = as.endsWith('teacher') ? 'teacher' : 'student'
 const NEWCOMER = '66666666-6666-6666-6666-666666666666'
 const me = as === 'teacher' ? TEACHER : as === 'student' ? ANA : NEWCOMER
@@ -427,7 +442,7 @@ if (new URLSearchParams(location.search).has('flagged')) {
 
 // ?demo: a lively class for showing the app off (the smoke test never sets it). The class has
 // unlocked everything, classmates have built across the reef world, and the student has coins.
-if (new URLSearchParams(location.search).has('demo')) {
+if (demoAs !== null) {
   coins = 640
   // An 80% goal on Fractions, so the roster shows Completed next to "Goal not met yet".
   db.game_instances.find((g) => g.id === GAME2)!.goal_percent = 80
@@ -717,7 +732,9 @@ class Query implements PromiseLike<Result> {
     onFulfilled?: ((value: Result) => A | PromiseLike<A>) | null,
     onRejected?: ((reason: unknown) => B | PromiseLike<B>) | null,
   ): PromiseLike<A | B> {
-    return Promise.resolve(this.run()).then(onFulfilled, onRejected)
+    const result = this.run()
+    if (this.mode !== 'select') demoChanged()
+    return Promise.resolve(result).then(onFulfilled, onRejected)
   }
 }
 
@@ -1283,9 +1300,131 @@ const session = {
   user: { id: me, email: `${role}@e2e.test` },
 }
 
+// ---- ?demo: one shared class for every tab and both roles --------------------------------------
+// The demo keeps its data in localStorage, so a play finished in the student tab shows up in the
+// teacher tab (it reloads with the new data when you switch to it), and a teacher/student switch in
+// one tab keeps everything. "Reset demo" (the demo bar) starts over from the seeded class.
+const DEMO_STATE = 'koral-demo-state'
+const READ_ONLY_RPCS = new Set([
+  'get_game_for_play',
+  'play_rewards',
+  'my_coin_balance',
+  'game_goal_status',
+  'class_goal_progress',
+  'study_cards',
+  'class_reef',
+  'class_leaderboard',
+  'class_reef_items',
+  'todays_review',
+  'class_avatars',
+])
+type DemoState = { version: number; db: typeof db; coins: number; nextId: number }
+/** The version of the shared data this tab has; another tab saving changes it. */
+let demoVersion = 0
+let demoSave: ReturnType<typeof setTimeout> | null = null
+
+function readDemo(): DemoState | null {
+  try {
+    return JSON.parse(localStorage.getItem(DEMO_STATE) ?? 'null') as DemoState | null
+  } catch {
+    return null
+  }
+}
+
+function saveDemo() {
+  if (demoSave) clearTimeout(demoSave)
+  demoSave = null
+  demoVersion = Date.now()
+  try {
+    localStorage.setItem(DEMO_STATE, JSON.stringify({ version: demoVersion, db, coins, nextId }))
+  } catch {
+    // Storage full or blocked: this tab still works, it just doesn't share.
+  }
+}
+
+/** A write happened: save it shortly (batched), so the other tabs can pick it up. */
+function demoChanged() {
+  if (demoAs === null) return
+  if (demoSave) clearTimeout(demoSave)
+  demoSave = setTimeout(saveDemo, 150)
+}
+
+function switchDemo(next: 'teacher' | 'student') {
+  if (demoSave) saveDemo()
+  sessionStorage.setItem(DEMO_ROLE, next)
+  location.assign('/')
+}
+
+function resetDemo() {
+  if (!window.confirm('Start the demo over? Everything done in it so far is cleared.')) return
+  if (demoSave) clearTimeout(demoSave)
+  demoSave = null
+  localStorage.removeItem(DEMO_STATE)
+  location.assign('/')
+}
+
+/** A small bar in the corner: who you are, a one-click role switch, and a reset. */
+function showDemoBar() {
+  const bar = document.createElement('div')
+  bar.setAttribute('role', 'region')
+  bar.setAttribute('aria-label', 'Demo controls')
+  bar.style.cssText =
+    'position:fixed;right:12px;bottom:12px;z-index:2147483647;display:flex;gap:6px;align-items:center;' +
+    'padding:6px 8px;border-radius:999px;background:#062c55;color:#fff;font:600 13px system-ui,sans-serif;' +
+    'box-shadow:0 4px 14px rgba(0,0,0,.25);opacity:.92'
+  const label = document.createElement('span')
+  label.textContent = `Demo · ${role === 'teacher' ? 'Teacher' : 'Student'}`
+  label.style.padding = '0 4px'
+  const button = (text: string, onClick: () => void) => {
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.textContent = text
+    b.style.cssText =
+      'border:0;border-radius:999px;padding:5px 10px;cursor:pointer;font:inherit;background:#1fb5c9;color:#062c55'
+    b.addEventListener('click', onClick)
+    return b
+  }
+  const other = role === 'teacher' ? 'student' : 'teacher'
+  bar.append(
+    label,
+    button(`Switch to ${other}`, () => switchDemo(other)),
+    button('Reset demo', resetDemo),
+  )
+  const mount = () => document.body.append(bar)
+  if (document.body) mount()
+  else addEventListener('DOMContentLoaded', mount)
+}
+
+if (demoAs !== null) {
+  const saved = readDemo()
+  if (saved) {
+    for (const table of Object.keys(db)) delete db[table]
+    Object.assign(db, saved.db)
+    coins = saved.coins
+    nextId = saved.nextId
+    demoVersion = saved.version
+  } else {
+    saveDemo()
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      if (demoSave) saveDemo()
+    } else if ((readDemo()?.version ?? 0) !== demoVersion) {
+      // Another tab changed the class (a play finished, a game was made): show it.
+      location.reload()
+    }
+  })
+  addEventListener('pagehide', () => demoSave && saveDemo())
+  showDemoBar()
+}
+
 export const supabase = {
   from: (table: string) => new Query(table),
-  rpc: (name: string, args: Row = {}) => (rpcs[name] ?? (() => fail(`No RPC ${name}`)))(args),
+  rpc: (name: string, args: Row = {}) => {
+    const result = (rpcs[name] ?? (() => fail(`No RPC ${name}`)))(args)
+    if (!READ_ONLY_RPCS.has(name)) demoChanged()
+    return result
+  },
   // Edge functions: draft-questions answers as Claude would for a short worksheet.
   functions: {
     async invoke(name: string) {

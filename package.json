@@ -17,6 +17,7 @@
     "test:db": "bash scripts/test-db.sh",
     "perf": "vite build --config scripts/perf/vite.config.mjs && node scripts/perf/run.mjs",
     "e2e": "vite build --config e2e/vite.config.mjs && node e2e/smoke.mjs",
+    "demo": "vite --config e2e/vite.config.mjs --port 5199 --strictPort --open '/?demo&as=teacher'",
     "types:gen": "bash scripts/gen-types.sh"
   },
   "dependencies": {
