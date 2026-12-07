@@ -39,8 +39,9 @@ history. To turn it on, add the repository secret `SUPABASE_DB_URL` (Settings ->
 the connection string from Supabase -> Connect -> Session pooler, with the database password filled in. Until then
 it skips itself, and migrations are applied by hand with `supabase db push`.
 
-It refuses to run while the hosted history has a migration the repo doesn't (today: `20261203000002`
-`puffer_launch_template` from the `puffer-launch` branch). Merge that branch, or remove the entry with
-`supabase migration repair --status reverted 20261203000002`, before adding the secret.
+It refuses to run while the hosted history has a migration the repo doesn't (none today: the stray
+`20261203000002_puffer_launch_template` record was removed on 2026-12-06, and Puffer Launch's migration is now
+`20261207000002`, which uses `add value if not exists` because the hosted enum already has the value). Remove any
+such entry with `supabase migration repair --status reverted <version>` before adding the secret.
 
 Code that calls a new RPC or column must not reach production before its migration.

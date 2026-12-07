@@ -130,7 +130,7 @@ export function LandingPage() {
             <div className="lp-copy">
               <h3>Students play it as a game.</h3>
               <p>
-                The same questions play as a quiz or one of eight arcade games. Students see what is
+                The same questions play as a quiz or one of nine arcade games. Students see what is
                 due, practise what they missed, and come back for a short daily review.
               </p>
               <ul>

@@ -1498,6 +1498,7 @@ export type Database = {
         | 'pearl-drop'
         | 'angler-light'
         | 'reef-defense'
+        | 'puffer-launch'
       user_role: 'teacher' | 'student'
     }
     CompositeTypes: {
@@ -1628,6 +1629,7 @@ export const Constants = {
         'pearl-drop',
         'angler-light',
         'reef-defense',
+        'puffer-launch',
       ],
       user_role: ['teacher', 'student'],
     },

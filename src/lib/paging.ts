@@ -33,3 +33,29 @@ export function idBatches(ids: readonly string[]): string[][] {
   for (let i = 0; i < sorted.length; i += IN_BATCH) batches.push(sorted.slice(i, i + IN_BATCH))
   return batches
 }
+
+/**
+ * Runs `read` for each batch of `ids` (see idBatches) and returns every row, sorted by
+ * `order` so the result matches what one query with the same `.order()` would return.
+ */
+export async function readInBatches<T>(
+  ids: readonly string[],
+  read: (batch: string[]) => PromiseLike<T[]>,
+  order: (a: T, b: T) => number,
+): Promise<T[]> {
+  const batches = await Promise.all(idBatches(ids).map(read))
+  return batches.flat().sort(order)
+}
+
+/** Postgres's `order by id` for uuids (byte order, the same as their lowercase text). */
+export function byId(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0
+}
+
+/** Newest first by an ISO timestamp column; `tieBreak` orders equal times. */
+export function newestFirst<T>(
+  time: (row: T) => string,
+  tieBreak: (a: T, b: T) => number = () => 0,
+) {
+  return (a: T, b: T) => Date.parse(time(b)) - Date.parse(time(a)) || tieBreak(a, b)
+}

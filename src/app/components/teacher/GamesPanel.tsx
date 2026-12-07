@@ -10,7 +10,7 @@ import { closeMenu, useMenuDismiss } from '@/app/hooks/useMenuDismiss'
 import { navigate } from '@/app/router'
 import type { ClassStudent } from '@/lib/classes'
 import { isForStudent } from '@/lib/assignments'
-import { GAME_TEMPLATES } from '@/games/templates'
+import { templateInfo } from '@/games/templates'
 import { formatShortDate } from '@/lib/dates'
 import { errorMessage } from '@/lib/errors'
 import { deleteGame } from '@/lib/games'
@@ -150,7 +150,7 @@ export function GamesPanel({
       ) : (
         <ul className="game-list">
           {games.map((game) => {
-            const template = GAME_TEMPLATES[game.template]
+            const template = templateInfo(game.template)
             const questionSet = tryParseQuestionSet(game.questionSet)
             const plays = sessions.filter((s) => s.game_instance_id === game.id)
             const average = averagePercent(plays)

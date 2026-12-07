@@ -23,6 +23,7 @@ const GAMES = [
   'pearl-drop',
   'angler-light',
   'reef-defense',
+  'puffer-launch',
 ]
 const RENDERERS = {
   swiftshader: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],

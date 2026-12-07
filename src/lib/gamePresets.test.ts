@@ -29,6 +29,7 @@ const TEMPLATES: GameTemplateId[] = [
   'pearl-drop',
   'angler-light',
   'reef-defense',
+  'puffer-launch',
 ]
 const TIMED: GameTemplateId[] = [
   'target-shoot',
@@ -38,6 +39,7 @@ const TIMED: GameTemplateId[] = [
   'pearl-drop',
   'angler-light',
   'reef-defense',
+  'puffer-launch',
 ]
 
 describe('presets (§8)', () => {

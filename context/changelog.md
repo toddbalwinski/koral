@@ -16,6 +16,58 @@ Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to t
   against a stand-in fetch (22 checks) and the real endpoint with a fake key; not yet with a real key. The import
   screen now says "AI drafts questions". Privacy note: use a paid-tier Gemini key.
 
+## Puffer Launch - `puffer-launch`
+
+- **Puffer Launch**, the ninth arcade game: each answer is a sandcastle. Pull the puffer fish back in the coral sling
+  and let go; a longer pull flies farther and always lands on exactly one castle (a short or forward pull springs
+  back without answering). Taps on a castle and keys 1-4 launch straight at it; ← → aim and Space launches. The
+  answer is sent at launch; the hit (tower tumbles, ✓, pop-up) and the score wait for the puffer to land, and the
+  next question comes the usual 800 / 1500 ms after landing. Reduced motion: no flight, tumble or physics, the
+  puffer is simply at the castle and a right answer's tower is gone.
+- **Physics** (Matter.js, already in the Phaser bundle, turned on only in this scene's own config): the flight is
+  still a scripted arc, so the puffer always lands on the castle it was aimed at, and on landing the physics world
+  takes over at the puffer's landing speed. Right: the tower, battlements and flag become bodies and tumble across
+  the sand (and onto neighbouring castles). Wrong: the castle holds and the puffer bounces off it. Knocked pieces
+  sink and fade when the next question comes; the answer sign never moves.
+- **Three kinds of shot** (`layoutSlots` / `pickLayout` in `launch.ts`): questions take turns between a **row** of
+  castles (aim by how far you pull), a **tower** of stacked floors (aim by angle: pull lower to fly higher) and
+  **steps** that climb to the right (both). Aiming is one rule for all three: pull length sets how far, pull angle
+  how high, and the nearest answer on the axes the layout uses is hit, so every launch still picks exactly one
+  answer; ← → / keys 1-4 / taps work in every layout. Knocking out a tower floor brings every floor above it down
+  (each floor's container, sign and all, follows its physics body); a step block is shoved off its column. The
+  first question is always a row (the tutorial's), and answers too long for the smaller block signs (26 px, at
+  most 20% smaller) stay in rows. The first stacked layout in a game shows "Pull lower to fly higher!".
+- **First-play tutorial**: the first time on a device (`koral.tutorial.puffer-launch` in localStorage), a demo
+  before the first "Ready?" shows a hand pulling the puffer back to the near castle, then farther to the far one,
+  and letting go. "Got it!" (or Space / Enter, on release so it doesn't skip "Ready?") dismisses it; the
+  question's clock hasn't started. Reduced motion: one still picture. The perf harness skips it unless `tutorial=1`.
+- **Look**: its own art, painted once per game into canvas textures (`art.ts`): a sunlit lagoon with light rays and
+  reef layers, rippled sand with shells, shaded bucket-built sandcastles with coloured flags, a coral sling with a
+  seaweed band, a shaded puffer with a flight shadow and bubble trail, and the aim shown as a line of bubbles.
+  Smaller scale: the castles stand about twice as far from the sling, with the answers on 26 px signs in the sand.
+- Rules (castle spacing, aiming, the flight arc and landing speed, label fitting, the tutorial demo's poses,
+  timing) in `puffer-launch/launch.ts`, and the tutorial flag in `tutorial.ts`, both tested.
+- Tests: DB behaviors (a teacher creates a Puffer Launch game through RLS; a student loads it, answers right,
+  wrong and timed out, and finishes).
+- Enum migration `20261207000002_puffer_launch_template` (`add value if not exists`: the hosted project already has
+  the value from an earlier run of this branch, so there it only records the migration; renamed from
+  `20261203000002` after `main` moved on). Measured at
+  59.7 / 59.7 fps (WebGL, 4x throttle, two passes), 59.7 with reduced motion.
+
+## Known-issues sweep - `known-issues`
+
+- `listPlaySessions()` and `listGamesForClasses()` read their ids in batches of 100 (`readInBatches()` in
+  `paging.ts`, merged back into one query's order), like `listPlayAnswers()`: a class with hundreds of games no
+  longer risks a request URL the gateway refuses.
+- Results now picks a student's best play the way the leaderboard does (earliest on ties), so both screens show
+  the same play's points and time.
+- A game whose template this version doesn't know (one saved by another branch on the shared database, like the
+  hosted "TEST 1" class's Puffer Launch game) crashed the teacher dashboard, student home and progress page right
+  after sign-in. It now lists and plays as a Quiz (`isKnownTemplate()` / `playableTemplate()` / `templateInfo()` in
+  `templates.ts`), with a test that renders the games list with one.
+- `known-issues.md` brought up to date: grades 3-7 and the SOL bank are in, the arcade games' twists, the two
+  fixes above, and why the typed-answer lowercasing difference stays.
+
 ## Target Shoot: a shooting gallery - `target-shoot-art`
 
 - Rebuilt as a carnival shooting gallery with Kenney Shooting Gallery art: a wooden stall with curtains, answer
