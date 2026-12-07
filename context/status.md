@@ -1,6 +1,6 @@
 # Status
 
-What the product does today: `main` as of 2026-12-06 (through PR #76). Which migrations are applied to the hosted
+What the product does today: `main` as of 2026-12-06 (through PR #103). Which migrations are applied to the hosted
 project is tracked in [known-issues.md](known-issues.md) (Unverified). For how it was built see
 [changelog.md](changelog.md); for what is missing see [roadmap.md](roadmap.md) and [known-issues.md](known-issues.md).
 
@@ -28,7 +28,9 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
   types; the arcade games are greyed out for sets they can't play (pick-all, order, match, pictures), which play in **Quiz**), due date, difficulty preset (Relaxed / Standard / Challenge; Standard by default, a 30 s timer), and a
   goal (finish the game, or at least 50-100% correct), with a sentence summarizing what students will get.
   "More options" (collapsed) holds the game name, reveal-answers, shuffles, the timer (10-60 s), the speed
-  bonus, and Reef Runner's lives, endless mode, and endless 3-star target; changing one shows "Custom". Edit settings or questions later (changes are versioned
+  bonus, Reef Runner's lives, endless mode, and endless 3-star target, and **when students can play** (an opening
+  day, a closing day, and how many tries; blank means no limit, and practicing missed questions is never limited);
+  changing one shows "Custom". Edit settings or questions later (changes are versioned
   so past results stay valid), duplicate a game into another class, preview it, or delete it.
 - Draft questions **from a worksheet PDF** with Claude (Sonnet 5.5), then check and edit them in
   the builder (20 drafts a day per teacher; the function is deployed and needs the `ANTHROPIC_API_KEY` secret:
@@ -48,8 +50,9 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
 
 ## Students can
 
-- Sign in, choose the Student role, and join a class with its code. Home says what to play next ("Fractions was due
-  Nov 3. You can still play it.") and shows each game as a card with cover art, best score, and Play.
+- Sign in, choose the Student role, and join a class with its code. Home leads with a big **Play next** card (the
+  soonest-due game not played yet) and shows each game as a card with cover art, best score, and Play; a game that
+  isn't open yet, has closed, or is out of tries is greyed and says so ("Opens Dec 9", "Closed", "No tries left").
 - Play assigned games (Target Shoot, Fish Catch, Boat Race, Reef Runner, Bubble Pop, Pearl Drop, Angler Light,
   Reef Defense, Quiz) with sound and each game's own background music (one mute for both; a tick in a timer's last 3 s), a timer when set, points when the
   speed bonus is on, and a streak badge. Every fifth answer is a **Big question** worth double points. Due dates show as gentle nudges, never errors.
@@ -69,8 +72,8 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
   a "Ready?" pause before the first question (any tap or key skips it), and keys 1-4 in every game. With
   reduced motion turned on there is no shake, particles, or ambient movement.
 - Get a short walkthrough of their home on their first visit (replay with **Take the tour**).
-- See an end-of-level card: what they got right, stars (1 from 50%, 2 from 80%, 3 at 100%), "New best!", the
-  questions to practice, and coins earned (10 per question right for the first time, 5 per new star; never for
+- See an end-of-level card: what they got right, stars (1 from 50%, 2 from 80%, 3 at 100%), "New best!", then
+  "N questions to practice" (folded, and open when practicing is the next step), and coins earned (10 per question right for the first time, 5 per new star; never for
   replays). Practicing what they missed is the main button when anything was missed; Done goes back.
 - Spend coins in the **shop** (10 items across the four games at fixed prices: shells, sails, a hull, catch bubbles,
   targets, a crosshair) and wear them in the games. Hidden when the teacher turns rewards off for the class.
@@ -84,8 +87,8 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
   things (refunding the coins), explore with a free camera, run a class tour, pause building, hide names on
   fish, and show the reef full screen.
 - Do **today's review**: questions they missed come back after 1, 3, 7 and 14 days, and right answers earn coins
-  (5 each, up to 25 a day). See their **streak** (days in a row) on home and their **badges** on My progress.
-  **Cheer** a classmate's reef item once a day, and see the class's **reef goal** and how close it is.
+  (5 each, up to 25 a day). See their **streak** (a row of dots, one per day) on home and their **badges** on My progress.
+  **Cheer** a classmate's reef item once a day, and see the class's **reef goal** and the next unlock as bars showing how close they are.
 - Replay, or **practice just the questions they missed** (unscored and hidden from teachers), from the end screen or
   straight from their home screen.
 - Choose **easy-to-read letters** (Lexend) or **OpenDyslexic**, and **strong colours**, from the Reading menu
