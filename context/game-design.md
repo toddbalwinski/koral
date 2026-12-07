@@ -100,10 +100,11 @@ Endless games have no stages.
 
 - **Fish Catch:** the fish swim faster with the streak (up to 40% faster at 4 in a row), and a wrong tap
   makes the rest of the school dart away for a moment.
-- **Target Shoot:** the targets keep still in the first third, then sway sideways (24 px, then 48 px).
+- **Target Shoot:** the targets keep still in the first third, then sway sideways (24 px, then 48 px), and the
+  gallery's ducks glide 1.2x and 1.4x faster.
 - **Bubble Pop:** the bubbles drift faster each third (1x, 1.25x, 1.5x).
-- **Boat Race:** the rival boats push harder while you're on a streak (+4% pace per answer, up to 3), so
-  the race stays close.
+- **Boat Race:** the rivals keep the race close with a rubber band (a rival well ahead eases off up to 5%,
+  one well behind pushes up to 30%); see "Game outcomes beyond the score" below.
 
 **Game outcomes beyond the score.** The rebuilt games (Reef Defense first, then Boat Race and Target Shoot) have
 real play between questions: building, steering, aiming. That skill only decides the game's own ending (the reef's
@@ -111,10 +112,31 @@ health, a race place, a boss beaten), shown in the scene; points, stars and coin
 so nobody earns by skill instead of learning (decided 2026-12-07). Their rules live in each game's own module
 (`reef-defense/defense.ts`), with tests.
 
-- **Reef Defense:** right answers earn pearls that build or grow towers on five rocks; towers fire on their own;
-  every answer sends a wave (2-6 urchins, tougher as the game goes on), a Big question adds a boss; no wave
-  spawns while the student is reading. Reduced motion keeps the walking (it is the game) but drops the spin,
-  shots, pops and the pearl's flight.
+- **Reef Defense** (plays like the tower defense games kids know, in our own sea world, with Kenney CC0 art): fish
+  swim a sandy trail to the reef in waves that start on an 8 s countdown or early with the wave button. A right
+  answer pays 3 pearls (6 for a Big question). Tap a pad to build one of four towers (dart: fast; cannon: splash;
+  bubble net: slows; rocket: long range, ignores armour), tap a tower to upgrade it to level 3 or sell it for half.
+  Fish kinds arrive over the waves: fast pink ones, red ones that split in two, armoured eels, and a pufferfish
+  boss every fifth wave. Until a player taps a pad, pearls build darts and upgrades by themselves (keyboard play).
+  Reduced motion keeps the swimming (it is the game) but drops shots, rings, pops and the pearl's flight.
+- **Reef Runner** (plays like the lane runners kids know): after a gate's reading time, pearls to collect and
+  eels or pufferfish to dodge come out from under the gate and down the lanes, until the gate is 90 px from the
+  turtle. A pearl adds one to the run's count, a hazard knocks one loose (never below 0); the finish line says how
+  many were collected. Rules in `reef-runner/pickups.ts`, art from the Kenney Fish Pack. Reduced motion keeps
+  them moving (they are the game) but drops the pop and the turtle's blink.
+- **Boat Race** (plays like the top-down racers kids know, with Kenney Pirate Pack ships): four ships sail laps
+  of a loop round an island from the first question's "Go". A right answer fills the sails (2x speed for 3 s,
+  5 s for a Big question). Four marks a lap put a wind gust on one racing line and a rock on the other; switch
+  lines with Space, ↑/↓ or a tap on the sea (gust 1.5x for 1 s, rock 0.6x for 0.9 s). Rivals sail steady paces
+  (0.98, 1.07, 1.15 of cruise) and mostly take the gusts. The HUD pill shows the lap and place; the finish says
+  the place and laps sailed. Tested in `race.ts`: a perfect, well-steered game wins and a poor one comes last.
+  The player's ship is built from parts so the sail cosmetics paint their stripes and the hull cosmetic tints.
+- **Target Shoot** (plays like a carnival shooting gallery, with Kenney Shooting Gallery art): answer targets
+  stand on sticks behind the grass row; while a question is open a duck sets off along the water every 1.5 s.
+  Tapping a duck knocks it over for the game's own duck count (every fifth is a bullseye duck worth 2); the
+  finish says how many were hit. Ducks are pointer-only extras; keys 1-4 still answer. Rules in
+  `target-shoot/gallery.ts`. Reduced motion keeps the ducks gliding (they are the game) but drops their wobble
+  and the knock-over.
 
 Not built: a bullseye zone (games don't know the right answer until it's graded), a ghost of your best run
 (needs the best run's answers), and the right bubble escaping (same reason as the bullseye).

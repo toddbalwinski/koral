@@ -1,36 +1,125 @@
-// The numbers behind the race, kept separate from the drawing so they can be tested.
+// Boat Race rules, kept apart from Phaser so they can be tested.
+// A top-down racer in the style kids know: four ships sail laps of a loop round an island. Right
+// answers fill the sails (a speed boost); between answers the player picks the inner or outer line to
+// catch wind gusts and miss rocks. The placing is the game's own ending: points, stars and coins come
+// from answers alone (game-design §3.2).
 
-/** Share of one question's stretch of track the player covers for a right and a wrong answer. */
-const PLAYER_GAIN = { right: 1, wrong: 0.25 }
-/** How much of each question's stretch the computer boats cover on average (slowest to fastest). */
-const COMPUTER_PACE = [0.62, 0.74, 0.86]
-const COMPUTER_JITTER = 0.12
-/** Extra pace per answer in the player's streak (up to 3): the rivals push back when you pull ahead. */
-const RIVAL_PUSH = 0.04
+export type Point = { x: number; y: number }
 
-export const COMPUTER_BOATS = COMPUTER_PACE.length
+/** The loop: two straights joined by half circles round CENTERS, RADIUS out from them. */
+export const CENTERS: readonly [Point, Point] = [
+  { x: 180, y: 276 },
+  { x: 620, y: 276 },
+]
+export const RADIUS = 100
+/** The two racing lines, as offsets outward from the centre line. */
+export const LINES = [-24, 24] as const
+export type Line = 0 | 1
 
-/** Progress (0 to 1 over the whole game) the player gains from one answer. */
-export function playerGain(correct: boolean, questions: number): number {
-  return (correct ? PLAYER_GAIN.right : PLAYER_GAIN.wrong) / questions
+const STRAIGHT = CENTERS[1].x - CENTERS[0].x
+const ARC = Math.PI * RADIUS
+/** One lap along the centre line; the start line is the middle of the bottom straight. */
+export const LAP = 2 * STRAIGHT + 2 * ARC
+
+/** Where a ship is `s` px into the race on a line `offset` px outward, and its heading (radians). */
+export function pointAt(s: number, offset = 0): Point & { heading: number } {
+  let d = ((s % LAP) + LAP) % LAP
+  const [left, right] = CENTERS
+  const bottom = left.y + RADIUS
+  const top = left.y - RADIUS
+  const half = STRAIGHT / 2
+  if (d < half) return { x: left.x + half + d, y: bottom + offset, heading: 0 }
+  d -= half
+  if (d < ARC) return arcPoint(right, Math.PI / 2 - d / RADIUS, offset)
+  d -= ARC
+  if (d < STRAIGHT) return { x: right.x - d, y: top - offset, heading: Math.PI }
+  d -= STRAIGHT
+  if (d < ARC) return arcPoint(left, -Math.PI / 2 - d / RADIUS, offset)
+  d -= ARC
+  return { x: left.x + d, y: bottom + offset, heading: 0 }
+}
+
+function arcPoint(c: Point, angle: number, offset: number) {
+  const r = RADIUS + offset
+  return {
+    x: c.x + Math.cos(angle) * r,
+    y: c.y + Math.sin(angle) * r,
+    heading: Math.atan2(-Math.cos(angle), Math.sin(angle)),
+  }
+}
+
+/** Laps finished after `s` px. */
+export function lapsDone(s: number): number {
+  return Math.floor(Math.max(0, s) / LAP)
+}
+
+// Speed ----------------------------------------------------------------------------------------
+
+/** Cruising speed in px/s: about 21 s a lap. */
+export const CRUISE = 72
+
+export type Boost = { factor: number; ms: number }
+/** Filled sails after a right answer (longer for a Big question). */
+export function answerBoost(big: boolean): Boost {
+  return { factor: 2, ms: big ? 5000 : 3000 }
+}
+export const GUST: Boost = { factor: 1.5, ms: 1000 }
+export const ROCK: Boost = { factor: 0.6, ms: 900 }
+
+/**
+ * Along each lap, at these distances, one line has a gust and the other a rock, alternating, so the
+ * player has a choice to make every few seconds.
+ */
+export const MARKS: readonly { s: number; gust: Line }[] = [
+  { s: 170, gust: 1 },
+  { s: 520, gust: 0 },
+  { s: 860, gust: 1 },
+  { s: 1230, gust: 0 },
+]
+/** How close (px along the course) a ship must pass to take a gust or hit a rock. */
+export const MARK_REACH = 18
+
+/** The marks a ship passes going from `from` to `to` px, with what it meets on its line. */
+export function marksPassed(from: number, to: number, line: Line) {
+  const met: { lap: number; mark: number; kind: 'gust' | 'rock' }[] = []
+  for (let lap = lapsDone(from); lap <= lapsDone(to); lap++) {
+    MARKS.forEach((m, mark) => {
+      const at = lap * LAP + m.s
+      if (at > from && at <= to) met.push({ lap, mark, kind: m.gust === line ? 'gust' : 'rock' })
+    })
+  }
+  return met
+}
+
+/** The rivals' base paces (share of cruise): the slowest to the fastest. */
+export const RIVAL_PACE = [0.98, 1.07, 1.15]
+export const RIVALS = RIVAL_PACE.length
+
+/** The line a rival steers for at a mark: usually the gust, but each rival misses some, so they spread out. */
+export function rivalLine(rival: number, mark: number): Line {
+  const gust = MARKS[mark].gust
+  return (mark + rival) % 3 === 0 ? ((1 - gust) as Line) : gust
 }
 
 /**
- * Progress a computer boat gains on one question: a steady pace with some variety, the same every game,
- * plus a push while the player is on a streak (`streak` right in a row).
+ * A rival's speed: its pace, eased back a little (up to 5%) when it is well ahead of the player and
+ * pushed (up to 30%) when well behind, so the race stays close without handing a slow game a win.
  */
-export function computerGain(
-  boat: number,
-  questionIndex: number,
-  questions: number,
-  streak = 0,
-): number {
-  const wobble = (((questionIndex * 37 + boat * 101) % 100) / 100 - 0.5) * 2 * COMPUTER_JITTER
-  const push = RIVAL_PUSH * Math.min(Math.max(streak, 0), 3)
-  return (COMPUTER_PACE[boat] + wobble + push) / questions
+export function rivalSpeed(rival: number, rivalS: number, playerS: number): number {
+  const gap = rivalS - playerS
+  const band = Math.max(-0.05, Math.min(0.3, -gap / 2000))
+  return CRUISE * (RIVAL_PACE[rival] + band)
 }
 
-/** The player's finishing place (0 is first) given everyone's progress; the player wins ties. */
-export function playerPlace(player: number, computer: readonly number[]): number {
-  return computer.filter((progress) => progress > player).length
+/** The player's place (0 is first) given everyone's distance; the player wins ties. */
+export function playerPlace(player: number, rivals: readonly number[]): number {
+  return rivals.filter((s) => s > player).length
 }
+
+export const PLACE = ['1st', '2nd', '3rd', '4th'] as const
+export const FINISH_TITLE = [
+  'You won!',
+  'Second place!',
+  'Third place!',
+  'Fourth place. Try again!',
+]

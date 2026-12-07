@@ -17,6 +17,18 @@ import { GO_MS, readingMs } from '@/games/shared/pacing'
 import { QuestionScene } from '@/games/shared/QuestionScene'
 import type { Choice, FinishReason, QuestionSceneData } from '@/games/shared/QuestionScene'
 import type { AnswerResult, PlayableQuestion } from '@/lib/types'
+import { artKey, loadArt } from '@/games/shared/kenney'
+import { playSound } from '@/games/sound'
+import {
+  GATE_CLEAR_PX,
+  HIT_RANGE,
+  nextPickup,
+  pearlLine,
+  PICKUP_SPEED,
+  SPAWN_MS,
+  touch,
+} from '@/games/reef-runner/pickups'
+import type { PickupKind } from '@/games/reef-runner/pickups'
 
 const HUD_HEIGHT = 56
 const FIELD_BOTTOM = HEIGHT - HUD_HEIGHT
@@ -172,6 +184,12 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
   private swirl: GameObjects.Image[] = []
   private streakBubbles: GameObjects.Image[] = []
   private lifeIcons: GameObjects.Container[] = []
+  /** The runner layer (pickups.ts): pooled pickups, the time to the next one, and the run's pearls. */
+  private pickups: { art: GameObjects.Image; lane: number; kind: PickupKind; live: boolean }[] = []
+  private lastPickup: { lane: number; kind: PickupKind } | null = null
+  private spawnIn = 0
+  private pearls = 0
+  private pearlText!: GameObjects.Text
 
   constructor() {
     super(ReefRunnerScene.KEY)
@@ -199,6 +217,14 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
     this.swirl = []
     this.streakBubbles = []
     this.lifeIcons = []
+    this.pickups = []
+    this.lastPickup = null
+    this.spawnIn = 0
+    this.pearls = 0
+  }
+
+  preload() {
+    loadArt(this, ['bubble', 'fishEel', 'fishPuffer'])
   }
 
   // Effects draw under the prompt and HUD (6); the HUD's streak bubbles are the combo display.
@@ -221,6 +247,17 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
     this.turtle = this.createTurtle()
     this.createSwirl()
     this.createPromptAndHud()
+    this.pearlText = this.add
+      .text(12, 0, '', {
+        fontFamily: gameFont(),
+        fontSize: '20px',
+        fontStyle: 'bold',
+        color: '#062c55',
+        backgroundColor: '#fff3d6',
+        padding: { x: 8, y: 4 },
+      })
+      .setDepth(6)
+      .setVisible(false)
     this.setUpInput()
     this.start()
   }
@@ -244,6 +281,8 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
       if (gate.container.y >= gate.endY) this.arrive()
     }
 
+    this.runPickups(delta)
+
     if (this.swirlOn) {
       this.swirlAngle += delta * 0.004
       this.swirl.forEach((bubble, i) => {
@@ -254,6 +293,103 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
           this.turtle.y + Math.sin(angle) * radius * 0.85,
         )
       })
+    }
+  }
+
+  // Runner layer -------------------------------------------------------------
+
+  /**
+   * Between gates pearls and hazards come out from under the gate and down the lanes. They start once
+   * the reading time is over (the clock runs) and stop when the gate is within GATE_CLEAR_PX of the
+   * turtle; only while swimming do they touch.
+   */
+  private runPickups(delta: number) {
+    const gate = this.gate
+    const speed = this.swimSpeed * this.world.speed
+    if (gate && this.phase === 'approach' && this.readyTimer === null && speed > 0) {
+      const gateBottom = gate.container.y + gate.height / 2
+      this.spawnIn -= delta
+      if (this.spawnIn <= 0 && this.turtle.y - gateBottom > GATE_CLEAR_PX) {
+        this.spawnIn = SPAWN_MS
+        this.spawnPickup(gateBottom + 20)
+      }
+    }
+    const dy = (PICKUP_SPEED * this.world.speed * delta) / 1000
+    for (const p of this.pickups) {
+      if (!p.live) continue
+      p.art.y += dy
+      if (
+        this.phase === 'approach' &&
+        p.lane === this.lane &&
+        Math.abs(p.art.y - this.turtle.y) < HIT_RANGE
+      ) {
+        this.touchPickup(p)
+      } else if (p.art.y > FIELD_BOTTOM + 30) {
+        p.live = false
+        p.art.setVisible(false)
+      }
+    }
+  }
+
+  private spawnPickup(y: number) {
+    const next = nextPickup(Math.random, this.laneCount, this.lastPickup)
+    this.lastPickup = next
+    let slot = this.pickups.find((p) => !p.live && !p.art.visible)
+    if (!slot) {
+      slot = {
+        art: this.add.image(0, 0, artKey('bubble')).setDepth(2.5),
+        lane: 0,
+        kind: 'pearl',
+        live: false,
+      }
+      this.pickups.push(slot)
+    }
+    const key = next.kind === 'pearl' ? 'bubble' : next.kind === 'eel' ? 'fishEel' : 'fishPuffer'
+    slot.art
+      .setTexture(artKey(key))
+      .setScale(next.kind === 'pearl' ? 0.7 : 1)
+      .setTint(next.kind === 'pearl' ? 0xffe4f2 : 0xffffff)
+      .setAngle(next.kind === 'pearl' ? 0 : 90)
+      .setAlpha(1)
+      .setPosition(this.laneX(next.lane), y)
+      .setVisible(true)
+    Object.assign(slot, { lane: next.lane, kind: next.kind, live: true })
+  }
+
+  private touchPickup(p: (typeof this.pickups)[number]) {
+    p.live = false
+    this.pearls = touch(this.pearls, p.kind)
+    this.showPearls()
+    if (p.kind === 'pearl') playSound('click')
+    else this.bonk()
+    if (this.calm) {
+      p.art.setVisible(false)
+      return
+    }
+    this.tweens.add({
+      targets: p.art,
+      scale: p.art.scale * 1.6,
+      alpha: 0,
+      duration: 180,
+      onComplete: () => p.art.setVisible(false),
+    })
+  }
+
+  /** A hazard knocks a pearl loose: the turtle blinks (no motion with reduced motion). */
+  private bonk() {
+    playSound('wrong')
+    if (this.calm) return
+    this.tweens.add({ targets: this.turtle, alpha: 0.35, duration: 90, yoyo: true, repeat: 2 })
+  }
+
+  private showPearls() {
+    this.pearlText.setText(`Pearls: ${this.pearls}`).setVisible(true)
+  }
+
+  private clearPickups() {
+    for (const p of this.pickups) {
+      p.live = false
+      p.art.setVisible(false)
     }
   }
 
@@ -791,7 +927,7 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
 
   private swimTo(index: number, tilt = 0) {
     this.tweens.killTweensOf(this.turtle)
-    this.turtle.setAngle(tilt)
+    this.turtle.setAngle(tilt).setAlpha(1)
     this.tweens.add({
       targets: this.turtle,
       x: this.laneX(index),
@@ -914,6 +1050,8 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
     const turtleX = this.turtle.x
     this.laneCount = question.choices.length
     this.fieldTop = this.layoutPrompt(question.prompt)
+    this.clearPickups()
+    this.pearlText.setY(this.fieldTop + 8)
     this.lane = first
       ? Math.floor((this.laneCount - 1) / 2)
       : PMath.Clamp(Math.floor(turtleX / this.laneWidth()), 0, this.laneCount - 1)
@@ -1180,7 +1318,9 @@ export class ReefRunnerScene extends QuestionScene<Lane> {
     this.readyTimer?.remove()
     this.clearGate()
     this.tweens.add({ targets: this.world, speed: 0.25, duration: 600 })
-    this.layoutPrompt(reason === 'complete' ? 'Level complete!' : 'Out of lives!')
+    this.clearPickups()
+    const line = pearlLine(this.pearls)
+    this.layoutPrompt(reason === 'complete' ? `Level complete! ${line}.` : `Out of lives! ${line}.`)
     this.progressText.setText('All done!')
 
     // Clear the lanes and let the turtle do a happy loop in the middle.

@@ -1,51 +1,95 @@
 import { describe, expect, it } from 'vitest'
-import { COMPUTER_BOATS, computerGain, playerGain, playerPlace } from '@/games/boat-race/race'
+import {
+  answerBoost,
+  CRUISE,
+  GUST,
+  LAP,
+  lapsDone,
+  marksPassed,
+  playerPlace,
+  pointAt,
+  rivalLine,
+  RIVALS,
+  rivalSpeed,
+  ROCK,
+} from '@/games/boat-race/race'
 
-/** Plays a whole race where the player answers right on the questions in `rights`. */
-function race(questions: number, rights: (index: number) => boolean) {
-  let player = 0
-  const computer = Array.from({ length: COMPUTER_BOATS }, () => 0)
-  for (let q = 0; q < questions; q++) {
-    player += playerGain(rights(q), questions)
-    computer.forEach((_, i) => (computer[i] += computerGain(i, q, questions)))
-  }
-  return playerPlace(player, computer)
-}
-
-describe('boat race pacing', () => {
-  it('a perfect game always wins, for any game length', () => {
-    for (let n = 3; n <= 30; n++)
-      expect(
-        race(n, () => true),
-        `${n} questions`,
-      ).toBe(0)
+describe('boat race course', () => {
+  it('is one closed loop, smooth all the way round', () => {
+    for (let s = 0; s < LAP; s += 2) {
+      const a = pointAt(s)
+      const b = pointAt(s + 2)
+      expect(Math.hypot(b.x - a.x, b.y - a.y), `at ${s}`).toBeLessThan(2.01)
+    }
+    expect(pointAt(LAP)).toMatchObject({ x: pointAt(0).x, y: pointAt(0).y })
+    expect(pointAt(0).heading).toBe(0)
+    expect(pointAt(LAP / 2).heading).toBeCloseTo(Math.PI)
   })
 
-  it('answering everything wrong always finishes last', () => {
-    for (let n = 3; n <= 30; n++)
-      expect(
-        race(n, () => false),
-        `${n} questions`,
-      ).toBe(COMPUTER_BOATS)
-  })
-
-  it('placing improves as more answers are right', () => {
-    const places = [0, 0.25, 0.5, 0.75, 1].map((share) =>
-      race(20, (q) => q < Math.round(share * 20)),
-    )
-    for (let i = 1; i < places.length; i++) expect(places[i]).toBeLessThanOrEqual(places[i - 1])
-  })
-
-  it('wins ties, and never gives a boat more than a full track', () => {
-    expect(playerPlace(0.5, [0.5, 0.4, 0.3])).toBe(0)
-    for (let n = 1; n <= 30; n++) {
-      for (let q = 0; q < n; q++) expect(computerGain(2, q, n) * n).toBeLessThan(1)
+  it('puts the outer line outside the inner one', () => {
+    const centre = { x: 400, y: 276 }
+    for (let s = 0; s < LAP; s += 50) {
+      const inner = pointAt(s, -24)
+      const outer = pointAt(s, 24)
+      expect(Math.hypot(outer.x - centre.x, outer.y - centre.y)).toBeGreaterThan(
+        Math.hypot(inner.x - centre.x, inner.y - centre.y),
+      )
     }
   })
 
-  it('pushes the rivals harder while the player is on a streak, capped at three', () => {
-    const calm = computerGain(0, 2, 10)
-    expect(computerGain(0, 2, 10, 2)).toBeCloseTo(calm + 0.008)
-    expect(computerGain(0, 2, 10, 9)).toBeCloseTo(computerGain(0, 2, 10, 3))
+  it('counts laps and the marks passed on each line', () => {
+    expect(lapsDone(LAP * 2 + 5)).toBe(2)
+    expect(marksPassed(0, 200, 1)).toEqual([{ lap: 0, mark: 0, kind: 'gust' }])
+    expect(marksPassed(0, 200, 0)).toEqual([{ lap: 0, mark: 0, kind: 'rock' }])
+    expect(marksPassed(LAP + 100, LAP + 600, 0).map((m) => m.kind)).toEqual(['rock', 'gust'])
+    expect(marksPassed(200, 300, 0)).toEqual([])
+  })
+})
+
+describe('boat race pace', () => {
+  /**
+   * Simulates `seconds` of racing: the player answers every 8 s, right on `rightOf10` answers in each
+   * ten, and always takes the gust (`steers`) or always hits the rock.
+   */
+  function race(rightOf10: number, steers: boolean, seconds = 90) {
+    let player = 0
+    const rivals = Array.from({ length: RIVALS }, () => 0)
+    let until = 0
+    let factor = 1
+    const boost = (ms: number, b: { factor: number; ms: number }) => {
+      until = ms + b.ms
+      factor = b.factor
+    }
+    for (let ms = 0; ms < seconds * 1000; ms += 100) {
+      const answer = ms / 8000
+      if (Number.isInteger(answer) && answer > 0 && (answer - 1) % 10 < rightOf10)
+        boost(ms, answerBoost(false))
+      const before = player
+      player += (CRUISE * (ms < until ? factor : 1)) / 10
+      if (marksPassed(before, player, 0).length) boost(ms, steers ? GUST : ROCK)
+      rivals.forEach((s, i) => (rivals[i] = s + rivalSpeed(i, s, player) / 10))
+    }
+    return playerPlace(player, rivals)
+  }
+
+  it('lets a perfect, well-steered game win and puts a poor one last', () => {
+    expect(race(10, true)).toBe(0)
+    expect(race(0, false)).toBe(3)
+    expect(race(7, true)).toBeLessThan(race(3, false))
+    expect(race(10, false)).toBeLessThanOrEqual(1)
+  })
+
+  it('boosts longer on a Big question, and rocks slow you down', () => {
+    expect(answerBoost(true).ms).toBeGreaterThan(answerBoost(false).ms)
+    expect(ROCK.factor).toBeLessThan(1)
+    expect(GUST.factor).toBeGreaterThan(1)
+  })
+
+  it('keeps rivals close with a rubber band, and the player wins ties', () => {
+    expect(rivalSpeed(0, 1000, 0)).toBeLessThan(rivalSpeed(0, 0, 0))
+    expect(rivalSpeed(0, 0, 1000)).toBeGreaterThan(rivalSpeed(0, 0, 0))
+    expect(playerPlace(500, [500, 400, 600])).toBe(1)
+    const lines = [0, 1, 2].map((r) => [0, 1, 2, 3].map((m) => rivalLine(r, m)).join())
+    expect(new Set(lines).size).toBe(3)
   })
 })

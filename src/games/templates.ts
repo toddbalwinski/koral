@@ -22,8 +22,9 @@ export const GAME_TEMPLATES: Record<GameTemplateId, GameTemplateInfo> = {
   'target-shoot': {
     id: 'target-shoot',
     name: 'Target Shoot',
-    description: 'Tap the target with the right answer.',
-    howToPlay: 'Tap the target with the right answer.',
+    description: 'A shooting gallery: hit the target with the right answer, and the ducks for fun.',
+    howToPlay:
+      'Tap the target with the right answer (or press its number). Tap the ducks on the water to count them.',
     scoring: 'correct',
     worksWith: 'Multiple choice, true/false, fill in the blank, typed word or number',
   },
@@ -47,8 +48,9 @@ export const GAME_TEMPLATES: Record<GameTemplateId, GameTemplateInfo> = {
   'boat-race': {
     id: 'boat-race',
     name: 'Boat Race',
-    description: 'Race the other boats. Right answers make you faster!',
-    howToPlay: 'Tap the buoy with the right answer to speed up your boat.',
+    description: 'Race pirate ships round an island. Right answers fill your sails!',
+    howToPlay:
+      'Tap the buoy with the right answer for a boost. Press Space or tap the sea to switch lines and catch the wind.',
     scoring: 'correct',
     worksWith: 'Multiple choice, true/false, fill in the blank, typed word or number',
   },
@@ -81,8 +83,10 @@ export const GAME_TEMPLATES: Record<GameTemplateId, GameTemplateInfo> = {
   'reef-defense': {
     id: 'reef-defense',
     name: 'Reef Defense',
-    description: 'Build coral towers with right answers and stop the urchins reaching the reef.',
-    howToPlay: 'Tap the tower with the right answer (or press its number) to pop the urchin.',
+    description:
+      'Right answers pay pearls; build and upgrade towers to stop the fish reaching the reef.',
+    howToPlay:
+      'Tap the shell with the right answer (or press its number) for pearls, then tap a pad to build a tower.',
     scoring: 'correct',
     worksWith: 'Multiple choice, true/false, fill in the blank, typed word or number',
   },
