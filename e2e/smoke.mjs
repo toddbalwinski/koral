@@ -483,7 +483,10 @@ try {
     const { context, page, errors } = await open('student', '', { tour: true })
     await page.getByRole('dialog', { name: 'Your home' }).waitFor()
     let steps = 1
-    while ((await page.getByRole('button', { name: 'Next', exact: true }).count()) > 0 && steps < 10) {
+    while (
+      (await page.getByRole('button', { name: 'Next', exact: true }).count()) > 0 &&
+      steps < 10
+    ) {
       await page.getByRole('button', { name: 'Next', exact: true }).click()
       steps++
     }
