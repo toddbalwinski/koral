@@ -2,6 +2,16 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Known-issues sweep - `known-issues`
+
+- `listPlaySessions()` and `listGamesForClasses()` read their ids in batches of 100 (`readInBatches()` in
+  `paging.ts`, merged back into one query's order), like `listPlayAnswers()`: a class with hundreds of games no
+  longer risks a request URL the gateway refuses.
+- Results now picks a student's best play the way the leaderboard does (earliest on ties), so both screens show
+  the same play's points and time.
+- `known-issues.md` brought up to date: grades 3-7 and the SOL bank are in, the arcade games' twists, the two
+  fixes above, and why the typed-answer lowercasing difference stays.
+
 ## Reef Defense becomes a real tower defense - `reef-defense-td`
 
 - First of three flagship rebuilds (Reef Defense, Boat Race, Target Shoot). Urchins walk a winding path to the reef;

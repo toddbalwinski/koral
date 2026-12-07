@@ -8,7 +8,8 @@
   Reef Runner keeps its own game timing.
 - **Duplicated games share questions.** Editing a shared question set changes every game that uses it
   (a new version is saved if it was ever played). The duplicate form says so.
-- **Bank content is unreviewed by a teacher** and not aligned to a specific standard (SOL / CCSS).
+- **Bank content is unreviewed by a teacher.** It is organised by Virginia SOL topics for grades 3-7 (`sol-bank`),
+  but no educator has checked it against the standards, and there is no CCSS alignment.
 - **Google sign-in only.** Many grade 3-5 classes lack student Google accounts (see open decisions).
 
 ## Unverified
@@ -60,7 +61,8 @@
 - **Any account can choose the teacher role** and then read the question bank's answer keys (P2).
 - **The worksheet tool spends API credit**: any teacher account (so, today, any account) gets 20 drafts a day.
   The daily limit caps the cost; settling P2 closes it.
-- **Grades are fixed at 3-5** in types, validation, two DB checks, and three dropdowns (platform-plan 2a).
+- ~~**Grades are fixed at 3-5**~~ fixed in `grades-6-7` (#99): classes, the bank and saved questions accept 3-7
+  (`GRADE_LEVELS`; checked 2026-12-07, no 3-5 limit left in code or the latest constraints).
 
 ## Code health
 
@@ -81,19 +83,24 @@
   `public/_redirects` do this; another host needs its own rule, or a refresh on `/classes/...` is a 404.
 - Classroom errors are in `client_errors`; check it after a class uses the app:
   `select created_at, user_id, message, url from public.client_errors order by created_at desc limit 50;`
-- `play_answers` is read in batches of 100 play ids (`idBatches()`), so the URL stays short. `play_sessions` and
-  `game_instances` still pass all game / class ids in one URL; fine for a class's games, but a teacher with
-  hundreds of games in one class would need the same batching (or an RPC).
+- `play_answers`, `play_sessions` and `game_instances` are read in batches of 100 ids (`idBatches()` /
+  `readInBatches()` in `paging.ts`), so a request URL stays short however many games or classes there are; the
+  batches are merged back into the order one query would give (`known-issues` branch, 2026-12-07).
 
 - Typed answers are lowercased by JavaScript (previews) and Postgres (real grading); they can differ for some
-  non-ASCII letters. The server's grade is the one that counts.
+  non-ASCII letters. The server's grade is the one that counts. Left as is on purpose: matching them exactly would
+  mean changing `answer_key()` in live grading (and depends on the database's collation) for a preview-only edge
+  case.
 - Typed answers earn a smaller speed bonus than taps, because typing is slower.
 
-- **Four of seven arcade games share one loop** (Target Shoot, Fish Catch, Bubble Pop, Boat Race: tap the object
-  with the right answer); Reef Runner, Pearl Drop and Angler Light add movement. See upgrade-plan chunk 7.
+- **Four arcade games still share one core loop** (Target Shoot, Fish Catch, Bubble Pop, Boat Race: tap the object
+  with the right answer), though each now has its own twist (game-design §3.2: faster fish, swaying targets,
+  quicker bubbles, rivals that push back); Reef Runner, Pearl Drop, Angler Light and Reef Defense add movement or
+  building. Rebuilding Boat Race and Target Shoot is planned (game-design §3.2, upgrade-plan chunk 7).
 
 - Game scenes extend `QuestionScene` (`src/games/shared`); a new game only supplies visuals and hooks.
-  Tie-break rule differs slightly: Results prefer the most recent play on ties, the leaderboard the earliest.
+  A student's best play is the earliest one on ties in both Results (`pickPlays()`) and the leaderboard
+  (`class_leaderboard()`), so both show the same play (Results used to take the most recent; changed 2026-12-07).
 - The initial seed migration is generated; later bank changes must go in new migrations
   (`npm run bank:build -- <timestamp>`), never by editing the applied one.
 
