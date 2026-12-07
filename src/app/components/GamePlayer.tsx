@@ -77,6 +77,8 @@ export type GamePlayerProps = {
   practiceIds?: string[]
   /** Called after a round's score is saved. */
   onSaved?: () => void
+  /** Why the game can't be played again ("No tries left", "Closed"), or null. Hides Play again. */
+  playAgainLock?: string | null
   onClose: () => void
 }
 
@@ -99,6 +101,7 @@ export function GamePlayer({
   newRound,
   practiceIds,
   onSaved,
+  playAgainLock = null,
   onClose,
 }: GamePlayerProps) {
   const info = GAME_TEMPLATES[template]
@@ -352,6 +355,7 @@ export function GamePlayer({
             )}
             onPractice={() => startRound(missed)}
             onPlayAgain={() => startRound()}
+            playAgainLock={play.practice ? null : playAgainLock}
             onDone={onClose}
           />
         )}

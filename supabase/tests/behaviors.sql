@@ -2088,6 +2088,26 @@ do $$ begin
   perform pg_temp.expect_error($q$ update public.game_instances set max_attempts = 0 where id = '9a000000-0000-0000-0000-000000000001' $q$, 'game_instances_max_attempts');
 end $$;
 
+-- Two plays started together can't both finish past the limit (checked again as a play finishes).
+update public.game_instances set max_attempts = 1 + (
+  select count(*) from public.play_sessions ps
+  where ps.game_instance_id = '9a000000-0000-0000-0000-000000000001' and ps.student_id = :ana
+    and ps.practice_ids is null and ps.completed_at is not null
+) where id = '9a000000-0000-0000-0000-000000000001';
+select pg_temp.act_as(:ana) \g /dev/null
+set role authenticated;
+do $$
+declare
+  a uuid := public.start_play('9a000000-0000-0000-0000-000000000001');
+  b uuid := public.start_play('9a000000-0000-0000-0000-000000000001');
+begin
+  perform public.finish_play(a);
+  perform pg_temp.expect_error(format('select public.finish_play(%L)', b), 'no tries left');
+  perform public.finish_play(public.start_play('9a000000-0000-0000-0000-000000000001', array['q1']));
+end $$;
+reset role;
+update public.game_instances set max_attempts = null where id = '9a000000-0000-0000-0000-000000000001';
+
 -- RLS helpers are for signed-in users only (security advisor) -----------------------------------
 do $$ begin
   assert not has_function_privilege('anon', 'public.in_class(uuid)', 'execute')

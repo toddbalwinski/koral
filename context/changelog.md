@@ -2,6 +2,14 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Tries: the two gaps - `tries-gaps`
+
+- Migration `20261207000001_finish_within_tries.sql`: a trigger checks the try limit again when a play finishes,
+  under a per-student, per-game advisory lock, so plays started together can't all finish past `max_attempts`
+  (practice exempt). Behaviour check: two plays started together, the second finish is refused.
+- End screen: when the game is out of tries or closed, "Play again" is replaced by the reason ("No tries left"), from
+  the same `playLock()` the home uses (recomputed after the play is saved). Component test in `EndScreen.test.tsx`.
+
 ## Play limits - `play-limits`
 
 - Teachers can set, under a game's more options, an opening day, a closing day and how many tries each student

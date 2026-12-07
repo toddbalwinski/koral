@@ -267,6 +267,11 @@ export function StudentHome({
     return playLock(game, playsOf(game.id).length)
   }
 
+  function lockOfId(gameId: string) {
+    const game = (games.data ?? []).find((g) => g.id === gameId)
+    return game ? lockOf(game) : null
+  }
+
   function bestScore(gameId: string) {
     const plays = playsOf(gameId)
     if (plays.length === 0) return null
@@ -691,6 +696,7 @@ export function StudentHome({
           showCoins={playing.showCoins}
           newRound={(onlyIds) => studentRound(playing.gameId, onlyIds, { review: playing.review })}
           practiceIds={playing.practiceIds}
+          playAgainLock={lockOfId(playing.gameId)}
           onSaved={() => {
             sessions.reload()
             practice.reload()
