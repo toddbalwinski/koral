@@ -146,7 +146,7 @@ next step is to look at every screen as a student (age 8-10, often a Chromebook)
       screen at 1366x768 (Chromebook) and 390x844 (phone), and list problems per screen in
       `context/ui-audit.md`: crowded layouts, small tap targets, too much text for kids, missing empty and loading
       states, inconsistent buttons.
-- [ ] **8.2 Student home and end screen for kids** [Opus for the design, Sonnet to build]: one big "Play next"
+- [x] **8.2 Student home and end screen for kids** (DONE 2026-12-06, `kids-home`: Play next card, streak dots, reef unlock bar, practice list folds) [Opus for the design, Sonnet to build]: one big "Play next"
       card, larger game covers, less text, the streak and reef goal as pictures rather than sentences; the
       end-of-level card celebrates first and lists what to practice second.
 - [ ] **8.3 Teacher class page and question builder** [Sonnet]: fix what 8.1 finds; the builder

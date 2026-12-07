@@ -459,7 +459,7 @@ try {
       })
     }
     check(!reachedPage, 'Tab never reaches the page behind the walkthrough')
-    await page.getByRole('button', { name: 'Next' }).click()
+    await page.getByRole('button', { name: 'Next', exact: true }).click()
     await page.getByRole('dialog', { name: 'What needs your attention' }).waitFor()
     await page.getByRole('button', { name: 'Skip tour' }).click()
     await page.getByRole('dialog').waitFor({ state: 'detached' })
@@ -483,8 +483,11 @@ try {
     const { context, page, errors } = await open('student', '', { tour: true })
     await page.getByRole('dialog', { name: 'Your home' }).waitFor()
     let steps = 1
-    while ((await page.getByRole('button', { name: 'Next' }).count()) > 0 && steps < 10) {
-      await page.getByRole('button', { name: 'Next' }).click()
+    while (
+      (await page.getByRole('button', { name: 'Next', exact: true }).count()) > 0 &&
+      steps < 10
+    ) {
+      await page.getByRole('button', { name: 'Next', exact: true }).click()
       steps++
     }
     await page.getByRole('button', { name: 'Done' }).click()

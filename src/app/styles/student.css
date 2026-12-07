@@ -267,3 +267,90 @@
   font-size: 14px;
   font-variant-numeric: tabular-nums;
 }
+
+/* Student home: the one big "Play next" card (the soonest-due game not played yet). */
+.play-next {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  align-items: center;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 160ms var(--ease);
+}
+
+.play-next:hover:not(:disabled) {
+  transform: translateY(-3px);
+}
+
+.play-next:disabled {
+  cursor: progress;
+}
+
+.play-next-cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+}
+
+.play-next-body {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 20px 24px;
+}
+
+.play-next-label {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.play-next-title {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.play-next-due {
+  color: var(--muted);
+}
+
+.play-next .button {
+  min-width: 140px;
+  font-size: 20px;
+}
+
+@media (max-width: 640px) {
+  .play-next {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* The streak as a row of dots, one per day (up to a week), then the count. */
+.streak-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.streak-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--pill-warning-ink);
+}
+
+.streak-count {
+  margin-left: 4px;
+  font-weight: 700;
+  color: var(--pill-warning-ink);
+}
