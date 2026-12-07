@@ -60,6 +60,9 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
   number, tick every right answer, put items in order, or match pairs, then Check. The blank fills in with the answer.
 - Answer typed word and number questions inside the arcade games too (all but Reef Runner): an answer box comes up
   over the game.
+- Boat Race: a top-down race round an island (Kenney pirate ships). Right answers fill your sails; switch
+  between the inner and outer line (Space, ↑/↓, tap the sea) to catch wind gusts and miss rocks. The lap and
+  place show as you sail; the finish says your place.
 - Reef Runner: steer a turtle into the lane with the right answer (arrows, A/D, 1-4, tap, swipe; ↑ or swipe up
   answers early). Between gates, collect pearls and dodge eels and pufferfish coming down the lanes. It swims continuously from gate to gate, scores points with a streak bonus, ends on
   "Level complete!" or when lives run out, and in endless mode keeps going with a running gate count and

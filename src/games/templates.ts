@@ -47,8 +47,9 @@ export const GAME_TEMPLATES: Record<GameTemplateId, GameTemplateInfo> = {
   'boat-race': {
     id: 'boat-race',
     name: 'Boat Race',
-    description: 'Race the other boats. Right answers make you faster!',
-    howToPlay: 'Tap the buoy with the right answer to speed up your boat.',
+    description: 'Race pirate ships round an island. Right answers fill your sails!',
+    howToPlay:
+      'Tap the buoy with the right answer for a boost. Press Space or tap the sea to switch lines and catch the wind.',
     scoring: 'correct',
     worksWith: 'Multiple choice, true/false, fill in the blank, typed word or number',
   },

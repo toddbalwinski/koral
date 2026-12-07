@@ -32,7 +32,7 @@ import {
   within,
 } from '@/games/reef-defense/defense'
 import type { FishKind, PadState, TowerKind } from '@/games/reef-defense/defense'
-import type { ART } from '@/games/shared/kenney'
+import type { ArtName } from '@/games/shared/kenney'
 import { artKey, loadArt } from '@/games/shared/kenney'
 
 /** The prompt panel (its shadow is painted into the background). */
@@ -41,25 +41,25 @@ const PROMPT = { x: WIDTH / 2, y: 66, width: 760, height: 92, depth: 6 }
 const SHELL_Y = 512
 const COLOR = { right: 0x2ecc71, wrong: 0xe5484d, plaque: 0xffffff, ink: '#062c55' }
 const MENU_DEPTH = 9
-const BASE_ART: Record<TowerKind, keyof typeof ART> = {
+const BASE_ART: Record<TowerKind, ArtName> = {
   dart: 'baseA',
   cannon: 'baseB',
   net: 'baseC',
   rocket: 'baseD',
 }
-const HEAD_ART: Record<TowerKind, keyof typeof ART> = {
+const HEAD_ART: Record<TowerKind, ArtName> = {
   dart: 'headDart',
   cannon: 'headCannon',
   net: 'headNet',
   rocket: 'headRocket',
 }
-const SHOT_ART: Record<TowerKind, keyof typeof ART> = {
+const SHOT_ART: Record<TowerKind, ArtName> = {
   dart: 'shotDart',
   cannon: 'shotCannon',
   net: 'bubble',
   rocket: 'shotRocket',
 }
-const FISH_ART: Record<FishKind, keyof typeof ART> = {
+const FISH_ART: Record<FishKind, ArtName> = {
   green: 'fishGreen',
   pink: 'fishPink',
   eel: 'fishEel',
@@ -128,7 +128,20 @@ export class ReefDefenseScene extends QuestionScene<Shell> {
   }
 
   preload() {
-    loadArt(this)
+    loadArt(this, [
+      ...new Set([
+        'pathSand',
+        'weedGreen',
+        'weedPink',
+        'weedOrange',
+        'rockA',
+        'bubble',
+        ...Object.values(BASE_ART),
+        ...Object.values(HEAD_ART),
+        ...Object.values(SHOT_ART),
+        ...Object.values(FISH_ART),
+      ] as const),
+    ])
   }
 
   create() {
@@ -204,7 +217,7 @@ export class ReefDefenseScene extends QuestionScene<Shell> {
       this.add.image(at.x, at.y, artKey('pathSand')).setScale(tile).setDepth(0.5)
     }
     // Seaweed and rocks on a few open cells (fixed, so every game looks the same).
-    const decor: [number, number, keyof typeof ART, number][] = [
+    const decor: [number, number, ArtName, number][] = [
       [0, 0, 'weedGreen', 0.7],
       [2, 3, 'rockA', 0.6],
       [6, 6, 'weedPink', 0.7],
