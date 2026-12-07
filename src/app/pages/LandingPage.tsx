@@ -59,7 +59,7 @@ export function LandingPage() {
             Turn the worksheets you already teach with into games your class wants to play.
           </h1>
           <p className="lp-lede">
-            Classroom games for grades 3–5, made from your own questions, with results that show who
+            Classroom games for grades 3–7, made from your own questions, with results that show who
             needs help.
           </p>
           <div className="lp-actions">
@@ -200,7 +200,7 @@ export function LandingPage() {
           </h2>
           <dl>
             <div>
-              <dt>Built for grades 3–5</dt>
+              <dt>Built for grades 3–7</dt>
               <dd>Short, plain wording, big tap targets, and read-aloud on every question.</dd>
             </div>
             <div>

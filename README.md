@@ -1,6 +1,6 @@
 # Koral
 
-A game platform for elementary teachers (grades 3-5). Teachers build question sets (typed, or picked
+A game platform for upper-elementary and middle-school teachers (grades 3-7). Teachers build question sets (typed, or picked
 from a built-in labelled question bank), turn them into games, and assign them to a class. Students
 join with a class code and play. Answers are graded on the server, and teachers see results.
 

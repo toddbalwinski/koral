@@ -2,6 +2,12 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Grades 6 and 7 - `grades-6-7`
+
+- Classes, the question bank and saved questions accept grades 3-7 (migration `20261206000005_grades_6_7.sql`;
+  `GRADE_LEVELS` in `types.ts`, and every grade picker renders from it). Behaviour test: a grade 7 class is
+  fine, grade 8 is refused. The SOL bank content for grades 6-7 follows in `sol-bank`.
+
 ## Phone hint - `phone-hint`
 
 - On a phone held upright, the game player says "Turn your phone sideways for bigger answers." (CSS only,

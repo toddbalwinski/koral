@@ -1,4 +1,5 @@
 import { answerKey, parseNumber } from '@/lib/grading'
+import { GRADE_LEVELS } from '@/lib/types'
 import type {
   GameTemplateId,
   GradeLevel,
@@ -18,7 +19,7 @@ const QUESTION_TYPES: readonly QuestionType[] = [
   'match',
 ]
 
-const GRADES: readonly GradeLevel[] = [3, 4, 5]
+const GRADES = GRADE_LEVELS
 
 // Keep in sync with the checks in supabase/migrations (title, question_id).
 export const LIMITS = {
@@ -332,7 +333,7 @@ export function questionSetIssues(
     })
   }
   if (!GRADES.includes(gradeLevel as GradeLevel)) {
-    issues.push({ key: issueKey.gradeLevel, message: 'Pick grade 3, 4, or 5.' })
+    issues.push({ key: issueKey.gradeLevel, message: 'Pick a grade from 3 to 7.' })
   }
   if (!Array.isArray(questions) || questions.length === 0) {
     issues.push({ key: issueKey.questions, message: 'Add at least one question.' })

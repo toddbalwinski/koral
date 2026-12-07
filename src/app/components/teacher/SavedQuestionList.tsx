@@ -5,6 +5,7 @@ import { allTags, matchesLabels, SUBJECTS } from '@/lib/labels'
 import type { Subject } from '@/lib/labels'
 import { deleteSavedQuestion, listSavedQuestions, setQuestionShared } from '@/lib/teacherBank'
 import type { SavedQuestion } from '@/lib/teacherBank'
+import { GRADE_LEVELS } from '@/lib/types'
 import type { GradeLevel, Question } from '@/lib/types'
 
 type SavedQuestionListProps = {
@@ -94,9 +95,11 @@ export function SavedQuestionList({ source, initialGrade, onAdd }: SavedQuestion
             }
           >
             <option value="">All grades</option>
-            <option value={3}>Grade 3</option>
-            <option value={4}>Grade 4</option>
-            <option value={5}>Grade 5</option>
+            {GRADE_LEVELS.map((g) => (
+              <option key={g} value={g}>
+                Grade {g}
+              </option>
+            ))}
           </select>
         </label>
         <label className="field">

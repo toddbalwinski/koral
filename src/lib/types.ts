@@ -2,7 +2,9 @@
 import type { EquippedCosmetics } from '@/lib/cosmetics'
 import type { Enums } from '@/lib/database.types'
 
-export type GradeLevel = 3 | 4 | 5
+export type GradeLevel = 3 | 4 | 5 | 6 | 7
+/** The grades Koral supports, in order (the database checks the same range). */
+export const GRADE_LEVELS: readonly GradeLevel[] = [3, 4, 5, 6, 7]
 
 export type UserRole = Enums<'user_role'>
 
