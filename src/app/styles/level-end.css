@@ -93,3 +93,10 @@
     transform: scale(0.3);
   }
 }
+
+/* In place of Play again when the game is out of tries or closed. */
+.end-screen-lock {
+  align-self: center;
+  font-weight: 600;
+  color: var(--muted);
+}

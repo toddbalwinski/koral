@@ -11,6 +11,8 @@ type EndScreenProps = {
   explanations?: Record<string, string>
   onPractice: () => void
   onPlayAgain: () => void
+  /** Shown instead of Play again when the game can't be played again (out of tries, closed). */
+  playAgainLock?: string | null
   onDone: () => void
 }
 
@@ -26,6 +28,7 @@ export function EndScreen({
   explanations = {},
   onPractice,
   onPlayAgain,
+  playAgainLock = null,
   onDone,
 }: EndScreenProps) {
   const practiceFirst = model?.primary === 'practice'
@@ -101,9 +104,13 @@ export function EndScreen({
             Practice {missedCount} missed
           </button>
         )}
-        <button type="button" className="button button--secondary" onClick={onPlayAgain}>
-          Play again
-        </button>
+        {playAgainLock ? (
+          <span className="end-screen-lock">{playAgainLock}</span>
+        ) : (
+          <button type="button" className="button button--secondary" onClick={onPlayAgain}>
+            Play again
+          </button>
+        )}
         <button
           type="button"
           className={practiceFirst ? 'button button--secondary' : 'button button--primary'}

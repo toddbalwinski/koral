@@ -14,7 +14,7 @@
 ## Unverified
 
 - Hosted project (checked 2026-12-06): every migration on `main` is applied, through
-  `20261207000000_play_limits` (each applied with the MCP tool right after its PR merged;
+  `20261207000001_finish_within_tries` (each applied with the MCP tool right after its PR merged;
   `20261206000006_question_bank_update` was too large for the tool, so its rows went in as three upsert batches and
   the version was recorded by hand: 1,049 rows, checksum identical to a local database built from the repo), and the
   history table records
