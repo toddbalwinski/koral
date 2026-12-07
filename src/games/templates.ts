@@ -101,3 +101,21 @@ export const GAME_TEMPLATES: Record<GameTemplateId, GameTemplateInfo> = {
 }
 
 export const GAME_TEMPLATE_LIST: GameTemplateInfo[] = Object.values(GAME_TEMPLATES)
+
+/**
+ * Whether this version of the app knows a game template. A game saved by another version (a
+ * newer template, or one from an unmerged branch on a shared database) can name one it doesn't.
+ */
+export function isKnownTemplate(id: string): id is GameTemplateId {
+  return Object.hasOwn(GAME_TEMPLATES, id)
+}
+
+/** The template to show and play a game as: its own, or Quiz (which plays every question). */
+export function playableTemplate(id: string): GameTemplateId {
+  return isKnownTemplate(id) ? id : 'quiz'
+}
+
+/** A game's template info, never undefined (an unknown template shows as Quiz). */
+export function templateInfo(id: string): GameTemplateInfo {
+  return GAME_TEMPLATES[playableTemplate(id)]
+}

@@ -9,6 +9,10 @@ Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to t
   longer risks a request URL the gateway refuses.
 - Results now picks a student's best play the way the leaderboard does (earliest on ties), so both screens show
   the same play's points and time.
+- A game whose template this version doesn't know (one saved by another branch on the shared database, like the
+  hosted "TEST 1" class's Puffer Launch game) crashed the teacher dashboard, student home and progress page right
+  after sign-in. It now lists and plays as a Quiz (`isKnownTemplate()` / `playableTemplate()` / `templateInfo()` in
+  `templates.ts`), with a test that renders the games list with one.
 - `known-issues.md` brought up to date: grades 3-7 and the SOL bank are in, the arcade games' twists, the two
   fixes above, and why the typed-answer lowercasing difference stays.
 

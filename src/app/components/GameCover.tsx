@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react'
-import { GAME_TEMPLATE_LIST } from '@/games/templates'
+import { GAME_TEMPLATE_LIST, playableTemplate } from '@/games/templates'
 import type { GameTemplateId } from '@/lib/types'
 
 /**
@@ -145,7 +145,7 @@ export function GameCover({
       aria-hidden="true"
       focusable="false"
     >
-      {COVERS[template]}
+      {COVERS[playableTemplate(template)]}
     </svg>
   )
 }
