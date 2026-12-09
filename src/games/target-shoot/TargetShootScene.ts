@@ -160,9 +160,11 @@ export class TargetShootScene extends QuestionScene<Target> {
       for (let x = 0; x < WIDTH; x += wall.width) {
         for (let y = 0; y < HEIGHT; y += wall.height) ctx.drawImage(wall, x, y)
       }
-      ctx.drawImage(img('galleryTree'), 96, 150, 120, 236)
-      ctx.drawImage(img('galleryTree'), 600, 170, 104, 210)
-      ctx.drawImage(img('galleryCloud'), 470, 150, 150, 74)
+      // Trees at the sides, outside the target columns (4 targets span about x 93-707 of 800), and
+      // the cloud in the gap between the prompt and the targets' tops, so nothing hides behind a target.
+      ctx.drawImage(img('galleryTree'), 8, 233, 78, 153)
+      ctx.drawImage(img('galleryTree'), 716, 243, 74, 143)
+      ctx.drawImage(img('galleryCloud'), 590, 138, 110, 54)
       paintChrome(ctx, { prompt: PROMPT })
     })
     this.add.image(0, 0, 'ts2-wall').setOrigin(0)

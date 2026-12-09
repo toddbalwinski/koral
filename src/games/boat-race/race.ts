@@ -101,6 +101,40 @@ export function rivalLine(rival: number, mark: number): Line {
   return (mark + rival) % 3 === 0 ? ((1 - gust) as Line) : gust
 }
 
+/** Ships closer than this along the course on one line would overlap (a ship is about 57 px long). */
+export const SHIP_GAP = 64
+
+/**
+ * The line a rival actually takes: the one it wants, unless another ship is already there within
+ * SHIP_GAP and the other line is clear, so ships don't sail through each other.
+ */
+export function clearLine(
+  want: Line,
+  s: number,
+  others: readonly { s: number; line: Line }[],
+): Line {
+  const blocked = (l: Line) => others.some((o) => o.line === l && Math.abs(o.s - s) < SHIP_GAP)
+  const other = (1 - want) as Line
+  return blocked(want) && !blocked(other) ? other : want
+}
+
+/**
+ * Where a rival that moved from `before` to `after` on `line` may be: never through a ship ahead of it
+ * on that line (it holds SHIP_GAP behind), and never backwards.
+ */
+export function holdBack(
+  before: number,
+  after: number,
+  line: Line,
+  others: readonly { s: number; line: Line }[],
+): number {
+  let s = after
+  for (const o of others) {
+    if (o.line === line && o.s >= before) s = Math.min(s, o.s - SHIP_GAP)
+  }
+  return Math.max(before, s)
+}
+
 /**
  * A rival's speed: its pace, eased back a little (up to 5%) when it is well ahead of the player and
  * pushed (up to 30%) when well behind, so the race stays close without handing a slow game a win.

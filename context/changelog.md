@@ -9,6 +9,12 @@ Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to t
   seaweed and rocks; applies to every game.
 - Reef Defense: the trail gets a darker sand rim and side, so it reads as a sandbar instead of flat tiles; three
   decor pieces that sat under the Pearls chip, the wave button and the trail rim are gone. Perf 59.3 fps (59.4).
+- Target Shoot: the painted trees moved to the sides and the cloud into the gap above the targets, so no
+  target stands in front of them. Perf 59.9 fps.
+- Boat Race: ships no longer sail through each other. A rival takes the other line when its pick is busy
+  (`clearLine`) and, boxed in on both, holds station behind the ship ahead (`holdBack`); both tested. Perf 59.1 fps.
+- Class reef picture: static scenery under the items (distant ridges, light rays in deep water, bubbles,
+  pebbles and ripples on the sand), so a reef with few things on it still looks like a place.
 - My progress: badge text lines up at the top of each card. Class reef: "1.5 / 2 ★" no longer wraps the star
   onto its own line on phones.
 
