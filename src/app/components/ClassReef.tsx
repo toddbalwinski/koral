@@ -164,7 +164,7 @@ export function ClassReef({
           <div className="reef-goal">
             <p>
               <strong>Next:</strong> {next.items.join(', ')}{' '}
-              <span className="muted num">
+              <span className="muted num" style={{ whiteSpace: 'nowrap' }}>
                 {average} / {next.at} ★
               </span>
             </p>

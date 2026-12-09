@@ -210,23 +210,33 @@ export class ReefDefenseScene extends QuestionScene<Shell> {
   private layMap() {
     const tile = (CELL / 64) * 1.02
     const onTrail = new Set<string>()
-    for (const [c, r] of trailCells()) {
-      onTrail.add(`${c},${r}`)
-      if (c < 0 || c >= GRID.cols) continue
+    // A darker rim and a sandbar side under the sand, so the trail reads as a raised sandbar
+    // rather than flat tiles (one Graphics object for the whole trail).
+    const rim = this.add.graphics().setDepth(0.4)
+    const shown = trailCells().filter(([c]) => c >= 0 && c < GRID.cols)
+    for (const [c, r] of trailCells()) onTrail.add(`${c},${r}`)
+    for (const [color, alpha, dy] of [
+      [0x9c7b48, 1, 5],
+      [0xc9a56a, 1, 0],
+    ] as const) {
+      rim.fillStyle(color, alpha)
+      for (const [c, r] of shown) {
+        const at = cellCenter(c, r)
+        rim.fillRect(at.x - CELL / 2 - 4, at.y - CELL / 2 - 4 + dy, CELL + 8, CELL + 8)
+      }
+    }
+    for (const [c, r] of shown) {
       const at = cellCenter(c, r)
       this.add.image(at.x, at.y, artKey('pathSand')).setScale(tile).setDepth(0.5)
     }
     // Seaweed and rocks on a few open cells (fixed, so every game looks the same).
     const decor: [number, number, ArtName, number][] = [
-      [0, 0, 'weedGreen', 0.7],
       [2, 3, 'rockA', 0.6],
       [6, 6, 'weedPink', 0.7],
       [10, 6, 'rockA', 0.55],
       [12, 5, 'weedOrange', 0.7],
-      [14, 6, 'weedGreen', 0.6],
       [8, 0, 'weedPink', 0.55],
       [13, 0, 'rockA', 0.5],
-      [9, 3, 'weedOrange', 0.5],
     ]
     for (const [c, r, key, s] of decor) {
       if (onTrail.has(`${c},${r}`)) continue
