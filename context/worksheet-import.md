@@ -16,7 +16,8 @@ API spend.
    hours, and records the call in `worksheet_drafts`.
 4. It asks the model for questions as JSON rows. With `GEMINI_API_KEY` set: Gemini (`gemini.ts`, REST
    `models.generateContent`, the PDF inline, `responseJsonSchema`; model from `GEMINI_MODEL`, default
-   `gemini-flash-latest`, Google's alias for its current Flash model). Otherwise Claude (`claude-sonnet-5-5`,
+   `gemini-flash-latest`, Google's alias for its current Flash model; thinking level low, since reading a worksheet
+   is mostly extraction). Otherwise Claude (`claude-sonnet-5-5`,
    effort medium, server-side fallback on a refusal). Same prompt, schema and teacher messages either way: prompt, right answer, wrong answers, a one-line explanation, and a "check" note when unsure. The
    worksheet is wrapped as material to read, not instructions.
 5. The browser turns the rows into questions with `importQuestions()` (the spreadsheet rules: multiple choice,

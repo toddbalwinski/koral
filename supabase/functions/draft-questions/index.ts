@@ -44,11 +44,16 @@ const SCHEMA = {
         additionalProperties: false,
         required: ['prompt', 'answer', 'wrong', 'explanation', 'check'],
         properties: {
-          prompt: { type: 'string' },
-          answer: { type: 'string' },
-          wrong: { type: 'array', items: { type: 'string' } },
-          explanation: { type: 'string' },
-          check: { type: 'string' },
+          prompt: { type: 'string', description: 'The question, at most 200 characters.' },
+          answer: { type: 'string', description: 'The right answer, at most 60 characters.' },
+          wrong: {
+            type: 'array',
+            items: { type: 'string' },
+            description:
+              'Wrong answers: 2-3 for multiple choice, the other one for true/false, empty for typed.',
+          },
+          explanation: { type: 'string', description: 'One short sentence on why it is right.' },
+          check: { type: 'string', description: 'Empty when sure; else what to check.' },
         },
       },
     },
