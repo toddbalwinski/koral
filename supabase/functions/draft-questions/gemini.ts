@@ -80,6 +80,9 @@ export function geminiBody(req: DraftRequest) {
       responseMimeType: 'application/json',
       responseJsonSchema: req.schema,
       maxOutputTokens: req.maxOutputTokens,
+      // Reading a worksheet is mostly extraction: low thinking cuts cost and latency. Gemini 3+ only
+      // (the default alias is); a pinned GEMINI_MODEL from an older family rejects this field.
+      thinkingConfig: { thinkingLevel: 'LOW' },
     },
   }
 }

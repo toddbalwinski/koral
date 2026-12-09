@@ -2,6 +2,12 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Leaner Gemini drafts - `gemini-lean`
+
+- `draft-questions` asks Gemini for low thinking (`thinkingConfig.thinkingLevel: LOW`): cheaper and faster for
+  what is mostly extraction. The question schema's fields carry short descriptions (both providers read them),
+  which steer the JSON toward the limits the browser enforces.
+
 ## Art polish - `art-polish`
 
 - Kenney sprites no longer show a faint line above them: `loadArt()` clamps each texture's wrap mode (WebGL
