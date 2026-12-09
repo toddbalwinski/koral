@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  clearLine,
+  SHIP_GAP,
+  holdBack,
   answerBoost,
   CRUISE,
   GUST,
@@ -91,5 +94,39 @@ describe('boat race pace', () => {
     expect(playerPlace(500, [500, 400, 600])).toBe(1)
     const lines = [0, 1, 2].map((r) => [0, 1, 2, 3].map((m) => rivalLine(r, m)).join())
     expect(new Set(lines).size).toBe(3)
+  })
+})
+
+describe('clearLine', () => {
+  it('keeps the wanted line when it is free', () => {
+    expect(clearLine(0, 100, [{ s: 100, line: 1 }])).toBe(0)
+  })
+  it('takes the other line when a ship is alongside on the wanted one', () => {
+    expect(clearLine(0, 100, [{ s: 140, line: 0 }])).toBe(1)
+  })
+  it('keeps the wanted line when both are taken', () => {
+    expect(
+      clearLine(0, 100, [
+        { s: 90, line: 0 },
+        { s: 120, line: 1 },
+      ]),
+    ).toBe(0)
+  })
+})
+
+describe('holdBack', () => {
+  it('lets a rival move freely when its line ahead is clear', () => {
+    expect(
+      holdBack(100, 110, 0, [
+        { s: 300, line: 0 },
+        { s: 120, line: 1 },
+      ]),
+    ).toBe(110)
+  })
+  it('stops a rival SHIP_GAP behind a ship ahead on its line', () => {
+    expect(holdBack(100, 130, 0, [{ s: 180, line: 0 }])).toBe(180 - SHIP_GAP)
+  })
+  it('never moves a rival backwards', () => {
+    expect(holdBack(100, 110, 0, [{ s: 120, line: 0 }])).toBe(100)
   })
 })

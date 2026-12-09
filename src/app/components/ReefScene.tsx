@@ -333,7 +333,52 @@ export function ReefScene({
           ))}
         </g>
       )}
+      {/* Scenery under everything, so a reef with few things on it still looks like a place:
+          distant ridges, a few bubbles, and pebbles and ripples on the sand. Static, and the same
+          for every water (tinted by it). */}
+      <g aria-hidden="true" pointerEvents="none">
+        {water === 'deep' && (
+          <g fill="#ffffff" opacity="0.07">
+            <path d="M70 0 L100 0 L60 170 L40 170 Z" />
+            <path d="M230 0 L250 0 L225 170 L205 170 Z" />
+            <path d="M330 0 L360 0 L335 170 L310 170 Z" />
+          </g>
+        )}
+        <path
+          d="M0 146 Q30 118 64 134 T128 124 T196 138 T262 116 T330 132 T400 120 V200 H0 Z"
+          fill="#000000"
+          opacity="0.14"
+        />
+        <path
+          d="M0 162 Q50 140 104 156 T214 148 T318 154 T400 146 V200 H0 Z"
+          fill="#000000"
+          opacity="0.1"
+        />
+        <g fill="none" stroke="#ffffff" strokeWidth="1.2" opacity="0.35">
+          <circle cx="52" cy="96" r="3" />
+          <circle cx="58" cy="78" r="2" />
+          <circle cx="48" cy="62" r="1.5" />
+          <circle cx="352" cy="110" r="3" />
+          <circle cx="346" cy="88" r="2" />
+          <circle cx="250" cy="44" r="1.6" />
+        </g>
+      </g>
       <path d="M0 172 Q100 160 200 170 T400 166 V200 H0 Z" fill={colors.sand} />
+      <g aria-hidden="true" pointerEvents="none">
+        <g fill="none" stroke="#000000" strokeWidth="1" opacity="0.08">
+          <path d="M20 184 Q60 178 100 184" />
+          <path d="M150 190 Q200 184 250 190" />
+          <path d="M290 182 Q330 176 370 182" />
+        </g>
+        <g fill="#000000" opacity="0.13">
+          <ellipse cx="74" cy="178" rx="5" ry="2.5" />
+          <ellipse cx="82" cy="181" rx="3" ry="1.6" />
+          <ellipse cx="236" cy="183" rx="4" ry="2" />
+          <ellipse cx="318" cy="191" rx="6" ry="2.6" />
+          <ellipse cx="130" cy="194" rx="3.5" ry="1.8" />
+        </g>
+        <path d="M184 178 q4 -7 8 0 z" fill="#ffffff" opacity="0.45" />
+      </g>
       {placed.map(({ item, at }) => {
         const drawing = DRAWINGS[item.itemId]
         const name = reefCatalogItem(item.itemId)?.name ?? 'Something'

@@ -49,6 +49,9 @@ import duckTarget from '@/games/assets/kenney/gallery/duck-outline-target-yellow
 import duckBack from '@/games/assets/kenney/gallery/duck-back.png'
 import crosshair from '@/games/assets/kenney/gallery/crosshair-white-large.png'
 
+/** Phaser.Textures.WrapMode.CLAMP_TO_EDGE (gl.CLAMP_TO_EDGE); a type-only phaser import keeps this module light. */
+const CLAMP_TO_EDGE = 33071
+
 export const ART = {
   pathSand,
   baseA,
@@ -105,6 +108,13 @@ export const artKey = (name: ArtName) => `kenney-${name}`
 /** Queues the named images (all by default) in a scene's preload; textures already loaded are skipped. */
 export function loadArt(scene: Scene, names = Object.keys(ART) as ArtName[]) {
   for (const name of names) {
-    if (!scene.textures.exists(artKey(name))) scene.load.image(artKey(name), ART[name])
+    const key = artKey(name)
+    if (scene.textures.exists(key)) continue
+    scene.load.image(key, ART[name])
+    // WebGL repeats power-of-two textures (most Kenney sprites are 64x64), so smoothing bleeds a
+    // sprite's opaque bottom row onto its top edge as a faint line. Clamp instead.
+    scene.load.once(`filecomplete-image-${key}`, () =>
+      scene.textures.get(key).source[0].setWrap(CLAMP_TO_EDGE, CLAMP_TO_EDGE),
+    )
   }
 }

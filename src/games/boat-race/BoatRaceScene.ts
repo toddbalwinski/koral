@@ -13,9 +13,11 @@ import { gameFont, GAME_HEIGHT as HEIGHT, GAME_WIDTH as WIDTH } from '@/games/sh
 import {
   answerBoost,
   CENTERS,
+  clearLine,
   CRUISE,
   FINISH_TITLE,
   GUST,
+  holdBack,
   LAP,
   lapsDone,
   LINES,
@@ -376,10 +378,13 @@ export class BoatRaceScene extends QuestionScene<Buoy> {
         this.meet(met.kind, met.mark, time)
       }
       this.rivals.forEach((r, i) => {
-        r.s += rivalSpeed(i, r.s, p.s) * dt
-        // Rivals steer for the next mark's gust (most of the time).
+        // Rivals steer for the next mark's gust (most of the time), taking the other line when
+        // theirs is busy, and hold back behind a ship they can't get round.
+        const others = [p, ...this.rivals.filter((o) => o !== r)]
+        const before = r.s
         const next = MARKS.findIndex((m) => m.s > r.s % LAP)
-        r.line = rivalLine(i, next === -1 ? 0 : next)
+        r.line = clearLine(rivalLine(i, next === -1 ? 0 : next), r.s, others)
+        r.s = holdBack(before, r.s + rivalSpeed(i, r.s, p.s) * dt, r.line, others)
       })
       if (time < p.boostUntil && p.boost.factor > 1) this.wake(dt)
       this.showRace()
