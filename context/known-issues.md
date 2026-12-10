@@ -10,7 +10,7 @@
   (a new version is saved if it was ever played). The duplicate form says so.
 - **Bank content is unreviewed by a teacher.** It is organised by Virginia SOL topics for grades 3-7 (`sol-bank`),
   but no educator has checked it against the standards, and there is no CCSS alignment.
-- **Google sign-in only.** Many grade 3-5 classes lack student Google accounts (see open decisions).
+- **Google sign-in only.** Many grade 3-5 classes lack student Google accounts (see open decisions; [#131](https://github.com/uva-cs4971-f26/orange-09/issues/131)).
 
 ## Unverified
 
@@ -43,7 +43,7 @@
   with the mock and Playwright's offline mode, not on real school Wi-Fi. With a timer on, an answer that arrives
   more than 5 s past the limit still counts as timed out (the server's timing check can't tell a slow network
   from a slow student).
-- Every game on a real school Chromebook. With 4x CPU throttling in headless Chrome all four hold 60 fps on the
+- Every game on a real school Chromebook ([#129](https://github.com/uva-cs4971-f26/orange-09/issues/129)). With 4x CPU throttling in headless Chrome all four hold 60 fps on the
   Canvas renderer, but on software WebGL (SwiftShader) Reef Runner averages about 47 fps (the others about 59).
   See [perf-baseline.md](perf-baseline.md). After A2, Target Shoot is closest to its 5% limit on WebGL.
 
@@ -60,7 +60,7 @@
 
 ## Open bugs and risks (see platform-plan.md, Phase 0)
 
-- **Any account can choose the teacher role** and then read the question bank's answer keys (P2).
+- **Any account can choose the teacher role** ([#128](https://github.com/uva-cs4971-f26/orange-09/issues/128)) and then read the question bank's answer keys (P2).
 - **The worksheet tool spends API credit**: any teacher account (so, today, any account) gets 20 drafts a day.
   The daily limit caps the cost; settling P2 closes it.
 - ~~**Grades are fixed at 3-5**~~ fixed in `grades-6-7` (#99): classes, the bank and saved questions accept 3-7

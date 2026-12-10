@@ -8,18 +8,20 @@ For the longer-term direction (grades 3-10, schools, content v2) and its phases,
 
 ## Next up (2026-12-06)
 
+Open work is also tracked as GitHub issues (since 2026-12-10): [#127](https://github.com/uva-cs4971-f26/orange-09/issues/127), [#128](https://github.com/uva-cs4971-f26/orange-09/issues/128), [#129](https://github.com/uva-cs4971-f26/orange-09/issues/129), [#130](https://github.com/uva-cs4971-f26/orange-09/issues/130), [#131](https://github.com/uva-cs4971-f26/orange-09/issues/131), [#132](https://github.com/uva-cs4971-f26/orange-09/issues/132).
+
 The chunked plan is [upgrade-plan.md](upgrade-plan.md); chunks 1-3, 6 (worksheet import) and the code fixes are
 done. In order:
 
 - [x] Record `goal_progress` and `attempt_details` in the hosted migration history (2026-12-06).
-- [ ] **Set the `ANTHROPIC_API_KEY` function secret** so worksheet drafting works (see known-issues).
+- [ ] **Set the `GEMINI_API_KEY` function secret** so worksheet drafting works (see known-issues).
 - [x] Merge the open PRs (#69, #79, #80, #81) on 2026-12-06.
-- [ ] **`puffer-launch` branch:** its enum value is already on the hosted project; open a PR for it or drop it.
+- [x] **`puffer-launch` branch:** merged as #112; its migration is recorded on the hosted project (2026-12-10).
 - [ ] **Live click-through** (item 1): seed the "ting" class (`supabase/seed/fake-class.sql`), walk every screen
       on the hosted project, check `client_errors`, record results in [qa-evidence.md](qa-evidence.md), then
       `fake-class-remove.sql`.
-- [ ] **P2, who may be a teacher** (item 3), then the worksheet prompt eval (upgrade-plan 6.7).
-- [ ] **Hosting** (item 2): Vercel or Netlify per [deploy.md](deploy.md).
+- [ ] **P2, who may be a teacher** (item 3, [#128](https://github.com/uva-cs4971-f26/orange-09/issues/128)), then the worksheet prompt eval (upgrade-plan 6.7, [#130](https://github.com/uva-cs4971-f26/orange-09/issues/130)).
+- [ ] **Hosting** (item 2, [#127](https://github.com/uva-cs4971-f26/orange-09/issues/127)): Vercel per [deploy.md](deploy.md); waiting on org authorization (asked course staff 2026-12-10).
 - [ ] **Games and UI:** upgrade-plan chunks 7 (stages, twists, power-ups, Reef Defense) and 8 (screenshot audit,
       student home and end screen, builder split, mobile pass).
 - [ ] **Reef World as the default** and **the reef with a real class** (item 12).
