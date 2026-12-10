@@ -34,6 +34,7 @@ import {
 import type { FishKind, PadState, TowerKind } from '@/games/reef-defense/defense'
 import type { ArtName } from '@/games/shared/kenney'
 import { artKey, loadArt } from '@/games/shared/kenney'
+import { fitLabel } from '@/games/shared/fitLabel'
 
 /** The prompt panel (its shadow is painted into the background). */
 const PROMPT = { x: WIDTH / 2, y: 66, width: 760, height: 92, depth: 6 }
@@ -700,7 +701,7 @@ export class ReefDefenseScene extends QuestionScene<Shell> {
         color: COLOR.ink,
       })
       .setOrigin(0.5)
-    if (text.width > width - 44) text.setScale((width - 44) / text.width)
+    fitLabel(text, { width: width - 44, height: 46 })
     const container = this.add
       .container(x, SHELL_Y, [plaque, text, ...this.numberBadge(-width / 2 + 4, -24, index)])
       .setDepth(5)

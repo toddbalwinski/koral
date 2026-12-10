@@ -7,6 +7,7 @@ import { SetLabelsFields } from '@/app/components/teacher/SetLabelsFields'
 import { errorMessage } from '@/lib/errors'
 import { QuestionImport } from '@/app/components/teacher/QuestionImport'
 import { WorksheetImport } from '@/app/components/teacher/WorksheetImport'
+import type { WorksheetSuggestions } from '@/app/components/teacher/WorksheetImport'
 import { issueKey, LIMITS } from '@/lib/questionSet'
 import {
   addBankQuestions,
@@ -87,6 +88,8 @@ type QuestionBuilderProps = {
   error?: string | null
   /** Back, or Escape. The parent decides whether unsaved work needs a confirm. */
   onClose: () => void
+  /** The game these questions are for, if chosen (worksheet drafts are written to suit it). */
+  template?: string | null
 }
 
 /**
@@ -109,15 +112,19 @@ export function QuestionBuilder({
   pending = false,
   error = null,
   onClose,
+  template = null,
 }: QuestionBuilderProps) {
   const uid = useId()
   const dialogRef = useRef<HTMLDialogElement>(null)
   const mainRef = useRef<HTMLDivElement>(null)
   // Element to focus (and card to scroll to) after the next render; it may not exist yet.
   const pendingFocus = useRef<{ id: string; card?: string } | null>(null)
-  const [bankOpen, setBankOpen] = useState(false)
-  const [importOpen, setImportOpen] = useState(false)
-  const [worksheetOpen, setWorksheetOpen] = useState(false)
+  // One adding panel at a time: opening one closes the others.
+  const [panel, setPanel] = useState<'bank' | 'import' | 'worksheet' | null>(null)
+  const bankOpen = panel === 'bank'
+  const importOpen = panel === 'import'
+  const worksheetOpen = panel === 'worksheet'
+  const closePanel = () => setPanel(null)
   // "Save to bank": which questions went in this time, and the last message about it.
   const [banked, setBanked] = useState<ReadonlySet<string>>(new Set())
   const [bankNote, setBankNote] = useState<string | null>(null)
@@ -148,7 +155,7 @@ export function QuestionBuilder({
     }
     setBanked(new Set([...banked, question.key]))
     try {
-      await saveToBank(ready, draft)
+      await saveToBank(ready, { ...draft, source: question.aiDrafted ? 'ai' : 'teacher' })
       setBankNote(
         `Question ${number} is in your bank${question.image ? ' (without its picture)' : ''}. Find it under From the question bank, My questions.`,
       )
@@ -205,9 +212,15 @@ export function QuestionBuilder({
   }
 
   /** Adds imported questions (spreadsheet or worksheet), replacing an untouched starter question. */
-  function addImported(imported: DraftQuestion[]) {
+  function addImported(imported: DraftQuestion[], suggestions?: WorksheetSuggestions) {
     const kept = draft.questions.filter((q) => questionNeeds(q) !== 'Not started')
-    onChange({ ...draft, questions: [...kept, ...imported] })
+    onChange({
+      ...draft,
+      // A worksheet draft suggests a title and subject; the teacher's own always win.
+      title: draft.title.trim() || suggestions?.title || draft.title,
+      subject: draft.subject ?? suggestions?.subject ?? null,
+      questions: [...kept, ...imported],
+    })
     if (imported[0]) select(imported[0])
   }
 
@@ -437,7 +450,7 @@ export function QuestionBuilder({
             <button
               type="button"
               className="button button--ghost button--small"
-              onClick={() => setBankOpen(true)}
+              onClick={() => setPanel(bankOpen ? null : 'bank')}
               aria-expanded={bankOpen}
             >
               From the question bank
@@ -445,7 +458,7 @@ export function QuestionBuilder({
             <button
               type="button"
               className="button button--ghost button--small"
-              onClick={() => setImportOpen(true)}
+              onClick={() => setPanel(importOpen ? null : 'import')}
               aria-expanded={importOpen}
             >
               Import from a spreadsheet
@@ -453,7 +466,7 @@ export function QuestionBuilder({
             <button
               type="button"
               className="button button--ghost button--small"
-              onClick={() => setWorksheetOpen(true)}
+              onClick={() => setPanel(worksheetOpen ? null : 'worksheet')}
               aria-expanded={worksheetOpen}
             >
               From a worksheet
@@ -514,20 +527,19 @@ export function QuestionBuilder({
               {bankNote}
             </p>
 
-            {importOpen && (
-              <QuestionImport onClose={() => setImportOpen(false)} onAdd={addImported} />
-            )}
+            {importOpen && <QuestionImport onClose={closePanel} onAdd={addImported} />}
             {worksheetOpen && (
               <WorksheetImport
                 gradeLevel={draft.gradeLevel}
-                onClose={() => setWorksheetOpen(false)}
+                template={template}
+                onClose={closePanel}
                 onAdd={addImported}
               />
             )}
             {bankOpen && (
               <QuestionBankPicker
                 initialGrade={draft.gradeLevel}
-                onClose={() => setBankOpen(false)}
+                onClose={closePanel}
                 onAdd={(questions) => onChange(addBankQuestions(draft, questions))}
                 onAddSaved={(questions) => onChange(addSavedQuestions(draft, questions))}
               />

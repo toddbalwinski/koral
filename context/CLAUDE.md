@@ -54,6 +54,11 @@ Server grades answers (RPCs in supabase/migrations); scenes only emit `answer` e
 - Game feel: scenes get effects from `effectPlan(event, comboTier(streak), reducedMotion())` and play them with
   `createJuice(scene)`. Only `juiceRunner.ts` may shake the camera or emit particles, and only `motion.ts` reads
   `prefers-reduced-motion` (a test enforces both). Numbers come from `context/game-design.md` §4.
+- Answer labels on targets (fish, bubbles, signs) go through `fitLabel(text, box | boxes)` in
+  `src/games/shared/fitLabel.ts`: it wraps onto up to 3 lines and scales only as needed so the whole answer shows
+  as big as the target allows. Never `maxLines` (Phaser drops the extra lines, so "(7 × 10) + (7 × 8)" and
+  "(7 × 10) + (7 × 18)" look the same) and never one squeezed line. Give round targets two boxes (wide and short,
+  narrow and tall) and keep the box clear of eyes and badges; check with the perf harness's `long=1`.
 - Reading options: game text uses `fontFamily: gameFont()` (never a fixed font) so the player's reading font
   applies; strong colours are handled by `QuestionScene`. Fonts are bundled; the CSP (`vercel.json`, mirrored in
   `public/_headers`) allows no third-party scripts, fonts or styles, so add any new origin there.
@@ -80,8 +85,13 @@ Server grades answers (RPCs in supabase/migrations); scenes only emit `answer` e
   which record them in the history; SQL pasted in the editor doesn't. Note what's applied in `context/known-issues.md`.
 - Edge functions live in `supabase/functions/` (Deno, not linted or type-checked by CI; run `npx deno check --node-modules-dir=none index.ts` in the function's folder and delete the `deno.lock` it leaves). `draft-questions` must call `claim_worksheet_draft()` before spending API credit, and gives it back with
   `release_worksheet_draft()` (service role only) when the call yields nothing.
-- Never put secrets in `VITE_*`. Any AI provider key belongs in a Supabase edge function secret: `draft-questions` uses
-  `GEMINI_API_KEY` (Gemini, `gemini.ts`; model from `GEMINI_MODEL`) when set, else `ANTHROPIC_API_KEY` (Claude).
+- Never put secrets in `VITE_*`. Any AI provider key belongs in a Supabase edge function secret. `draft-questions`
+  tries providers in order (`providers.ts`: Gemini, Groq, OpenRouter, Cerebras, Claude; each only with its key),
+  falls through busy or failing ones, and logs every call in `ai_calls` (service role only). Per-game question
+  kinds, answer lengths, the prompt and the JSON schema live in `supabase/functions/_shared/drafting.ts`, which the
+  app imports by path to check replies: change it, not copies (`src/games/drafting.test.ts` keeps it in step with
+  `GAME_TEMPLATES` and `LIMITS`). A new game template needs a profile there. Deno tests:
+  `npx deno test --no-config supabase/functions/draft-questions/draft_test.ts`.
 - Demo mode: `npm run demo` serves the app on the e2e mock (`?demo&as=teacher|student`), shared across tabs through
   localStorage, with a demo bar to switch roles and reset (`context/demo.md`). A new table or RPC the demo uses
   needs the mock too; mark read-only RPCs in `READ_ONLY_RPCS` so reading never reloads the other tabs.

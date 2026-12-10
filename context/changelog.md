@@ -2,6 +2,48 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## AI worksheet drafts for each game, several providers - `ai-worksheet-drafts`
+
+- **Questions written for the game:** the worksheet import asks which game the questions are for (default: the game
+  being set up) and drafts only what that game plays, with answers short enough for its targets (Puffer Launch 12
+  letters, Bubble Pop 14, the Quiz 60; Reef Runner never gets typed answers; only the Quiz gets pick-all, order and
+  matching). Profiles, the prompt and the JSON schema live in `supabase/functions/_shared/drafting.ts`, shared by the
+  edge function and the app; a test keeps them in step with `GAME_TEMPLATES` and `LIMITS`.
+- **One item shape for every kind** (`DraftItem`), mapped straight onto the QuestionSet contract with its topic,
+  explanation and difficulty, and checked by the builder's own rules. Drafts arrive marked `aiDrafted`; saving one to
+  the teacher's bank records `teacher_questions.source = 'ai'`. The set's title and subject are suggested.
+- **Several providers, free first:** `draft-questions` tries Gemini, Groq, OpenRouter, Cerebras, then Claude (each
+  only with its key secret), falls through busy, down or confused ones, and keeps each under a daily cap
+  (`DRAFT_DAILY_CAPS`). The browser reads the PDF's text (`unpdf` 2.2.2, a lazy chunk) for providers that only take
+  text; scans go to the ones that read PDFs. Every call is logged in `ai_calls` (service role only, no personal data,
+  purged after 180 days).
+- Tested with real Gemini and Groq keys on a grade 5 worksheet: Groq answers in 3-4 s, Gemini in 20-40 s (and is often
+  overloaded), so Groq goes first when the worksheet has text, and an overloaded Gemini retries on
+  `gemini-3.5-flash-lite`. Output tokens scale with the question count (Groq's free tier refused 16,000); a 110 s
+  timeout and a seconds count replace an endless spinner; a wrong choice that is really right (same arithmetic value)
+  is left out with a note; older function replies (no `kind`) still work.
+- Arcade drafts are always questions with answers to pick from (no typed answers, which covered the game with a
+  Quiz-like panel); Puffer Launch always gets exactly 4 choices (a castle each), never true/false. A typed number that
+  arrives anyway becomes 4 choices with nearby wrong numbers, flagged. The builder's adding panels (bank,
+  spreadsheet, worksheet) open one at a time. Puffer Launch's card now says it plays typed answers too, like the other
+  arcade games.
+- **Answers are never cut off in games.** Puffer Launch's tower and step signs allowed one line (`maxLines`), so long
+  answers lost their end and two answers starting "(7 × 10) +" looked the same. Every arcade game's answer labels
+  now go through `fitLabel()` (`src/games/shared/fitLabel.ts`, tested): one line or wrapped onto up to 3, scaled
+  only as much as needed to fit the target, and Puffer Launch picks its layout by how the labels will really fit.
+  Fish Catch and Angler Light labels stay clear of the fish's eye. The perf harness's `long=1` loads long answers
+  that start the same, for checking. Short answers look as before.
+- Tested with real keys on three grade 5 worksheets (distributive property, mixed numbers, money) across every game:
+  Gemini now defaults to `gemini-3.5-flash-lite` (3-8 s and faithful to the PDF; `gemini-flash-latest`, 20-66 s,
+  is its overload fallback); a worksheet whose text lost its layout (stacked fractions) goes to Gemini first
+  (`layoutLost()`), since text-only models then write their own problems; "simplest form" questions keep their
+  equal-value wrong answers; a `__` gap counts. The perf harness can play an injected question set
+  (`window.__questionSet`).
+- Migration `20261210000001_ai_drafts` (not applied to the hosted project yet). Tests: drafting rules and the
+  reply-to-question conversion (vitest), the provider chain and adapters (Deno, stand-in network), `source` and the
+  `ai_calls` lockdown (behaviors.sql). The upload screen asks for blank worksheets (free tiers may keep what they're
+  sent).
+
 ## Teacher invites - `teacher-invites`
 
 - Fixes #128 (defect D1): a new account can no longer make itself a teacher. Choosing "I'm a teacher" asks for an

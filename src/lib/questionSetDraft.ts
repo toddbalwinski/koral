@@ -44,6 +44,8 @@ export type DraftQuestion = {
   topic: string
   /** The saved question this was loaded from. Its id is kept only while nothing changes. */
   original: Question | null
+  /** Drafted by AI from a worksheet (kept when the teacher edits it), so a saved copy says so. */
+  aiDrafted?: boolean
 }
 
 export type QuestionSetDraft = Labels & {
@@ -340,6 +342,11 @@ export function addBankQuestions(
       original: null,
     })),
   )
+}
+
+/** An editable copy of a question (e.g. one drafted from a worksheet), with a new id when saved. */
+export function draftQuestionFrom(question: Question): DraftQuestion {
+  return draftQuestion(question, true)
 }
 
 /** Adds questions from the teacher's own bank (or shared ones) as editable copies. */

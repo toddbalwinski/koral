@@ -13,6 +13,8 @@ type EditQuestionsFormProps = {
   labels: Labels
   onSaved: () => void
   onCancel: () => void
+  /** The game being edited, so worksheet drafts suit it. */
+  template?: string | null
 }
 
 /** Edits a saved question set in the full-screen builder. Earlier results are kept (see save_question_set). */
@@ -22,6 +24,7 @@ export function EditQuestionsForm({
   labels,
   onSaved,
   onCancel,
+  template = null,
 }: EditQuestionsFormProps) {
   const editor = useQuestionSetDraft(() => draftFrom(questionSet, { copy: false, labels }))
   const [dirty, setDirty] = useState(false)
@@ -72,6 +75,7 @@ export function EditQuestionsForm({
       pending={pending}
       error={error}
       onClose={close}
+      template={template}
     />
   )
 }

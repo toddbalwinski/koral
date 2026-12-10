@@ -15,7 +15,6 @@ import {
   clampPull,
   demoPose,
   DEMO_MS,
-  fitScale,
   FLOOR_H,
   flightMs,
   flightPeak,
@@ -32,6 +31,7 @@ import { gameFont, GAME_HEIGHT as HEIGHT, GAME_WIDTH as WIDTH } from '@/games/sh
 import type { EffectPlan } from '@/games/shared/juice'
 import { QuestionScene } from '@/games/shared/QuestionScene'
 import type { Choice } from '@/games/shared/QuestionScene'
+import { fitLabel } from '@/games/shared/fitLabel'
 import type { AnswerResult, PlayableQuestion } from '@/lib/types'
 
 type Point = { x: number; y: number }
@@ -826,22 +826,19 @@ export class PufferLaunchScene extends QuestionScene<Castle> {
 
   /** Which layouts have room for these answers on their signs (a row always does). */
   private labelsFit(labels: string[]): Record<LayoutKind, boolean> {
-    const widest = Math.max(...labels.map((label) => this.ruler.setText(label).width))
-    const fits = (sign: { w: number }) => widest * MIN_LABEL_SCALE <= sign.w - 12
+    // Measured as the sign will show it (fitLabel: one line or wrapped, never cut).
+    const fits = (sign: { w: number; h: number }) =>
+      labels.every(
+        (label) =>
+          fitLabel(this.ruler.setText(label), { width: sign.w - 12, height: sign.h - 4 }) >=
+          MIN_LABEL_SCALE,
+      )
     return { row: true, tower: fits(FLOOR_SIGN), steps: fits(BLOCK_SIGN) }
   }
 
-  /** The answer's text, fitted to its sign (wrapping to two lines only on a castle's sign). */
-  private label(value: string, sign: { w: number; h: number }, lines: number) {
-    const text = this.add
-      .text(0, 0, value, {
-        fontFamily: gameFont(),
-        ...LABEL_STYLE,
-        wordWrap: { width: sign.w - 14, useAdvancedWrap: true },
-        maxLines: lines,
-      })
-      .setOrigin(0.5)
-    return text
+  /** The answer's text; fitLabel() then sizes it to its sign without ever cutting it. */
+  private label(value: string) {
+    return this.add.text(0, 0, value, { fontFamily: gameFont(), ...LABEL_STYLE }).setOrigin(0.5)
   }
 
   /** A bucket-built sandcastle with its answer on a sign in the sand in front. */
@@ -854,9 +851,14 @@ export class PufferLaunchScene extends QuestionScene<Castle> {
     const cubes = CUBE_XS.map((dx) => this.add.image(dx, CUBE_Y, ART.cube))
     const flag = this.add.image(0, FLAG_FOOT, flagKey(rim)).setOrigin(FLAG.poleX / FLAG.w, 1)
 
-    const text = this.label(label, { w: SIGN_W, h: 70 }, 2)
-    const signH = text.height > 40 ? 70 : 48
-    text.setScale(fitScale(text.width, text.height, SIGN_W - 12, signH - 8))
+    // A short sign when the answer reads well on one line; otherwise a taller one with the answer
+    // wrapped (fitLabel never cuts a word or a line).
+    const text = this.label(label)
+    let signH = 48
+    if (fitLabel(text, { width: SIGN_W - 12, height: signH - 8 }, 1) < 0.85) {
+      signH = 70
+      fitLabel(text, { width: SIGN_W - 12, height: signH - 8 })
+    }
     const signY = SIGN_TOP + signH / 2
     text.setPosition(0, signY)
     const posts = [-34, 34].map((dx) =>
@@ -945,8 +947,8 @@ export class PufferLaunchScene extends QuestionScene<Castle> {
       .rectangle(0, 0, sign.w, sign.h, 0xfffaf0)
       .setRounded(12)
       .setStrokeStyle(5, rim)
-    const text = this.label(label, sign, 1)
-    text.setScale(fitScale(text.width, text.height, sign.w - 12, sign.h - 6))
+    const text = this.label(label)
+    fitLabel(text, { width: sign.w - 12, height: sign.h - 4 })
     parts.push(plate, text, ...this.numberBadge(-sign.w / 2 + 2, -sign.h / 2 + 2, index))
     const container = this.add.container(x, y, parts).setDepth(DEPTH.castle)
     const floor: Castle = {

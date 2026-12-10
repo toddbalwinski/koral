@@ -17,6 +17,7 @@ import { gameFont, GAME_WIDTH as WIDTH } from '@/games/shared/constants'
 import type { EffectPlan } from '@/games/shared/juice'
 import { QuestionScene } from '@/games/shared/QuestionScene'
 import type { Choice } from '@/games/shared/QuestionScene'
+import { fitLabel } from '@/games/shared/fitLabel'
 import type { AnswerResult, PlayableQuestion } from '@/lib/types'
 
 /** The prompt panel (its shadow is painted into the background). */
@@ -238,7 +239,11 @@ export class PearlDropScene extends QuestionScene<Pearl> {
         align: 'center',
       })
       .setOrigin(0.5)
-    if (text.width > 82) text.setScale(82 / text.width)
+    // Inside the rim: wide through the middle, or narrower and taller (fitLabel picks).
+    fitLabel(text, [
+      { width: 88, height: 36 },
+      { width: 74, height: 60 },
+    ])
     const container = this.add
       .container(columnX(index, this.columnCount, WIDTH), this.calm ? STILL_Y : TOP, [
         ball,

@@ -14,6 +14,7 @@ import type { EffectPlan } from '@/games/shared/juice'
 import { BUBBLE_SPEED, stageOf } from '@/games/shared/twists'
 import { QuestionScene } from '@/games/shared/QuestionScene'
 import type { Choice } from '@/games/shared/QuestionScene'
+import { fitLabel } from '@/games/shared/fitLabel'
 import type { AnswerResult, PlayableQuestion } from '@/lib/types'
 
 /** The prompt panel (its shadow is painted into the background). */
@@ -103,7 +104,11 @@ export class BubblePopScene extends QuestionScene<Bubble> {
         align: 'center',
       })
       .setOrigin(0.5)
-    if (text.width > 124) text.setScale(124 / text.width)
+    // Inside the rim: wide through the middle, or narrower and taller (fitLabel picks).
+    fitLabel(text, [
+      { width: 124, height: 56 },
+      { width: 104, height: 86 },
+    ])
     // Alternate start heights so neighbours never line up; start on screen so every answer is tappable.
     const low = index % 2 === 0
     const container = this.add.container(x, low ? BOTTOM : TOP + 60, [

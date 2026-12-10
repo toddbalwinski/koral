@@ -1990,6 +1990,38 @@ do $$ begin
     'another teacher can''t unshare or delete someone else''s question';
 end $$;
 
+-- AI worksheet drafts: a saved question records where it came from; the call log is service-only.
+select pg_temp.act_as(:teacher) \g /dev/null
+set role authenticated;
+do $$ begin
+  insert into public.teacher_questions (question, grade_level, subject, tags, source)
+    values ('{"id":"a1","prompt":"Drafted from a worksheet","choices":["a","b"],"answerIndex":0}', 4, 'science', '{}', 'ai');
+  assert (select source from public.teacher_questions where question ->> 'prompt' = 'Drafted from a worksheet') = 'ai',
+    'a question drafted by AI is saved as source ai';
+  assert (select source from public.teacher_questions where question ->> 'prompt' = 'Mine only') = 'teacher',
+    'a question saved without a source counts as the teacher''s own';
+  perform pg_temp.expect_error($q$ insert into public.teacher_questions (question, source)
+    values ('{"prompt":"x"}', 'robot') $q$, 'teacher_questions_source_check');
+  perform pg_temp.expect_error($q$ update public.teacher_questions set source = 'teacher' $q$, 'permission denied');
+  perform pg_temp.expect_error($q$ select count(*) from public.ai_calls $q$, 'permission denied');
+  perform pg_temp.expect_error($q$ insert into public.ai_calls (provider, model, outcome, duration_ms)
+    values ('gemini', 'x', 'ok', 1) $q$, 'permission denied');
+end $$;
+reset role;
+do $$ begin
+  -- As the service role does (the function's own client): log calls, and the purge keeps 180 days.
+  insert into public.ai_calls (provider, model, template, outcome, http_status, duration_ms, questions, input_tokens, output_tokens)
+    values ('gemini', 'gemini-flash-latest', 'fish-catch', 'ok', 200, 2300, 10, 1200, 900),
+           ('groq', 'openai/gpt-oss-120b', null, 'busy', 429, 150, null, null, null);
+  insert into public.ai_calls (created_at, provider, model, outcome, duration_ms)
+    values (now() - interval '200 days', 'groq', 'old', 'ok', 1);
+  perform pg_temp.expect_error($q$ insert into public.ai_calls (provider, model, outcome, duration_ms)
+    values ('gemini', 'x', 'great', 1) $q$, 'ai_calls_outcome_check');
+  perform public.purge_old_data();
+  assert (select count(*) from public.ai_calls) = 2, 'the purge removes calls older than 180 days and keeps the rest';
+  delete from public.ai_calls;
+end $$;
+
 select pg_temp.act_as(:ana) \g /dev/null
 set role authenticated;
 do $$ begin

@@ -1462,30 +1462,56 @@ export const supabase = {
     if (!READ_ONLY_RPCS.has(name)) demoChanged()
     return result
   },
-  // Edge functions: draft-questions answers as Claude would for a short worksheet.
+  // Edge functions: draft-questions answers as a model would for a short worksheet (the function's
+  // reply shape: title, subject, notes, DraftItem questions, provider, leftToday). The last request
+  // is kept on window.__lastDraftRequest, so tests can see the game and the PDF's text it sent.
   functions: {
-    async invoke(name: string) {
+    async invoke(name: string, options: { body?: unknown } = {}) {
       if (name !== 'draft-questions')
         return { data: null, error: { message: `No function ${name}` } }
+      ;(window as unknown as Record<string, unknown>).__lastDraftRequest = options.body
+      // window.__draftReply (set by a test): answer with that reply, e.g. a real provider's draft.
+      const injected = (window as unknown as Record<string, unknown>).__draftReply
+      if (injected) return { data: injected, error: null }
+      const item = {
+        kind: 'choice',
+        prompt: '',
+        answer: '',
+        wrong: [] as string[],
+        also: [] as string[],
+        items: [] as string[],
+        pairs: [] as { left: string; right: string }[],
+        explanation: '',
+        topic: '',
+        difficulty: 2,
+        check: '',
+      }
       return {
         data: {
+          title: 'Plants and numbers',
+          subject: 'science',
+          notes: '',
           questions: [
             {
+              ...item,
               prompt: '3 x 4?',
               answer: '12',
               wrong: ['7', '14'],
               explanation: '3 fours make 12.',
-              check: '',
+              topic: 'Times tables',
             },
             {
+              ...item,
+              kind: 'blank',
               prompt: 'Roots take in ___.',
               answer: 'water',
-              wrong: [],
+              wrong: ['light', 'air', 'sand'],
               explanation: 'Plants drink through roots.',
+              topic: 'Plant parts',
               check: 'two answers could be right',
             },
           ],
-          notes: '',
+          provider: 'Gemini',
           leftToday: 19,
         },
         error: null,

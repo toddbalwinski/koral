@@ -38,6 +38,7 @@ import type { ArtName } from '@/games/shared/kenney'
 import { cosmeticLook } from '@/lib/cosmetics'
 import { QuestionScene } from '@/games/shared/QuestionScene'
 import type { Choice } from '@/games/shared/QuestionScene'
+import { fitLabel } from '@/games/shared/fitLabel'
 import { playSound } from '@/games/sound'
 import type { AnswerResult, PlayableQuestion } from '@/lib/types'
 
@@ -508,8 +509,7 @@ export class BoatRaceScene extends QuestionScene<Buoy> {
         color: '#062c55',
       })
       .setOrigin(0.5)
-    const room = width - 28
-    if (text.width > room) text.setScale(room / text.width)
+    fitLabel(text, { width: width - 28, height: 62 })
 
     const container = this.add
       .container(x, BUTTON_Y, [
