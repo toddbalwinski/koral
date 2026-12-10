@@ -502,6 +502,33 @@ try {
     await context.close()
   }
 
+  // A new account becomes a teacher only with an invite code (#128). The mock always accepts
+  // TEACHER123 (demo and tests only); a wrong code gets a plain message and no role.
+  {
+    const { context, page, errors } = await open('no-role')
+    await page.getByRole('button', { name: /I'm a teacher/ }).click()
+    await page.getByLabel('Invite code').fill('wrong123')
+    await page.getByRole('button', { name: 'Continue as a teacher' }).click()
+    const alert = await page.getByRole('alert').textContent()
+    check(/didn't work/.test(alert ?? ''), 'a wrong teacher invite code is refused kindly')
+    await page.getByLabel('Invite code').fill('teacher123')
+    await page.getByRole('button', { name: 'Continue as a teacher' }).click()
+    await page.getByRole('complementary', { name: 'Your classes' }).waitFor()
+    // The new teacher can invite the next one.
+    const sidebar = page.getByRole('complementary', { name: 'Your classes' })
+    await sidebar.getByText('Account', { exact: true }).click()
+    await sidebar.getByRole('button', { name: 'Invite a teacher' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Invite a teacher' })
+    await dialog.getByRole('button', { name: 'Make an invite code' }).click()
+    await dialog.getByText('No open invites.').waitFor({ state: 'detached' })
+    check(
+      (await dialog.locator('.invite-list li').count()) === 1,
+      'a new teacher joins with an invite code and makes one for a colleague',
+    )
+    check(errors.length === 0, `no page errors choosing teacher (${errors.join('; ')})`)
+    await context.close()
+  }
+
   // A student whose name the teacher flagged chooses a new one.
   {
     const { context, page, errors } = await open('student', '&flagged')

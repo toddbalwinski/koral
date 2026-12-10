@@ -26,6 +26,21 @@ and both set basic security headers.
 
 Every push to `main` then deploys production; every PR gets a preview URL.
 
+## The first teacher
+
+Teacher accounts need an invite code from another teacher, so a fresh project has nobody to invite the first one.
+After that person signs in with Google once (they land on "Who are you?"; don't pick a role), run this in the
+Supabase SQL editor, which runs as the database owner:
+
+```sql
+update public.profiles set role = 'teacher'
+where role is null and id = (select id from auth.users where email = 'first.teacher@example.org');
+```
+
+Then they reload, and invite everyone else from Account -> Invite a teacher. On the hosted project the team's three
+accounts were already teachers when invites arrived (2026-12-10) and kept the role. Demo mode and the smoke test
+also accept the code `TEACHER123`; the real database has no such code.
+
 ## Netlify instead
 
 New site from Git -> build command `npm run build`, publish directory `dist`; the same two environment

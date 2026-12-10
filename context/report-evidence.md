@@ -8,16 +8,17 @@ changed on 2026-12-10 is listed under "Changes on 2026-12-10" at the end.
 
 ## 1. Code review
 
-**Required review: on since 2026-12-10, with one gap the same day.** The ruleset requires one approving review from
-someone other than the author, and a new push dismisses earlier approvals.
+**Required review: on for 15 minutes on 2026-12-10, then off.** When on, the ruleset requires one approving review
+from someone other than the author, and a new push dismisses earlier approvals.
 
 - 14:05 EST: turned on.
-- 14:20 EST: turned off, so that #135 and #136 could be merged without waiting for a teammate.
-- After #136 merged: turned back on.
+- 14:20 EST: turned off, so PRs could be merged without waiting for a teammate.
+- It was **still off** when #138 merged. It was not turned back on after #136, as an earlier version of this file
+  said. When it is turned back on, record the time here.
 
-**Every PR merged so far (#1-#136) was merged without a review**, including #135 and #136, which had reviews
-requested but not given. The rule was not on before 2026-12-10, and this file doesn't present it as if it had been.
-The first reviewed PR is still to come.
+**Every PR merged so far (#1-#138) was merged without a review.** That includes #135, #136, #137 and #138, which
+had reviews requested from teammates but not given. The rule was not on before 2026-12-10, and this file doesn't
+present it as if it had been. No PR has yet been merged with a review.
 
 **What happened before that.** No merged PR has a GitHub review (approve, comment or request changes) from anyone, the author
 included, and no PR has an inline review comment. The only PR conversations are #1 (one note by its author), #9
@@ -85,7 +86,7 @@ the repo, so we don't claim one.
 
 | Defect | What                                                 | Status on 2026-12-10                                                                          |
 | ------ | ---------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| D1     | Anyone can choose the teacher role                   | Open (#128)                                                                                   |
+| D1     | Anyone can choose the teacher role                   | Fixed in #137 (2026-12-10, merged without review)                                             |
 | D2     | No URLs (Back leaves, refresh loses place)           | Fixed in #30 `phase-0` (history-API router, `src/app/router.ts`)                              |
 | D3     | Play list stops at 1000 rows silently                | Fixed in #30 (`allPages()`); batching for large classes in #65 and #114                       |
 | D4     | Never exercised end to end on the hosted project     | Partly: hosted DB matches `main`; full pass needs the live site (#127)                        |
@@ -283,14 +284,13 @@ The proposal document isn't in this repo. "Planned" is the proposal as the team 
 | `npm run test:db`      | Pass: 54 migrations from empty, "All database checks passed", concurrency check passed (fresh local Postgres)          |
 | `npm run e2e`          | Pass: 100 of 100 steps, no page errors                                                                                 |
 
-## Required review (on since 2026-12-10)
+## Required review (on 14:05-14:20 EST on 2026-12-10)
 
 The "Protect Main" ruleset was changed through the GitHub API on 2026-12-10 at 14:05 EST (`updated_at`
 2026-12-10T14:05:09-05:00).
 
-The required approvals were set back to 0 at 14:20 EST (`updated_at` 2026-12-10T14:20:47-05:00), to merge #135
-and #136 without review. They were set to 1 again after #136 merged. The ruleset's history in Settings -> Rules
-shows each change.
+The required approvals were set back to 0 at 14:20 EST (`updated_at` 2026-12-10T14:20:47-05:00), and were still 0
+when #137 and #138 merged. The ruleset's history in Settings -> Rules shows each change.
 
 When the rule is on, two settings of its pull-request rule differ from before 2026-12-10:
 
@@ -328,5 +328,15 @@ What it means:
   (`set_my_role`, a new table, RLS), the UI and the tests.
   - It recommends the invite code: K-12 districts often give students accounts on the teachers' domain, which
     defeats a domain check.
-  - Nothing is implemented yet.
+  - Implemented in #137 (below).
 - **This update (#136)** was also merged during the 14:20 gap, without review.
+- **#137, teacher invites (fixes #128, D1), merged 15:07 EST without review:**
+  - A new teacher needs a one-time invite code from an existing teacher.
+  - Database tests went from 409 to 434 checks, with a concurrent-use check; three deliberate breaks were caught.
+  - Unit tests went from 461 to 468, and the smoke test from 100 to 103 steps.
+  - The three hosted teacher accounts (the team) kept the role.
+  - Todd and Zachary were asked to review; neither had when it was merged.
+  - The Deploy database workflow applied its migration, `20261210000000_teacher_invites`, to the hosted project on
+    its own: the first migration deployed automatically.
+- **Automatic database deploys (#138):** the `SUPABASE_DB_URL` secret was set, and the workflow's first run
+  connected and found nothing to apply (section 3). #138 was merged without review.

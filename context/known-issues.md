@@ -53,17 +53,20 @@
   Supabase (`npm run e2e`). Flows against the hosted project are still manual
   (checklist in [qa-evidence.md](qa-evidence.md)). Since 2026-12-10 migrations deploy automatically: the Deploy
   database workflow runs `supabase db push` when they reach `main`. No website hosting is configured yet (#127).
-- `main` is protected by a GitHub ruleset (pull request required with one approving review from someone other than
-  the author since 2026-12-10, stale approvals dismissed on push, all three CI jobs must pass, the branch must be
+- `main` is protected by a GitHub ruleset (pull request required; one approving review from someone other than the
+  author was required on 2026-12-10 from 14:05 to 14:20 EST and is off again; stale approvals dismissed on push, all three CI jobs must pass, the branch must be
   up to date with `main`, no force pushes or deletions, empty bypass list). A stale branch fails with a misleading
   "Required status check ... is expected"; update it with `main` first. To land several PRs, merge them into one
   integration branch (merge, not rebase) so each original PR still shows as merged. Changing it is a repo-admin task: Settings -> Rules -> Rulesets -> Protect Main.
 
 ## Open bugs and risks (see platform-plan.md, Phase 0)
 
-- **Any account can choose the teacher role** ([#128](https://github.com/uva-cs4971-f26/orange-09/issues/128)) and then read the question bank's answer keys (P2).
-- **The worksheet tool spends API credit**: any teacher account (so, today, any account) gets 20 drafts a day.
-  The daily limit caps the cost; settling P2 closes it.
+- ~~**Any account can choose the teacher role**~~ fixed in `teacher-invites` ([#128](https://github.com/uva-cs4971-f26/orange-09/issues/128)): a new teacher needs a one-time
+  invite code from an existing teacher (14 days, 10 open per teacher, wrong codes limited like class codes). The
+  three hosted teacher accounts (the team) kept the role. The first teacher on a fresh project is made by hand
+  ([deploy.md](deploy.md)).
+- **The worksheet tool spends API credit**: any teacher account gets 20 drafts a day. Since `teacher-invites`, only
+  invited accounts are teachers.
 - ~~**Grades are fixed at 3-5**~~ fixed in `grades-6-7` (#99): classes, the bank and saved questions accept 3-7
   (`GRADE_LEVELS`; checked 2026-12-07, no 3-5 limit left in code or the latest constraints).
 

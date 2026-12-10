@@ -9,12 +9,29 @@ Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to t
   pooler and found the hosted history already matching the repo ("Remote database is up to date").
 - `deploy.md`, `known-issues.md`, `report-evidence.md` and `CLAUDE.md` updated.
 
+## Teacher invites - `teacher-invites`
+
+- Fixes #128 (defect D1): a new account can no longer make itself a teacher. Choosing "I'm a teacher" asks for an
+  invite code from a teacher who already uses Koral; a wrong, used or expired code gets "That code didn't work. Ask
+  the teacher who invited you for a new one." Students choose as before, with no code.
+- Account -> **Invite a teacher** makes a one-time code (8 characters, no look-alikes, lasts 14 days, at most 10 open)
+  with a Copy button, and lists the open ones with their expiry (`InviteTeacherDialog`).
+- Migration `20261210000000_teacher_invites.sql`: `teacher_invites` (a teacher reads only their own),
+  `invite_attempts`, `create_teacher_invite()`, and `set_my_role(new_role, invite_code)`, which locks and uses up the
+  invite in one step and limits wrong codes to 10 per 15 minutes like `join_class`. The role is still set once; the
+  three hosted teachers keep theirs. The first teacher on a fresh project: [deploy.md](deploy.md).
+- Tests: DB behaviors (no code, wrong code, works once, expired, students can't invite, own invites only, the cap,
+  the wrong-code limit, existing teachers keep the role), a concurrent-use check in `concurrency.sh` (two sign-ups
+  with one code: one teacher), component tests for the role page and the dialog, and a smoke step (wrong code, then
+  `TEACHER123`, then the new teacher makes an invite). Three deliberate breaks were caught: a reusable code, no row
+  lock (two teachers from one code), no wrong-code limit.
+- Demo mode and the e2e mock accept `TEACHER123` (never the real database).
+
 ## Required review - `evidence-dec10`
 
 - The "Protect Main" ruleset requires one approving review from someone other than the author, and a new push
-  dismisses stale approvals. It was turned on 2026-12-10 at 14:05 EST. It was turned off at 14:20 EST to merge #135
-  and #136 without review, and back on after #136 merged. Every PR merged so far, #135 and #136 included, had no
-  review.
+  dismisses stale approvals. It was turned on 2026-12-10 at 14:05 EST and turned off at 14:20 EST to merge without
+  review; it was still off when #137 and #138 merged. Every PR merged so far (#1-#138) had no review.
 - [report-evidence.md](report-evidence.md) records the change, the merges of #126, #133, #134 and #135 (D9), and
   the design plan for the teacher-role risk on #128.
 
