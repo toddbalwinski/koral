@@ -85,7 +85,7 @@ the repo, so we don't claim one.
 
 | Defect | What                                                 | Status on 2026-12-10                                                                          |
 | ------ | ---------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| D1     | Anyone can choose the teacher role                   | Open (#128)                                                                                   |
+| D1     | Anyone can choose the teacher role                   | Fixed in `teacher-invites` (#128), the first PR sent for a teammate's review                  |
 | D2     | No URLs (Back leaves, refresh loses place)           | Fixed in #30 `phase-0` (history-API router, `src/app/router.ts`)                              |
 | D3     | Play list stops at 1000 rows silently                | Fixed in #30 (`allPages()`); batching for large classes in #65 and #114                       |
 | D4     | Never exercised end to end on the hosted project     | Partly: hosted DB matches `main`; full pass needs the live site (#127)                        |

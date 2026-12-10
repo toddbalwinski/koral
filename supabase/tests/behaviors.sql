@@ -2155,4 +2155,114 @@ do $$ begin
     'signed-in users must not call game_is_mine directly';
 end $$;
 
+-- Teacher invites (#128, D1): a new account needs an invite code to become a teacher ------------
+\set dan '''77777777-7777-7777-7777-777777777771'''
+\set gil '''77777777-7777-7777-7777-777777777772'''
+\set fay '''77777777-7777-7777-7777-777777777773'''
+\set eve '''77777777-7777-7777-7777-777777777774'''
+insert into auth.users (id, email, raw_user_meta_data) values
+  (:dan, 'dan@test', '{"full_name":"Dan"}'), (:gil, 'gil@test', '{"full_name":"Gil"}'),
+  (:fay, 'fay@test', '{"full_name":"Fay"}'), (:eve, 'eve@test', '{"full_name":"Eve"}');
+create temp table invite_code (code text);
+grant all on invite_code to authenticated;
+
+-- Tina (a teacher) makes a code; it's 8 characters with no look-alikes.
+select pg_temp.act_as(:teacher) \g /dev/null
+set role authenticated;
+insert into invite_code select public.create_teacher_invite();
+do $$ begin
+  assert (select code from invite_code) ~ '^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{8}$', 'invite codes are 8 clear characters';
+  assert (select count(*) from public.teacher_invites) = 1, 'a teacher sees the invite they made';
+  perform pg_temp.expect_error($q$ insert into public.teacher_invites (code, created_by) values ('X', auth.uid()) $q$,
+    'permission denied');
+  perform pg_temp.expect_error($q$ select public.set_my_role('student') $q$, 'already set');
+end $$;
+reset role;
+
+-- Dan: no code or a wrong code gets nothing; the real code (any case, spaces) makes him a teacher.
+select pg_temp.act_as(:dan) \g /dev/null
+set role authenticated;
+do $$ begin
+  assert (select id from public.set_my_role('teacher')) is null, 'no code, no teacher role';
+  assert (select id from public.set_my_role('teacher', 'ABCDEFGH')) is null, 'a wrong code gets nothing';
+  assert (select role from public.profiles where id = auth.uid()) is null, 'the role stays unset after a wrong code';
+  assert (select role from public.set_my_role('teacher', '  ' || lower((select code from invite_code)) || ' '))
+    = 'teacher', 'a valid invite code makes a teacher';
+  perform pg_temp.expect_error($q$ select public.set_my_role('student') $q$, 'already set');
+end $$;
+reset role;
+do $$ begin
+  assert (select used_by from public.teacher_invites where code = (select code from invite_code))
+    = '77777777-7777-7777-7777-777777777771', 'the invite records who used it';
+  assert (select count(*) from public.invite_attempts where user_id = '77777777-7777-7777-7777-777777777771') = 2,
+    'both wrong tries were recorded';
+end $$;
+
+-- Gil: the same code again gets nothing (one use only). Choosing student needs no code.
+select pg_temp.act_as(:gil) \g /dev/null
+set role authenticated;
+do $$ begin
+  assert (select id from public.set_my_role('teacher', (select code from invite_code))) is null,
+    'an invite code works once';
+  assert (select role from public.set_my_role('student')) = 'student', 'students need no code';
+  perform pg_temp.expect_error($q$ select public.create_teacher_invite() $q$, 'Only teachers');
+  assert (select count(*) from public.teacher_invites) = 0, 'students read no invites';
+end $$;
+reset role;
+
+-- Fay: an expired code gets nothing.
+insert into public.teacher_invites (code, created_by, expires_at)
+  values ('EXPRD234', :teacher, now() - interval '1 minute');
+select pg_temp.act_as(:fay) \g /dev/null
+set role authenticated;
+do $$ begin
+  assert (select id from public.set_my_role('teacher', 'EXPRD234')) is null, 'an expired code gets nothing';
+end $$;
+reset role;
+
+-- Eve: 10 wrong codes in 15 minutes, then even a good code is refused until later.
+select pg_temp.act_as(:teacher) \g /dev/null
+set role authenticated;
+truncate invite_code;
+insert into invite_code select public.create_teacher_invite();
+reset role;
+select pg_temp.act_as(:eve) \g /dev/null
+set role authenticated;
+do $$ begin
+  for i in 1..10 loop
+    assert (select id from public.set_my_role('teacher', 'WRONG' || i)) is null, 'wrong code';
+  end loop;
+  perform pg_temp.expect_error(
+    format('select public.set_my_role(%L, %L)', 'teacher', (select code from invite_code)), 'Too many tries');
+  assert (select role from public.profiles where id = auth.uid()) is null, 'the limit leaves the role unset';
+end $$;
+reset role;
+
+-- Each teacher sees only their own invites; at most 10 open at once; existing teachers keep the role.
+select pg_temp.act_as(:dan) \g /dev/null
+set role authenticated;
+select public.create_teacher_invite() \g /dev/null
+do $$ begin
+  assert (select count(*) from public.teacher_invites) = 1, 'Dan sees only his own invite';
+end $$;
+reset role;
+select pg_temp.act_as(:teacher) \g /dev/null
+set role authenticated;
+do $$ begin
+  -- Tina has one open (Eve couldn't use it), one used and one expired.
+  assert (select count(*) from public.teacher_invites) = 3, 'Tina sees only her own invites';
+  for i in 1..9 loop perform public.create_teacher_invite(); end loop;
+  perform pg_temp.expect_error($q$ select public.create_teacher_invite() $q$, 'open invites');
+end $$;
+reset role;
+do $$ begin
+  assert (select role from public.profiles where id = '11111111-1111-1111-1111-111111111111') = 'teacher',
+    'an existing teacher keeps the role';
+  assert not has_function_privilege('anon', 'public.create_teacher_invite()', 'execute')
+    and not has_function_privilege('anon', 'public.set_my_role(public.user_role, text)', 'execute'),
+    'signed-out users can''t make invites or pick a role';
+  assert not has_table_privilege('authenticated', 'public.invite_attempts', 'select'),
+    'nobody reads the wrong-code log through the API';
+end $$;
+
 \echo All database checks passed.

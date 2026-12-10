@@ -3,6 +3,7 @@ import logoUrl from '@/app/assets/koral-logo.svg'
 import { GameShelf } from '@/app/components/GameCover'
 import { Link } from '@/app/components/Link'
 import { ClassDetail } from '@/app/components/teacher/ClassDetail'
+import { InviteTeacherDialog } from '@/app/components/teacher/InviteTeacherDialog'
 import { NewClassForm } from '@/app/components/teacher/NewClassForm'
 import { Tour } from '@/app/components/Tour'
 import { TEACHER_TOUR } from '@/app/components/tourSteps'
@@ -21,6 +22,7 @@ export function TeacherDashboard({ profile }: { profile: Profile }) {
   // /classes/<class>[/students | /games/<game>/results]: the class, tab, and open results.
   const [, section, routeClassId, ...view] = usePath().split('/')
   const [creating, setCreating] = useState(false)
+  const [inviting, setInviting] = useState(false)
   // Phone only: the sidebar folds into a top bar whose menu opens it as a sheet.
   const [navOpen, setNavOpen] = useState(false)
   // First visit with a class: the walkthrough opens once (Account -> Take the tour replays it).
@@ -176,6 +178,15 @@ export function TeacherDashboard({ profile }: { profile: Profile }) {
                 >
                   Take the tour
                 </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.currentTarget.closest('details')?.removeAttribute('open')
+                    setInviting(true)
+                  }}
+                >
+                  Invite a teacher
+                </button>
                 <button type="button" onClick={() => void signOut()}>
                   Sign out
                 </button>
@@ -189,6 +200,7 @@ export function TeacherDashboard({ profile }: { profile: Profile }) {
       </aside>
       <main className="canvas">{main}</main>
       {touring && <Tour id="teacher" steps={TEACHER_TOUR} onClose={endTour} />}
+      {inviting && <InviteTeacherDialog onClose={() => setInviting(false)} />}
     </div>
   )
 }

@@ -7,7 +7,8 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
 ## Teachers can
 
 - Get a short walkthrough of the class page on their first visit (replay from Account -> **Take the tour**).
-- Sign in with Google, choose the Teacher role once, and create classes (each has a join code the teacher can
+- Sign in with Google, choose the Teacher role once with an invite code from another teacher (Account -> **Invite a
+  teacher** makes one-time codes that last 14 days), and create classes (each has a join code the teacher can
   replace with a new one, or close to new students). A sidebar lists the
   classes; a class page leads with one fact from its data ("1 of 4 students hasn't played Fractions, which was due
   Nov 3"), then the class code, students, plays, and class average. Games are rows with cover art, due date, who has

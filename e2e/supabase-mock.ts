@@ -20,6 +20,8 @@ type Row = Record<string, unknown>
 const NO_SUPPORTS = { extra_time: 1, read_aloud: false, fewer_choices: false }
 
 const TEACHER = '11111111-1111-1111-1111-111111111111'
+/** Demo and test only: this invite code always works in the mock (never on a real database). */
+const DEMO_INVITE = 'TEACHER123'
 const ANA = '22222222-2222-2222-2222-222222222222'
 const BEN = '33333333-3333-3333-3333-333333333333'
 const CLASS = 'c0000000-0000-0000-0000-000000000001'
@@ -370,6 +372,7 @@ const db: Record<string, Row[]> = {
     },
   ],
   student_cosmetics: [],
+  teacher_invites: [],
   student_equipped: [],
   // Two classmates already have fish; the signed-in student makes theirs on the first visit.
   student_avatars: [
@@ -598,6 +601,10 @@ class Query implements PromiseLike<Result> {
     this.filters.push((r) => values.includes(r[column]))
     return this
   }
+  gt(column: string, value: unknown) {
+    this.filters.push((r) => String(r[column] ?? '') > String(value))
+    return this
+  }
   is(column: string, value: unknown) {
     this.filters.push((r) => (r[column] ?? null) === value)
     return this
@@ -688,6 +695,7 @@ class Query implements PromiseLike<Result> {
         this.table === 'reef_last_seen'
       )
         rows = rows.filter((r) => r.student_id === me)
+      if (this.table === 'teacher_invites') rows = rows.filter((r) => r.created_by === me)
       if (this.table === 'classes') {
         rows = rows.filter(
           (r) =>
@@ -944,10 +952,39 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
     if (item_id) db.student_equipped.push({ student_id: me, slot, item_id })
     return reply(null)
   },
-  set_my_role: ({ new_role }) => {
+  // Like the server: a teacher needs an open invite code (used up when taken); a wrong one returns
+  // no profile. Demo and tests only: TEACHER123 always works (the real database has no such code).
+  set_my_role: ({ new_role, invite_code }) => {
     const profile = db.profiles.find((p) => p.id === me)!
+    if (profile.role) return fail('Your role is already set.')
+    if (new_role === 'teacher') {
+      const code = String(invite_code ?? '')
+        .trim()
+        .toUpperCase()
+      const invite = (db.teacher_invites ??= []).find(
+        (i) => i.code === code && !i.used_by && String(i.expires_at) > new Date().toISOString(),
+      )
+      if (!invite && code !== DEMO_INVITE) return reply(null)
+      if (invite) Object.assign(invite, { used_by: me, used_at: NOW })
+    }
     profile.role = new_role
     return reply(profile)
+  },
+  create_teacher_invite: () => {
+    // Like is_teacher(): the account's role, which a new account may have just chosen.
+    if (db.profiles.find((p) => p.id === me)?.role !== 'teacher')
+      return fail('Only teachers can invite teachers.')
+    const code = 'INV' + String(nextId++).padStart(5, '7')
+    const expires = new Date(Date.now() + 14 * 24 * 3600 * 1000).toISOString()
+    db.teacher_invites ??= []
+    db.teacher_invites.push({
+      id: newId(),
+      code,
+      created_by: me,
+      expires_at: expires,
+      used_by: null,
+    })
+    return reply(code)
   },
   join_class: ({ code }) => {
     const found = db.classes.find((c) => c.join_code === String(code).trim().toUpperCase())
