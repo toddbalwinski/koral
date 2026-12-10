@@ -46,6 +46,18 @@
   color: var(--muted);
 }
 
+.invite-form {
+  display: grid;
+  gap: 16px;
+  text-align: left;
+}
+
+.invite-form input {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 /* ---------- Student home ---------- */
 
 .student-home {

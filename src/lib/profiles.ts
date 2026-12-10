@@ -10,10 +10,20 @@ export async function getProfile(userId: string): Promise<Profile | null> {
   return data
 }
 
-/** Sets the signed-in user's role. The database only allows this once. */
-export async function setMyRole(role: UserRole): Promise<Profile> {
-  const { data, error } = await supabase.rpc('set_my_role', { new_role: role })
+/** Said when an invite code is wrong, used or expired. */
+export const BAD_INVITE = "That code didn't work. Ask the teacher who invited you for a new one."
+
+/**
+ * Sets the signed-in user's role. The database only allows this once. A teacher needs an invite code
+ * from another teacher; a wrong one comes back as no profile (not an error) so the server can count tries.
+ */
+export async function setMyRole(role: UserRole, inviteCode?: string): Promise<Profile> {
+  const { data, error } = await supabase.rpc(
+    'set_my_role',
+    role === 'teacher' ? { new_role: role, invite_code: inviteCode ?? '' } : { new_role: role },
+  )
   if (error) throw error
+  if (!data?.id) throw new Error(BAD_INVITE)
   return data
 }
 

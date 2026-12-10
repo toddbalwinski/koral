@@ -396,6 +396,30 @@ export type Database = {
           },
         ]
       }
+      invite_attempts: {
+        Row: {
+          tried_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          tried_at?: string
+          user_id: string
+        }
+        Update: {
+          tried_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'invite_attempts_user_id_fkey'
+            columns: ['user_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       join_attempts: {
         Row: {
           student_id: string
@@ -1092,6 +1116,52 @@ export type Database = {
           },
         ]
       }
+      teacher_invites: {
+        Row: {
+          code: string
+          created_at: string
+          created_by: string
+          expires_at: string
+          id: string
+          used_at: string | null
+          used_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          created_by: string
+          expires_at?: string
+          id?: string
+          used_at?: string | null
+          used_by?: string | null
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          created_by?: string
+          expires_at?: string
+          id?: string
+          used_at?: string | null
+          used_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'teacher_invites_created_by_fkey'
+            columns: ['created_by']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'teacher_invites_used_by_fkey'
+            columns: ['used_by']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       teacher_questions: {
         Row: {
           created_at: string
@@ -1280,6 +1350,7 @@ export type Database = {
         }[]
       }
       classmate_name: { Args: { flagged: boolean; full_name: string }; Returns: string }
+      create_teacher_invite: { Args: Record<PropertyKey, never>; Returns: string }
       delete_my_account: { Args: Record<PropertyKey, never>; Returns: undefined }
       delete_student_data: { Args: { student: string; target_class: string }; Returns: boolean }
       equip_cosmetic: { Args: { item_id: string; slot: string }; Returns: undefined }
@@ -1408,7 +1479,7 @@ export type Database = {
         Returns: string
       }
       set_my_role: {
-        Args: { new_role: Database['public']['Enums']['user_role'] }
+        Args: { invite_code?: string; new_role: Database['public']['Enums']['user_role'] }
         Returns: {
           created_at: string
           display_name: string
