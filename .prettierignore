@@ -12,3 +12,4 @@ package-lock.json
 .impeccable/review/
 .impeccable/hook.cache.json
 .impeccable/questions/
+.impeccable/audit/

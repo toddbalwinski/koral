@@ -16,6 +16,7 @@ Living notes for Koral. Read these before starting work; update them when you fi
 | [known-issues.md](known-issues.md)           | Know the limits, risks, unverified areas, and open decisions                                                  |
 | [privacy.md](privacy.md)                     | What student data is kept, for how long, and how it is deleted                                                |
 | [qa-evidence.md](qa-evidence.md)             | Find the evidence for each proposal user story, the open defects, and the manual checklist                    |
+| [report-evidence.md](report-evidence.md)     | Evidence for the technical report's Software Engineering Practice section (2026-12-10)                        |
 | [deploy.md](deploy.md)                       | Deploy the site (Vercel or Netlify) and configure Supabase Auth for it                                        |
 | [perf-baseline.md](perf-baseline.md)         | Check frame rates per game before and after changing a scene (`npm run perf`)                                 |
 | [authoring-script.md](authoring-script.md)   | Run the timed teacher usability test (10-question game in under 5 minutes)                                    |
