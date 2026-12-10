@@ -75,9 +75,10 @@ Server grades answers (RPCs in supabase/migrations); scenes only emit `answer` e
 - Practice plays (`play_sessions.practice_ids`) are excluded from teacher results and leaderboards (`listPlaySessions` filters them; `{ practice: true }` returns only them, for the student profile).
 - Unit-test pure logic in `src/lib/*.test.ts`; mock `@/lib/supabase` when importing modules that use it.
 - Migrations can be checked locally against a throwaway Postgres with a stubbed `auth` schema (`auth.uid()`, `auth.users`, roles `anon`/`authenticated`).
-- Hosted Supabase: the `Deploy database` workflow runs `supabase db push` when migrations land on `main` (once the
-  `SUPABASE_DB_URL` secret is set). Until then apply them with `supabase db push` or the MCP `apply_migration` tool,
-  which record them in the history; SQL pasted in the editor doesn't. Note what's applied in `context/known-issues.md`.
+- Hosted Supabase: the `Deploy database` workflow runs `supabase db push` when migrations land on `main` (the
+  `SUPABASE_DB_URL` secret is set since 2026-12-10), so don't apply them by hand; check the run instead. If it fails,
+  apply with `supabase db push` or the MCP `apply_migration` tool, which record them in the history; SQL pasted in the
+  editor doesn't. Note what's applied in `context/known-issues.md`.
 - Edge functions live in `supabase/functions/` (Deno, not linted or type-checked by CI; run `npx deno check --node-modules-dir=none index.ts` in the function's folder and delete the `deno.lock` it leaves). `draft-questions` must call `claim_worksheet_draft()` before spending API credit, and gives it back with
   `release_worksheet_draft()` (service role only) when the call yields nothing.
 - Never put secrets in `VITE_*`. Any AI provider key belongs in a Supabase edge function secret: `draft-questions` uses
