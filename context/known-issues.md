@@ -54,10 +54,10 @@
 
 - CI covers unit tests, the database behavior tests, build, audit, and a browser smoke test against an in-memory
   Supabase (`npm run e2e`). Flows against the hosted project are still manual
-  (checklist in [qa-evidence.md](qa-evidence.md)). Migrations are applied by hand until the `SUPABASE_DB_URL`
-  secret turns on the Deploy database workflow, and no hosting is configured.
-- `main` is protected by a GitHub ruleset (pull request required with one approving review from someone other than
-  the author since 2026-12-10, stale approvals dismissed on push, all three CI jobs must pass, the branch must be
+  (checklist in [qa-evidence.md](qa-evidence.md)). Since 2026-12-10 migrations deploy automatically: the Deploy
+  database workflow runs `supabase db push` when they reach `main`. No website hosting is configured yet (#127).
+- `main` is protected by a GitHub ruleset (pull request required; one approving review from someone other than the
+  author was required on 2026-12-10 from 14:05 to 14:20 EST and is off again; stale approvals dismissed on push, all three CI jobs must pass, the branch must be
   up to date with `main`, no force pushes or deletions, empty bypass list). A stale branch fails with a misleading
   "Required status check ... is expected"; update it with `main` first. To land several PRs, merge them into one
   integration branch (merge, not rebase) so each original PR still shows as merged. Changing it is a repo-admin task: Settings -> Rules -> Rulesets -> Protect Main.

@@ -44,6 +44,13 @@ Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to t
   `ai_calls` lockdown (behaviors.sql). The upload screen asks for blank worksheets (free tiers may keep what they're
   sent).
 
+## Automatic database deploys - `db-deploy-on`
+
+- The `SUPABASE_DB_URL` repository secret is set (2026-12-10), so the Deploy database workflow now runs
+  `supabase db push` whenever migrations reach `main`. Its first run, started by hand, connected through the Session
+  pooler and found the hosted history already matching the repo ("Remote database is up to date").
+- `deploy.md`, `known-issues.md`, `report-evidence.md` and `CLAUDE.md` updated.
+
 ## Teacher invites - `teacher-invites`
 
 - Fixes #128 (defect D1): a new account can no longer make itself a teacher. Choosing "I'm a teacher" asks for an
@@ -65,9 +72,8 @@ Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to t
 ## Required review - `evidence-dec10`
 
 - The "Protect Main" ruleset requires one approving review from someone other than the author, and a new push
-  dismisses stale approvals. It was turned on 2026-12-10 at 14:05 EST. It was turned off at 14:20 EST to merge #135
-  and #136 without review, and back on after #136 merged. Every PR merged so far, #135 and #136 included, had no
-  review.
+  dismisses stale approvals. It was turned on 2026-12-10 at 14:05 EST and turned off at 14:20 EST to merge without
+  review; it was still off when #137 and #138 merged. Every PR merged so far (#1-#138) had no review.
 - [report-evidence.md](report-evidence.md) records the change, the merges of #126, #133, #134 and #135 (D9), and
   the design plan for the teacher-role risk on #128.
 
