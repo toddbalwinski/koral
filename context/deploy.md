@@ -35,9 +35,12 @@ variables; the same Supabase URL configuration. `public/_redirects` and `public/
 
 Site deploys don't touch the database. The **Deploy database** workflow (`.github/workflows/deploy-db.yml`) runs
 `supabase db push` whenever migrations land on `main`, so only new ones run and each is recorded in the hosted
-history. To turn it on, add the repository secret `SUPABASE_DB_URL` (Settings -> Secrets and variables -> Actions):
-the connection string from Supabase -> Connect -> Session pooler, with the database password filled in. Until then
-it skips itself, and migrations are applied by hand with `supabase db push`.
+history. **On since 2026-12-10**: the repository secret `SUPABASE_DB_URL` (Settings -> Secrets and variables ->
+Actions) holds the Session pooler connection string (Supabase -> Connect -> Session pooler, user
+`postgres.<project-ref>`, host `aws-0-<region>.pooler.supabase.com:5432`, database password filled in). The direct
+`db.<ref>.supabase.co` address is IPv6-only and GitHub's runners can't reach it. The first run (started by hand,
+2026-12-10) connected and reported "Remote database is up to date." Without the secret the workflow skips itself.
+To re-run it: `gh workflow run deploy-db.yml --ref main`. If the database password is reset, update the secret.
 
 It refuses to run while the hosted history has a migration the repo doesn't (none today: the stray
 `20261203000002_puffer_launch_template` record was removed on 2026-12-06, and Puffer Launch's migration is now

@@ -103,10 +103,11 @@ the repo, so we don't claim one.
 
 1. Branch, then PR. CI runs three jobs. The ruleset requires all three to pass, with the branch up to date.
 2. Merge to `main`.
-3. **Database**: the `Deploy database` workflow (`.github/workflows/deploy-db.yml`) runs on pushes to `main` that
-   touch `supabase/migrations/`. It would run `supabase db push`, but the `SUPABASE_DB_URL` repository secret is not
-   set. Its 10 runs so far all "succeeded" by exiting early, so **migrations are still applied by hand**. That is
-   done with the Supabase MCP tool or the CLI, and each one is recorded under its repo version (known-issues).
+3. **Database**: the `Deploy database` workflow (`.github/workflows/deploy-db.yml`) runs `supabase db push` on pushes
+   to `main` that touch `supabase/migrations/`. **Automatic since 2026-12-10**, when the `SUPABASE_DB_URL` repository
+   secret was set. Its first real run (started by hand that day) connected through the Session pooler and reported
+   "Remote database is up to date." Before that, its 10 runs had all "succeeded" by exiting early, and migrations
+   were applied by hand with the Supabase MCP tool or the CLI, each recorded under its repo version (known-issues).
 4. **Edge function**: deployed by hand (`supabase functions deploy draft-questions` or the MCP tool). The function
    is `draft-questions`, at v4 on 2026-12-10.
 5. **Website**: not hosted yet (below).
@@ -147,7 +148,7 @@ the live-site checks (D4) can't be done.
   - **Database migrations and behavior tests**: Postgres service; every migration from empty, then
     `supabase/tests/behaviors.sql` and `concurrency.sh`. It then runs `npm run types:gen` and fails if
     `src/lib/database.types.ts` differs from the migrations (generated-types check, #85).
-- `deploy-db.yml`: `supabase db push` on migration changes to `main`. Inactive until the secret is set (section 3).
+- `deploy-db.yml`: `supabase db push` on migration changes to `main`. Active since 2026-12-10 (section 3).
 
 **Required by "Protect Main":** all three CI jobs, with "strict" (the branch must be up to date with `main`). The
 smoke test was made required on 2026-12-02 (#78).

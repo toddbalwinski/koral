@@ -2,6 +2,13 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Automatic database deploys - `db-deploy-on`
+
+- The `SUPABASE_DB_URL` repository secret is set (2026-12-10), so the Deploy database workflow now runs
+  `supabase db push` whenever migrations reach `main`. Its first run, started by hand, connected through the Session
+  pooler and found the hosted history already matching the repo ("Remote database is up to date").
+- `deploy.md`, `known-issues.md`, `report-evidence.md` and `CLAUDE.md` updated.
+
 ## Required review - `evidence-dec10`
 
 - The "Protect Main" ruleset requires one approving review from someone other than the author, and a new push
