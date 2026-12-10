@@ -2,6 +2,15 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Required review - `evidence-dec10`
+
+- The "Protect Main" ruleset requires one approving review from someone other than the author, and a new push
+  dismisses stale approvals. It was turned on 2026-12-10 at 14:05 EST. It was turned off at 14:20 EST to merge #135
+  and #136 without review, and back on after #136 merged. Every PR merged so far, #135 and #136 included, had no
+  review.
+- [report-evidence.md](report-evidence.md) records the change, the merges of #126, #133, #134 and #135 (D9), and
+  the design plan for the teacher-role risk on #128.
+
 ## Bank picker closes after Add - `bank-picker-close`
 
 - The question-bank picker now closes once questions are added, from Koral's bank or from saved / shared questions
