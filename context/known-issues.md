@@ -14,8 +14,8 @@
 
 ## Unverified
 
-- Hosted project (checked 2026-12-06): every migration on `main` is applied, through
-  `20261207000001_finish_within_tries` (each applied with the MCP tool right after its PR merged;
+- Hosted project (checked 2026-12-10): every migration on `main` is applied, through
+  `20261207000002_puffer_launch_template` (recorded by hand on 2026-12-10; each applied with the MCP tool right after its PR merged;
   `20261206000006_question_bank_update` was too large for the tool, so its rows went in as three upsert batches and
   the version was recorded by hand: 1,049 rows, checksum identical to a local database built from the repo), and the
   history table records
@@ -27,8 +27,8 @@
   dashboard and student home after sign-in. `puffer-launch` has its migration as
   `20261207000002_puffer_launch_template` with `add value if not exists`, so applying it there only records it.
   `koral-purge-old-data` runs daily at
-  03:15 UTC; the functions' owner (`postgres`) may delete from `auth.users`; `draft-questions` v3 (PDF only, Sonnet 5.5)
-  is deployed and answers "not set up yet" until `ANTHROPIC_API_KEY` is set as a function secret. Not yet
+  03:15 UTC; the functions' owner (`postgres`) may delete from `auth.users`; `draft-questions` v4 (Gemini, else Claude;
+  deployed 2026-12-10) answers "not set up yet" until `GEMINI_API_KEY` (or `ANTHROPIC_API_KEY`) is set as a function secret. Not yet
   exercised there with real accounts: renaming/flagging, deleting a student's data, and a failed draft being
   given back.
 

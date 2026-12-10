@@ -1,7 +1,7 @@
 # Worksheet to questions (upgrade-plan chunk 6)
 
 Built in `worksheet-import`; **deployed** (2026-12-02): the `worksheet_drafts` migration is applied and
-`draft-questions` v3 is active on the hosted project. It answers "not set up yet" until a key is set as a
+`draft-questions` v4 (with the Gemini path, deployed 2026-12-10) is active on the hosted project. It answers "not set up yet" until a key is set as a
 function secret: `GEMINI_API_KEY` (Google Gemini, used when set) or `ANTHROPIC_API_KEY` (Claude). The Gemini path is
 in `demo-gemini` (not deployed yet). Who may be a teacher (P2) is still open; until then the daily limit is the only cap on
 API spend.

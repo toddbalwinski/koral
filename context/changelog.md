@@ -2,6 +2,14 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Report evidence - `report-evidence`
+
+- [report-evidence.md](report-evidence.md): the evidence for the technical report's Software Engineering Practice
+  section (review, issues, deployment, CI/CD, quality wins, maintainability, contributions, scope), collected
+  2026-12-10 from GitHub and the hosted project, with a full test run. It says plainly what didn't happen (no PR
+  reviews, no GitHub Issues before 2026-12-10, no hosting yet).
+- `.prettierignore` skips `.impeccable/audit/` (git-ignored local reports that failed `format:check` locally).
+
 ## Leaner Gemini drafts - `gemini-lean`
 
 - `draft-questions` asks Gemini for low thinking (`thinkingConfig.thinkingLevel: LOW`): cheaper and faster for
