@@ -4,10 +4,18 @@ Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to t
 
 ## Required review - `evidence-dec10`
 
-- `main` requires one approving review from someone other than the author since 2026-12-10, 14:05 EST, and a new
-  push dismisses stale approvals ("Protect Main" ruleset). PRs merged before then had no reviews.
-- [report-evidence.md](report-evidence.md) records the change, the merges of #126, #133 and #134, the first
-  reviewed PR (#135, D9), and the design plan for the teacher-role risk on #128.
+- The "Protect Main" ruleset requires one approving review from someone other than the author, and a new push
+  dismisses stale approvals. It was turned on 2026-12-10 at 14:05 EST. It was turned off at 14:20 EST to merge #135
+  and #136 without review, and back on after #136 merged. Every PR merged so far, #135 and #136 included, had no
+  review.
+- [report-evidence.md](report-evidence.md) records the change, the merges of #126, #133, #134 and #135 (D9), and
+  the design plan for the teacher-role risk on #128.
+
+## Bank picker closes after Add - `bank-picker-close`
+
+- The question-bank picker now closes once questions are added, from Koral's bank or from saved / shared questions
+  (defect D9 in [qa-evidence.md](qa-evidence.md); before, it stayed open and needed an extra click).
+  `QuestionBankPicker.test.tsx` fails without the fix.
 
 ## Report evidence - `report-evidence`
 

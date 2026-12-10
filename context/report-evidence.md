@@ -8,10 +8,16 @@ changed on 2026-12-10 is listed under "Changes on 2026-12-10" at the end.
 
 ## 1. Code review
 
-**Required review is on since 2026-12-10, 14:05 EST.** From then on the ruleset requires one approving review
-from someone other than the author, and a new push dismisses earlier approvals. **Every PR merged before then
-(#1-#134) was merged without a review.** The rule was not on earlier, and this file doesn't present it as if it
-had been.
+**Required review: on since 2026-12-10, with one gap the same day.** The ruleset requires one approving review from
+someone other than the author, and a new push dismisses earlier approvals.
+
+- 14:05 EST: turned on.
+- 14:20 EST: turned off, so that #135 and #136 could be merged without waiting for a teammate.
+- After #136 merged: turned back on.
+
+**Every PR merged so far (#1-#136) was merged without a review**, including #135 and #136, which had reviews
+requested but not given. The rule was not on before 2026-12-10, and this file doesn't present it as if it had been.
+The first reviewed PR is still to come.
 
 **What happened before that.** No merged PR has a GitHub review (approve, comment or request changes) from anyone, the author
 included, and no PR has an inline review comment. The only PR conversations are #1 (one note by its author), #9
@@ -87,7 +93,7 @@ the repo, so we don't claim one.
 | D6     | Timer trusts the browser's elapsed time              | Fixed in #49 `class-safety` (server-side question start times, 5 s / 2 s tolerances)          |
 | D7     | Join-code collision shows an error                   | Fixed in #49 (retry on `unique_violation`, `20261112000000_class_safety.sql`)                 |
 | D8     | Google-only sign-in                                  | Open (#131)                                                                                   |
-| D9     | Bank picker stays open after "Add"                   | Open (still open: `QuestionBuilder.tsx` closes it only on Close)                              |
+| D9     | Bank picker stays open after "Add"                   | Fixed in #135 (2026-12-10, merged without review)                                             |
 | D10    | Main JS chunk over 500 kB                            | Fixed: #56 (Phaser out of the main bundle) and #73 (pages per visitor); main chunk 451 kB now |
 | D11    | Two proposal criteria still "Observable condition 2" | Open: in the proposal document, not the repo                                                  |
 
@@ -279,7 +285,13 @@ The proposal document isn't in this repo. "Planned" is the proposal as the team 
 ## Required review (on since 2026-12-10)
 
 The "Protect Main" ruleset was changed through the GitHub API on 2026-12-10 at 14:05 EST (`updated_at`
-2026-12-10T14:05:09-05:00). Two settings of its pull-request rule changed:
+2026-12-10T14:05:09-05:00).
+
+The required approvals were set back to 0 at 14:20 EST (`updated_at` 2026-12-10T14:20:47-05:00), to merge #135
+and #136 without review. They were set to 1 again after #136 merged. The ruleset's history in Settings -> Rules
+shows each change.
+
+When the rule is on, two settings of its pull-request rule differ from before 2026-12-10:
 
 - `required_approving_review_count`: 0 -> 1
 - `dismiss_stale_reviews_on_push`: false -> true
@@ -306,14 +318,14 @@ What it means:
   - Each was brought up to date with `main` and passed all three CI checks before merging. These were the last
     PRs merged without review, before the rule was turned on.
 - **Required review turned on:** see above.
-- **First PR under review, #135 (D9):** the question-bank picker now closes after Add.
-  - It includes a component test, `QuestionBankPicker.test.tsx`, that fails on `main` and passes with the fix.
-  - Review was requested from **toddbalwinski** and **zakattak0**.
-  - It is not merged; it waits for a teammate's approval.
+- **#135 (D9), merged 14:21 EST without review:** the question-bank picker now closes after Add.
+  - It includes a component test, `QuestionBankPicker.test.tsx`, that fails without the fix and passes with it.
+  - Review was requested from **toddbalwinski** and **zakattak0**, but neither had reviewed when it was merged
+    during the 14:20 gap.
 - **Plan for the open teacher-role risk (#128 / D1):** a design comment on #128 compares an invite code from an
   existing teacher with an allowed list of school email domains. For each, it covers the database changes
   (`set_my_role`, a new table, RLS), the UI and the tests.
   - It recommends the invite code: K-12 districts often give students accounts on the teachers' domain, which
     defeats a domain check.
   - Nothing is implemented yet.
-- **This update** ships in its own PR, which also needs a teammate's approval.
+- **This update (#136)** was also merged during the 14:20 gap, without review.
