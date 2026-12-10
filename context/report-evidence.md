@@ -3,11 +3,17 @@
 Collected 2026-12-10 from GitHub (`gh`), the hosted Supabase project, and this folder. The counts below come from the
 repository, not from memory. Where something didn't happen, this file says so.
 
-Snapshot: 112 merged pull requests (#1-#125, 2026-10-21 to 2026-12-09); 100 by people, 12 by Dependabot.
+Snapshot: 112 merged pull requests (#1-#125, 2026-10-21 to 2026-12-09); 100 by people, 12 by Dependabot. What
+changed on 2026-12-10 is listed under "Changes on 2026-12-10" at the end.
 
 ## 1. Code review
 
-**What happened.** No merged PR has a GitHub review (approve, comment or request changes) from anyone, the author
+**Required review is on since 2026-12-10, 14:05 EST.** From then on the ruleset requires one approving review
+from someone other than the author, and a new push dismisses earlier approvals. **Every PR merged before then
+(#1-#134) was merged without a review.** The rule was not on earlier, and this file doesn't present it as if it
+had been.
+
+**What happened before that.** No merged PR has a GitHub review (approve, comment or request changes) from anyone, the author
 included, and no PR has an inline review comment. The only PR conversations are #1 (one note by its author), #9
 (a request to Copilot to resolve merge conflicts, which it did) and #74 (the author's notes on design-check fixes).
 So: **0 of 112 merged PRs had a review from someone other than the author.** We can't point to a review whose
@@ -20,7 +26,7 @@ integration branch (below).
 
 - **Protected `main`** (ruleset "Protect Main", since `srikar-docs-protected-main`, #8, 2026-10-21): every change
   arrives as a PR, the branch must be up to date with `main`, and all three CI jobs must pass. There are no force
-  pushes or deletions, and the bypass list is empty. The ruleset sets **0 required approvals**.
+  pushes or deletions, and the bypass list is empty. Until 2026-12-10 it required **0 approvals**.
 - **Integration branches**: open PRs from different people were merged into one branch and tested together before
   reaching `main`. Examples: #28 (dependency updates, platform plan, cosmetics shop #26), #82 (#80, #81, #69, #79),
   #87 (#83-#86). Each original PR still shows as merged.
@@ -40,7 +46,7 @@ integration branch (below).
   - 215 of the 383 commits in `main`'s history carry a `Co-Authored-By: Claude` trailer: 152 by Srikar, 57 by Todd
     and 6 by Zachary. The AI coding assistant wrote code under a person's direction; it is not a reviewer.
 
-**How to turn on required review** (not changed; the team decides): see the end of this file.
+**From 2026-12-10:** see "Required review" at the end of this file for the exact rule and the first PRs under it.
 
 ## 2. Issue tracking
 
@@ -270,17 +276,44 @@ The proposal document isn't in this repo. "Planned" is the proposal as the team 
 | `npm run test:db`      | Pass: 54 migrations from empty, "All database checks passed", concurrency check passed (fresh local Postgres)          |
 | `npm run e2e`          | Pass: 100 of 100 steps, no page errors                                                                                 |
 
-## Turning on required review (for the team to decide)
+## Required review (on since 2026-12-10)
 
-The ruleset currently has `required_approving_review_count: 0`. To require one approval: Settings -> Rules ->
-Rulesets -> Protect Main -> "Require a pull request before merging" -> Required approvals: 1. Optionally also turn on
-"Dismiss stale approvals when new commits are pushed" and "Require approval of the most recent reviewable push".
-What it changes:
+The "Protect Main" ruleset was changed through the GitHub API on 2026-12-10 at 14:05 EST (`updated_at`
+2026-12-10T14:05:09-05:00). Two settings of its pull-request rule changed:
 
-- An author can't approve their own PR, so every PR needs a teammate. With three people and most PRs by one
-  author, the other two become the bottleneck.
-- Dependabot PRs and integration-branch PRs need an approval too.
-- The bypass list is empty, so nobody, admins included, can skip it. Add a bypass only if the team wants an
-  emergency path.
-- It applies from the moment it's switched on. It doesn't change past PRs, and the report shouldn't present it as
-  if it had always been on.
+- `required_approving_review_count`: 0 -> 1
+- `dismiss_stale_reviews_on_push`: false -> true
+
+Everything else is unchanged:
+
+- the three required CI checks, with branches up to date with `main`
+- no force pushes and no deletions
+- an empty bypass list: nobody, admins included, can skip review
+
+What it means:
+
+- An author can't approve their own PR, so every PR needs a teammate's approval. That includes Dependabot PRs and
+  integration branches.
+- Most past PRs are by one author, so the other two teammates are now the reviewers.
+- It does not change past PRs.
+
+## Changes on 2026-12-10
+
+- **Merged:**
+  - #126: the hosted project synced, with the Puffer Launch migration recorded and `draft-questions` v4.
+  - #133: this file.
+  - #134: issues #127-#132 linked from the roadmap, known issues and the defect log.
+  - Each was brought up to date with `main` and passed all three CI checks before merging. These were the last
+    PRs merged without review, before the rule was turned on.
+- **Required review turned on:** see above.
+- **First PR under review, #135 (D9):** the question-bank picker now closes after Add.
+  - It includes a component test, `QuestionBankPicker.test.tsx`, that fails on `main` and passes with the fix.
+  - Review was requested from **toddbalwinski** and **zakattak0**.
+  - It is not merged; it waits for a teammate's approval.
+- **Plan for the open teacher-role risk (#128 / D1):** a design comment on #128 compares an invite code from an
+  existing teacher with an allowed list of school email domains. For each, it covers the database changes
+  (`set_my_role`, a new table, RLS), the UI and the tests.
+  - It recommends the invite code: K-12 districts often give students accounts on the teachers' domain, which
+    defeats a domain check.
+  - Nothing is implemented yet.
+- **This update** ships in its own PR, which also needs a teammate's approval.

@@ -2,6 +2,13 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Required review - `evidence-dec10`
+
+- `main` requires one approving review from someone other than the author since 2026-12-10, 14:05 EST, and a new
+  push dismisses stale approvals ("Protect Main" ruleset). PRs merged before then had no reviews.
+- [report-evidence.md](report-evidence.md) records the change, the merges of #126, #133 and #134, the first
+  reviewed PR (#135, D9), and the design plan for the teacher-role risk on #128.
+
 ## Report evidence - `report-evidence`
 
 - [report-evidence.md](report-evidence.md): the evidence for the technical report's Software Engineering Practice

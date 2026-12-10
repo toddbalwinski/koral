@@ -9,7 +9,8 @@ Server grades answers (RPCs in supabase/migrations); scenes only emit `answer` e
 
 - `main` is protected. Never push to it: create a branch, push it, and open a pull request. All three CI jobs
   (`Typecheck, lint, test, build`, `Database migrations and behavior tests` and `Browser smoke test`) are required
-  checks and must pass before merging.
+  checks and must pass before merging, and since 2026-12-10 a PR needs one approving review from a teammate (not the
+  author). Never approve or merge on a teammate's behalf; request their review.
 - Keep the PR small, fill in the template checklist, and update `context/` in the same PR.
 
 ## Commands
