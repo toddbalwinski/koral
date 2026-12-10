@@ -81,7 +81,7 @@ the repo, so we don't claim one.
 | D6     | Timer trusts the browser's elapsed time              | Fixed in #49 `class-safety` (server-side question start times, 5 s / 2 s tolerances)          |
 | D7     | Join-code collision shows an error                   | Fixed in #49 (retry on `unique_violation`, `20261112000000_class_safety.sql`)                 |
 | D8     | Google-only sign-in                                  | Open (#131)                                                                                   |
-| D9     | Bank picker stays open after "Add"                   | Open (still open: `QuestionBuilder.tsx` closes it only on Close)                              |
+| D9     | Bank picker stays open after "Add"                   | Fixed on branch `bank-picker-close` (2026-12-10), awaiting review                             |
 | D10    | Main JS chunk over 500 kB                            | Fixed: #56 (Phaser out of the main bundle) and #73 (pages per visitor); main chunk 451 kB now |
 | D11    | Two proposal criteria still "Observable condition 2" | Open: in the proposal document, not the repo                                                  |
 

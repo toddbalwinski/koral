@@ -2,6 +2,12 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Bank picker closes after Add - `bank-picker-close`
+
+- The question-bank picker now closes once questions are added, from Koral's bank or from saved / shared questions
+  (defect D9 in [qa-evidence.md](qa-evidence.md); before, it stayed open and needed an extra click).
+  `QuestionBankPicker.test.tsx` fails without the fix.
+
 ## Report evidence - `report-evidence`
 
 - [report-evidence.md](report-evidence.md): the evidence for the technical report's Software Engineering Practice

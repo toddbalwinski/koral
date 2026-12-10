@@ -114,7 +114,10 @@ export function QuestionBankPicker({
           key={source}
           source={source}
           initialGrade={initialGrade}
-          onAdd={onAddSaved}
+          onAdd={(questions) => {
+            onAddSaved(questions)
+            onClose()
+          }}
         />
       ) : (
         <>
@@ -246,7 +249,7 @@ export function QuestionBankPicker({
               disabled={selected.length === 0}
               onClick={() => {
                 onAdd(selected)
-                setPicked(new Set())
+                onClose()
               }}
             >
               Add {selected.length} {selected.length === 1 ? 'question' : 'questions'} to my set
