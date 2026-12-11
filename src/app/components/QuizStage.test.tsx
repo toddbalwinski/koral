@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AnswerResult, AnswerSubmission, PlayableQuestion } from '@/lib/types'
 
+vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 vi.mock('@/games/sound', () => ({ playSound: () => {} }))
 afterEach(() => {
   cleanup()
