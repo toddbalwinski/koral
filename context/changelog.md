@@ -2,6 +2,13 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Structure: the Students tab - `refactor-students-panel`
+
+- Structure only, no behaviour change. `StudentsPanel.tsx` (541 lines) is split into `RosterTable`, `RosterRow`,
+  `AssignmentsTable`, `NameEditor` and `SupportsEditor`, a `useRosterActions` hook (remove, delete data, flag name,
+  with their confirms and notices) and the pure `lib/gradebook.ts` (CSV rows). New tests: `gradebook.test.ts` and
+  `StudentsPanel.test.tsx`, which also pass against the old component.
+
 ## Structure: question-set validation - `refactor-question-set`
 
 - First structure-only refactor ([code-structure.md](code-structure.md) has the plan and numbers). `questionSet.ts`
