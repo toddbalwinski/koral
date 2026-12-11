@@ -7,24 +7,20 @@
 // teacher reviews them before saving; nothing here reaches students.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import {
-  DRAFT_LIMITS,
   draftInstructions,
   draftMaxTokens,
   draftRequest,
   draftSchema,
   layoutLost,
-  profileFor,
 } from '../_shared/drafting.ts'
 import { draftWithChain } from './chain.ts'
-import type { CallLog } from './chain.ts'
-import { configured, dailyCaps, PROVIDERS, providerChain } from './providers.ts'
-import type { ProviderId } from './providers.ts'
+import type { ChainResult } from './chain.ts'
+import { configured, dailyCaps, providerChain } from './providers.ts'
+import type { ChainEntry } from './providers.ts'
+import { readRequest } from './request.ts'
+import type { Body, DraftRequest } from './request.ts'
 import { MESSAGES } from './result.ts'
-
-const MAX_BYTES = 10 * 1024 * 1024
-const MAX_QUESTIONS = 30
-/** Less text than this and the PDF is probably a scan: only providers that read the PDF can help. */
-const MIN_TEXT = 80
+import { callLogger, callsToday } from './usage.ts'
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -38,14 +34,37 @@ function reply(body: unknown, status = 200) {
   })
 }
 
-type Body = {
-  file?: { data: string; mediaType: string }
-  /** The worksheet's text, read in the browser (for providers that only take text). */
-  text?: unknown
-  /** The game the questions are for (a template id); anything else means any game. */
-  template?: unknown
-  gradeLevel?: number
-  count?: number
+type Env = (name: string) => string | undefined
+
+/**
+ * The providers to try for this worksheet, or the error reply when none can: no key at all, or
+ * only text-only providers for a PDF without text (a scan).
+ */
+function chooseProviders(env: Env, request: DraftRequest): ChainEntry[] | Response {
+  const chain = providerChain(env, request.hasText, request.hasText && layoutLost(request.text))
+  if (chain.length > 0) return chain
+  if (configured(env).length === 0) {
+    console.error('draft-questions: no provider key is set (see providers.ts)')
+    return reply({ error: MESSAGES.notSetUp }, 503)
+  }
+  return reply({ error: MESSAGES.noText }, 422)
+}
+
+/** The draft for the browser, which turns it into questions with the same rules. */
+function draftReply(
+  result: Extract<ChainResult, { ok: true }>,
+  count: number,
+  leftToday: unknown,
+): Response {
+  const { reply: draft, entry } = result
+  return reply({
+    title: draft.title,
+    subject: draft.subject,
+    notes: draft.notes,
+    questions: draft.questions.slice(0, count),
+    provider: entry.provider.label,
+    leftToday,
+  })
 }
 
 Deno.serve(async (req) => {
@@ -65,37 +84,13 @@ Deno.serve(async (req) => {
   } catch {
     return reply({ error: 'That request could not be read.' }, 400)
   }
-  // Koral's grades (3-7) with room to grow; anything else would go into the prompt as written.
-  const gradeLevel = Number.isInteger(body.gradeLevel)
-    ? Math.min(Math.max(body.gradeLevel!, 1), 10)
-    : 4
-  const count = Math.min(Math.max(Number(body.count) || 10, 1), MAX_QUESTIONS)
-  const file = body.file
-  if (!file || typeof file.data !== 'string' || !file.data) {
-    return reply({ error: 'Add a worksheet PDF.' }, 400)
-  }
-  if (file.mediaType !== 'application/pdf') {
-    return reply({ error: 'Use a PDF.' }, 400)
-  }
-  if ((file.data.length * 3) / 4 > MAX_BYTES) {
-    return reply({ error: 'That file is too big. Keep it under 10 MB.' }, 400)
-  }
-  const text = typeof body.text === 'string' ? body.text.slice(0, DRAFT_LIMITS.text).trim() : ''
-  const hasText = text.length >= MIN_TEXT
-  const profile = profileFor(body.template)
-  const template = typeof body.template === 'string' ? body.template.slice(0, 40) : null
+  const request = readRequest(body)
+  if ('error' in request) return reply(request, 400)
 
   // Before the claim, so a missing secret doesn't use up a teacher's daily allowance.
-  const env = (name: string) => Deno.env.get(name)
-  const chain = providerChain(env, hasText, hasText && layoutLost(text))
-  if (chain.length === 0) {
-    if (configured(env).length === 0) {
-      console.error('draft-questions: no provider key is set (see providers.ts)')
-      return reply({ error: MESSAGES.notSetUp }, 503)
-    }
-    // Only text-only providers have keys, and this PDF has no text (a scan).
-    return reply({ error: MESSAGES.noText }, 422)
-  }
+  const env: Env = (name) => Deno.env.get(name)
+  const chain = chooseProviders(env, request)
+  if (chain instanceof Response) return chain
 
   // Teachers only, one draft at a time, and hourly, daily and site-wide limits (SQL); a limit is
   // SQLSTATE KR429, answered as 429 so the app can say "try again later" rather than "not allowed".
@@ -117,53 +112,20 @@ Deno.serve(async (req) => {
     return reply(body, status)
   }
 
-  // Today's calls per provider (UTC), for the daily caps.
-  const usedToday: Partial<Record<ProviderId, number>> = {}
-  const since = new Date()
-  since.setUTCHours(0, 0, 0, 0)
-  const { data: today, error: todayError } = await admin
-    .from('ai_calls')
-    .select('provider')
-    .gte('created_at', since.toISOString())
-    .neq('outcome', 'not-set-up')
-    .limit(20_000)
-  if (todayError) console.error("draft-questions: could not count today's calls", todayError)
-  for (const row of (today ?? []) as { provider: string }[]) {
-    if (Object.hasOwn(PROVIDERS, row.provider)) {
-      const id = row.provider as ProviderId
-      usedToday[id] = (usedToday[id] ?? 0) + 1
-    }
-  }
-
+  const { count, hasText, profile } = request
   const result = await draftWithChain({
     chain,
     caps: dailyCaps(env('DRAFT_DAILY_CAPS')),
-    usedToday,
+    usedToday: await callsToday(admin),
     input: {
-      system: draftInstructions(profile, gradeLevel, count),
+      system: draftInstructions(profile, request.gradeLevel, count),
       pdfRequest: draftRequest(count),
-      textRequest: hasText ? draftRequest(count, text) : '',
-      pdfBase64: file.data,
+      textRequest: hasText ? draftRequest(count, request.text) : '',
+      pdfBase64: request.pdfBase64,
       schema: draftSchema(profile),
       maxTokens: draftMaxTokens(count),
     },
-    async log(call: CallLog) {
-      if (call.outcome !== 'ok') {
-        console.error('draft-questions:', call.provider, call.model, call.outcome, call.detail)
-      }
-      const { error } = await admin.from('ai_calls').insert({
-        provider: call.provider,
-        model: call.model,
-        template,
-        outcome: call.outcome,
-        http_status: call.httpStatus,
-        duration_ms: call.durationMs,
-        questions: call.questions,
-        input_tokens: call.inputTokens,
-        output_tokens: call.outputTokens,
-      })
-      if (error) console.error('draft-questions: could not log the call', error)
-    },
+    log: callLogger(admin, request.template),
   })
 
   if (!result.ok) return giveBack({ error: result.error }, result.status)
@@ -171,13 +133,5 @@ Deno.serve(async (req) => {
   const finished = await admin.rpc('finish_worksheet_draft', { teacher: teacherId })
   if (finished.error)
     console.error('draft-questions: could not mark the draft finished', finished.error)
-  const { reply: draft, entry } = result
-  return reply({
-    title: draft.title,
-    subject: draft.subject,
-    notes: draft.notes,
-    questions: draft.questions.slice(0, count),
-    provider: entry.provider.label,
-    leftToday: claim.data,
-  })
+  return draftReply(result, count, claim.data)
 })
