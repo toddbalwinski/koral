@@ -10,6 +10,20 @@ Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to t
   functions in `lib/studentPlays.ts`. All four `data-tour` targets (greeting, review, games, coins) are on the same
   elements. New tests: `studentPlays.test.ts`, `PlayCard.test.tsx`.
 
+## Structure: the Students tab - `refactor-students-panel`
+
+- Structure only, no behaviour change. `StudentsPanel.tsx` (541 lines) is split into `RosterTable`, `RosterRow`,
+  `AssignmentsTable`, `NameEditor` and `SupportsEditor`, a `useRosterActions` hook (remove, delete data, flag name,
+  with their confirms and notices) and the pure `lib/gradebook.ts` (CSV rows). New tests: `gradebook.test.ts` and
+  `StudentsPanel.test.tsx`, which also pass against the old component.
+
+## Structure: question-set validation - `refactor-question-set`
+
+- First structure-only refactor ([code-structure.md](code-structure.md) has the plan and numbers). `questionSet.ts`
+  is split into `questionLimits.ts`, `questionChecks.ts` (one small checker per concern) and the parsing it keeps;
+  it re-exports the rest, so no importer changed. No behaviour change: every existing test passes unchanged, and
+  `questionChecks.test.ts` covers the shared row check.
+
 ## AI worksheet drafts for each game, several providers - `ai-worksheet-drafts`
 
 - **Questions written for the game:** the worksheet import asks which game the questions are for (default: the game
