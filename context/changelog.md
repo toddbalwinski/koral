@@ -1,6 +1,6 @@
 # Changelog
 
-Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
+Newest first. Work from 2026-10-13 to 2026-12-11; branch names link entries to their PRs.
 
 ## Actions budget audit and hardening - `ci-budget`
 

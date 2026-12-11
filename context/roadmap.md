@@ -6,7 +6,7 @@ Update this when you finish or reprioritize; move finished work into [changelog.
 For the longer-term direction (grades 3-10, schools, content v2) and its phases, see
 [platform-plan.md](archive/platform-plan.md). Its Phase 0 items (P1-P5) belong in "Now".
 
-## Next up (2026-12-06)
+## Next up (2026-12-11)
 
 Open work is also tracked as GitHub issues (since 2026-12-10): [#127](https://github.com/uva-cs4971-f26/orange-09/issues/127), [#128](https://github.com/uva-cs4971-f26/orange-09/issues/128), [#129](https://github.com/uva-cs4971-f26/orange-09/issues/129), [#130](https://github.com/uva-cs4971-f26/orange-09/issues/130), [#131](https://github.com/uva-cs4971-f26/orange-09/issues/131), [#132](https://github.com/uva-cs4971-f26/orange-09/issues/132).
 
@@ -20,7 +20,8 @@ done. In order:
 - [ ] **Live click-through** (item 1): seed the "ting" class (`supabase/seed/fake-class.sql`), walk every screen
       on the hosted project, check `client_errors`, record results in [qa-evidence.md](qa-evidence.md), then
       `fake-class-remove.sql`.
-- [ ] **P2, who may be a teacher** (item 3, [#128](https://github.com/uva-cs4971-f26/orange-09/issues/128)), then the worksheet prompt eval (upgrade-plan 6.7, [#130](https://github.com/uva-cs4971-f26/orange-09/issues/130)).
+- [x] **P2, who may be a teacher** ([#128](https://github.com/uva-cs4971-f26/orange-09/issues/128)): one-time teacher invite codes (#137).
+- [ ] Worksheet prompt eval (upgrade-plan 6.7, [#130](https://github.com/uva-cs4971-f26/orange-09/issues/130)).
 - [ ] **Hosting** (item 2, [#127](https://github.com/uva-cs4971-f26/orange-09/issues/127)): Vercel per [deploy.md](deploy.md); waiting on org authorization (asked course staff 2026-12-10).
 - [ ] **Games and UI:** upgrade-plan chunks 7 (stages, twists, power-ups, Reef Defense) and 8 (screenshot audit,
       student home and end screen, builder split, mobile pass).
@@ -35,8 +36,7 @@ done. In order:
 2. **Hosting** (#41): the repo is ready (`vercel.json`, Netlify `_redirects`/`_headers`, security headers);
    follow [deploy.md](deploy.md) to create the project, set the two `VITE_*` variables, and add the URL to
    Supabase Auth. Needs a team account, so it's a manual step.
-3. **P2, who may be a teacher** (platform-plan): deferred by the team; needs a decision (invite code, email domain,
-   or admin approval). Until then any account can become a teacher and read the bank's answer keys.
+3. ~~**P2, who may be a teacher**~~: done with one-time teacher invite codes (#137, closes #128).
 
 ## Next (a week or less each)
 

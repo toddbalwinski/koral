@@ -59,9 +59,9 @@
   (checklist in [qa-evidence.md](qa-evidence.md)). Since 2026-12-10 migrations deploy automatically: the Deploy
   database workflow runs `supabase db push` when they reach `main`. No website hosting is configured yet (#127).
 - `main` is protected by a GitHub ruleset (pull request required; one approving review from someone other than the
-  author was required on 2026-12-10 from 14:05 to 14:20 EST and is off again; stale approvals dismissed on push, all three CI jobs must pass, the branch must be
-  up to date with `main`, no force pushes or deletions, empty bypass list). A stale branch fails with a misleading
-  "Required status check ... is expected"; update it with `main` first. To land several PRs, merge them into one
+  author was required on 2026-12-10 from 14:05 to 14:20 EST and is off again (0 required); stale approvals dismissed
+  on push; the `CI checks` job must pass (three jobs and "branch must be up to date" until 2026-12-11); no force
+  pushes or deletions; empty bypass list). To land several PRs, merge them into one
   integration branch (merge, not rebase) so each original PR still shows as merged. Changing it is a repo-admin task: Settings -> Rules -> Rulesets -> Protect Main.
 
 ## Open bugs and risks (see archive/platform-plan.md, Phase 0)
@@ -202,6 +202,9 @@ Changes:
 - Team rules: in `CLAUDE.md` (Commands).
 - Deploys use no Actions minutes: the database deploy is about 1 minute per migration merge; the site builds on
   Vercel.
+
+- Open Dependabot PRs (#119-#122, #140) closed 2026-12-11 rather than spending a CI run each; the monthly grouped
+  PR brings the updates back.
 
 Still open:
 

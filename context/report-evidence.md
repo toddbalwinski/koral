@@ -33,7 +33,7 @@ integration branch (below).
 
 - **Protected `main`** (ruleset "Protect Main", since `srikar-docs-protected-main`, #8, 2026-10-21): every change
   arrives as a PR, the branch must be up to date with `main`, and all three CI jobs must pass. There are no force
-  pushes or deletions, and the bypass list is empty. Until 2026-12-10 it required **0 approvals**.
+  pushes or deletions, and the bypass list is empty. It requires **0 approvals** (1 only from 14:05 to 14:20 EST on 2026-12-10).
 - **Integration branches**: open PRs from different people were merged into one branch and tested together before
   reaching `main`. Examples: #28 (dependency updates, platform plan, cosmetics shop #26), #82 (#80, #81, #69, #79),
   #87 (#83-#86). Each original PR still shows as merged.

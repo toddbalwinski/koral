@@ -1,6 +1,6 @@
 # Status
 
-What the product does today: `main` as of 2026-12-06 (through PR #103). Which migrations are applied to the hosted
+What the product does today: `main` as of 2026-12-11 (through PR #157). Which migrations are applied to the hosted
 project is tracked in [known-issues.md](known-issues.md) (Unverified). For how it was built see
 [changelog.md](changelog.md); for what is missing see [roadmap.md](roadmap.md) and [known-issues.md](known-issues.md).
 
