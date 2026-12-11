@@ -132,6 +132,7 @@ export function GamesPanel({
           contentId={editing.game.content_id}
           questionSet={editing.questionSet}
           labels={editing.game.labels}
+          template={editing.game.template}
           onCancel={() => setEditing(null)}
           onSaved={closeAndRefresh}
         />

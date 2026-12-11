@@ -97,7 +97,7 @@ export const GAME_TEMPLATES: Record<GameTemplateId, GameTemplateInfo> = {
     howToPlay:
       'Pull the puffer back and let go: pull harder to fly farther, lower to fly higher. Or tap an answer, or aim with ← → and press Space.',
     scoring: 'correct',
-    worksWith: 'Multiple choice, true/false, fill in the blank (word bank)',
+    worksWith: 'Multiple choice, true/false, fill in the blank, typed word or number',
   },
   quiz: {
     id: 'quiz',

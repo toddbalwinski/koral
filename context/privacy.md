@@ -18,10 +18,12 @@ still needs to review it, and parental consent is still an open question.
 No third-party analytics, ads or font servers: fonts are bundled, and the Content-Security-Policy allows only the
 app itself and Supabase.
 
-Worksheet import sends the teacher's PDF from the `draft-questions` edge function (never the browser) to one AI
-provider: Google Gemini when `GEMINI_API_KEY` is set, otherwise Anthropic (Claude). Nothing is stored by Koral, and
-no student data is sent, but a worksheet itself can contain names: use a paid-tier Gemini key (on Google's free
-tier, prompts may be used to improve its products). See [worksheet-import.md](worksheet-import.md).
+Worksheet import sends the teacher's PDF and its text from the `draft-questions` edge function (never the browser)
+to the first AI provider that answers: Google Gemini, Groq, OpenRouter, Cerebras or Anthropic (Claude), whichever
+have keys. Nothing is stored by Koral and no student data is sent, but a worksheet itself could contain names, and
+free tiers may use what they're sent to improve their products: the upload screen asks for blank worksheets, and
+student-identifying material belongs only on paid tiers. The `ai_calls` log (provider, model, outcome, timing,
+token counts; no teacher id, no worksheet text) is purged after 180 days. See [worksheet-import.md](worksheet-import.md).
 
 ## How long
 

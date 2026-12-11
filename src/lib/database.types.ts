@@ -5,6 +5,49 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      ai_calls: {
+        Row: {
+          created_at: string
+          duration_ms: number
+          http_status: number | null
+          id: number
+          input_tokens: number | null
+          model: string
+          outcome: string
+          output_tokens: number | null
+          provider: string
+          questions: number | null
+          template: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          duration_ms: number
+          http_status?: number | null
+          id?: never
+          input_tokens?: number | null
+          model: string
+          outcome: string
+          output_tokens?: number | null
+          provider: string
+          questions?: number | null
+          template?: string | null
+        }
+        Update: {
+          created_at?: string
+          duration_ms?: number
+          http_status?: number | null
+          id?: never
+          input_tokens?: number | null
+          model?: string
+          outcome?: string
+          output_tokens?: number | null
+          provider?: string
+          questions?: number | null
+          template?: string | null
+        }
+        Relationships: []
+      }
       class_members: {
         Row: {
           class_id: string
@@ -1169,6 +1212,7 @@ export type Database = {
           id: string
           question: NonNullable<Json>
           shared: boolean
+          source: string
           subject: string | null
           tags: string[]
           teacher_id: string
@@ -1180,6 +1224,7 @@ export type Database = {
           id?: string
           question: NonNullable<Json>
           shared?: boolean
+          source?: string
           subject?: string | null
           tags?: string[]
           teacher_id?: string
@@ -1190,6 +1235,7 @@ export type Database = {
           id?: string
           question?: NonNullable<Json>
           shared?: boolean
+          source?: string
           subject?: string | null
           tags?: string[]
           teacher_id?: string

@@ -16,6 +16,7 @@ import { cosmeticLook } from '@/lib/cosmetics'
 import { fishSwimMs } from '@/games/shared/twists'
 import { QuestionScene } from '@/games/shared/QuestionScene'
 import type { Choice } from '@/games/shared/QuestionScene'
+import { fitLabel } from '@/games/shared/fitLabel'
 import type { AnswerResult, PlayableQuestion } from '@/lib/types'
 
 /** The prompt panel (its shadow is painted into the background). */
@@ -108,7 +109,9 @@ export class FishCatchScene extends QuestionScene<Fish> {
         color: '#062c55',
       })
       .setOrigin(0.5)
-    if (text.width > 110) text.setScale(110 / text.width)
+    // Between the tail and the eye; two lines when that reads bigger (fitLabel).
+    // The eye is on the left or right (fish swim both ways): keep clear of it either side.
+    fitLabel(text, { width: 88, height: 60 })
     const fromLeft = index % 2 === 0
     const shape = this.add.container(0, 0, [tail, dorsal, body, shade, ...eye])
     if (!fromLeft) shape.setScale(-1, 1) // face left

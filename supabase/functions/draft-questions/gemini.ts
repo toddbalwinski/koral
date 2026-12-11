@@ -2,20 +2,24 @@
 // JSON schema for the answer. No Deno-only APIs, so it can be tested with a stand-in fetch.
 // API: https://ai.google.dev/api/generate-content (v1beta models.generateContent).
 
-/** The default model: Google's alias for its current Flash model, so a model retirement doesn't
- * break drafting (Google emails two weeks before the model behind it changes). Pin one with the
- * GEMINI_MODEL secret, e.g. gemini-3.8-flash. */
-export const DEFAULT_GEMINI_MODEL = 'gemini-flash-latest'
+/**
+ * The default model (GEMINI_MODEL to change it): Google's fastest, most cost-effective stable model.
+ * Measured on real grade 5 worksheets (2026-12-10): 3-8 s, correct answers, and it reads stacked
+ * fractions from the PDF faithfully; gemini-flash-latest took 20-66 s and was often overloaded.
+ */
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite'
 
-/** What the teacher sees for each kind of failure (the same words the Claude path uses). */
-export const MESSAGES = {
-  busy: 'The question writer is busy. Try again in a minute.',
-  notSetUp: 'Drafting from worksheets is not set up yet.',
-  badPdf: "We couldn't open this PDF. Try another file.",
-  unreadable: "We couldn't read this worksheet. Try another PDF.",
-  incomplete: 'The draft came back incomplete. Try fewer questions.',
-  unreachable: "We couldn't reach the question writer. Try again in a minute.",
-} as const
+/**
+ * Tried when the main model is overloaded (GEMINI_FALLBACK_MODEL; "" turns it off): Google's alias
+ * for its current Flash model (slower, but a different model with its own capacity).
+ */
+export const DEFAULT_GEMINI_FALLBACK = 'gemini-flash-latest'
+
+import { count, fail, MESSAGES } from './result.ts'
+import type { DraftResult } from './result.ts'
+
+export { MESSAGES }
+export type { DraftResult }
 
 export type DraftRequest = {
   apiKey: string
@@ -31,13 +35,16 @@ export type DraftRequest = {
   maxOutputTokens: number
   /** Total time allowed, retry included (the edge function is stopped after about 150 s). */
   budgetMs?: number
+  /** Retry once after a rate limit. Off when another provider can take over at once. */
+  retryRateLimit?: boolean
+  /**
+   * A lighter model for the retry after "high demand" (503) or another server error, instead of
+   * waiting on the same busy model (Google's free Flash model is often overloaded).
+   */
+  fallbackModel?: string
   fetchFn?: typeof fetch
   sleep?: (ms: number) => Promise<void>
 }
-
-export type DraftResult =
-  | { ok: true; text: string; usage: unknown }
-  | { ok: false; status: number; error: string; detail: string }
 
 /** Finish reasons that mean the model wouldn't (or mustn't) write this answer. */
 const BLOCKED = new Set([
@@ -56,11 +63,7 @@ type GeminiResponse = {
     finishReason?: string
     content?: { parts?: { text?: string; thought?: boolean }[] }
   }[]
-  usageMetadata?: unknown
-}
-
-function fail(status: number, error: string, detail: string): DraftResult {
-  return { ok: false, status, error, detail }
+  usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number }
 }
 
 /** The request body, kept separate so it can be checked in tests. */
@@ -109,7 +112,10 @@ export function geminiError(status: number, raw: string): DraftResult {
 
 /** Reads a successful generateContent response into the JSON text, or why there isn't one. */
 export function geminiAnswer(data: GeminiResponse): DraftResult {
-  const usage = data.usageMetadata ?? null
+  const tokens = {
+    input: count(data.usageMetadata?.promptTokenCount),
+    output: count(data.usageMetadata?.candidatesTokenCount),
+  }
   const blocked = data.promptFeedback?.blockReason
   if (blocked) return fail(422, MESSAGES.unreadable, `Gemini blocked the prompt: ${blocked}`)
   const candidate = data.candidates?.[0]
@@ -123,7 +129,7 @@ export function geminiAnswer(data: GeminiResponse): DraftResult {
     .map((part) => part.text)
     .join('')
   if (!text) return fail(502, MESSAGES.incomplete, `Gemini returned no text (${reason})`)
-  return { ok: true, text, usage }
+  return { ok: true, text, tokens }
 }
 
 /**
@@ -134,7 +140,9 @@ export async function draftWithGemini(req: DraftRequest): Promise<DraftResult> {
   const fetchFn = req.fetchFn ?? fetch
   const sleep = req.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)))
   const deadline = Date.now() + (req.budgetMs ?? 110_000)
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(req.model)}:generateContent`
+  const urlFor = (model: string) =>
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`
+  let url = urlFor(req.model)
   const body = JSON.stringify(geminiBody(req))
   let last: DraftResult = fail(502, MESSAGES.unreachable, 'Gemini was not called')
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -155,8 +163,12 @@ export async function draftWithGemini(req: DraftRequest): Promise<DraftResult> {
     if (!res.ok) {
       last = geminiError(res.status, await res.text())
       // Worth one more try: busy or a server-side hiccup. Not a bad key or a bad file.
-      if (res.status === 429 || res.status >= 500) {
-        await sleep(1000)
+      if ((res.status === 429 && req.retryRateLimit !== false) || res.status >= 500) {
+        if (res.status >= 500 && req.fallbackModel && req.fallbackModel !== req.model) {
+          url = urlFor(req.fallbackModel)
+        } else {
+          await sleep(1000)
+        }
         continue
       }
       return last

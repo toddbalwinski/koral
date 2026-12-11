@@ -22,6 +22,7 @@ import { cosmeticLook } from '@/lib/cosmetics'
 import { stageOf, TARGET_SWAY } from '@/games/shared/twists'
 import { QuestionScene } from '@/games/shared/QuestionScene'
 import type { Choice } from '@/games/shared/QuestionScene'
+import { fitLabel } from '@/games/shared/fitLabel'
 import type { AnswerResult, PlayableQuestion } from '@/lib/types'
 
 /** The prompt panel (its shadow is painted into the background). */
@@ -335,8 +336,11 @@ export class TargetShootScene extends QuestionScene<Target> {
         color: '#062c55',
       })
       .setOrigin(0.5)
-    const maxTextWidth = r * 0.95
-    if (text.width > maxTextWidth) text.setScale(maxTextWidth / text.width)
+    // Inside the white ring (r * 0.82): wide through the middle, or narrower and taller.
+    fitLabel(text, [
+      { width: r * 1.45, height: r * 0.66 },
+      { width: r * 1.2, height: r },
+    ])
 
     const stick = this.add
       .image(0, r - 8, artKey('stick'))

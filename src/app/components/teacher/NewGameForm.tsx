@@ -204,6 +204,7 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
           primaryLabel="Done"
           onPrimary={() => setBuilderOpen(false)}
           onClose={() => setBuilderOpen(false)}
+          template={template}
         />
       )}
 

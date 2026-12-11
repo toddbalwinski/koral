@@ -28,7 +28,11 @@
   `20261207000002_puffer_launch_template` with `add value if not exists`, so applying it there only records it.
   `koral-purge-old-data` runs daily at
   03:15 UTC; the functions' owner (`postgres`) may delete from `auth.users`; `draft-questions` v4 (Gemini, else Claude;
-  deployed 2026-12-10) answers "not set up yet" until `GEMINI_API_KEY` (or `ANTHROPIC_API_KEY`) is set as a function secret. Not yet
+  deployed 2026-12-10) answers "not set up yet" until `GEMINI_API_KEY` (or `ANTHROPIC_API_KEY`) is set as a function secret.
+  The multi-provider draft-questions (`ai-worksheet-drafts`) is not deployed yet: its migration
+  `20261210000001_ai_drafts` is applied by the Deploy database workflow on merge, and only then deploy the function
+  (it logs to `ai_calls`). Gemini and Groq were tested with real keys from a laptop
+  ([worksheet-import.md](worksheet-import.md)). Not yet
   exercised there with real accounts: renaming/flagging, deleting a student's data, and a failed draft being
   given back.
 
@@ -66,7 +70,10 @@
   three hosted teacher accounts (the team) kept the role. The first teacher on a fresh project is made by hand
   ([deploy.md](deploy.md)).
 - **The worksheet tool spends API credit**: any teacher account gets 20 drafts a day. Since `teacher-invites`, only
-  invited accounts are teachers.
+  invited accounts are teachers. Free providers go first and per-provider daily caps (`DRAFT_DAILY_CAPS`) keep each
+  under its free quota; `ai_calls` shows what was used.
+- **Free AI tiers may train on what they're sent.** The upload screen asks for blank worksheets; student-identifying
+  material needs a paid tier ([privacy.md](privacy.md)).
 - ~~**Grades are fixed at 3-5**~~ fixed in `grades-6-7` (#99): classes, the bank and saved questions accept 3-7
   (`GRADE_LEVELS`; checked 2026-12-07, no 3-5 limit left in code or the latest constraints).
 

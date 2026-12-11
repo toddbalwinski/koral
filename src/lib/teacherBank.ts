@@ -45,14 +45,22 @@ export async function listSavedQuestions(): Promise<SavedQuestion[]> {
   })
 }
 
+/** Where a saved question came from: written by a teacher, or drafted by AI from a worksheet. */
+export type QuestionSource = 'teacher' | 'ai'
+
 /** Saves a copy of a question to the teacher's bank, labelled like the set it came from. */
 export async function saveToBank(
   question: Question,
-  { gradeLevel, subject, tags }: Labels & { gradeLevel: GradeLevel },
+  {
+    gradeLevel,
+    subject,
+    tags,
+    source = 'teacher',
+  }: Labels & { gradeLevel: GradeLevel; source?: QuestionSource },
 ): Promise<void> {
   const { error } = await supabase
     .from('teacher_questions')
-    .insert({ question, grade_level: gradeLevel, subject, tags })
+    .insert({ question, grade_level: gradeLevel, subject, tags, source })
   if (error) throw error
 }
 

@@ -38,6 +38,10 @@
   font-size: 14px;
 }
 
+.import-summary .button-row {
+  margin-top: 12px;
+}
+
 .bank-filters {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));

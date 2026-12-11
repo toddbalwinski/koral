@@ -30,21 +30,38 @@ const cosmetics: EquippedCosmetics = Object.fromEntries(
 // it skips the demo unless tutorial=1 asks for it.
 if (params.get('tutorial') !== '1') localStorage.setItem('koral.tutorial.puffer-launch', '1')
 
-const questionSet: PlayableQuestionSet = {
+// window.__questionSet (set before load, e.g. by Playwright): play that set instead, to check real
+// questions (such as worksheet drafts) in every game.
+const injected = (window as unknown as { __questionSet?: PlayableQuestionSet }).__questionSet
+const builtIn: PlayableQuestionSet = {
   version: 1,
   title: 'Perf',
   gradeLevel: 4,
   questions: Array.from({ length: 10 }, (_, i) => ({
     id: `q${i}`,
-    prompt: `What is ${i + 3} x ${i + 4}?`,
-    choices: [
-      `${(i + 3) * (i + 4)}`,
-      `${(i + 3) * (i + 4) + 2}`,
-      `${(i + 3) * (i + 4) - 3}`,
-      `${(i + 3) * (i + 5)}`,
-    ],
+    // long=1: long answers that start the same (worksheet drafts like these), to check labels fit.
+    ...(params.get('long') === '1'
+      ? {
+          prompt: `Which shows ${i + 3} × ${i + 14} with the distributive property?`,
+          choices: [
+            `(${i + 3} × 10) + (${i + 3} × ${i + 4})`,
+            `(${i + 3} × 10) + (${i + 3} × ${i + 14})`,
+            `(${i + 3} + 10) × (${i + 3} + ${i + 4})`,
+            `${i + 3} × ${i + 104}`,
+          ],
+        }
+      : {
+          prompt: `What is ${i + 3} x ${i + 4}?`,
+          choices: [
+            `${(i + 3) * (i + 4)}`,
+            `${(i + 3) * (i + 4) + 2}`,
+            `${(i + 3) * (i + 4) - 3}`,
+            `${(i + 3) * (i + 5)}`,
+          ],
+        }),
   })),
 }
+const questionSet: PlayableQuestionSet = injected ?? builtIn
 
 // 7 of 10 right: answers 2, 5, 8 of every 10 are wrong. The right answer is always choice 0.
 let answered = 0

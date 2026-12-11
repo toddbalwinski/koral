@@ -18,6 +18,7 @@ import { gameFont, GAME_HEIGHT as HEIGHT, GAME_WIDTH as WIDTH } from '@/games/sh
 import type { EffectPlan } from '@/games/shared/juice'
 import { QuestionScene } from '@/games/shared/QuestionScene'
 import type { Choice } from '@/games/shared/QuestionScene'
+import { fitLabel } from '@/games/shared/fitLabel'
 import type { AnswerResult, PlayableQuestion } from '@/lib/types'
 
 /** The prompt panel (its shadow is painted into the background). */
@@ -314,7 +315,9 @@ export class AnglerLightScene extends QuestionScene<Fish> {
         align: 'center',
       })
       .setOrigin(0.5)
-    if (text.width > 140) text.setScale(140 / text.width)
+    // Clear of the eye on the right: a little left of centre.
+    fitLabel(text, { width: 112, height: 66 })
+    text.setX(-8)
     const container = this.add
       .container(at.x, at.y, [
         tail,
