@@ -2,6 +2,16 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Structure: the teacher class page - `refactor-class-views`
+
+- Structure only, no behaviour change. `ClassDetail.tsx` (377 lines; 340-line component), `GamesPanel.tsx` (316; 276) and `StudentProfile.tsx` (348; 293) are split into section components: the code tile, stat tiles,
+  switches, tab bar and tab content; a game row, the open editor and the preview; the profile's tiles, games table
+  and sections. State moved to `useJoinCode`, `useOptimisticToggle` (the four class switches shared one
+  flip-save-flip-back block, written four times) and `useStudentProfile`; `MenuButton` replaces four copies of
+  close-the-menu-then-act; `playPercent` joins `averagePercent` in `lib/results.ts`. Every `data-tour` target stays
+  on the same element. `ClassViews.test.tsx` (4 tests) was written first and passes before and after. Longest
+  function 340 -> 115 lines.
+
 ## AI worksheet drafts for each game, several providers - `ai-worksheet-drafts`
 
 - **Questions written for the game:** the worksheet import asks which game the questions are for (default: the game

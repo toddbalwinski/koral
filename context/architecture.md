@@ -18,7 +18,10 @@ src/app/                 React UI
                          GameSetupFields: presets, goal, More options, summary), DuplicateGameForm,
                          EditQuestionsForm, QuestionBuilder (full-screen editor, every question type),
                          QuestionBankPicker, ResultsView, StudentsPanel, GameSettingsFields,
-                         InsightsPanel, StudentProfile, ColumnChart
+                         InsightsPanel, StudentProfile, ColumnChart. ClassDetail's parts: JoinCodeTile
+                         (useJoinCode), ClassStatTiles, ClassSettings (useOptimisticToggle), ClassTabBar,
+                         ClassTabContent; GamesPanel's: GameRow, GameEditors, GamePreview; StudentProfile's:
+                         ProfileTiles, ProfileGames, ProfileSections (useStudentProfile)
   components/            GamePlayer (overlay; EndScreen card after a game; PhaserGame or QuizStage), QuizStage
                          (the Quiz game, React only), ShopDialog, PhaserGame (mounts Phaser), LazyGamePlayer,
                          GameCover (cover art per template + Avatar), LeaderboardDialog, AppHeader, StatusScreen

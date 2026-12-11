@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { FinishedPlay } from '@/lib/games'
 import {
   averagePercent,
+  playPercent,
   pickPlays,
   rankByFor,
   reviewQuestionIds,
@@ -35,6 +36,12 @@ describe('pickPlays by points', () => {
     const b = { ...play('b', 's1', 2, '2026-10-02T00:00:00Z'), points: 1900 } as FinishedPlay
     expect(pickPlays([a, b], 'percent').best.get('s1')?.id).toBe('a')
     expect(pickPlays([a, b], 'points').best.get('s1')?.id).toBe('b')
+  })
+})
+
+describe('playPercent', () => {
+  it('rounds one play to a whole percent', () => {
+    expect(playPercent({ score: 2, total: 3 } as FinishedPlay)).toBe(67)
   })
 })
 
