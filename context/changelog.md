@@ -2,6 +2,13 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Structure: question-set validation - `refactor-question-set`
+
+- First structure-only refactor ([code-structure.md](code-structure.md) has the plan and numbers). `questionSet.ts`
+  is split into `questionLimits.ts`, `questionChecks.ts` (one small checker per concern) and the parsing it keeps;
+  it re-exports the rest, so no importer changed. No behaviour change: every existing test passes unchanged, and
+  `questionChecks.test.ts` covers the shared row check.
+
 ## AI worksheet drafts for each game, several providers - `ai-worksheet-drafts`
 
 - **Questions written for the game:** the worksheet import asks which game the questions are for (default: the game
