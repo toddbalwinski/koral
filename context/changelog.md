@@ -2,6 +2,18 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Context cleanup - `context-cleanup`
+
+- Removed `Claude outputs/`, generated QA report files that weren't source (now in `.gitignore`), and
+  `context/admin-dashboard-plan.md`, a plan that was never built.
+- `platform-plan.md` and `upgrade-plan.md` are finished, so they moved to `context/archive/`. The changelog and the
+  report cite them, so their links point to the new place.
+- `.claude/` and `.github/skills/` were already in `.gitignore` as local tool installs but had been committed
+  anyway. They're now untracked, and local copies stay.
+- CI runs on pull requests to `main` and on `main`, not on every branch push, which halves its Actions minutes.
+- `known-issues.md` records the PRs merged without CI on 2026-12-11, while Actions was out of minutes, and the local
+  checks they passed instead.
+
 ## Structure: the game overlay and the class reef panel - `refactor-player-reef`
 
 - Structure only, no behaviour change. `GamePlayer.tsx` (380 lines; 292-line component) keeps the round's setup

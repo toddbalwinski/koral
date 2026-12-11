@@ -1,4 +1,4 @@
-// Streaks and badges (context/upgrade-plan.md, chunk 3), worked out from the student's own plays.
+// Streaks and badges (context/archive/upgrade-plan.md, chunk 3), worked out from the student's own plays.
 // Nothing is stored: a badge is earned when the plays say so.
 
 /** A day as YYYY-MM-DD in the student's own time zone. */

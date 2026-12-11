@@ -163,6 +163,13 @@ monthly. 12 Dependabot PRs merged (#2, #3, #5-#7, #23, #42, #43, #53, #63, #64, 
 - Across all branches: 459 succeeded, 26 failed, 11 cancelled, out of 496.
 - The 26 failures were on PR branches and stopped those changes before they reached `main`.
 
+**Exception (2026-12-11):** GitHub Actions stopped starting jobs at 06:03 UTC because the course organization's
+minutes or spending limit ran out. The ruleset was turned off long enough to merge #151, #156, #149 and
+`context-cleanup`, then turned back on. Each of those PRs was brought up to date with `main` and passed the full
+suite locally first: typecheck, lint, format, unit tests, build, database tests and the smoke test. #149's
+migration was applied to the hosted project by hand, because the deploy workflow is an Action too. Details are in
+[known-issues.md](known-issues.md). CI now runs only on pull requests and `main`, which halves the minutes per PR.
+
 ## 5. Quality wins: checks that caught real problems
 
 - **Concurrent purchases** (#26, `r3-cosmetics`):
@@ -260,13 +267,13 @@ The proposal document isn't in this repo. "Planned" is the proposal as the team 
 
 **When and why scope changed.**
 
-- On 2026-11-04, after the core loop worked, the team wrote [platform-plan.md](platform-plan.md) (merged in #12,
+- On 2026-11-04, after the core loop worked, the team wrote [platform-plan.md](archive/platform-plan.md) (merged in #12,
   2026-11-10): "from a grade 3-5 game app to a grade 3-10 teaching platform".
   - It records the reason: the app did the core loop well but was not "a platform a school could adopt for a whole
     year".
   - It set the order: fix-first items (Phase 0, #30), then content, teaching and engagement features. That is
     where the extra question types, insights, the reef and AI import came from.
-- [upgrade-plan.md](upgrade-plan.md) (2026-11-23, #54) planned the next chunks after a comparison with Kahoot,
+- [upgrade-plan.md](archive/upgrade-plan.md) (2026-11-23, #54) planned the next chunks after a comparison with Kahoot,
   Blooket, Gimkit and others.
 - Grades 6-7 arrived with the SOL bank (#99, #100). The docs don't record a separate reason.
 - Nickname-only student data was not delivered because sign-in stayed on Google. It is recorded as an open

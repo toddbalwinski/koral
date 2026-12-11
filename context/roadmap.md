@@ -4,13 +4,13 @@ What to build next, in priority order. Every item links to its backlog entry (`#
 Update this when you finish or reprioritize; move finished work into [changelog.md](changelog.md).
 
 For the longer-term direction (grades 3-10, schools, content v2) and its phases, see
-[platform-plan.md](platform-plan.md). Its Phase 0 items (P1-P5) belong in "Now".
+[platform-plan.md](archive/platform-plan.md). Its Phase 0 items (P1-P5) belong in "Now".
 
 ## Next up (2026-12-06)
 
 Open work is also tracked as GitHub issues (since 2026-12-10): [#127](https://github.com/uva-cs4971-f26/orange-09/issues/127), [#128](https://github.com/uva-cs4971-f26/orange-09/issues/128), [#129](https://github.com/uva-cs4971-f26/orange-09/issues/129), [#130](https://github.com/uva-cs4971-f26/orange-09/issues/130), [#131](https://github.com/uva-cs4971-f26/orange-09/issues/131), [#132](https://github.com/uva-cs4971-f26/orange-09/issues/132).
 
-The chunked plan is [upgrade-plan.md](upgrade-plan.md); chunks 1-3, 6 (worksheet import) and the code fixes are
+The chunked plan is [upgrade-plan.md](archive/upgrade-plan.md); chunks 1-3, 6 (worksheet import) and the code fixes are
 done. In order:
 
 - [x] Record `goal_progress` and `attempt_details` in the hosted migration history (2026-12-06).

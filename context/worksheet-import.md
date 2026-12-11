@@ -56,7 +56,7 @@ every provider. It maps straight onto the QuestionSet contract (`Question` types
 labels onto the bank's: `topic` is the question's `topic` (the bank's and skills view's skill, with the SOL strand
 when the worksheet names one), `subject` the set's subject. So a kept draft is an ordinary question: it saves to
 `teacher_questions` like any other (with `source = 'ai'`), and could be promoted to the shared `question_bank` later
-(see [admin-dashboard-plan.md](admin-dashboard-plan.md)).
+(an admin dashboard for this was planned but not built).
 
 ## Providers
 
