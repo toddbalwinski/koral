@@ -31,6 +31,8 @@ src/app/                 React UI
                          (the Quiz game, React only; its parts in components/quiz/, round state in useQuizRound,
                          rules in lib/quizAnswer.ts), ShopDialog, PhaserGame (mounts Phaser), LazyGamePlayer,
                          GameCover (cover art per template + Avatar), LeaderboardDialog, AppHeader, StatusScreen
+                         ClassReef (the class reef panel; its parts in components/classReef/, state in
+                         useReefSettings and useFullscreen)
                          Tour + tourSteps (first-visit walkthrough; targets are data-tour attributes)
   hooks/                 useSession, useAsync (reports failed loads), useQuestionSetDraft; the student home's
                          useStudentGames (its data), useGameLauncher (opens a game, follows /play/<id>),

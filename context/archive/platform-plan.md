@@ -2,7 +2,7 @@
 
 Written 2026-11-04 from a full pass over the code, schema, and these notes (status checked 2026-12-06: of
 Phase 0 only P2 is open; accommodations, mastery-by-skill, the progress page, spaced review and AI import are
-built, see [roadmap.md](roadmap.md)). [backlog.md](backlog.md) lists
+built, see [roadmap.md](../roadmap.md)). [backlog.md](../backlog.md) lists
 features one by one; this doc is the strategy above it: what blocks growth, in what order to build, and
 which decisions come first. Backlog numbers are `#n`; new items here are `P1`, `P2`, ... Update this doc
 when a phase lands or a decision is made.

@@ -1,7 +1,10 @@
 name: CI
 
+# Pull requests to main, and main itself after a merge. Branch pushes don't run it on their own (the PR does),
+# which halves the Actions minutes each PR uses.
 on:
   push:
+    branches: [main]
   pull_request:
     branches: [main]
 

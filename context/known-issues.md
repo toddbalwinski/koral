@@ -64,7 +64,7 @@
   "Required status check ... is expected"; update it with `main` first. To land several PRs, merge them into one
   integration branch (merge, not rebase) so each original PR still shows as merged. Changing it is a repo-admin task: Settings -> Rules -> Rulesets -> Protect Main.
 
-## Open bugs and risks (see platform-plan.md, Phase 0)
+## Open bugs and risks (see archive/platform-plan.md, Phase 0)
 
 - ~~**Any account can choose the teacher role**~~ fixed in `teacher-invites` ([#128](https://github.com/uva-cs4971-f26/orange-09/issues/128)): a new teacher needs a one-time
   invite code from an existing teacher (14 days, 10 open per teacher, wrong codes limited like class codes). The
@@ -142,3 +142,23 @@
 - After `npm ci` or a dependency bump, restart the Vite dev server (`--force`); it can serve stale pre-bundled
   modules and render a blank page.
 - `e2e/supabase-mock.ts` must mirror the server: it grades with `gradeAnswer()` and copies the same allow-list.
+
+## Merged without CI (2026-12-11)
+
+GitHub Actions stopped starting jobs at 06:03 UTC on 2026-12-11. The message said "recent account payments have
+failed or your spending limit needs to be increased", meaning the course organization's Actions minutes or spending
+limit ran out. The required checks couldn't run, so the team turned off the "Protect Main" ruleset to merge the last
+PRs and turned it back on afterwards.
+
+Each of these PRs was brought up to date with `main` and passed the full local suite before it merged: typecheck,
+lint, format:check, unit tests, build, `test:db` on an empty Postgres, and the e2e smoke test:
+
+- #151, the draft-questions edge function split. It also passed `deno check` and the Deno tests.
+- #156, the structure report (docs only).
+- #149 (Zak), the worksheet draft limits. Its migration `20261211000000_draft_limits.sql` passed `test:db`. Because
+  the Deploy database workflow is an Action, it was applied to the hosted project by hand, recorded in the
+  migration history.
+- `context-cleanup`, this PR.
+
+From this PR on, CI runs on pull requests and on `main` only, not on every branch push, which roughly halves the
+minutes each PR uses.

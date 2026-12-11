@@ -56,7 +56,7 @@ Each task below is tagged **[Opus]** or **[Sonnet]**.
 ## Chunk 6: worksheet (PDF / photo) to quiz (replaces chunk 5; the headline promise, #3)
 
 Built in `worksheet-import` and deployed to the hosted project (it needs the `ANTHROPIC_API_KEY` secret); what changed from the plan below is in
-[worksheet-import.md](worksheet-import.md): no Storage bucket, and the browser reuses `importQuestions()`
+[worksheet-import.md](../worksheet-import.md): no Storage bucket, and the browser reuses `importQuestions()`
 instead of a shared validator. 6.7 (the prompt eval) is left.
 
 Planned flow (as built, the file goes inline instead of to a Storage bucket): the teacher picks a PDF or photo (or pastes text) -> the browser uploads it to a private `worksheets`

@@ -25,3 +25,6 @@ dist/
 Claude outputs/
 deno.lock
 supabase/.temp/
+
+# Generated reports (kept out of the repo)
+Claude outputs/
