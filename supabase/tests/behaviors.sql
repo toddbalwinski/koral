@@ -1713,20 +1713,84 @@ do $$ begin
 end $$;
 reset role;
 
--- Worksheet drafts: teachers only, 20 a day ------------------------------------------------
+-- Worksheet drafts: teachers only; one at a time, 8 an hour, 20 a day, 10 a minute site-wide ----
 select pg_temp.act_as(:teacher) \g /dev/null
 set role authenticated;
 do $$
-declare left_today integer;
+declare
+  left_today integer;
+  allowance jsonb;
 begin
+  allowance := public.worksheet_draft_allowance();
+  assert (allowance ->> 'allowed')::boolean and (allowance ->> 'leftToday')::integer = 20,
+    'a fresh teacher may draft, 20 left today: ' || allowance;
   left_today := public.claim_worksheet_draft();
   assert left_today = 19, 'the first draft leaves 19, got ' || left_today;
-  for i in 1..19 loop perform public.claim_worksheet_draft(); end loop;
-  perform pg_temp.expect_error('select public.claim_worksheet_draft()', 'daily worksheet limit');
-  assert (select count(*) from public.worksheet_drafts) = 20, 'a teacher sees their own drafts';
+  -- Still running (no finish yet): the next one waits.
+  perform pg_temp.expect_error('select public.claim_worksheet_draft()', 'still being drafted');
+  allowance := public.worksheet_draft_allowance();
+  assert allowance ->> 'reason' = 'running' and (allowance ->> 'retryAfter')::integer between 1 and 120,
+    'the allowance says a draft is running: ' || allowance;
+  assert (select count(*) from public.worksheet_drafts) = 1, 'a teacher sees their own drafts';
   perform pg_temp.expect_error($q$ insert into public.worksheet_drafts default values $q$, 'row-level security');
+  perform pg_temp.expect_error($q$ select public.finish_worksheet_draft('11111111-1111-1111-1111-111111111111') $q$, 'permission denied');
+  perform pg_temp.expect_error($q$ select public.worksheet_draft_limits('11111111-1111-1111-1111-111111111111') $q$, 'permission denied');
 end $$;
 reset role;
+-- The edge function finishes it; then the hour fills up (earlier drafts, finished).
+set role service_role;
+select public.finish_worksheet_draft(:teacher) \g /dev/null
+reset role;
+insert into public.worksheet_drafts (teacher_id, created_at, finished_at)
+  select '11111111-1111-1111-1111-111111111111', now() - interval '50 minutes', now() - interval '50 minutes'
+  from generate_series(1, 7);
+select pg_temp.act_as(:teacher) \g /dev/null
+set role authenticated;
+do $$
+declare allowance jsonb;
+begin
+  allowance := public.worksheet_draft_allowance();
+  assert allowance ->> 'reason' = 'hour' and (allowance ->> 'leftThisHour')::integer = 0
+    and (allowance ->> 'retryAfter')::integer between 500 and 700,
+    '8 this hour: the next frees up when the oldest is an hour old: ' || allowance;
+  perform pg_temp.expect_error('select public.claim_worksheet_draft()', 'worksheets an hour. try again in about 10 minutes');
+end $$;
+reset role;
+-- Earlier in the day: 12 more make 20, the daily limit.
+update public.worksheet_drafts set created_at = now() - interval '3 hours'
+  where teacher_id = '11111111-1111-1111-1111-111111111111';
+insert into public.worksheet_drafts (teacher_id, created_at, finished_at)
+  select '11111111-1111-1111-1111-111111111111', now() - interval '20 hours', now() - interval '20 hours'
+  from generate_series(1, 12);
+select pg_temp.act_as(:teacher) \g /dev/null
+set role authenticated;
+do $$ begin
+  perform pg_temp.expect_error('select public.claim_worksheet_draft()', 'daily worksheet limit reached (20 a day). try again in about 4 hours');
+  assert (public.worksheet_draft_allowance() ->> 'leftToday')::integer = 0, 'none left today';
+end $$;
+reset role;
+-- Site-wide: 10 drafts started in the last minute keep everyone else waiting.
+\set busy '''67000000-0000-0000-0000-000000000067'''
+insert into auth.users (id, email, raw_user_meta_data) values (:busy, 'busy@test', '{"full_name":"Bea Busy"}');
+update public.profiles set role = 'teacher' where id = :busy;
+insert into public.worksheet_drafts (teacher_id, created_at, finished_at)
+  select '11111111-1111-1111-1111-111111111111', now() - interval '20 seconds', now()
+  from generate_series(1, 10);
+select pg_temp.act_as(:busy) \g /dev/null
+set role authenticated;
+do $$ begin
+  perform pg_temp.expect_error('select public.claim_worksheet_draft()', 'lots of teachers are drafting');
+end $$;
+reset role;
+delete from public.worksheet_drafts
+  where teacher_id = '11111111-1111-1111-1111-111111111111' and created_at > now() - interval '1 minute';
+select pg_temp.act_as(:busy) \g /dev/null
+set role authenticated;
+do $$ begin
+  assert public.claim_worksheet_draft() = 19, 'once the minute is quiet, another teacher can draft';
+end $$;
+reset role;
+delete from public.worksheet_drafts where teacher_id = '67000000-0000-0000-0000-000000000067';
 
 select pg_temp.act_as(:ana) \g /dev/null
 set role authenticated;
@@ -1895,12 +1959,17 @@ do $$ begin
   perform pg_temp.expect_error($q$ select public.release_worksheet_draft('11111111-1111-1111-1111-111111111111') $q$, 'permission denied');
 end $$;
 reset role;
+-- A draft that just failed (the day already has 20 older ones).
+insert into public.worksheet_drafts (teacher_id) values (:teacher);
 set role service_role;
 select public.release_worksheet_draft(:teacher) \g /dev/null
 reset role;
 do $$ begin
-  assert (select count(*) from public.worksheet_drafts where teacher_id = '11111111-1111-1111-1111-111111111111') = 19,
+  assert (select count(*) from public.worksheet_drafts where teacher_id = '11111111-1111-1111-1111-111111111111') = 20,
     'a released draft no longer counts toward the day';
+  assert not exists (select 1 from public.worksheet_drafts
+    where teacher_id = '11111111-1111-1111-1111-111111111111' and created_at > now() - interval '1 minute'),
+    'the release took the failed draft, not an older one';
 end $$;
 
 -- Set labels and the teacher question bank ---------------------------------------------------

@@ -15,6 +15,7 @@ import { issueKey } from '@/lib/questionSet'
 import { topicSuggestions } from '@/lib/questionList'
 import { questionNeeds, questionsWithIssues } from '@/lib/questionSetDraft'
 import type { QuestionSetDraft } from '@/lib/questionSetDraft'
+import { getWorksheetJobState, registerReviewTarget } from '@/lib/worksheetJob'
 
 type QuestionBuilderProps = {
   /** Shown in the top bar: "Edit questions", "Write questions". */
@@ -64,8 +65,12 @@ export function QuestionBuilder({
   const dialogRef = useRef<HTMLDialogElement>(null)
   const mainRef = useRef<HTMLDivElement>(null)
   const focusLater = useFocusLater()
-  // One adding panel at a time: opening one closes the others.
-  const [panel, setPanel] = useState<AddPanel | null>(null)
+  // One adding panel at a time: opening one closes the others. A finished worksheet draft the
+  // teacher asked to review (from the toast) opens straight into the worksheet panel.
+  const [panel, setPanel] = useState<AddPanel | null>(() =>
+    getWorksheetJobState().job?.review ? 'worksheet' : null,
+  )
+  useEffect(() => registerReviewTarget(() => setPanel('worksheet')), [])
   const closePanel = () => setPanel(null)
   const { banked, bankNote, bankQuestion } = useBankSaver(draft)
   const builder = useBuilderQuestions({
@@ -81,8 +86,9 @@ export function QuestionBuilder({
   useEffect(() => {
     const dialog = dialogRef.current
     if (dialog && !dialog.open) dialog.showModal()
-    // A new set starts at its title; an existing one leaves focus on the bar.
-    if (!draft.title) document.getElementById(ids.title)?.focus()
+    // A new set starts at its title; an existing one leaves focus on the bar. Opened to review a
+    // worksheet draft, the panel takes focus instead.
+    if (!draft.title && panel === null) document.getElementById(ids.title)?.focus()
     // Only when the builder opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])

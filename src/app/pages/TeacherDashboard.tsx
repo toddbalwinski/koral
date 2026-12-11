@@ -6,6 +6,7 @@ import { ClassDetail } from '@/app/components/teacher/ClassDetail'
 import { InviteTeacherDialog } from '@/app/components/teacher/InviteTeacherDialog'
 import { NewClassForm } from '@/app/components/teacher/NewClassForm'
 import { Tour } from '@/app/components/Tour'
+import { WorksheetJobToast } from '@/app/components/teacher/WorksheetJobToast'
 import { TEACHER_TOUR } from '@/app/components/tourSteps'
 import { useAsync } from '@/app/hooks/useAsync'
 import { navigate, usePath } from '@/app/router'
@@ -200,6 +201,7 @@ export function TeacherDashboard({ profile }: { profile: Profile }) {
       </aside>
       <main className="canvas">{main}</main>
       {touring && <Tour id="teacher" steps={TEACHER_TOUR} onClose={endTour} />}
+      <WorksheetJobToast />
       {inviting && <InviteTeacherDialog onClose={() => setInviting(false)} />}
     </div>
   )

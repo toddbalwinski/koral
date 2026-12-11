@@ -226,6 +226,20 @@ migration was applied to the hosted project by hand, because the deploy workflow
 - **Docs per PR**: `context/` is updated in 95 of the 100 PRs by people. CLAUDE.md is the working agreement.
 - **Performance budget**: `npm run perf` measures each game. A scene change must stay within 5% of
   [perf-baseline.md](perf-baseline.md).
+- **Structure refactor (2026-12-10/11, #142-#151)**: nine structure-only PRs, each changing one area, and each
+  with a characterization test that was run against the old code and passes before and after.
+  - Functions over 300 lines: 7 -> 0. Source files over 300 lines: 32 -> 22. Longest function: 657 -> 237 lines.
+  - Repeated blocks merged into one: four validation loops, four switch handlers, four menu actions, and a list
+    written twice.
+  - Calculations moved into tested `src/lib` modules (`gradebook`, `studentPlays`, `questionList`, `reefPlacing`,
+    `quizAnswer`, and others). The edge function's handler is split into request validation, provider choice,
+    usage logging and the reply.
+  - Unchanged: every URL, `data-tour` target and status code, the main chunk at 452.88 kB, and the mirrored rules.
+  - Honest caveat: the count of functions over 50 lines went up (124 -> 148), because big components became
+    several mid-sized ones.
+  - Left as issues, with reasons: the game scenes (#152), the base scene (#153), the remaining long components
+    (#154), and #115's migration order (#155).
+  - Details: [code-structure.md](code-structure.md).
 
 ## 7. Contributions (by area, from PR authorship and the files each PR touched)
 

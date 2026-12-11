@@ -822,8 +822,28 @@ try {
       mimeType: 'application/pdf',
       buffer: Buffer.from('%PDF'),
     })
+    await page.getByText('20 of 20 drafts left today').waitFor()
+    check(true, 'the worksheet panel shows how many drafts are left today')
+    // A draft keeps going with the panel closed; a toast says when it's ready, and Review opens it.
+    await page.evaluate(() => {
+      window.__draftDelayMs = 1500
+    })
     await page.getByRole('button', { name: 'Draft questions' }).click()
+    await page.getByRole('progressbar', { name: 'Drafting questions' }).waitFor()
+    check(true, 'a worksheet draft shows its progress')
+    await page
+      .getByRole('region', { name: 'From a worksheet' })
+      .getByRole('button', { name: 'Close' })
+      .click()
+    const toast = page.getByRole('status', { name: 'Worksheet draft' })
+    await toast.getByText('Writing questions…').waitFor()
+    await toast.getByText('2 questions ready').waitFor({ timeout: 10000 })
+    await toast.getByRole('button', { name: 'Review' }).click()
     await page.getByRole('button', { name: 'Add 2 questions' }).click()
+    check((await toast.count()) === 0, 'Review opens the finished draft and the toast goes')
+    await page.evaluate(() => {
+      window.__draftDelayMs = 0
+    })
     check(
       (await page.getByRole('navigation', { name: 'Questions' }).getByRole('listitem').count()) ===
         5,

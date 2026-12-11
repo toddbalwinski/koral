@@ -7,6 +7,7 @@ import type { CallLog } from './chain.ts'
 import { draftWithChat } from './openai.ts'
 import { callProvider, dailyCaps, PROVIDERS, providerChain } from './providers.ts'
 import type { ChainEntry, DraftInput } from './providers.ts'
+import { readRequest } from './request.ts'
 import { fail, MESSAGES } from './result.ts'
 import type { DraftResult } from './result.ts'
 
@@ -492,4 +493,40 @@ Deno.test('a worksheet whose text lost its layout goes to the PDF readers first'
     ['gemini', 'groq'],
     'lost layout: Gemini first, Groq as a fallback',
   )
+})
+
+Deno.test('the request is read with defaults, limits and the teacher-facing errors', () => {
+  const pdf = { data: 'JVBERi0x', mediaType: 'application/pdf' }
+  eq(readRequest({}), { error: 'Add a worksheet PDF.' }, 'no file')
+  eq(
+    readRequest({ file: { ...pdf, mediaType: 'image/png' } }),
+    { error: 'Use a PDF.' },
+    'not a PDF',
+  )
+  eq(
+    readRequest({ file: { ...pdf, data: 'x'.repeat(14_000_000) } }),
+    { error: 'That file is too big. Keep it under 10 MB.' },
+    'over 10 MB',
+  )
+  const plain = readRequest({ file: pdf })
+  assert(!('error' in plain), 'a PDF alone is enough')
+  eq(
+    [plain.gradeLevel, plain.count, plain.text, plain.hasText, plain.template],
+    [4, 10, '', false, null],
+    'defaults',
+  )
+  const full = readRequest({
+    file: pdf,
+    gradeLevel: 40,
+    count: 99,
+    text: `  ${'Plants need water. '.repeat(5)}  `,
+    template: 'fish-catch',
+  })
+  assert(!('error' in full), 'a full request reads')
+  eq(
+    [full.gradeLevel, full.count, full.hasText, full.template],
+    [10, 30, true, 'fish-catch'],
+    'clamped',
+  )
+  eq(full.text.startsWith('Plants') && full.text.endsWith('water.'), true, 'text is trimmed')
 })

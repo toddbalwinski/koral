@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { GameSetupFields } from '@/app/components/teacher/GameSetupFields'
 import { QuestionBuilder } from '@/app/components/teacher/QuestionBuilder'
@@ -17,6 +17,7 @@ import { templateFits } from '@/lib/questionSet'
 import { subjectLabel, SUBJECTS } from '@/lib/labels'
 import { createQuestionSet, listQuestionSets } from '@/lib/questionSets'
 import { SAMPLE_QUESTION_SETS } from '@/lib/sampleQuestionSets'
+import { registerReviewTarget } from '@/lib/worksheetJob'
 import type { GameTemplateId, GradeLevel } from '@/lib/types'
 
 type NewGameFormProps = {
@@ -50,6 +51,11 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [builderOpen, setBuilderOpen] = useState(false)
+  // Writing new questions with the builder closed: Review on a finished worksheet draft opens it.
+  const canReview = source === NEW && !builderOpen
+  useEffect(() => {
+    if (canReview) return registerReviewTarget(() => setBuilderOpen(true))
+  }, [canReview])
 
   // Pick-all, order, match and picture questions only play in the Quiz game (templateFits).
   const questions = saved
