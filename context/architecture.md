@@ -65,7 +65,8 @@ src/lib/                 Supabase access, types, and pure logic (each with tests
   database.types.ts      generated from the migrations (npm run types:gen; CI checks it)
 supabase/migrations/     schema, RLS, RPCs, seed data (apply in filename order)
 content/question-bank/   source of the question bank (see below)
-supabase/functions/      draft-questions (Deno edge function); _shared/drafting.ts (game profiles, prompt, schema; the app imports it too)
+supabase/functions/      draft-questions (Deno edge function: index.ts serves; request.ts reads the request, chain.ts/providers.ts call
+                         providers, usage.ts keeps the ai_calls log); _shared/drafting.ts (game profiles, prompt, schema; the app imports it too)
 supabase/tests/          behaviors.sql, stub_auth.sql, concurrency.sh
 supabase/seed/           fake-class.sql / fake-class-remove.sql (25 fake students for a live click-through)
 e2e/                     smoke.mjs + supabase-mock.ts (browser smoke test)
