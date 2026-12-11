@@ -78,6 +78,11 @@ export async function listGoalProgress(classId: string): Promise<Map<string, str
 }
 
 /** Average score across plays as a whole percent, or null when there are none. */
+/** One play's score as a whole percent. */
+export function playPercent(play: FinishedPlay): number {
+  return Math.round((play.score / play.total) * 100)
+}
+
 export function averagePercent(plays: readonly FinishedPlay[]): number | null {
   if (plays.length === 0) return null
   return Math.round((plays.reduce((sum, p) => sum + p.score / p.total, 0) / plays.length) * 100)
