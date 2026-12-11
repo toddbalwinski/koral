@@ -19,7 +19,7 @@ src/app/                 React UI
                          EditQuestionsForm, QuestionBuilder (full-screen editor, every question type),
                          QuestionBankPicker, ResultsView, StudentsPanel, GameSettingsFields,
                          InsightsPanel, StudentProfile, ColumnChart
-  components/            GamePlayer (overlay; EndScreen card after a game; PhaserGame or QuizStage), QuizStage
+  components/            GamePlayer (overlay; GamePlayerBar, GameStage (PhaserGame or QuizStage), EndScreen card after a game; round state in useAnswerTally, useRoundFinish, useReadAloud), QuizStage
                          (the Quiz game, React only), ShopDialog, PhaserGame (mounts Phaser), LazyGamePlayer,
                          GameCover (cover art per template + Avatar), LeaderboardDialog, AppHeader, StatusScreen
                          Tour + tourSteps (first-visit walkthrough; targets are data-tour attributes)

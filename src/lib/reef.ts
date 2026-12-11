@@ -497,3 +497,15 @@ export function reefPoint(svg: SVGSVGElement, clientX: number, clientY: number) 
     ),
   }
 }
+
+/** How far a star average is toward a target, as a bar width (0-100). */
+export function starPercent(average: number, target: number): number {
+  return Math.min(100, (average / target) * 100)
+}
+
+/** The class goal's progress line: "Reached!" or how many stars are left, to one decimal. */
+export function goalProgressText(average: number, target: number): string {
+  return average >= target
+    ? 'Reached!'
+    : `Now ${average}, ${Math.round((target - average) * 10) / 10} to go.`
+}

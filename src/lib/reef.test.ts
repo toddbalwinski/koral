@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   REEF_CATALOG,
+  goalProgressText,
+  starPercent,
   REEF_THRESHOLDS,
   nextUnlock,
   reefCatalogItem,
@@ -106,5 +108,14 @@ describe('class reef', () => {
     expect(shopLabel(fish, { ...base, full: true }).label).toBe('Reef limit reached')
     expect(shopLabel(fish, { ...base, coins: 20 })).toEqual({ label: 'Need 5 more', canBuy: false })
     expect(shopLabel(reefCatalogItem('sunlit')!, { ...base, water: 'sunlit' }).label).toBe('In use')
+  })
+})
+
+describe('class goal progress', () => {
+  it('fills the bar up to 100% and says how many stars are left', () => {
+    expect(starPercent(1.5, 3)).toBe(50)
+    expect(starPercent(4, 3)).toBe(100)
+    expect(goalProgressText(2.33, 3)).toBe('Now 2.33, 0.7 to go.')
+    expect(goalProgressText(3, 3)).toBe('Reached!')
   })
 })

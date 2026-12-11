@@ -2,6 +2,18 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Structure: the game overlay and the class reef panel - `refactor-player-reef`
+
+- Structure only, no behaviour change. `GamePlayer.tsx` (380 lines; 292-line component) keeps the round's setup
+  and layout (161): the top bar is `GamePlayerBar`, the Quiz-or-Phaser choice is `GameStage` (Phaser still loads
+  lazily from it), the answer tally (misses, reasons, streak, points, offline) is `useAnswerTally`, saving and the
+  end screen's delay are `useRoundFinish`, and read-aloud is `useReadAloud`. `withTimeout` moved to `lib/retry.ts`;
+  `missedPrompts` and `missedExplanations` joined `lib/endScreen.ts`. `ClassReef.tsx` (348; 325) keeps the scene
+  and world (160); the selected card, progress text, goal form and buttons are in `components/classReef/`, the
+  switches and goal in `useReefSettings`, full screen in `useFullscreen`, and the goal maths (`starPercent`,
+  `goalProgressText`) in `lib/reef.ts`. `GamePlayer.test.tsx` (2) and `ClassReef.test.tsx` (4) were run against the
+  old components too and pass on both.
+
 ## AI worksheet drafts for each game, several providers - `ai-worksheet-drafts`
 
 - **Questions written for the game:** the worksheet import asks which game the questions are for (default: the game
