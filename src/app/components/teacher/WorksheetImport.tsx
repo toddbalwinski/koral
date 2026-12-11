@@ -10,6 +10,8 @@ import {
 } from '@/lib/worksheetImport'
 import type { WorksheetDraft } from '@/lib/worksheetImport'
 
+type Profile = ReturnType<typeof profileFor>
+
 /** What the builder may take from a draft when the teacher hasn't filled it in. */
 export type WorksheetSuggestions = { title: string; subject: Subject | null }
 
@@ -30,6 +32,28 @@ const KIND_NAMES: Record<string, string> = {
   multi: 'pick all that apply',
   order: 'put in order',
   match: 'matching',
+}
+
+/** "a, b or c". */
+function orList(items: string[]): string {
+  return items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} or ${items.at(-1)}`
+}
+
+/** One line saying what the chosen game plays, so the teacher knows what to expect. */
+function fitLine(profile: Profile): string {
+  const game = profile.name === 'any game' ? 'any game' : profile.name
+  const letters = `answers of up to ${profile.maxAnswer} letters`
+  if (profile.kinds.length > 4)
+    return `${game} plays every question type, typed answers and matching too, with ${letters}.`
+  const kinds = orList(profile.kinds.map((k) => KIND_NAMES[k] ?? k))
+  const fixed =
+    profile.choices.min === profile.choices.max ? ` (${profile.choices.min} choices each)` : ''
+  return `Questions will be ${kinds}${fixed} with ${letters}, so they play in ${game}.`
+}
+
+/** "Needs a question" → "needs a question", to follow a colon. */
+function lower(text: string): string {
+  return text.charAt(0).toLowerCase() + text.slice(1)
 }
 
 /** Upload a worksheet PDF; AI drafts questions that suit the chosen game, to review. */
@@ -117,9 +141,7 @@ export function WorksheetImport({ gradeLevel, template, onAdd, onClose }: Worksh
         </select>
       </label>
       <p className="muted" id="worksheet-fit">
-        Questions will be {profile.kinds.map((k) => KIND_NAMES[k] ?? k).join(', ')}, with answers
-        short enough for {profile.name === 'any game' ? 'any game' : profile.name} (up to{' '}
-        {profile.maxAnswer} letters).
+        {fitLine(profile)}
       </p>
       <label className="field field--inline">
         <span>How many questions</span>
@@ -138,7 +160,7 @@ export function WorksheetImport({ gradeLevel, template, onAdd, onClose }: Worksh
           disabled={busy || !file}
           onClick={() => void run()}
         >
-          {busy ? 'Reading your worksheet…' : 'Draft questions'}
+          {busy ? 'Drafting…' : 'Draft questions'}
         </button>
       </div>
       <div aria-live="polite">
@@ -153,11 +175,19 @@ export function WorksheetImport({ gradeLevel, template, onAdd, onClose }: Worksh
           <div className="import-summary">
             <p>
               <strong>
-                {ready} {ready === 1 ? 'question' : 'questions'} ready
+                {ready === 0
+                  ? 'No questions could be made from this worksheet'
+                  : `${ready} ${ready === 1 ? 'question' : 'questions'} ready`}
               </strong>
               {draft.provider && ` · drafted with ${draft.provider}`}
               {draft.leftToday !== null && ` · ${draft.leftToday} worksheet drafts left today`}
             </p>
+            {ready === 0 && (
+              <p className="muted">
+                Check that the PDF has questions or problems on it (not just pictures), then try
+                again or ask for fewer questions.
+              </p>
+            )}
             {draft.notes && <p>{draft.notes}</p>}
             {(draft.checks.length > 0 || draft.skipped.length > 0) && (
               <ul>
@@ -168,24 +198,25 @@ export function WorksheetImport({ gradeLevel, template, onAdd, onClose }: Worksh
                 ))}
                 {draft.skipped.map((s) => (
                   <li key={`skip-${s.row}`}>
-                    Question {s.row} left out: {s.reason}
+                    Question {s.row} left out: {lower(s.reason)}
                   </li>
                 ))}
               </ul>
             )}
-            <div className="button-row">
-              <button
-                type="button"
-                className="button button--primary"
-                disabled={ready === 0}
-                onClick={() => {
-                  onAdd(draft.questions, { title: draft.title, subject: draft.subject })
-                  onClose()
-                }}
-              >
-                Add {ready} {ready === 1 ? 'question' : 'questions'}
-              </button>
-            </div>
+            {ready > 0 && (
+              <div className="button-row">
+                <button
+                  type="button"
+                  className="button button--primary"
+                  onClick={() => {
+                    onAdd(draft.questions, { title: draft.title, subject: draft.subject })
+                    onClose()
+                  }}
+                >
+                  Add {ready} {ready === 1 ? 'question' : 'questions'}
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>

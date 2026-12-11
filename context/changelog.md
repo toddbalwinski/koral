@@ -33,13 +33,19 @@ Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to t
   only as much as needed to fit the target, and Puffer Launch picks its layout by how the labels will really fit.
   Fish Catch and Angler Light labels stay clear of the fish's eye. The perf harness's `long=1` loads long answers
   that start the same, for checking. Short answers look as before.
+- **UI pass:** a draft that yields no usable questions says so (and what to check) instead of showing a disabled
+  "Add 0 questions"; the "Made for" line reads as a sentence ("Questions will be multiple choice or word-bank blanks
+  (4 choices each) with answers of up to 12 letters, so they play in Puffer Launch."). On a phone the builder's
+  add buttons wrap instead of scrolling sideways (the worksheet button was off-screen), and focusing a field no
+  longer slides the whole builder, Back and Done included, off the top (`overflow: clip` on the dialog).
 - Tested with real keys on three grade 5 worksheets (distributive property, mixed numbers, money) across every game:
   Gemini now defaults to `gemini-3.5-flash-lite` (3-8 s and faithful to the PDF; `gemini-flash-latest`, 20-66 s,
   is its overload fallback); a worksheet whose text lost its layout (stacked fractions) goes to Gemini first
   (`layoutLost()`), since text-only models then write their own problems; "simplest form" questions keep their
   equal-value wrong answers; a `__` gap counts. The perf harness can play an injected question set
   (`window.__questionSet`).
-- Migration `20261210000001_ai_drafts` (not applied to the hosted project yet). Tests: drafting rules and the
+- Migration `20261210000001_ai_drafts` (the Deploy database workflow applies it on merge; the `draft-questions`
+  function is deployed by hand). Tests: drafting rules and the
   reply-to-question conversion (vitest), the provider chain and adapters (Deno, stand-in network), `source` and the
   `ai_calls` lockdown (behaviors.sql). The upload screen asks for blank worksheets (free tiers may keep what they're
   sent).
