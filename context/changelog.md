@@ -2,6 +2,15 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Structure: the question builder - `refactor-question-builder`
+
+- Structure only, no behaviour change. `QuestionBuilder.tsx` (759 lines; one 657-line component) keeps the layout
+  (154-line component). The bar, sidebar, set fields, question card and adding panels are components; the list
+  edits and typing flow are `useBuilderQuestions`, with `useBankSaver` and `useFocusLater`; the type list and list
+  edits are pure (`lib/questionKinds.ts`, `lib/questionList.ts`). `QuestionBuilder.test.tsx` (6 tests: Enter flow,
+  add/move/remove, type change, error alert, one panel at a time) was written first and passes before and after;
+  `questionList.test.ts` covers the pure edits.
+
 ## Structure: the student home - `refactor-student-home`
 
 - Structure only, no behaviour change. `StudentHome.tsx` (714 lines; one 570-line component) keeps the page's

@@ -16,7 +16,9 @@ src/app/                 React UI
                          StudyPage, ReefPage (each lazy-loaded in App.tsx)
   components/teacher/    ClassDetail, GamesPanel, NewGameForm, EditGameForm (both use TemplatePicker and
                          GameSetupFields: presets, goal, More options, summary), DuplicateGameForm,
-                         EditQuestionsForm, QuestionBuilder (full-screen editor, every question type),
+                         EditQuestionsForm, QuestionBuilder (full-screen editor, every question type: BuilderBar,
+                         BuilderNav, BuilderMeta, QuestionCard, AddPanels; hooks useBuilderQuestions,
+                         useBankSaver, useFocusLater; pure questionKinds and questionList in src/lib),
                          QuestionBankPicker, ResultsView, StudentsPanel, GameSettingsFields,
                          InsightsPanel, StudentProfile, ColumnChart
   components/student/    the student home's sections: HomeGreeting, PlayNextCard, ReviewCard, ClassesColumn
