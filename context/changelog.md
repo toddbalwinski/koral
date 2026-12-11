@@ -2,6 +2,17 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Structure: the draft-questions edge function - `refactor-draft-function`
+
+- Structure only, no behaviour change. The 125-line `Deno.serve` handler in `draft-questions/index.ts` is now 60:
+  request validation is `readRequest()` in `request.ts` (pure; new Deno test for its defaults, limits and errors),
+  the provider choice `chooseProviders()` and the reply `draftReply()` are named steps in `index.ts`, and today's
+  call counts and the call log are `callsToday()` and `callLogger()` in `usage.ts`. The provider call itself was
+  already apart (`chain.ts`, `providers.ts`). Same order: auth, body, validation, providers before the claim (so a
+  missing key doesn't use up a teacher's allowance), claim, give-back on failure. `deno check` and the 17 Deno
+  tests pass. Needs a redeploy (`supabase functions deploy draft-questions`) after merge to take effect, though
+  nothing it does changes.
+
 ## Structure: the game overlay and the class reef panel - `refactor-player-reef`
 
 - Structure only, no behaviour change. `GamePlayer.tsx` (380 lines; 292-line component) keeps the round's setup
