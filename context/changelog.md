@@ -2,6 +2,14 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Structure: the student home - `refactor-student-home`
+
+- Structure only, no behaviour change. `StudentHome.tsx` (714 lines; one 570-line component) keeps the page's
+  layout (155 lines). Its sections are components in `components/student/`, its data and actions are hooks
+  (`useStudentGames`, `useGameLauncher`, `usePickedClass`, `useShopActions`), and the play helpers are pure
+  functions in `lib/studentPlays.ts`. All four `data-tour` targets (greeting, review, games, coins) are on the same
+  elements. New tests: `studentPlays.test.ts`, `PlayCard.test.tsx`.
+
 ## Structure: the Students tab - `refactor-students-panel`
 
 - Structure only, no behaviour change. `StudentsPanel.tsx` (541 lines) is split into `RosterTable`, `RosterRow`,
