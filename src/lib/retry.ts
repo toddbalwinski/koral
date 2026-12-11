@@ -47,3 +47,11 @@ export async function retrying<T>(
     if (waited) onWaiting(false)
   }
 }
+
+/** Rejects with "Timed out" if the promise hasn't settled within `ms`. */
+export function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = window.setTimeout(() => reject(new Error('Timed out')), ms)
+    promise.then(resolve, reject).finally(() => window.clearTimeout(timer))
+  })
+}

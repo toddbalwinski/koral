@@ -105,3 +105,24 @@ export function endScreenModel(
     note: result.saved ? null : 'Preview: nothing is saved.',
   }
 }
+
+type PromptQuestion = { id: string; prompt: string }
+
+/** The prompts of the missed questions, in the order they were missed ('' if one is gone). */
+export function missedPrompts(questions: readonly PromptQuestion[], missed: readonly string[]) {
+  return missed.map((id) => questions.find((q) => q.id === id)?.prompt ?? '')
+}
+
+/** Prompt -> why the right answer is right, for each missed question that has a reason. */
+export function missedExplanations(
+  questions: readonly PromptQuestion[],
+  missed: readonly string[],
+  explanations: Readonly<Record<string, string>>,
+): Record<string, string> {
+  return Object.fromEntries(
+    missed.flatMap((id) => {
+      const prompt = questions.find((q) => q.id === id)?.prompt
+      return prompt && explanations[id] ? [[prompt, explanations[id]]] : []
+    }),
+  )
+}

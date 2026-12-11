@@ -1,45 +1,16 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { EndScreen } from '@/app/components/EndScreen'
-import { QuizStage } from '@/app/components/QuizStage'
-import { isMuted, setMuted } from '@/games/sound'
+import { GamePlayerBar } from '@/app/components/GamePlayerBar'
+import { GameStage } from '@/app/components/GameStage'
+import { useAnswerTally } from '@/app/hooks/useAnswerTally'
+import { useReadAloud } from '@/app/hooks/useReadAloud'
+import { useRoundFinish } from '@/app/hooks/useRoundFinish'
 import { GAME_TEMPLATES, playableTemplate } from '@/games/templates'
-import { errorMessage } from '@/lib/errors'
-import { reportError } from '@/lib/errorReporting'
-import { retrying } from '@/lib/retry'
 import type { EquippedCosmetics } from '@/lib/cosmetics'
-import { endScreenModel } from '@/lib/endScreen'
-import type { FinishedRound, PlayRound } from '@/lib/play'
-import { templateFits } from '@/lib/questionSet'
+import { endScreenModel, missedExplanations, missedPrompts } from '@/lib/endScreen'
+import type { PlayRound } from '@/lib/play'
 import { shuffleRound } from '@/lib/shuffle'
-import {
-  canReadAloud,
-  questionSpeech,
-  readAloudOn,
-  setReadAloud,
-  speak,
-  stopSpeaking,
-} from '@/lib/speech'
-import type {
-  AnswerSubmission,
-  GameResult,
-  GameTemplateId,
-  PlayableQuestionSet,
-  ScoreUpdate,
-} from '@/lib/types'
-
-// Phaser is large: only the arcade games load it, so the Quiz never downloads it.
-const PhaserGame = lazy(() =>
-  import('@/app/components/PhaserGame').then((m) => ({ default: m.PhaserGame })),
-)
-
-function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const timer = window.setTimeout(() => reject(new Error('Timed out')), ms)
-    promise.then(resolve, reject).finally(() => window.clearTimeout(timer))
-  })
-}
-
-type SaveState = { status: 'idle' | 'saving' | 'saved' } | { status: 'error'; message: string }
+import type { GameTemplateId, PlayableQuestionSet, ScoreUpdate } from '@/lib/types'
 
 export type GamePlayerProps = {
   title: string
@@ -124,96 +95,24 @@ export function GamePlayer({
   )
   const [setup, setSetup] = useState(() => makeSetup(practiceIds))
   const { play, shuffle } = setup
-  const [missed, setMissed] = useState<string[]>([])
-  // question id -> why the right answer is right, for the end screen's practice list.
-  const [explanations, setExplanations] = useState<Record<string, string>>({})
-  const [offline, setOffline] = useState(false)
-  const [streak, setStreak] = useState(0)
-  const [points, setPoints] = useState(0)
-  const [muted, setMutedState] = useState(isMuted)
-  // Read-aloud: the question on screen, and whether to read each one as it appears.
-  const [readAloud, setReadAloudState] = useState(() => readAloudSupport || readAloudOn())
-  const shownQuestion = useRef<{ prompt: string; choices: string[] } | null>(null)
-  const onQuestionShown = useCallback(
-    (question: { prompt: string; choices: string[] }) => {
-      shownQuestion.current = question
-      if (readAloud) speak(questionSpeech(question.prompt, question.choices))
-    },
-    [readAloud],
-  )
+  const tally = useAnswerTally(play, shuffle)
+  const { readAloud, onQuestionShown, toggleReadAloud } = useReadAloud(readAloudSupport)
   const onQuestionTimed = useCallback(
     (questionId: string, round: number) => play.questionStarted?.(questionId, round),
     [play],
   )
-  useEffect(() => stopSpeaking, [])
   const [progress, setProgress] = useState<ScoreUpdate | null>(null)
-  const [result, setResult] = useState<GameResult | null>(null)
-  const [save, setSave] = useState<SaveState>({ status: 'idle' })
-  const [final, setFinal] = useState<FinishedRound | null>(null)
-  // The end screen waits for the scene's short "Level complete!" moment.
-  const [showEnd, setShowEnd] = useState(false)
   const [best, setBest] = useState(previousBest)
   // Fixed for each round: the caller's best changes once this play is saved, and passing
   // that straight through would restart the game under the end screen.
   const [roundBest, setRoundBest] = useState(bestPoints)
 
   useEffect(() => play.begin(), [play])
-
-  // Show the end screen a moment after the game ends; cancelled if a new round starts first.
-  const finished = result !== null
-  useEffect(() => {
-    if (!finished) return
-    const timer = window.setTimeout(() => setShowEnd(true), 1200)
-    return () => window.clearTimeout(timer)
-  }, [finished, round])
-
-  const finish = useCallback(() => {
-    if (play.saves) setSave({ status: 'saving' })
-    play.finish().then(
-      (final) => {
-        setResult(final)
-        setFinal(final)
-        if (!play.saves) return
-        setSave({ status: 'saved' })
-        onSaved?.()
-      },
-      (error: unknown) => {
-        reportError(error, 'Save failed')
-        setSave({ status: 'error', message: errorMessage(error) })
-      },
-    )
-  }, [play, onSaved])
-
-  const handleComplete = useCallback(
-    (finished: GameResult) => {
-      setResult(finished)
-      finish()
-    },
-    [finish],
+  const { result, save, final, showEnd, finish, handleComplete, ...end } = useRoundFinish(
+    play,
+    round,
+    onSaved,
   )
-
-  // Grades through the shuffle mapping, and tracks misses and the current streak. A slow
-  // school network shouldn't leave a child staring at a frozen game: after 15 s the answer
-  // fails and the game asks to try again.
-  const onAnswer = useMemo(() => {
-    const grade = shuffle.wrapGrade(play.grade)
-    return async (answer: AnswerSubmission) => {
-      // On a dropped connection the answer keeps retrying (safe: the server keeps one per question).
-      const result = await retrying(() => withTimeout(grade(answer), 15_000), {
-        onWaiting: setOffline,
-      }).catch((error: unknown) => {
-        reportError(error, 'Answer failed')
-        throw error
-      })
-      setStreak((s) => (result.isCorrect ? s + 1 : 0))
-      setPoints((p) => p + result.points)
-      if (!result.isCorrect)
-        setMissed((m) => (m.includes(result.questionId) ? m : [...m, result.questionId]))
-      const why = result.explanation
-      if (why) setExplanations((e) => ({ ...e, [result.questionId]: why }))
-      return result
-    }
-  }, [shuffle, play])
 
   function startRound(onlyIds?: string[]) {
     // Practice plays don't count toward the best, so they don't raise it either.
@@ -227,20 +126,15 @@ export function GamePlayer({
         points: Math.max(best?.points ?? 0, final.points ?? 0),
       })
     }
-    setFinal(null)
-    setShowEnd(false)
+    end.reset()
     setSetup(makeSetup(onlyIds))
-    setMissed([])
-    setExplanations({})
-    setStreak(0)
-    setPoints(0)
+    tally.reset()
     setProgress(null)
-    setResult(null)
-    setSave({ status: 'idle' })
     setRound((r) => r + 1)
   }
 
-  const total = shuffle.questionSet.questions.length
+  const questions = shuffle.questionSet.questions
+  const total = questions.length
   const model =
     final &&
     endScreenModel(
@@ -253,10 +147,8 @@ export function GamePlayer({
         review: play.review === true,
         saved: play.saves,
         stars: final.stars,
-        missedPrompts: missed.map(
-          (id) => shuffle.questionSet.questions.find((q) => q.id === id)?.prompt ?? '',
-        ),
-        points: showPoints ? (final.points ?? points) : undefined,
+        missedPrompts: missedPrompts(questions, tally.missed),
+        points: showPoints ? (final.points ?? tally.points) : undefined,
       },
       play.saves && best
         ? { stars: final.previousBestStars ?? 0, score: best.score, points: best.points }
@@ -266,96 +158,44 @@ export function GamePlayer({
 
   return (
     <div className="game-player" role="dialog" aria-modal="true" aria-label={title}>
-      <header className="game-player-bar">
-        <span className="game-player-title">
-          {title}
-          {!play.saves && <span className="pill pill--light">Preview</span>}
-        </span>
-        <span className="game-player-score">
-          <span className="num">
-            {progress?.score ?? 0} / {progress?.total ?? total}
-          </span>{' '}
-          right
-          {showPoints && (
-            <span className="game-player-points num">{points.toLocaleString()} pts</span>
-          )}
-          {streak >= 2 && <span className="game-player-streak">{streak} in a row!</span>}
-        </span>
-        <button
-          type="button"
-          className="button button--ghost-light"
-          onClick={() => {
-            setMuted(!muted)
-            setMutedState(!muted)
-          }}
-        >
-          {muted ? 'Unmute' : 'Mute'}
-        </button>
-        {canReadAloud() && (
-          <button
-            type="button"
-            className="button button--ghost-light"
-            aria-pressed={readAloud}
-            onClick={() => {
-              const on = !readAloud
-              setReadAloud(on)
-              setReadAloudState(on)
-              const question = shownQuestion.current
-              if (on && question) speak(questionSpeech(question.prompt, question.choices))
-            }}
-          >
-            Read aloud
-          </button>
-        )}
-        <button type="button" className="button button--ghost-light" onClick={onClose}>
-          Exit
-        </button>
-      </header>
+      <GamePlayerBar
+        title={title}
+        preview={!play.saves}
+        progress={progress}
+        total={total}
+        showPoints={showPoints}
+        points={tally.points}
+        streak={tally.streak}
+        readAloud={readAloud}
+        onToggleReadAloud={toggleReadAloud}
+        onClose={onClose}
+      />
 
       <div className="game-player-stage">
-        {template === 'quiz' || !templateFits(template, shuffle.questionSet.questions) ? (
-          <QuizStage
-            key={round}
-            questionSet={shuffle.questionSet}
-            timeLimitSeconds={timeLimitSeconds}
-            onAnswer={onAnswer}
-            onScoreChange={setProgress}
-            onComplete={handleComplete}
-            onQuestionShown={onQuestionShown}
-            onQuestionTimed={onQuestionTimed}
-          />
-        ) : (
-          <Suspense fallback={<p className="game-player-loading">Loading the game…</p>}>
-            <PhaserGame
-              key={round}
-              template={template}
-              questionSet={shuffle.questionSet}
-              timeLimitSeconds={timeLimitSeconds}
-              speedBonus={speedBonus}
-              lives={lives}
-              endless={endless}
-              bestPoints={play.practice ? null : roundBest}
-              cosmetics={cosmetics}
-              onAnswer={onAnswer}
-              onScoreChange={setProgress}
-              onComplete={handleComplete}
-              onQuestionTimed={onQuestionTimed}
-            />
-          </Suspense>
-        )}
+        <GameStage
+          round={round}
+          template={template}
+          questionSet={shuffle.questionSet}
+          timeLimitSeconds={timeLimitSeconds}
+          speedBonus={speedBonus}
+          lives={lives}
+          endless={endless}
+          bestPoints={play.practice ? null : roundBest}
+          cosmetics={cosmetics}
+          onAnswer={tally.onAnswer}
+          onScoreChange={setProgress}
+          onComplete={handleComplete}
+          onQuestionShown={onQuestionShown}
+          onQuestionTimed={onQuestionTimed}
+        />
         {result && showEnd && (
           <EndScreen
             model={save.status === 'error' ? null : model}
             saveError={save.status === 'error' ? save.message : null}
             onRetrySave={finish}
-            missedCount={missed.length}
-            explanations={Object.fromEntries(
-              missed.flatMap((id) => {
-                const prompt = shuffle.questionSet.questions.find((q) => q.id === id)?.prompt
-                return prompt && explanations[id] ? [[prompt, explanations[id]]] : []
-              }),
-            )}
-            onPractice={() => startRound(missed)}
+            missedCount={tally.missed.length}
+            explanations={missedExplanations(questions, tally.missed, tally.explanations)}
+            onPractice={() => startRound(tally.missed)}
             onPlayAgain={() => startRound()}
             playAgainLock={play.practice ? null : playAgainLock}
             onDone={onClose}
@@ -365,7 +205,7 @@ export function GamePlayer({
 
       <footer className="game-player-footer" aria-live="polite">
         <span>
-          {offline
+          {tally.offline
             ? "No internet right now. Your answer will send as soon as you're back online."
             : result
               ? ''

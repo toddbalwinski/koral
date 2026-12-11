@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { endScreenModel } from '@/lib/endScreen'
+import { endScreenModel, missedExplanations, missedPrompts } from '@/lib/endScreen'
 import type { EndScreenResult } from '@/lib/endScreen'
 
 // context/game-design.md §7.
@@ -122,5 +122,18 @@ describe('endScreenModel with points (speed bonus, Reef Runner)', () => {
     expect(review.stars).toBeNull()
     const practice = endScreenModel(result({ practice: true, stars: null }), null, 10)
     expect(practice.coins).toBeNull()
+  })
+})
+
+describe('missed questions on the end screen', () => {
+  const questions = [
+    { id: 'a', prompt: 'A?' },
+    { id: 'b', prompt: 'B?' },
+  ]
+  it('lists missed prompts in order, and the reasons only for misses that have one', () => {
+    expect(missedPrompts(questions, ['b', 'a', 'gone'])).toEqual(['B?', 'A?', ''])
+    expect(missedExplanations(questions, ['a', 'b'], { b: 'Because.', c: 'Unused.' })).toEqual({
+      'B?': 'Because.',
+    })
   })
 })
