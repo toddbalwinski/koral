@@ -3,9 +3,10 @@
 A teacher uploads a worksheet PDF in the question builder (**From a worksheet**), picks the game it's for, and AI
 drafts questions that suit that game; the teacher checks and edits them before anything is saved.
 
-Status (2026-12-10): `draft-questions` is deployed on the hosted project (v4, Gemini or Claude). The multi-provider
-version in `ai-worksheet-drafts` (this page) and its migration `20261210000001_ai_drafts` are **not deployed or
-applied yet**. Nothing has run against a real provider key yet: the first real draft is the test.
+Status (2026-12-11): the multi-provider version (`ai-worksheet-drafts`, merged in #139) was tested with real Gemini
+and Groq keys; its migration `20261210000001_ai_drafts` is applied on the hosted project. The function itself is
+deployed by hand (`supabase functions deploy draft-questions`). `worksheet-draft-jobs` adds the limits, the progress
+bar and the finish notifications below (migration `20261211000000_draft_limits`).
 
 ## Flow
 
@@ -13,7 +14,8 @@ applied yet**. Nothing has run against a real provider key yet: the first real d
    game" otherwise) and how many questions (1-30).
 2. The browser reads the PDF's text with `unpdf` (lazy chunk, only loaded here) and sends the PDF, its text, the
    game and the grade to the `draft-questions` edge function with the teacher's token. Nothing is stored.
-3. The function calls `claim_worksheet_draft()` as the teacher (teachers only, 20 a day) before spending anything.
+3. The function calls `claim_worksheet_draft()` as the teacher before spending anything (teachers only, and the
+   [limits](#limits)); a limit answers 429 with when to try again.
 4. It builds the instructions and JSON schema from the game's **profile** and tries the providers in order until
    one drafts usable questions (see [Providers](#providers)). Every call is logged in `ai_calls`.
 5. The browser checks the reply with the same profile (`worksheetDrafts()` in `src/lib/worksheetImport.ts`): each
@@ -22,7 +24,40 @@ applied yet**. Nothing has run against a real provider key yet: the first real d
    their topic and explanation; the set's title and subject are filled in only if the teacher left them empty.
 6. If the teacher saves a drafted question to their bank, it's saved with `source = 'ai'`.
 
-A draft that yields nothing usable gives the teacher's daily draft back (`release_worksheet_draft()`).
+A draft that yields nothing usable gives the teacher's daily draft back (`release_worksheet_draft()`); one that
+works is marked finished (`finish_worksheet_draft()`), so the teacher can start the next.
+
+## Limits
+
+`worksheet_draft_limits()` (SQL) holds the numbers; `claim_worksheet_draft()` enforces them and
+`worksheet_draft_allowance()` shows them on the upload panel ("18 of 20 drafts left today (6 more this hour)", or why
+not and when: "You can draft 8 worksheets an hour. Try again in about 21 minutes.", with the button off until then).
+
+| Limit                    | Why                                                                                   |
+| ------------------------ | ------------------------------------------------------------------------------------- |
+| One draft at a time      | A draft still running (claimed, not finished, under 2 minutes old) blocks the next.   |
+| 8 an hour per teacher    | Stops a burst from one account.                                                       |
+| 20 a day per teacher     | The original allowance (rolling 24 hours).                                            |
+| 10 a minute for the site | The providers' free tiers are shared by everyone (Groq is about 2-3 drafts a minute). |
+
+A limit is SQLSTATE `KR429`, which the function answers with 429. The site-wide count isn't locked, so a burst can
+pass it by a draft or two. A draft-questions deployed before `20261211000000_draft_limits` never marks drafts
+finished, so with it each draft blocks the next for 2 minutes: deploy the function after the migration.
+
+## Progress and notifications
+
+The draft runs outside the panel (`src/lib/worksheetJob.ts`, one per tab), so the teacher can close the panel or the
+builder and keep working. The panel shows a progress bar by stage (reading the PDF, writing questions, checking the
+answers; `draftProgress()`): the model's reply comes all at once, so the writing stage eases toward 90% (about half
+way at 8 s, the usual time) rather than pretending to know. Elsewhere `WorksheetJobToast` (on every teacher page,
+inside the builder dialog when it's open, since a modal makes the page inert) shows the same bar, then "N questions
+ready" with **Review**: the open builder opens its worksheet panel, or the new-game form opens its builder, and the
+panel focuses the result. With nowhere to show it, the toast says where to go; the result waits.
+
+If the teacher is in another tab when it ends, the tab title gets a mark (cleared on return) and, if they turned on
+"Also notify me" (asks the browser's permission; remembered in localStorage), a browser notification that opens the
+result when clicked. Leaving the page while a draft runs asks first: the draft lives in the tab and a reload loses it
+(the claim is still used).
 
 ## Game profiles (`supabase/functions/_shared/drafting.ts`)
 
@@ -123,7 +158,7 @@ data (no teacher id, no worksheet text) and is purged after 180 days. See [priva
 ## Deploy
 
 ```sh
-supabase db push                                    # applies 20261210000001_ai_drafts (ai_calls, teacher_questions.source)
+supabase db push                                    # migrations deploy on merge to main (Deploy database workflow)
 supabase functions deploy draft-questions           # bundles ../_shared/drafting.ts with it
 supabase secrets set GEMINI_API_KEY=... GROQ_API_KEY=... OPENROUTER_API_KEY=...   # any you have
 ```
@@ -147,8 +182,12 @@ npx deno run --no-config --node-modules-dir=none --allow-read --allow-env --allo
 - `supabase/functions/draft-questions/draft_test.ts` (Deno, stand-in network):
   `npx deno test --no-config supabase/functions/draft-questions/draft_test.ts`: the chain's order, caps and
   fallback, each provider's request, error mapping, the JSON-mode retry.
-- `supabase/tests/behaviors.sql`: `source`, the `ai_calls` lockdown and purge.
-- The smoke test drafts through the mock; the real PDF text extraction was checked in the built app.
+- `supabase/tests/behaviors.sql`: `source`, the `ai_calls` lockdown and purge, each draft limit and its message,
+  the allowance, finishing and giving back.
+- `src/lib/worksheetJob.test.ts`: the job's stages, errors, a late reply after Discard, Review targets, the
+  progress curve, the wait words and limit messages.
+- The smoke test drafts through the mock (`window.__draftDelayMs` slows it): the allowance line, the progress bar,
+  closing the panel, the toast and Review. The real PDF text extraction was checked in the built app.
 
 ## Still to do
 

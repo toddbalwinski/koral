@@ -2,6 +2,25 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Worksheet draft limits, progress and finish notifications - `worksheet-draft-jobs`
+
+- **Limits per teacher and for the site:** one draft at a time, 8 an hour, 20 a day (as before), and at most 10 a
+  minute across the site so one busy class can't spend the shared free-tier quota. The numbers live in
+  `worksheet_draft_limits()`; `claim_worksheet_draft()` enforces them (SQLSTATE `KR429`, answered 429 with when to
+  try again) and `worksheet_draft_allowance()` shows them on the upload panel ("18 of 20 drafts left today", or
+  "You can draft 8 worksheets an hour. Try again in about 21 minutes." with the button off). The function marks a
+  draft finished (`finish_worksheet_draft()`, service role) so the next can start.
+- **Progress bar:** reading the worksheet, writing questions, checking the answers. The model's reply comes at once,
+  so the writing stage eases toward 90% instead of guessing (`draftProgress()`).
+- **Keep working while it drafts:** the draft runs outside the panel (`src/lib/worksheetJob.ts`), so the teacher can
+  close the panel or the builder. A toast on every teacher page shows progress, then "N questions ready" with
+  Review, which opens the builder's worksheet panel on the result. In another tab: a mark in the tab title and, if
+  turned on, a browser notification that opens the result. Leaving the page mid-draft asks first.
+- Migration `20261211000000_draft_limits` (applied on merge). Deploy `draft-questions` after it: an older function
+  never marks drafts finished, so each draft would block the next for 2 minutes. Tests: every limit, the allowance,
+  finishing and giving back (behaviors.sql), the job store and progress (vitest), and the smoke test closes the panel
+  mid-draft and reviews from the toast.
+
 ## AI worksheet drafts for each game, several providers - `ai-worksheet-drafts`
 
 - **Questions written for the game:** the worksheet import asks which game the questions are for (default: the game

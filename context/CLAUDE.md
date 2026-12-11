@@ -84,8 +84,14 @@ Server grades answers (RPCs in supabase/migrations); scenes only emit `answer` e
   `SUPABASE_DB_URL` secret is set since 2026-12-10), so don't apply them by hand; check the run instead. If it fails,
   apply with `supabase db push` or the MCP `apply_migration` tool, which record them in the history; SQL pasted in the
   editor doesn't. Note what's applied in `context/known-issues.md`.
-- Edge functions live in `supabase/functions/` (Deno, not linted or type-checked by CI; run `npx deno check --node-modules-dir=none index.ts` in the function's folder and delete the `deno.lock` it leaves). `draft-questions` must call `claim_worksheet_draft()` before spending API credit, and gives it back with
-  `release_worksheet_draft()` (service role only) when the call yields nothing.
+- Edge functions live in `supabase/functions/` (Deno, not linted or type-checked by CI; run `npx deno check --node-modules-dir=none index.ts` in the function's folder and delete the `deno.lock` it leaves). `draft-questions` must call `claim_worksheet_draft()` before spending API credit, gives it back with
+  `release_worksheet_draft()` (service role only) when the call yields nothing, and marks it done with
+  `finish_worksheet_draft()` when it works. The limits (one at a time, per hour, per day, site-wide per minute) live
+  only in `worksheet_draft_limits()`; the upload panel reads them through `worksheet_draft_allowance()`.
+- A worksheet draft runs in `src/lib/worksheetJob.ts` (one per tab, outside React) so the teacher can close the panel
+  and keep working; `WorksheetJobToast` shows it on every teacher page (portalled into an open modal dialog, since a
+  modal makes the page inert) and says when it's done. A place that can show a finished draft registers with
+  `registerReviewTarget()`.
 - Never put secrets in `VITE_*`. Any AI provider key belongs in a Supabase edge function secret. `draft-questions`
   tries providers in order (`providers.ts`: Gemini, Groq, OpenRouter, Cerebras, Claude; each only with its key),
   falls through busy or failing ones, and logs every call in `ai_calls` (service role only). Per-game question

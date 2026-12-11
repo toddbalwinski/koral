@@ -29,9 +29,10 @@
   `koral-purge-old-data` runs daily at
   03:15 UTC; the functions' owner (`postgres`) may delete from `auth.users`; `draft-questions` v4 (Gemini, else Claude;
   deployed 2026-12-10) answers "not set up yet" until `GEMINI_API_KEY` (or `ANTHROPIC_API_KEY`) is set as a function secret.
-  The multi-provider draft-questions (`ai-worksheet-drafts`) is not deployed yet: its migration
-  `20261210000001_ai_drafts` is applied by the Deploy database workflow on merge, and only then deploy the function
-  (it logs to `ai_calls`). Gemini and Groq were tested with real keys from a laptop
+  The multi-provider draft-questions (`ai-worksheet-drafts`) is not deployed yet; its migration
+  `20261210000001_ai_drafts` is applied (2026-12-11). `20261211000000_draft_limits` (`worksheet-draft-jobs`) is
+  applied on merge; deploy the function after it, since an older one never marks drafts finished and each draft would
+  then block the teacher's next for 2 minutes. Gemini and Groq were tested with real keys from a laptop
   ([worksheet-import.md](worksheet-import.md)). Not yet
   exercised there with real accounts: renaming/flagging, deleting a student's data, and a failed draft being
   given back.

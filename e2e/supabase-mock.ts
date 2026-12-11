@@ -771,7 +771,24 @@ function sessionRow(id: unknown) {
   return db.play_sessions.find((s) => s.id === id)
 }
 
+// Worksheet drafts this visit, for worksheet_draft_allowance (one draft at a time is the app's job).
+let draftsUsed = 0
+const win = () => window as unknown as Record<string, unknown>
+
 const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
+  // window.__draftAllowance (set by a test) replaces the answer, e.g. to show a limit.
+  worksheet_draft_allowance: () =>
+    reply(
+      win().__draftAllowance ?? {
+        allowed: draftsUsed < 8,
+        reason: draftsUsed < 8 ? null : 'hour',
+        retryAfter: draftsUsed < 8 ? 0 : 1800,
+        leftToday: 20 - draftsUsed,
+        dailyLimit: 20,
+        leftThisHour: Math.max(8 - draftsUsed, 0),
+        hourlyLimit: 8,
+      },
+    ),
   get_game_for_play: ({ game_id }) => {
     const game = db.game_instances.find((g) => g.id === game_id)
     const content = db.game_content.find((c) => c.id === game?.content_id)
@@ -1354,6 +1371,7 @@ const READ_ONLY_RPCS = new Set([
   'class_reef_items',
   'todays_review',
   'class_avatars',
+  'worksheet_draft_allowance',
 ])
 type DemoState = { version: number; db: typeof db; coins: number; nextId: number }
 /** The version of the shared data this tab has; another tab saving changes it. */
@@ -1470,6 +1488,11 @@ export const supabase = {
       if (name !== 'draft-questions')
         return { data: null, error: { message: `No function ${name}` } }
       ;(window as unknown as Record<string, unknown>).__lastDraftRequest = options.body
+      draftsUsed += 1
+      // window.__draftDelayMs (set by a test) holds the reply back, like a real model; the demo
+      // takes a few seconds so the progress bar shows.
+      const delay = Number(win().__draftDelayMs ?? (params.has('demo') ? 4000 : 0))
+      if (delay > 0) await new Promise((r) => setTimeout(r, delay))
       // window.__draftReply (set by a test): answer with that reply, e.g. a real provider's draft.
       const injected = (window as unknown as Record<string, unknown>).__draftReply
       if (injected) return { data: injected, error: null }
@@ -1512,7 +1535,7 @@ export const supabase = {
             },
           ],
           provider: 'Gemini',
-          leftToday: 19,
+          leftToday: 20 - draftsUsed,
         },
         error: null,
       }
