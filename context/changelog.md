@@ -2,6 +2,13 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Structure: results of the refactor series - `refactor-report`
+
+- `code-structure.md` now lists every PR in the series (#142-#151) with what each split, and the before/after
+  numbers measured on all of them merged together. Functions over 300 lines went 7 -> 0 and files over 300 lines
+  32 -> 22; functions over 50 lines went up, 124 -> 148, with the reason given. Leftovers are issues #152-#155.
+  `report-evidence.md` §6 has the summary. Docs only.
+
 ## Structure: question-set validation - `refactor-question-set`
 
 - First structure-only refactor ([code-structure.md](code-structure.md) has the plan and numbers). `questionSet.ts`
