@@ -2,6 +2,15 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Structure: the student reef page - `refactor-reef-page`
+
+- Structure only, no behaviour change. `ReefPage.tsx` (568 lines; one 508-line component) keeps loading and the
+  choice of view (171 lines). The picture view, reef world, controls, placing steps, selected item, starter offer,
+  fish editor and the "new since your last visit" list (written twice before, once now) are components in
+  `components/reef/`; buying, placing and moving are `useReefActions`, the fish `useMyFish`, and the placing rules
+  pure in `lib/reefPlacing.ts` (`reefPlacing.test.ts`). The smoke test's reef steps (buy and place, cheer, explore,
+  starter, pause) pass unchanged.
+
 ## Structure: the question builder - `refactor-question-builder`
 
 - Structure only, no behaviour change. `QuestionBuilder.tsx` (759 lines; one 657-line component) keeps the layout
