@@ -14,6 +14,65 @@ Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to t
   `goalProgressText`) in `lib/reef.ts`. `GamePlayer.test.tsx` (2) and `ClassReef.test.tsx` (4) were run against the
   old components too and pass on both.
 
+## Structure: the teacher class page - `refactor-class-views`
+
+- Structure only, no behaviour change. `ClassDetail.tsx` (377 lines; 340-line component), `GamesPanel.tsx` (316; 276) and `StudentProfile.tsx` (348; 293) are split into section components: the code tile, stat tiles,
+  switches, tab bar and tab content; a game row, the open editor and the preview; the profile's tiles, games table
+  and sections. State moved to `useJoinCode`, `useOptimisticToggle` (the four class switches shared one
+  flip-save-flip-back block, written four times) and `useStudentProfile`; `MenuButton` replaces four copies of
+  close-the-menu-then-act; `playPercent` joins `averagePercent` in `lib/results.ts`. Every `data-tour` target stays
+  on the same element. `ClassViews.test.tsx` (4 tests) was written first and passes before and after. Longest
+  function 340 -> 115 lines.
+
+## Structure: the Quiz game - `refactor-quiz-stage`
+
+- Structure only, no behaviour change. `QuizStage.tsx` (443 lines; one 380-line component) keeps the card's layout
+  and the per-question effects (122-line component). The header, prompt, one input per answer kind and the
+  feedback are components in `components/quiz/`; the round's state is `useQuizRound`, with `useQuizTimer` and
+  `useChoiceKeys`; the answer rules (what Check sends or asks for, blank fill, choice marks, feedback) are pure in
+  `lib/quizAnswer.ts`. `QuizStage.test.tsx` (7 tests: every answer kind, keys 1-4, timeout, a failed save) was
+  written first and passes before and after; `quizAnswer.test.ts` covers the rules. Grading is untouched.
+
+## Structure: the student reef page - `refactor-reef-page`
+
+- Structure only, no behaviour change. `ReefPage.tsx` (568 lines; one 508-line component) keeps loading and the
+  choice of view (171 lines). The picture view, reef world, controls, placing steps, selected item, starter offer,
+  fish editor and the "new since your last visit" list (written twice before, once now) are components in
+  `components/reef/`; buying, placing and moving are `useReefActions`, the fish `useMyFish`, and the placing rules
+  pure in `lib/reefPlacing.ts` (`reefPlacing.test.ts`). The smoke test's reef steps (buy and place, cheer, explore,
+  starter, pause) pass unchanged.
+
+## Structure: the question builder - `refactor-question-builder`
+
+- Structure only, no behaviour change. `QuestionBuilder.tsx` (759 lines; one 657-line component) keeps the layout
+  (154-line component). The bar, sidebar, set fields, question card and adding panels are components; the list
+  edits and typing flow are `useBuilderQuestions`, with `useBankSaver` and `useFocusLater`; the type list and list
+  edits are pure (`lib/questionKinds.ts`, `lib/questionList.ts`). `QuestionBuilder.test.tsx` (6 tests: Enter flow,
+  add/move/remove, type change, error alert, one panel at a time) was written first and passes before and after;
+  `questionList.test.ts` covers the pure edits.
+
+## Structure: the student home - `refactor-student-home`
+
+- Structure only, no behaviour change. `StudentHome.tsx` (714 lines; one 570-line component) keeps the page's
+  layout (155 lines). Its sections are components in `components/student/`, its data and actions are hooks
+  (`useStudentGames`, `useGameLauncher`, `usePickedClass`, `useShopActions`), and the play helpers are pure
+  functions in `lib/studentPlays.ts`. All four `data-tour` targets (greeting, review, games, coins) are on the same
+  elements. New tests: `studentPlays.test.ts`, `PlayCard.test.tsx`.
+
+## Structure: the Students tab - `refactor-students-panel`
+
+- Structure only, no behaviour change. `StudentsPanel.tsx` (541 lines) is split into `RosterTable`, `RosterRow`,
+  `AssignmentsTable`, `NameEditor` and `SupportsEditor`, a `useRosterActions` hook (remove, delete data, flag name,
+  with their confirms and notices) and the pure `lib/gradebook.ts` (CSV rows). New tests: `gradebook.test.ts` and
+  `StudentsPanel.test.tsx`, which also pass against the old component.
+
+## Structure: question-set validation - `refactor-question-set`
+
+- First structure-only refactor ([code-structure.md](code-structure.md) has the plan and numbers). `questionSet.ts`
+  is split into `questionLimits.ts`, `questionChecks.ts` (one small checker per concern) and the parsing it keeps;
+  it re-exports the rest, so no importer changed. No behaviour change: every existing test passes unchanged, and
+  `questionChecks.test.ts` covers the shared row check.
+
 ## AI worksheet drafts for each game, several providers - `ai-worksheet-drafts`
 
 - **Questions written for the game:** the worksheet import asks which game the questions are for (default: the game
