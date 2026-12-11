@@ -2,6 +2,15 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Structure: the Quiz game - `refactor-quiz-stage`
+
+- Structure only, no behaviour change. `QuizStage.tsx` (443 lines; one 380-line component) keeps the card's layout
+  and the per-question effects (122-line component). The header, prompt, one input per answer kind and the
+  feedback are components in `components/quiz/`; the round's state is `useQuizRound`, with `useQuizTimer` and
+  `useChoiceKeys`; the answer rules (what Check sends or asks for, blank fill, choice marks, feedback) are pure in
+  `lib/quizAnswer.ts`. `QuizStage.test.tsx` (7 tests: every answer kind, keys 1-4, timeout, a failed save) was
+  written first and passes before and after; `quizAnswer.test.ts` covers the rules. Grading is untouched.
+
 ## Structure: the student reef page - `refactor-reef-page`
 
 - Structure only, no behaviour change. `ReefPage.tsx` (568 lines; one 508-line component) keeps loading and the

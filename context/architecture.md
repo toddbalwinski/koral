@@ -25,7 +25,8 @@ src/app/                 React UI
                          (ClassTabs, StudentClass, PlayCard), HomeSide (CoinsPanel, JoinClassForm), NewNameCard,
                          OpenGamePlayer, studentSubpage (reef shop, progress, study)
   components/            GamePlayer (overlay; EndScreen card after a game; PhaserGame or QuizStage), QuizStage
-                         (the Quiz game, React only), ShopDialog, PhaserGame (mounts Phaser), LazyGamePlayer,
+                         (the Quiz game, React only; its parts in components/quiz/, round state in useQuizRound,
+                         rules in lib/quizAnswer.ts), ShopDialog, PhaserGame (mounts Phaser), LazyGamePlayer,
                          GameCover (cover art per template + Avatar), LeaderboardDialog, AppHeader, StatusScreen
                          Tour + tourSteps (first-visit walkthrough; targets are data-tour attributes)
   hooks/                 useSession, useAsync (reports failed loads), useQuestionSetDraft; the student home's
