@@ -102,7 +102,8 @@ the repo, so we don't claim one.
 
 **How a change reaches production today:**
 
-1. Branch, then PR. CI runs three jobs. The ruleset requires all three to pass, with the branch up to date.
+1. Branch, then PR. CI runs (one job, `CI checks`, since 2026-12-11; three jobs before). The ruleset requires it to
+   pass. Until 2026-12-11 the branch also had to be up to date with `main`.
 2. Merge to `main`.
 3. **Database**: the `Deploy database` workflow (`.github/workflows/deploy-db.yml`) runs `supabase db push` on pushes
    to `main` that touch `supabase/migrations/`. **Automatic since 2026-12-10**, when the `SUPABASE_DB_URL` repository
@@ -140,7 +141,8 @@ the live-site checks (D4) can't be done.
 
 **Workflows** (`.github/workflows/`):
 
-- `ci.yml`, on every push and PR, has three jobs:
+- `ci.yml`, on PRs and `main`, had three jobs until 2026-12-11 (now one job, `CI checks`, running the same steps in
+  this order: check, database, smoke; see known-issues, GitHub Actions budget):
   - **Typecheck, lint, test, build**: `npm ci`, `typecheck`, `lint`, `format:check`, `npm test`, `build`, then
     `npm audit --omit=dev --audit-level=high`.
   - **Browser smoke test**: `npm run e2e`. Headless Chrome runs the real built app against an in-memory Supabase;
@@ -151,7 +153,8 @@ the live-site checks (D4) can't be done.
     `src/lib/database.types.ts` differs from the migrations (generated-types check, #85).
 - `deploy-db.yml`: `supabase db push` on migration changes to `main`. Active since 2026-12-10 (section 3).
 
-**Required by "Protect Main":** all three CI jobs, with "strict" (the branch must be up to date with `main`). The
+**Required by "Protect Main":** all three CI jobs, with "strict" (the branch must be up to date with `main`),
+until 2026-12-11; since then the single `CI checks` job, without "strict". The
 smoke test was made required on 2026-12-02 (#78).
 
 **Dependabot** (`.github/dependabot.yml`): npm weekly, with dev tools grouped and at most 5 open PRs; GitHub Actions

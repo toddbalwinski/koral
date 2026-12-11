@@ -178,7 +178,8 @@ in 5 days. Every run since 2026-11-20, from the Actions API (billable minutes: e
 | By job: smoke test / typecheck-lint-test-build / database | 867 / 645 / 352 |
 | Dependabot updates + database deploys                     | 19 + 13         |
 
-Each push to a PR costs about 5 minutes (three jobs: 2.5 + 1.9 + 1.0 on average). What drove it:
+Before `ci-budget`, each push to a PR cost about 5.4 minutes (three jobs: 2.5 + 1.9 + 1.0 on average, each rounded
+up). What drove it:
 
 1. **Branch pushes ran CI twice**, once for the push and once for the PR: 39% of all minutes. Fixed in
    `context-cleanup` (CI runs on pull requests and on `main` only).
@@ -188,9 +189,15 @@ Each push to a PR costs about 5 minutes (three jobs: 2.5 + 1.9 + 1.0 on average)
 
 Changes:
 
-- Workflows (`ci-budget`): `timeout-minutes` on every job; Actions pinned to commit SHAs; Dependabot monthly with
-  one grouped PR per ecosystem; the database deploy only runs from `main`. A docs-only skip was tried and dropped:
-  the extra job it needs bills a minute on every run (about 350 minutes over this period) to save about 135.
+- Workflows (`ci-budget`):
+  - **One CI job instead of three** (`CI checks`). Each job is billed rounded up to a whole minute and repeats
+    checkout and `npm ci`, so three jobs cost about 5.4 minutes a run for 3.9 minutes of work; one job costs about 4.
+    Cheap checks run first, the smoke test last. The ruleset requires `CI checks` instead of the three old names.
+  - **Draft PRs skip CI**; marking one "Ready for review" runs it.
+  - **Docs-only PRs** (only `context/` and `*.md`) pass after a check step, inside the same job. A separate job for
+    this was tried first and dropped: its own minimum minute on every run cost more than it saved.
+  - `timeout-minutes`; Actions pinned to commit SHAs; Dependabot monthly with one grouped PR per ecosystem; the
+    database deploy only runs from `main`.
 - Repo settings (2026-12-11): ruleset active without "up to date"; branches deleted on merge.
 - Team rules: in `CLAUDE.md` (Commands).
 - Deploys use no Actions minutes: the database deploy is about 1 minute per migration merge; the site builds on
