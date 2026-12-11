@@ -1253,17 +1253,20 @@ export type Database = {
       worksheet_drafts: {
         Row: {
           created_at: string
+          finished_at: string | null
           id: string
           teacher_id: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
+          finished_at?: string | null
           id?: string
           teacher_id?: string
         }
         Update: {
           created_at?: string
+          finished_at?: string | null
           id?: string
           teacher_id?: string
         }
@@ -1425,6 +1428,7 @@ export type Database = {
         }
       }
       finish_review: { Args: { session_id: string }; Returns: number }
+      finish_worksheet_draft: { Args: { teacher: string }; Returns: undefined }
       flag_student_name: { Args: { flagged: boolean; student: string }; Returns: undefined }
       game_goal_status: {
         Args: { game_id: string }
@@ -1601,6 +1605,9 @@ export type Database = {
       }
       upgrade_reef_item: { Args: { reef_item: string }; Returns: number }
       valid_tags: { Args: { tags: string[] }; Returns: boolean }
+      wait_words: { Args: { seconds: number }; Returns: string }
+      worksheet_draft_allowance: { Args: Record<PropertyKey, never>; Returns: Json }
+      worksheet_draft_limits: { Args: { teacher: string }; Returns: Json }
     }
     Enums: {
       coin_reason:

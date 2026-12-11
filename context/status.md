@@ -35,8 +35,10 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
   so past results stay valid), duplicate a game into another class, preview it, or delete it.
 - Draft questions **from a worksheet PDF** with AI, written for the chosen game (its question kinds and answer
   lengths; Gemini, Groq, OpenRouter, Cerebras or Claude, whichever answers first), then check and edit them in
-  the builder (20 drafts a day per teacher; needs at least one provider key as a function secret, and the
-  multi-provider version isn't deployed yet: see [worksheet-import.md](worksheet-import.md)).
+  the builder. One draft at a time, 8 an hour and 20 a day per teacher (10 a minute site-wide); a progress bar,
+  and the teacher can keep working while it drafts: a toast (and, if they turn it on, a browser notification)
+  says when the questions are ready. Needs at least one provider key as a function secret; see
+  [worksheet-import.md](worksheet-import.md).
 - Import questions by pasting spreadsheet rows or loading a CSV, add an optional "why" explanation to any question,
   and download the class gradebook as CSV (with last played and why a student may need help). Add a **picture** (with a description) to any question; those play in Quiz.
 - Turn missed questions into a **review** for just the students who missed them (from Results), set a student's

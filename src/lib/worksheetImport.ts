@@ -308,17 +308,34 @@ function base64(file: Blob): Promise<string> {
   })
 }
 
-/**
- * Sends a worksheet PDF (and its text) to the function and returns draft questions for `template`
- * (a game template id, or null for any game). Throws with a message for the teacher.
- */
-export async function draftFromWorksheet(input: {
+/** Where a draft is: reading the PDF here, the AI writing questions, then checking its reply. */
+export type DraftStage = 'reading' | 'drafting' | 'checking'
+
+export const DRAFT_STAGE_LABELS: Record<DraftStage, string> = {
+  reading: 'Reading the worksheet',
+  drafting: 'Writing questions',
+  checking: 'Checking the answers',
+}
+
+export type DraftInput = {
   file: File
   gradeLevel: number
   count: number
   template: string | null
-}): Promise<WorksheetDraft> {
+}
+
+/**
+ * Sends a worksheet PDF (and its text) to the function and returns draft questions for `template`
+ * (a game template id, or null for any game). Throws with a message for the teacher.
+ * `onStage` hears each stage as it starts, for the progress bar.
+ */
+export async function draftFromWorksheet(
+  input: DraftInput,
+  onStage: (stage: DraftStage) => void = () => {},
+): Promise<WorksheetDraft> {
+  onStage('reading')
   const [data64, text] = await Promise.all([base64(input.file), worksheetText(input.file)])
+  onStage('drafting')
   const body = {
     gradeLevel: input.gradeLevel,
     count: input.count,
@@ -348,6 +365,7 @@ export async function draftFromWorksheet(input: {
       .catch(() => undefined)
     throw new Error(message ?? "We couldn't draft questions right now. Try again in a minute.")
   }
+  onStage('checking')
   const raw = (data ?? {}) as { provider?: unknown; leftToday?: unknown }
   const reply = parseDraftReply(JSON.stringify(data ?? {}))
   if (!reply) throw new Error('The draft came back incomplete. Try fewer questions.')
@@ -355,5 +373,83 @@ export async function draftFromWorksheet(input: {
     ...worksheetDrafts(reply, profileFor(input.template)),
     provider: typeof raw.provider === 'string' ? raw.provider : null,
     leftToday: typeof raw.leftToday === 'number' ? raw.leftToday : null,
+  }
+}
+
+/** What a teacher may draft now (worksheet_draft_allowance() in SQL, which holds the limits). */
+export type DraftAllowance = {
+  allowed: boolean
+  /** Why not: today's or this hour's limit, a draft still running, or the site is busy. */
+  reason: 'day' | 'hour' | 'running' | 'busy' | null
+  /** Seconds until it may (0 when allowed). */
+  retryAfter: number
+  leftToday: number
+  dailyLimit: number
+  leftThisHour: number
+  hourlyLimit: number
+}
+
+/** The calling teacher's allowance, or null when it can't be read (the claim still decides). */
+export async function draftAllowance(): Promise<DraftAllowance | null> {
+  const { data, error } = await supabase.rpc('worksheet_draft_allowance')
+  if (error || !data || typeof data !== 'object' || Array.isArray(data)) return null
+  const a = data as Record<string, unknown>
+  const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
+  const reason = ['day', 'hour', 'running', 'busy'].includes(a.reason as string)
+    ? (a.reason as DraftAllowance['reason'])
+    : null
+  return {
+    allowed: a.allowed === true,
+    reason,
+    retryAfter: num(a.retryAfter),
+    leftToday: num(a.leftToday),
+    dailyLimit: num(a.dailyLimit),
+    leftThisHour: num(a.leftThisHour),
+    hourlyLimit: num(a.hourlyLimit),
+  }
+}
+
+/** A sentence for a teacher who can't draft right now. */
+export function allowanceMessage(a: DraftAllowance): string | null {
+  if (a.allowed) return null
+  const wait = waitWords(a.retryAfter)
+  switch (a.reason) {
+    case 'day':
+      return `You've used today's ${a.dailyLimit} worksheet drafts. Try again in ${wait}.`
+    case 'hour':
+      return `You can draft ${a.hourlyLimit} worksheets an hour. Try again in ${wait}.`
+    case 'running':
+      return 'Your last worksheet is still being drafted. Try again when it finishes.'
+    case 'busy':
+      return 'Lots of teachers are drafting right now. Try again in a minute.'
+    default:
+      return null
+  }
+}
+
+/** "a minute", "about 12 minutes", "about 3 hours" (mirrors wait_words() in SQL). */
+export function waitWords(seconds: number): string {
+  if (seconds <= 60) return 'a minute'
+  if (seconds < 3600) return `about ${Math.ceil(seconds / 60)} minutes`
+  if (seconds < 5400) return 'about an hour'
+  return `about ${Math.round(seconds / 3600)} hours`
+}
+
+/**
+ * How far along a draft looks, 0-100, for the progress bar. The AI's reply arrives all at once, so
+ * the writing stage eases toward 90% (half way after about 8 s, the usual time; slower fallbacks
+ * keep creeping) instead of claiming to know.
+ */
+export function draftProgress(stage: DraftStage | 'done', msInStage: number): number {
+  const ease = (ms: number, tau: number) => 1 - Math.exp(-Math.max(ms, 0) / tau)
+  switch (stage) {
+    case 'reading':
+      return Math.round(8 * ease(msInStage, 700))
+    case 'drafting':
+      return Math.round(8 + 82 * ease(msInStage, 12_000))
+    case 'checking':
+      return 95
+    case 'done':
+      return 100
   }
 }

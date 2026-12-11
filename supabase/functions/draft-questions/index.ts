@@ -92,8 +92,12 @@ Deno.serve(async (req) => {
   const chain = chooseProviders(env, request)
   if (chain instanceof Response) return chain
 
+  // Teachers only, one draft at a time, and hourly, daily and site-wide limits (SQL); a limit is
+  // SQLSTATE KR429, answered as 429 so the app can say "try again later" rather than "not allowed".
   const claim = await supabase.rpc('claim_worksheet_draft')
-  if (claim.error) return reply({ error: claim.error.message }, 403)
+  if (claim.error) {
+    return reply({ error: claim.error.message }, claim.error.code === 'KR429' ? 429 : 403)
+  }
 
   // The service role: gives a failed draft back (release_worksheet_draft, service role only, so a
   // teacher can't refund their own drafts) and keeps the ai_calls log, which teachers can't read.
@@ -125,5 +129,9 @@ Deno.serve(async (req) => {
   })
 
   if (!result.ok) return giveBack({ error: result.error }, result.status)
+  // Done: the teacher may start the next draft (claims wait while one is running).
+  const finished = await admin.rpc('finish_worksheet_draft', { teacher: teacherId })
+  if (finished.error)
+    console.error('draft-questions: could not mark the draft finished', finished.error)
   return draftReply(result, count, claim.data)
 })
