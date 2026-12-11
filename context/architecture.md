@@ -27,7 +27,7 @@ src/app/                 React UI
   components/student/    the student home's sections: HomeGreeting, PlayNextCard, ReviewCard, ClassesColumn
                          (ClassTabs, StudentClass, PlayCard), HomeSide (CoinsPanel, JoinClassForm), NewNameCard,
                          OpenGamePlayer, studentSubpage (reef shop, progress, study)
-  components/            GamePlayer (overlay; EndScreen card after a game; PhaserGame or QuizStage), QuizStage
+  components/            GamePlayer (overlay; GamePlayerBar, GameStage (PhaserGame or QuizStage), EndScreen card after a game; round state in useAnswerTally, useRoundFinish, useReadAloud), QuizStage
                          (the Quiz game, React only; its parts in components/quiz/, round state in useQuizRound,
                          rules in lib/quizAnswer.ts), ShopDialog, PhaserGame (mounts Phaser), LazyGamePlayer,
                          GameCover (cover art per template + Avatar), LeaderboardDialog, AppHeader, StatusScreen
