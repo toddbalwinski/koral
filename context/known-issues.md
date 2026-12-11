@@ -162,3 +162,43 @@ lint, format:check, unit tests, build, `test:db` on an empty Postgres, and the e
 
 From this PR on, CI runs on pull requests and on `main` only, not on every branch push, which roughly halves the
 minutes each PR uses.
+
+### GitHub Actions budget (audit, 2026-12-11)
+
+On 2026-12-11 the instructor wrote that this team and one other had used 98% of the class's monthly Actions budget
+in 5 days. Every run since 2026-11-20, from the Actions API (billable minutes: each job rounded up to a minute;
+155 runs that failed without starting, 0 minutes, were deleted and aren't counted):
+
+|                                                           | Minutes         |
+| --------------------------------------------------------- | --------------- |
+| Total since 2026-11-20 (369 runs)                         | 1,896           |
+| 2026-12-06 to 12-11 (231 CI runs)                         | 1,326           |
+| CI on branch pushes that also had a PR run (duplicates)   | 741 (39%)       |
+| CI on `main` after merges                                 | 350             |
+| By job: smoke test / typecheck-lint-test-build / database | 867 / 645 / 352 |
+| Dependabot updates + database deploys                     | 19 + 13         |
+
+Each push to a PR costs about 5 minutes (three jobs: 2.5 + 1.9 + 1.0 on average). What drove it:
+
+1. **Branch pushes ran CI twice**, once for the push and once for the PR: 39% of all minutes. Fixed in
+   `context-cleanup` (CI runs on pull requests and on `main` only).
+2. **"Require branches to be up to date"** in the ruleset: every merge sent every other open PR back through CI, so a
+   chain of 9 PRs on 2026-12-11 paid for itself several times over (351 minutes that day). Turned off 2026-12-11.
+3. **Many small PRs pushed often.** 68 PRs merged since 2026-11-20, several runs each.
+
+Changes:
+
+- Workflows (`ci-budget`): `timeout-minutes` on every job; Actions pinned to commit SHAs; Dependabot monthly with
+  one grouped PR per ecosystem; the database deploy only runs from `main`. A docs-only skip was tried and dropped:
+  the extra job it needs bills a minute on every run (about 350 minutes over this period) to save about 135.
+- Repo settings (2026-12-11): ruleset active without "up to date"; branches deleted on merge.
+- Team rules: in `CLAUDE.md` (Commands).
+- Deploys use no Actions minutes: the database deploy is about 1 minute per migration merge; the site builds on
+  Vercel.
+
+Still open:
+
+- The org owner should set budget alerts (75% and 90%).
+- Disable the Copilot cloud agent workflow unless someone uses it (each session runs on Actions).
+- Allow only GitHub-owned actions (Settings -> Actions -> General); the workflows use only `actions/checkout` and
+  `actions/setup-node`.

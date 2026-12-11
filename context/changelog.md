@@ -2,6 +2,17 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-06; branch names link entries to their PRs.
 
+## Actions budget audit and hardening - `ci-budget`
+
+- Audit of every Actions run since 2026-11-20 (1,896 billable minutes; 1,326 of them 2026-12-06 to 12-11), after
+  the instructor's 2026-12-11 note on class-wide usage. Findings and rules in `known-issues.md`.
+- `timeout-minutes` on every CI job and on the database deploy (GitHub's default is 6 hours).
+- Actions pinned to commit SHAs; Dependabot runs monthly with one grouped PR per ecosystem (was weekly, up to 5).
+- The database deploy only runs from `main`, even when started by hand from another branch.
+- `npm run verify` runs the local checks in one command; `CLAUDE.md` asks for it before every push.
+- QuestionBuilder test: stub `supabase.rpc` for the worksheet allowance call. The unhandled error made `npm test`
+  exit 1 on `main` even though every test passed.
+
 ## Context cleanup - `context-cleanup`
 
 - Removed `Claude outputs/`, generated QA report files that weren't source (now in `.gitignore`), and

@@ -1,14 +1,19 @@
 version: 2
+# Every Dependabot PR runs CI (about 5 Actions minutes, again on each rebase), so updates come monthly
+# and grouped: one PR for all npm updates, one for GitHub Actions (which also keeps the pinned SHAs current).
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
+      interval: monthly
+    open-pull-requests-limit: 2
     groups:
-      dev-tools:
-        dependency-type: development
+      npm:
+        patterns: ['*']
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
