@@ -16,14 +16,25 @@ src/app/                 React UI
                          StudyPage, ReefPage (each lazy-loaded in App.tsx)
   components/teacher/    ClassDetail, GamesPanel, NewGameForm, EditGameForm (both use TemplatePicker and
                          GameSetupFields: presets, goal, More options, summary), DuplicateGameForm,
-                         EditQuestionsForm, QuestionBuilder (full-screen editor, every question type),
+                         EditQuestionsForm, QuestionBuilder (full-screen editor, every question type: BuilderBar,
+                         BuilderNav, BuilderMeta, QuestionCard, AddPanels; hooks useBuilderQuestions,
+                         useBankSaver, useFocusLater; pure questionKinds and questionList in src/lib),
                          QuestionBankPicker, ResultsView, StudentsPanel, GameSettingsFields,
-                         InsightsPanel, StudentProfile, ColumnChart
-  components/            GamePlayer (overlay; EndScreen card after a game; PhaserGame or QuizStage), QuizStage
-                         (the Quiz game, React only), ShopDialog, PhaserGame (mounts Phaser), LazyGamePlayer,
+                         InsightsPanel, StudentProfile, ColumnChart. ClassDetail's parts: JoinCodeTile
+                         (useJoinCode), ClassStatTiles, ClassSettings (useOptimisticToggle), ClassTabBar,
+                         ClassTabContent; GamesPanel's: GameRow, GameEditors, GamePreview; StudentProfile's:
+                         ProfileTiles, ProfileGames, ProfileSections (useStudentProfile)
+  components/student/    the student home's sections: HomeGreeting, PlayNextCard, ReviewCard, ClassesColumn
+                         (ClassTabs, StudentClass, PlayCard), HomeSide (CoinsPanel, JoinClassForm), NewNameCard,
+                         OpenGamePlayer, studentSubpage (reef shop, progress, study)
+  components/            GamePlayer (overlay; GamePlayerBar, GameStage (PhaserGame or QuizStage), EndScreen card after a game; round state in useAnswerTally, useRoundFinish, useReadAloud), QuizStage
+                         (the Quiz game, React only; its parts in components/quiz/, round state in useQuizRound,
+                         rules in lib/quizAnswer.ts), ShopDialog, PhaserGame (mounts Phaser), LazyGamePlayer,
                          GameCover (cover art per template + Avatar), LeaderboardDialog, AppHeader, StatusScreen
                          Tour + tourSteps (first-visit walkthrough; targets are data-tour attributes)
-  hooks/                 useSession, useAsync (reports failed loads), useQuestionSetDraft
+  hooks/                 useSession, useAsync (reports failed loads), useQuestionSetDraft; the student home's
+                         useStudentGames (its data), useGameLauncher (opens a game, follows /play/<id>),
+                         usePickedClass, useShopActions
   router.ts              tiny history-API router: usePath, navigate, match; components/Link.tsx
 src/games/               Phaser code (must not import from src/app)
   EventBus.ts            typed events between scenes and React
