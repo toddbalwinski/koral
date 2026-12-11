@@ -20,7 +20,10 @@ src/app/                 React UI
                          BuilderNav, BuilderMeta, QuestionCard, AddPanels; hooks useBuilderQuestions,
                          useBankSaver, useFocusLater; pure questionKinds and questionList in src/lib),
                          QuestionBankPicker, ResultsView, StudentsPanel, GameSettingsFields,
-                         InsightsPanel, StudentProfile, ColumnChart
+                         InsightsPanel, StudentProfile, ColumnChart. ClassDetail's parts: JoinCodeTile
+                         (useJoinCode), ClassStatTiles, ClassSettings (useOptimisticToggle), ClassTabBar,
+                         ClassTabContent; GamesPanel's: GameRow, GameEditors, GamePreview; StudentProfile's:
+                         ProfileTiles, ProfileGames, ProfileSections (useStudentProfile)
   components/student/    the student home's sections: HomeGreeting, PlayNextCard, ReviewCard, ClassesColumn
                          (ClassTabs, StudentClass, PlayCard), HomeSide (CoinsPanel, JoinClassForm), NewNameCard,
                          OpenGamePlayer, studentSubpage (reef shop, progress, study)
