@@ -4,7 +4,10 @@ import { useState } from 'react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { QuestionSetDraft } from '@/lib/questionSetDraft'
 
-vi.mock('@/lib/supabase', () => ({ supabase: {} }))
+// The worksheet panel asks for the teacher's draft allowance when it opens; no allowance is fine here.
+vi.mock('@/lib/supabase', () => ({
+  supabase: { rpc: async () => ({ data: null, error: null }) },
+}))
 afterEach(cleanup)
 beforeAll(() => {
   // jsdom has no <dialog> methods or scrolling.

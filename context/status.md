@@ -1,6 +1,6 @@
 # Status
 
-What the product does today: `main` as of 2026-12-06 (through PR #103). Which migrations are applied to the hosted
+What the product does today: `main` as of 2026-12-11 (through PR #157). Which migrations are applied to the hosted
 project is tracked in [known-issues.md](known-issues.md) (Unverified). For how it was built see
 [changelog.md](changelog.md); for what is missing see [roadmap.md](roadmap.md) and [known-issues.md](known-issues.md).
 
@@ -115,12 +115,12 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
 - Answers are graded on the server for every question type; students get each question rebuilt from an
   allow-list (id, type, prompt, choices), so no answer key can reach them.
 - Question bank is data in the database, seeded from `content/question-bank`, readable by teachers only.
-- CI (GitHub Actions) runs three jobs on every push and pull request: `Typecheck, lint, test, build`
-  (also `npm audit`), `Database migrations and behavior tests` (all migrations on a fresh Postgres 16, then
-  `supabase/tests/behaviors.sql`), and `Browser smoke test`.
-- `main` is protected by the "Protect Main" ruleset: pull request required, all three CI jobs must pass, the
-  branch must be up to date with `main`, no force pushes or deletions. Dependabot opens weekly npm and monthly
-  Actions update PRs.
+- CI (GitHub Actions) runs one job, `CI checks`, on pull requests (not drafts) and on `main`: typecheck, lint,
+  format, tests, build, `npm audit`, all migrations on a fresh Postgres 16 with `supabase/tests/behaviors.sql` and
+  the generated-types check, then the browser smoke test. Docs-only PRs pass without running them. (Three jobs until
+  2026-12-11; merged into one to save Actions minutes, see known-issues.)
+- `main` is protected by the "Protect Main" ruleset: pull request required, `CI checks` must pass, no force pushes
+  or deletions. Dependabot opens one grouped npm PR and one Actions PR a month.
 
 ## Not built yet
 

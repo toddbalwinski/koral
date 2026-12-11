@@ -7,10 +7,11 @@ Server grades answers (RPCs in supabase/migrations); scenes only emit `answer` e
 
 ## Workflow
 
-- `main` is protected. Never push to it: create a branch, push it, and open a pull request. All three CI jobs
-  (`Typecheck, lint, test, build`, `Database migrations and behavior tests` and `Browser smoke test`) are required
-  checks and must pass before merging, and since 2026-12-10 a PR needs one approving review from a teammate (not the
-  author). Never approve or merge on a teammate's behalf; request their review.
+- `main` is protected. Never push to it: create a branch, push it, and open a pull request. The one CI job,
+  `CI checks` (typecheck, lint, format, tests, build, audit, database tests, generated types, smoke test), is the
+  required check and must pass before merging; open a PR as a draft while still working (drafts skip CI), and
+  request a teammate's review on every PR. The ruleset requires 0 approvals (it required 1 for 15 minutes on
+  2026-12-10; see `report-evidence.md`). Never approve or merge on a teammate's behalf.
 - Keep the PR small, fill in the template checklist, and update `context/` in the same PR.
 
 ## Commands
@@ -22,7 +23,14 @@ Server grades answers (RPCs in supabase/migrations); scenes only emit `answer` e
   A scene change must stay within 5% of its fps in `context/perf-baseline.md`.
 - Hosted migration history: `node scripts/baseline-migrations.mjs <version>` prints SQL that records migrations up to `<version>` as applied (see known-issues).
 - Database changes: add behavior checks to `supabase/tests/behaviors.sql` and run `DATABASE_URL=<empty db> npm run test:db` (CI runs it too).
-- Before finishing any change: `npm run typecheck && npm run lint && npm run format:check && npm test` (CI runs these plus build).
+- Before finishing any change: `npm run verify` (typecheck, lint, format:check, tests, build; CI runs these too).
+- GitHub Actions minutes are shared by the whole class and limited: on 2026-12-11 the instructor said this team and
+  one other had used 98% of the class's monthly budget in 5 days (audit in `context/known-issues.md`). Every push
+  to a PR costs about 5 minutes. Run `npm run verify` (and `npm run e2e` / `npm run test:db` when you touch screens
+  or the database) before pushing; push a PR when it's ready, not after every commit; batch small related changes
+  into one PR; never push many branches at once (each opens a run); don't re-run a failed job without fixing it
+  locally first. CI runs on pull requests and on `main` only. Actions are pinned to commit SHAs (Dependabot updates
+  them monthly).
 - Env: copy `.env.example` to `.env.local` (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY).
 
 ## Layout

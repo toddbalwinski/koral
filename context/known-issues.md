@@ -59,9 +59,9 @@
   (checklist in [qa-evidence.md](qa-evidence.md)). Since 2026-12-10 migrations deploy automatically: the Deploy
   database workflow runs `supabase db push` when they reach `main`. No website hosting is configured yet (#127).
 - `main` is protected by a GitHub ruleset (pull request required; one approving review from someone other than the
-  author was required on 2026-12-10 from 14:05 to 14:20 EST and is off again; stale approvals dismissed on push, all three CI jobs must pass, the branch must be
-  up to date with `main`, no force pushes or deletions, empty bypass list). A stale branch fails with a misleading
-  "Required status check ... is expected"; update it with `main` first. To land several PRs, merge them into one
+  author was required on 2026-12-10 from 14:05 to 14:20 EST and is off again (0 required); stale approvals dismissed
+  on push; the `CI checks` job must pass (three jobs and "branch must be up to date" until 2026-12-11); no force
+  pushes or deletions; empty bypass list). To land several PRs, merge them into one
   integration branch (merge, not rebase) so each original PR still shows as merged. Changing it is a repo-admin task: Settings -> Rules -> Rulesets -> Protect Main.
 
 ## Open bugs and risks (see archive/platform-plan.md, Phase 0)
@@ -162,3 +162,53 @@ lint, format:check, unit tests, build, `test:db` on an empty Postgres, and the e
 
 From this PR on, CI runs on pull requests and on `main` only, not on every branch push, which roughly halves the
 minutes each PR uses.
+
+### GitHub Actions budget (audit, 2026-12-11)
+
+On 2026-12-11 the instructor wrote that this team and one other had used 98% of the class's monthly Actions budget
+in 5 days. Every run since 2026-11-20, from the Actions API (billable minutes: each job rounded up to a minute;
+155 runs that failed without starting, 0 minutes, were deleted and aren't counted):
+
+|                                                           | Minutes         |
+| --------------------------------------------------------- | --------------- |
+| Total since 2026-11-20 (369 runs)                         | 1,896           |
+| 2026-12-06 to 12-11 (231 CI runs)                         | 1,326           |
+| CI on branch pushes that also had a PR run (duplicates)   | 741 (39%)       |
+| CI on `main` after merges                                 | 350             |
+| By job: smoke test / typecheck-lint-test-build / database | 867 / 645 / 352 |
+| Dependabot updates + database deploys                     | 19 + 13         |
+
+Before `ci-budget`, each push to a PR cost about 5.4 minutes (three jobs: 2.5 + 1.9 + 1.0 on average, each rounded
+up). What drove it:
+
+1. **Branch pushes ran CI twice**, once for the push and once for the PR: 39% of all minutes. Fixed in
+   `context-cleanup` (CI runs on pull requests and on `main` only).
+2. **"Require branches to be up to date"** in the ruleset: every merge sent every other open PR back through CI, so a
+   chain of 9 PRs on 2026-12-11 paid for itself several times over (351 minutes that day). Turned off 2026-12-11.
+3. **Many small PRs pushed often.** 68 PRs merged since 2026-11-20, several runs each.
+
+Changes:
+
+- Workflows (`ci-budget`):
+  - **One CI job instead of three** (`CI checks`). Each job is billed rounded up to a whole minute and repeats
+    checkout and `npm ci`, so three jobs cost about 5.4 minutes a run for 3.9 minutes of work; one job costs about 4.
+    Cheap checks run first, the smoke test last. The ruleset requires `CI checks` instead of the three old names.
+  - **Draft PRs skip CI**; marking one "Ready for review" runs it.
+  - **Docs-only PRs** (only `context/` and `*.md`) pass after a check step, inside the same job. A separate job for
+    this was tried first and dropped: its own minimum minute on every run cost more than it saved.
+  - `timeout-minutes`; Actions pinned to commit SHAs; Dependabot monthly with one grouped PR per ecosystem; the
+    database deploy only runs from `main`.
+- Repo settings (2026-12-11): ruleset active without "up to date"; branches deleted on merge.
+- Team rules: in `CLAUDE.md` (Commands).
+- Deploys use no Actions minutes: the database deploy is about 1 minute per migration merge; the site builds on
+  Vercel.
+
+- Open Dependabot PRs (#119-#122, #140) closed 2026-12-11 rather than spending a CI run each; the monthly grouped
+  PR brings the updates back.
+
+Still open:
+
+- The org owner should set budget alerts (75% and 90%).
+- Disable the Copilot cloud agent workflow unless someone uses it (each session runs on Actions).
+- Allow only GitHub-owned actions (Settings -> Actions -> General); the workflows use only `actions/checkout` and
+  `actions/setup-node`.

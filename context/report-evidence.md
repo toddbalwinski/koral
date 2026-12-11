@@ -33,7 +33,7 @@ integration branch (below).
 
 - **Protected `main`** (ruleset "Protect Main", since `srikar-docs-protected-main`, #8, 2026-10-21): every change
   arrives as a PR, the branch must be up to date with `main`, and all three CI jobs must pass. There are no force
-  pushes or deletions, and the bypass list is empty. Until 2026-12-10 it required **0 approvals**.
+  pushes or deletions, and the bypass list is empty. It requires **0 approvals** (1 only from 14:05 to 14:20 EST on 2026-12-10).
 - **Integration branches**: open PRs from different people were merged into one branch and tested together before
   reaching `main`. Examples: #28 (dependency updates, platform plan, cosmetics shop #26), #82 (#80, #81, #69, #79),
   #87 (#83-#86). Each original PR still shows as merged.
@@ -102,7 +102,8 @@ the repo, so we don't claim one.
 
 **How a change reaches production today:**
 
-1. Branch, then PR. CI runs three jobs. The ruleset requires all three to pass, with the branch up to date.
+1. Branch, then PR. CI runs (one job, `CI checks`, since 2026-12-11; three jobs before). The ruleset requires it to
+   pass. Until 2026-12-11 the branch also had to be up to date with `main`.
 2. Merge to `main`.
 3. **Database**: the `Deploy database` workflow (`.github/workflows/deploy-db.yml`) runs `supabase db push` on pushes
    to `main` that touch `supabase/migrations/`. **Automatic since 2026-12-10**, when the `SUPABASE_DB_URL` repository
@@ -140,7 +141,8 @@ the live-site checks (D4) can't be done.
 
 **Workflows** (`.github/workflows/`):
 
-- `ci.yml`, on every push and PR, has three jobs:
+- `ci.yml`, on PRs and `main`, had three jobs until 2026-12-11 (now one job, `CI checks`, running the same steps in
+  this order: check, database, smoke; see known-issues, GitHub Actions budget):
   - **Typecheck, lint, test, build**: `npm ci`, `typecheck`, `lint`, `format:check`, `npm test`, `build`, then
     `npm audit --omit=dev --audit-level=high`.
   - **Browser smoke test**: `npm run e2e`. Headless Chrome runs the real built app against an in-memory Supabase;
@@ -151,7 +153,8 @@ the live-site checks (D4) can't be done.
     `src/lib/database.types.ts` differs from the migrations (generated-types check, #85).
 - `deploy-db.yml`: `supabase db push` on migration changes to `main`. Active since 2026-12-10 (section 3).
 
-**Required by "Protect Main":** all three CI jobs, with "strict" (the branch must be up to date with `main`). The
+**Required by "Protect Main":** all three CI jobs, with "strict" (the branch must be up to date with `main`),
+until 2026-12-11; since then the single `CI checks` job, without "strict". The
 smoke test was made required on 2026-12-02 (#78).
 
 **Dependabot** (`.github/dependabot.yml`): npm weekly, with dev tools grouped and at most 5 open PRs; GitHub Actions

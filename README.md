@@ -35,10 +35,11 @@ redirect URLs for Google sign-in.
 | `npm run e2e`          | Browser smoke test: the built app against an in-memory Supabase in headless Chrome                    |
 | `npm run perf`         | Frame rates per game in headless Chrome with 4x CPU throttling                                        |
 
-CI (GitHub Actions) runs three jobs on every push and pull request: **Typecheck, lint, test, build** (plus a
-dependency audit), **Database migrations and behavior tests** (all migrations on a fresh Postgres, then the
-behavior tests in `supabase/tests`: grading, points, timeouts, practice plays, the leaderboard, and who can read
-what), and **Browser smoke test** (`npm run e2e`).
+CI (GitHub Actions) runs one job, **CI checks**, on pull requests (not drafts) and on `main`: typecheck, lint,
+format, tests, build and a dependency audit; the database migrations and behavior tests (all migrations on a fresh
+Postgres, then the tests in `supabase/tests`: grading, points, timeouts, practice plays, the leaderboard, and who
+can read what) with the generated-types check; and the browser smoke test (`npm run e2e`). Docs-only PRs pass
+without running them. Actions minutes are shared by the class: run `npm run verify` before pushing.
 
 ## Project layout
 
@@ -75,5 +76,5 @@ Layering rule: `src/games` and `src/lib` must not import from `src/app` (enforce
 ## Workflow
 
 `main` is protected: nothing is pushed to it directly. Work on a branch, push it, and open a pull request
-(the template lists the checks). All three CI jobs must pass, and the branch must be up to date with `main`.
+(the template lists the checks). The CI checks must pass.
 See `context/` for current status and the feature backlog.
