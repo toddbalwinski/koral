@@ -25,7 +25,8 @@ export const LIMITS = {
   number: 20,
   explanation: 300,
   imageAlt: 150,
-  topic: 40,
+  /** A question's skill. Bank topics ("Literary text: theme, point of view, ... (SOL 6.RL)") fit. */
+  topic: 80,
   /** Items in a put-in-order question. */
   maxItems: 6,
   /** Pairs in a matching question. */

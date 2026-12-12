@@ -25,6 +25,15 @@ the risky code. The log is in `qa-evidence.md` (Bug sweep, 2026-12-11).
 - **Gradebook CSV**: a student-chosen name such as `=HYPERLINK(...)` ran as a formula in Excel or Sheets; text
   starting with `= + - @` is now written as text. The download URL is revoked after a second, not at once
   (Safari can fail the download otherwise).
+- **Preset questions failed the game checks.** Added from the bank, a question brings its SOL topic as its skill, and
+  226 of the 1,049 had topics over the 40-character skill limit ("Literary text: theme, point of view, figurative
+  language (SOL 6.RL)"), so 11 of the 20 SOL practice tests couldn't be saved as a game. The limit is now 80 (the
+  bank's own limit; `LIMITS.topic`, mirrored in the drafting function's `DRAFT_LIMITS`).
+- **Capitalization questions couldn't be saved**: the choice check ignored case, so "Richmond" and "richmond" were
+  "the same" (one bank question, and any a teacher wrote). Choices now compare exactly (they're graded by position);
+  typed answers still ignore case. Worksheet drafts keep such choices too.
+- `bank.test.mjs` now runs every bank question, every SOL practice test and both sample sets through the New game
+  checks, so preset content can't fail them again.
 - Smoke test: a link to a closed game, Tab inside the game, and read-aloud in an arcade game.
 
 ## Actions budget audit and hardening - `ci-budget`

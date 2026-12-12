@@ -27,6 +27,22 @@ const reply = (questions: DraftItem[], extra: Partial<DraftReply> = {}): DraftRe
 })
 
 describe('worksheetDrafts', () => {
+  it('keeps choices that differ only in capitals (a capitalization question)', () => {
+    const { questions, skipped } = worksheetDrafts(
+      reply([
+        item({
+          prompt: 'Which is capitalized correctly?',
+          answer: 'We live in Richmond.',
+          wrong: ['We live in richmond.', 'we live in Richmond.', 'We live in Richmond.'],
+        }),
+      ]),
+      profileFor('quiz'),
+    )
+    expect(skipped).toEqual([])
+    expect(questions[0].choices).toHaveLength(3)
+    expect(questions[0].choices[questions[0].answerIndex!]).toBe('We live in Richmond.')
+  })
+
   it('turns each kind into the matching question, keeping explanations and topics', () => {
     const { questions, skipped } = worksheetDrafts(
       reply([

@@ -46,17 +46,21 @@ export const DRAFT_TIMEOUT_MS = 110_000
 export const WORKSHEET_MAX_BYTES = 10 * 1024 * 1024
 export const WORKSHEET_TYPE = 'application/pdf'
 
-const unique = (values: readonly string[]) => {
+/**
+ * Trimmed, non-blank, each once. Typed answers are graded ignoring case, so they compare that way;
+ * choices compare exactly (a capitalization question's choices differ only in their capitals).
+ */
+const unique = (values: readonly string[], key: (v: string) => string = (v) => v.toLowerCase()) => {
   const seen = new Set<string>()
   return values
     .map((v) => v.trim())
     .filter((v) => {
-      const key = v.toLowerCase()
-      if (!v || seen.has(key)) return false
-      seen.add(key)
+      if (!v || seen.has(key(v))) return false
+      seen.add(key(v))
       return true
     })
 }
+const exact = (v: string) => v
 
 /**
  * One drafted item as a QuestionSet question, or why it can't be one. `at` places the right
@@ -93,8 +97,8 @@ export function draftItemQuestion(
       if (item.kind === 'blank' && !prompt.includes(BLANK)) {
         return `A word-bank question needs ${BLANK} where the word goes.`
       }
-      const wrong = unique(item.wrong)
-        .filter((w) => w.toLowerCase() !== answer.toLowerCase())
+      const wrong = unique(item.wrong, exact)
+        .filter((w) => w !== answer)
         .slice(0, profile.choices.max - 1)
       if (wrong.length === 0) return 'It needs at least one wrong answer.'
       const choices = [...wrong]
@@ -116,16 +120,14 @@ export function draftItemQuestion(
     case 'number':
       return { ...base, type: 'number', answer }
     case 'multi': {
-      const right = unique([answer, ...item.also])
-      const rightKeys = new Set(right.map((r) => r.toLowerCase()))
-      const wrong = unique(item.wrong).filter((w) => !rightKeys.has(w.toLowerCase()))
+      const right = unique([answer, ...item.also], exact)
+      const rightKeys = new Set(right)
+      const wrong = unique(item.wrong, exact).filter((w) => !rightKeys.has(w))
       const all = [...right, ...wrong].slice(0, LIMITS.maxChoices)
       // Rotate so the right choices aren't always first.
       const shift = at % all.length
       const choices = [...all.slice(shift), ...all.slice(0, shift)]
-      const answerIndexes = choices
-        .map((c, i) => (rightKeys.has(c.toLowerCase()) ? i : -1))
-        .filter((i) => i >= 0)
+      const answerIndexes = choices.map((c, i) => (rightKeys.has(c) ? i : -1)).filter((i) => i >= 0)
       return { ...base, type: 'multi', choices, answerIndexes }
     }
     case 'order':
