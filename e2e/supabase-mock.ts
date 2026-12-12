@@ -823,6 +823,11 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
     ])
   },
   start_play: ({ game_id, only_ids }) => {
+    // Like the server: a whole play of a closed game is refused (practice rounds aren't).
+    const closes = db.game_instances.find((g) => g.id === game_id)?.closes_at as string | undefined
+    if (!only_ids && closes && Date.now() >= new Date(closes).getTime()) {
+      return fail('This game is closed.')
+    }
     const id = newId()
     const contentId = db.game_instances.find((g) => g.id === game_id)?.content_id ?? CONTENT
     const questions = (only_ids as string[] | undefined)?.length ?? questionsOf(contentId).length

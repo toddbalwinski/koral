@@ -31,6 +31,15 @@ export function useGameLauncher(data: StudentGames, path: string) {
 
   async function play(game: GameInstance, practiceIds?: string[], review = false) {
     setPlayError(null)
+    // A link, bookmark or the back button can reach a game its card won't start; the server
+    // would refuse every answer, so say why instead of opening it. Practice and review rounds
+    // aren't limited.
+    const lock = practiceIds ? null : data.lockOf(game)
+    if (lock) {
+      setPlayError(`${game.title} can't be played right now (${lock}).`)
+      navigate('/', { replace: true })
+      return
+    }
     setOpening(game.id)
     try {
       const playable = await getGameForPlay(game.id)

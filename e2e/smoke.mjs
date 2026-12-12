@@ -135,6 +135,22 @@ try {
       (await closed.isDisabled()) && (await closed.innerText()).includes('Closed'),
       'a closed game cannot be started and says Closed',
     )
+    // A link to it (a bookmark, the back button) says why instead of opening a game the server
+    // would refuse. Reloading starts the mock over, which is fine before the first play.
+    // Speech is recorded rather than spoken, for the read-aloud check below.
+    await page.addInitScript(() => {
+      window.__spoken = []
+      if (window.speechSynthesis) speechSynthesis.speak = (u) => window.__spoken.push(u.text)
+    })
+    await page.goto(`${ORIGIN}/play/d0000000-0000-0000-0000-0000000000c1?as=student`)
+    await page
+      .getByRole('alert')
+      .filter({ hasText: "Spelling check can't be played right now (Closed)" })
+      .waitFor()
+    check(
+      (await page.locator('canvas').count()) === 0 && new URL(page.url()).pathname === '/',
+      'a link to a closed game says it is closed instead of opening it',
+    )
     await page
       .getByRole('button', { name: /Times tables/ })
       .first()
@@ -142,6 +158,20 @@ try {
     await page.locator('canvas').waitFor()
     check(/^\/play\/[^/]+$/.test(new URL(page.url()).pathname), 'a game has its own URL')
     await page.waitForTimeout(800)
+    // Keyboard focus stays in the game, not the hidden page behind it.
+    await page.keyboard.press('Tab')
+    check(
+      await page.evaluate(() => Boolean(document.activeElement?.closest('.game-player'))),
+      'Tab moves through the game, not the page behind it',
+    )
+    // Read aloud reads an arcade game's question (and is turned off again for the rest).
+    await page.getByRole('button', { name: 'Read aloud' }).click()
+    await page.getByRole('button', { name: 'Read aloud' }).click()
+    check(
+      (await page.evaluate(() => window.__spoken)).some((t) => t.startsWith('What is 3 x 4?')),
+      'read aloud reads the question in an arcade game',
+    )
+    await page.locator('.game-player').focus()
     await page.keyboard.press('Space') // skip "Ready?"
     // Always answer 1: right except question 3, so 4 of 5. Keys while locked are ignored.
     const deadline = Date.now() + 90_000

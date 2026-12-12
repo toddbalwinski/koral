@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { QuestionBuilder } from '@/app/components/teacher/QuestionBuilder'
+import { useLeaveWarning } from '@/app/hooks/useLeaveWarning'
 import { useQuestionSetDraft } from '@/app/hooks/useQuestionSetDraft'
 import { errorMessage } from '@/lib/errors'
 import { draftFrom } from '@/lib/questionSetDraft'
@@ -28,6 +29,7 @@ export function EditQuestionsForm({
 }: EditQuestionsFormProps) {
   const editor = useQuestionSetDraft(() => draftFrom(questionSet, { copy: false, labels }))
   const [dirty, setDirty] = useState(false)
+  useLeaveWarning(dirty)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
 

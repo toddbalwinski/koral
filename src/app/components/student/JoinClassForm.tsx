@@ -39,9 +39,17 @@ export function JoinClassForm({
         <span>Class code from your teacher</span>
         <input
           value={code}
-          onChange={(e) => setCode(e.target.value.toUpperCase())}
+          // Codes are letters and digits; a space or dash typed from the board isn't part of one.
+          onChange={(e) =>
+            setCode(
+              e.target.value
+                .toUpperCase()
+                .replace(/[^A-Z0-9]/g, '')
+                .slice(0, 6),
+            )
+          }
           placeholder="ABC123"
-          maxLength={6}
+          maxLength={12}
           autoComplete="off"
           spellCheck={false}
           className="join-form-input"

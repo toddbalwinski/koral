@@ -2,6 +2,31 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-11; branch names link entries to their PRs.
 
+## Bug sweep - `bug-sweep`
+
+A full pass for problems users would hit (no new features): every screen clicked through as teacher and student
+at phone and laptop sizes, every game played to the end (keys, timeouts, phone taps), URL edge cases, and a read of
+the risky code. The log is in `qa-evidence.md` (Bug sweep, 2026-12-11).
+
+- **Read aloud never worked in the arcade games**, only in the Quiz: `GameStage` didn't pass `onQuestionShown` to
+  `PhaserGame` (missing since read-aloud was added). A support teachers turn on per student.
+- **A closed, not-yet-open or used-up game opened from a link** (a bookmark, the back button, an old tab) started
+  anyway, and the server refused every answer ("Oops, tap again" forever). `useGameLauncher` now checks `playLock()`
+  first and says why. The mock's `start_play` refuses a closed game like the server.
+- **A cut-off link crashed the student app** ("Something went wrong"): `match()` threw on a bad `%` escape.
+- **The game overlay didn't hold keyboard focus**: Tab went to the hidden home page behind it. It now renders
+  outside `#root`, which is inert while it's open, takes focus, and gives it back to the opener on close.
+- **Phone held sideways**: the game was sized from the screen height minus 150 px (320 px wide on an 844 x 390
+  phone). On short landscape screens the bar and footer are slimmer and the game fills the space left (376 px).
+- **Class code box**: a space or dash ("ABC 234" copied from the board) used one of the 6 characters, so the code
+  couldn't be finished. Anything but letters and digits is dropped as typed (pasting works too).
+- **New game, Cancel** threw away typed questions without asking (Edit questions asks); neither form warned before
+  a refresh or closing the tab. Both now ask (`useLeaveWarning`).
+- **Gradebook CSV**: a student-chosen name such as `=HYPERLINK(...)` ran as a formula in Excel or Sheets; text
+  starting with `= + - @` is now written as text. The download URL is revoked after a second, not at once
+  (Safari can fail the download otherwise).
+- Smoke test: a link to a closed game, Tab inside the game, and read-aloud in an arcade game.
+
 ## Actions budget audit and hardening - `ci-budget`
 
 - Audit of every Actions run since 2026-11-20 (1,896 billable minutes; 1,326 of them 2026-12-06 to 12-11), after
