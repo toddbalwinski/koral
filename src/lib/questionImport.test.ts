@@ -27,6 +27,15 @@ describe('csv', () => {
       ['Ben', ''],
     ])
   })
+
+  it('writes text a spreadsheet would run as a formula as plain text', () => {
+    expect(
+      toCsv([
+        ['=HYPERLINK("x")', '+1', '@a', 'Ana'],
+        [-3, 7],
+      ]),
+    ).toBe(`"'=HYPERLINK(""x"")",'+1,'@a,Ana\r\n-3,7`)
+  })
 })
 
 describe('importQuestions', () => {

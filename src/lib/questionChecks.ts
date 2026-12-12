@@ -147,7 +147,9 @@ function choiceIssues(
       tooLong: `Keep choices under ${LIMITS.choice} characters.`,
       repeated: 'Two choices are the same.',
     },
-    (choice) => choice.trim().toLowerCase(),
+    // Exact text: choices are graded by position, and a capitalization question's choices differ
+    // only in their capitals ("Richmond" / "richmond").
+    (choice) => choice.trim(),
   )
   if (requireAnswer) answerKeyIssues(value, type, choices, q, add)
 }

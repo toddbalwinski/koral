@@ -1,9 +1,14 @@
 // CSV in and out for teachers (backlog #1, #29): spreadsheets are where gradebooks and
 // worksheets already live.
 
-/** One CSV field: quoted when it holds a comma, quote, or line break. */
+/**
+ * One CSV field: quoted when it holds a comma, quote, or line break. Text that a spreadsheet
+ * would run as a formula (a student can name themselves "=HYPERLINK(...)") starts with a ' so
+ * it shows as text.
+ */
 function field(value: string | number | null | undefined): string {
-  const text = value === null || value === undefined ? '' : String(value)
+  const raw = value === null || value === undefined ? '' : String(value)
+  const text = typeof value === 'string' && /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
 }
 
@@ -64,5 +69,6 @@ export function downloadCsv(filename: string, rows: Parameters<typeof toCsv>[0])
   link.href = url
   link.download = filename
   link.click()
-  URL.revokeObjectURL(url)
+  // Revoked a moment later: Safari can fail the download if the URL goes away at once.
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

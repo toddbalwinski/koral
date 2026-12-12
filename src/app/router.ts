@@ -31,7 +31,7 @@ export function navigate(path: string, { replace = false }: { replace?: boolean 
 
 /**
  * The named parts of `path` if it matches `pattern` ("/classes/:classId/students"), else null.
- * Parts are URI-decoded.
+ * Parts are URI-decoded; a part that can't be decoded (a cut-off link) matches nothing.
  */
 export function match(pattern: string, path: string): Record<string, string> | null {
   const want = pattern.split('/').filter(Boolean)
@@ -39,8 +39,13 @@ export function match(pattern: string, path: string): Record<string, string> | n
   if (want.length !== have.length) return null
   const params: Record<string, string> = {}
   for (let i = 0; i < want.length; i++) {
-    if (want[i].startsWith(':')) params[want[i].slice(1)] = decodeURIComponent(have[i])
-    else if (want[i] !== have[i]) return null
+    if (want[i].startsWith(':')) {
+      try {
+        params[want[i].slice(1)] = decodeURIComponent(have[i])
+      } catch {
+        return null
+      }
+    } else if (want[i] !== have[i]) return null
   }
   return params
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { EndScreen } from '@/app/components/EndScreen'
 import { GamePlayerBar } from '@/app/components/GamePlayerBar'
 import { GameStage } from '@/app/components/GameStage'
@@ -108,6 +108,12 @@ export function GamePlayer({
   const [roundBest, setRoundBest] = useState(bestPoints)
 
   useEffect(() => play.begin(), [play])
+  // Keyboard focus starts in the game (Tab then reaches its buttons, not the page behind),
+  // unless the Quiz already put it on its first answer.
+  const dialog = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!dialog.current?.contains(document.activeElement)) dialog.current?.focus()
+  }, [])
   const { result, save, final, showEnd, finish, handleComplete, ...end } = useRoundFinish(
     play,
     round,
@@ -157,7 +163,14 @@ export function GamePlayer({
     )
 
   return (
-    <div className="game-player" role="dialog" aria-modal="true" aria-label={title}>
+    <div
+      ref={dialog}
+      className="game-player"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      tabIndex={-1}
+    >
       <GamePlayerBar
         title={title}
         preview={!play.saves}

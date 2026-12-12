@@ -180,7 +180,7 @@ export function profileFor(template: unknown): GameProfile {
 export const DRAFT_LIMITS = {
   prompt: 200,
   explanation: 300,
-  topic: 40,
+  topic: 80,
   textAnswers: 5,
   items: 6,
   pairs: 5,

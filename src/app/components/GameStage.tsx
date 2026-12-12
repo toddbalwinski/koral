@@ -80,6 +80,7 @@ export function GameStage({
         onAnswer={onAnswer}
         onScoreChange={onScoreChange}
         onComplete={onComplete}
+        onQuestionShown={onQuestionShown}
         onQuestionTimed={onQuestionTimed}
       />
     </Suspense>

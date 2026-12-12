@@ -6,6 +6,7 @@ import { PlayLimitsFields } from '@/app/components/teacher/PlayLimitsFields'
 import { NO_LIMITS, limitsFromDraft, limitsProblem } from '@/lib/playLimits'
 import { TemplatePicker } from '@/app/components/teacher/TemplatePicker'
 import { useAsync } from '@/app/hooks/useAsync'
+import { useLeaveWarning } from '@/app/hooks/useLeaveWarning'
 import { useQuestionSetDraft } from '@/app/hooks/useQuestionSetDraft'
 import { GAME_TEMPLATE_LIST } from '@/games/templates'
 import { defaultGameSetup, switchTemplate } from '@/lib/gamePresets'
@@ -68,6 +69,9 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
       : []
   const fits = (t: GameTemplateId) => templateFits(t, questions)
   const game = fits(template) ? template : 'quiz'
+  // Questions typed here and not saved yet: leaving loses them, so ask first.
+  const unsaved = source === NEW && hasContent(editor.draft)
+  useLeaveWarning(unsaved)
   const questionCount = editor.draft.questions.length
   const notReady = editor.draft.questions.filter((q) => questionNeeds(q) !== null).length
 
@@ -93,6 +97,13 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
     }
     setPicked(value)
     if (value === NEW) setBuilderOpen(true)
+  }
+
+  function cancel() {
+    if (unsaved && !window.confirm('Leave without saving? The questions you typed will be lost.')) {
+      return
+    }
+    onCancel()
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -266,7 +277,7 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
         >
           {pending ? 'Creating…' : 'Create game'}
         </button>
-        <button type="button" className="button button--ghost" onClick={onCancel}>
+        <button type="button" className="button button--ghost" onClick={cancel}>
           Cancel
         </button>
       </div>

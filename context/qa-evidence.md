@@ -225,6 +225,37 @@ Database job per merged PR (both jobs passed on each):
 [#22](https://github.com/uva-cs4971-f26/orange-09/actions/runs/42067351689/job/127385061271) teacher form,
 [#24](https://github.com/uva-cs4971-f26/orange-09/actions/runs/42071554188/job/127400537933) end screen.
 
+## Bug sweep, 2026-12-11 (`bug-sweep`)
+
+Playwright (`playwright-core` with Chrome) against demo mode, on a production build of `main` plus these fixes:
+
+- **Every button** on 9 screens (teacher home, class, students, insights, results; student home, progress, reef
+  shop, study), each on a fresh page, then every button that appeared, at 1280 and 375 px wide: page errors,
+  console errors, sideways overflow, unlabelled controls. After the fixes: none.
+- **Every game** (10 templates) played to the end screen with the keyboard and with every question timing out,
+  and tapped on an 844 x 390 phone: every one ended with the right score and no errors.
+- URL edge cases (closed, missing and cut-off links, the wrong role's URLs, back/forward during a game), both
+  tours at phone width, keyboard focus, and a read of the grading, coin and play-limit SQL.
+
+| #   | Severity | What users hit                                                                                                | Status                                                              |
+| --- | -------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| B1  | High     | Read aloud (a per-student support) said nothing in every arcade game, only in the Quiz                        | Fixed (`GameStage` passes `onQuestionShown`), smoke test            |
+| B2  | High     | A closed / not-open / no-tries game opened from a link or the back button; every answer then failed           | Fixed (`useGameLauncher` checks `playLock()`), smoke test           |
+| B3  | Medium   | A cut-off `/play/...` or `/reef/...` link crashed the student app ("Something went wrong")                    | Fixed (`match()`), `router.test.ts`                                 |
+| B4  | Medium   | Gradebook CSV: a student-chosen name like `=HYPERLINK(...)` ran as a formula in Excel or Sheets               | Fixed (`csv.ts`), test                                              |
+| B5  | Medium   | New game, Cancel lost typed questions without asking; no warning on refresh or closing the tab                | Fixed (confirm + `useLeaveWarning`)                                 |
+| B6  | Medium   | Class code box: a space or dash used one of the 6 characters, so the code couldn't be finished                | Fixed (only letters and digits are kept)                            |
+| B7  | Low      | Game overlay: Tab reached the hidden page behind it; focus fell to the page on Exit                           | Fixed (outside `#root`, root inert), smoke test                     |
+| B8  | Low      | Phone held sideways: the game was 320 px wide on an 844 x 390 phone                                           | Fixed (376 px; fills the space between bar and footer)              |
+| B9  | Low      | CSV download URL revoked at once; Safari can fail the download                                                | Fixed (revoked after 1 s)                                           |
+| B11 | High     | 226 bank questions (11 of 20 SOL practice tests) failed "Keep the skill under 40 characters" when added       | Fixed (limit 80, the bank's), `bank.test.mjs` checks all presets    |
+| B12 | Medium   | Capitalization questions ("Richmond" / "richmond") failed "Two choices are the same", bank or teacher-written | Fixed (choices compare exactly), tests                              |
+| B10 | Low      | A `/play` link to a game that isn't the student's shows home but leaves the URL                               | Open: redirecting safely needs `useAsync` to say when data is stale |
+
+Checked and fine: coin purchases are serialised per student; `submit_answer` timing and slow-mo; the Structure
+refactors' Quiz split; due and goal dates; results tables on a phone (they scroll in their cards); the teacher
+tour on a phone starts after about 3 s (two of its steps are in the folded menu).
+
 ## UI audit, 2026-12-06 (Chromebook 1366×768 and phone 390×844)
 
 Nine screens at both sizes against the smoke test's mock: landing, the teacher's class page (games, students,
