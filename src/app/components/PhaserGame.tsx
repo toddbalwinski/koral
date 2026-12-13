@@ -13,6 +13,8 @@ import type {
 } from '@/lib/types'
 
 type PhaserGameProps = {
+  /** Holds the game still (timers, movement, input) without restarting it. */
+  paused?: boolean
   template: ArcadeTemplateId
   questionSet: PlayableQuestionSet
   /** Seconds per question, or null for no timer. */
@@ -41,6 +43,7 @@ type PhaserGameProps = {
  * pattern). The scene talks back through the EventBus; change `key` to restart.
  */
 export function PhaserGame({
+  paused = false,
   template,
   questionSet,
   timeLimitSeconds,
@@ -56,6 +59,7 @@ export function PhaserGame({
   onQuestionTimed,
 }: PhaserGameProps) {
   const containerRef = useRef<HTMLDivElement>(null)
+  const gameRef = useRef<ReturnType<typeof startGame> | null>(null)
 
   useLayoutEffect(() => {
     const parent = containerRef.current
@@ -68,6 +72,7 @@ export function PhaserGame({
       bestPoints,
       cosmetics,
     })
+    gameRef.current = game
     // Phaser removes a destroyed game's canvas on its next frame. A replacement game
     // (StrictMode remount, "Play again") can measure the page while that canvas is still
     // there and then read taps at the wrong position, because Phaser only re-measures when
@@ -81,9 +86,17 @@ export function PhaserGame({
     return () => {
       remeasure.forEach(window.clearTimeout)
       resized.disconnect()
+      gameRef.current = null
       game.destroy(true)
     }
   }, [template, questionSet, timeLimitSeconds, speedBonus, lives, endless, bestPoints, cosmetics])
+
+  useEffect(() => {
+    if (!paused) return
+    const game = gameRef.current
+    game?.pause()
+    return () => game?.resume()
+  }, [paused])
 
   useEffect(
     () =>

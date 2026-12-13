@@ -12,8 +12,10 @@ format check, tests, build, `npm audit`; database behavior tests; browser smoke 
 
 ```
 src/app/                 React UI
-  pages/                 LandingPage, SignInPage, RoleChoicePage, TeacherDashboard, StudentHome, ProgressPage,
-                         StudyPage, ReefPage (each lazy-loaded in App.tsx)
+  pages/                 LandingPage, SignInPage, RoleChoicePage, TeacherDashboard (TeacherHome, TeacherSettings),
+                         StudentHome, StudentSettings, ProgressPage, StudyPage, ReefPage, AdminPage (lazy in App.tsx)
+  components/admin/      AdminOverview, AdminClasses (AdminClassEditor, PersonPicker), AdminPeople, AdminSearch
+  components/settings/   SettingsSection, NameForm, SoundSwitch, DeleteAccount (both roles' Settings pages)
   components/teacher/    ClassDetail, GamesPanel, NewGameForm, EditGameForm (both use TemplatePicker and
                          GameSetupFields: presets, goal, More options, summary), DuplicateGameForm,
                          EditQuestionsForm, QuestionBuilder (full-screen editor, every question type: BuilderBar,
@@ -22,12 +24,13 @@ src/app/                 React UI
                          QuestionBankPicker, ResultsView, StudentsPanel, GameSettingsFields,
                          InsightsPanel, StudentProfile, ColumnChart. ClassDetail's parts: JoinCodeTile
                          (useJoinCode), ClassStatTiles, ClassSettings (useOptimisticToggle), ClassTabBar,
-                         ClassTabContent; GamesPanel's: GameRow, GameEditors, GamePreview; StudentProfile's:
+                         ClassTabContent; GamesPanel's: GameShelfBar (folders, archive, sort), GameRow, GameEditors, GamePreview,
+                         OrganizeGameForm, FolderField; ReefThumb (a class's reef on its home card); StudentProfile's:
                          ProfileTiles, ProfileGames, ProfileSections (useStudentProfile)
-  components/student/    the student home's sections: HomeGreeting, PlayNextCard, ReviewCard, ClassesColumn
-                         (ClassTabs, StudentClass, PlayCard), HomeSide (CoinsPanel, JoinClassForm), NewNameCard,
+  components/student/    the student home's sections: HomeGreeting, PlayNextCard, ReviewCard, ClassCards
+                         (ClassBanner), StudentClassPage (PlayCard), ClassReportCard, HomeSide (CoinsPanel, JoinClassForm), NewNameCard,
                          OpenGamePlayer, studentSubpage (reef shop, progress, study)
-  components/            GamePlayer (overlay; GamePlayerBar, GameStage (PhaserGame or QuizStage), EndScreen card after a game; round state in useAnswerTally, useRoundFinish, useReadAloud), QuizStage
+  components/            GamePlayer (overlay; GameStart, HowToPlay (pauses the game), GamePlayerBar, GameStage (PhaserGame or QuizStage), EndScreen card after a game; round state in useAnswerTally, useRoundFinish, useReadAloud), QuizStage
                          (the Quiz game, React only; its parts in components/quiz/, round state in useQuizRound,
                          rules in lib/quizAnswer.ts), ShopDialog, PhaserGame (mounts Phaser), LazyGamePlayer,
                          GameCover (cover art per template + Avatar), LeaderboardDialog, AppHeader, StatusScreen
@@ -36,7 +39,7 @@ src/app/                 React UI
                          Tour + tourSteps (first-visit walkthrough; targets are data-tour attributes)
   hooks/                 useSession, useAsync (reports failed loads), useQuestionSetDraft; the student home's
                          useStudentGames (its data), useGameLauncher (opens a game, follows /play/<id>),
-                         usePickedClass, useShopActions
+                         useShopActions; useTour, useGameSort
   router.ts              tiny history-API router: usePath, navigate, match; components/Link.tsx
 src/games/               Phaser code (must not import from src/app)
   EventBus.ts            typed events between scenes and React
@@ -57,6 +60,10 @@ src/lib/                 Supabase access, types, and pure logic (each with tests
   questionSet.ts questionSetDraft.ts   validation (per question type), playsInArcade/templateFits, editor state
   grading.ts             grading per question type (gradeAnswer, numbers, typed words); mirrored by submit_answer
   classSummary.ts        the one-line finding on a teacher's class page
+  gameShelf.ts folders.ts   folders, archive and sorting (teacher), To do and Finished (student)
+  classReport.ts         a student's progress in one class
+  gameFacts.ts           the start screen's facts about a game
+  viewAs.ts adminApi.ts  an admin viewing as someone (the request header), and the admin page's calls
   insights.ts            students needing help, weekly progress, wrong answers, a student's questions
   csv.ts questionImport.ts   CSV in/out; spreadsheet rows to draft questions
   speech.ts              read-aloud (browser speech synthesis)
@@ -84,14 +91,16 @@ supabase/tests/          behaviors.sql, stub_auth.sql, concurrency.sh
 supabase/seed/           fake-class.sql / fake-class-remove.sql (25 fake students for a live click-through)
 e2e/                     smoke.mjs + supabase-mock.ts (browser smoke test)
 scripts/                 build-question-bank.mjs, test-db.sh, perf/ (frame-rate harness), baseline-migrations.mjs,
-                         landing-shots.mjs, reef-icons.mjs
+                         landing-shots.mjs, reef-icons.mjs, reef-picture.mjs (the reef picture's art)
 ```
 
 ## Data model (public schema)
 
 | Table                                    | Purpose                                                                                                                                                                                                                                                                 |
 | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `profiles`                               | One row per user; `role` (teacher/student) is set once                                                                                                                                                                                                                  |
+| `game_folders`                           | A class's folders of games (`name`, unique per class); `game_instances.folder_id` points here, `archived_at` puts a game away                                                                                                                                           |
+| `admins`, `admin_log`                    | Who is an admin (by email), and what they did; no API access                                                                                                                                                                                                            |
+| `profiles`                               | One row per user; `role` (teacher/student) is set once; `tours_seen`                                                                                                                                                                                                    |
 | `teacher_invites`                        | Invite codes for new teachers: `code`, `created_by`, `expires_at`, `used_by`, `used_at`; a teacher reads only their own                                                                                                                                                 |
 | `invite_attempts`                        | Wrong invite codes per account, for the limit; no API access                                                                                                                                                                                                            |
 | `classes`                                | Owned by a teacher; `join_code`, `grade_level`, `leaderboard_enabled`                                                                                                                                                                                                   |
@@ -125,6 +134,18 @@ of lives must get), and `endless_star_rounds` (1-5, default 2: the endless 3-sta
 `QuestionSet` type in `src/lib/types.ts`: title, grade, and 1+ questions with 2-4 choices and an `answerIndex`.
 True/false is a two-choice question whose choices are exactly `True`, `False`.
 
+## Admins
+
+`admins` lists the allowed emails; `is_admin()` is true for a signed-in account with one of them, confirmed and from
+Google. The admin page calls `admin_*()` functions, which check it first and record changes in `admin_log`. No RLS
+policy has an admin branch.
+
+**View as**: the app keeps the chosen person per tab (`src/lib/viewAs.ts`) and sends `x-koral-view-as: <id>` with every
+database request. `api_pre_request()` (PostgREST's `db_pre_request`, set on the `authenticator` role) refuses anyone
+but an admin, then swaps the request's claims, so RLS and every function see that person. A student's request is made
+read-only, so any function a student's page calls **on load** must not write, or must check
+`current_setting('transaction_read_only')` like `todays_review()` does (`behaviors.sql` calls them all that way).
+
 ## Database functions (RPCs)
 
 Students never read answer keys. All of these are `security definer`; each checks the caller.
@@ -132,6 +153,8 @@ Students never read answer keys. All of these are `security definer`; each check
 | Function                                                                                               | Who                    | What                                                                                                                                                         |
 | ------------------------------------------------------------------------------------------------------ | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `set_my_role(role, invite_code?)`                                                                      | any                    | Sets the role once; `teacher` needs an open invite code, used up atomically (a wrong one returns null and counts toward 10 per 15 minutes)                   |
+| `mark_tour_seen(tour)`, `my_class_teachers()`                                                          | any / student          | Remembers a walkthrough on the account; the teacher's name for each of the caller's classes                                                                  |
+| `admin_*()`, `is_admin()`, `who_am_i()`                                                                | admin / any            | See Admins above                                                                                                                                             |
 | `create_teacher_invite()`                                                                              | teacher                | A one-time 8-character invite code that lasts 14 days; at most 10 open per teacher                                                                           |
 | `join_class(code)`                                                                                     | student                | Adds the caller to a class                                                                                                                                   |
 | `save_question_set(id, title, set)`                                                                    | teacher                | Edits in place until first played, then saves a new version                                                                                                  |

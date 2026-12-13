@@ -93,41 +93,18 @@
   background: rgb(255 255 255 / 0.12);
 }
 
-.setting-row {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 12px;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.setting-row .switch-field {
-  padding: 14px 16px;
-  border-radius: var(--radius-card);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  transition: border-color 160ms var(--ease);
-}
-
-.setting-row .switch-field:has(input:checked) {
-  border-color: var(--accent);
-}
-
-.setting-row small {
-  color: var(--muted);
-  font-size: 14px;
-  font-weight: 400;
-}
-
 .tabs {
   display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
   gap: 24px;
   margin-top: 8px;
   border-bottom: 1px solid var(--border);
 }
 
 .tab {
-  margin-bottom: -1px;
+  flex: none;
+  margin-bottom: 0;
   padding: 10px 0;
   border: 0;
   border-bottom: 2px solid transparent;
@@ -297,12 +274,6 @@
   border-radius: 12px;
   background: var(--surface);
   box-shadow: 0 8px 24px rgb(6 44 85 / 0.14); /* taste-skill-ignore: menu floats */
-}
-
-/* A menu at the bottom of the page (the sidebar's account menu) opens upward. */
-.menu--up .menu-list {
-  top: auto;
-  bottom: calc(100% + 6px);
 }
 
 .menu-list button {
@@ -566,7 +537,7 @@ a.person:hover {
   }
 }
 
-/* Account -> Invite a teacher. */
+/* Settings -> Invite a teacher, and Delete my account. */
 .invite-dialog {
   display: grid;
   gap: 12px;

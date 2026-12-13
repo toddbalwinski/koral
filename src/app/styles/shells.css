@@ -118,37 +118,14 @@
   font-size: 13px;
 }
 
-/* Reading options (student header): a native <details> popover: a font choice and a switch. */
-.reading-menu {
-  position: relative;
-}
-
-.reading-menu summary {
-  list-style: none;
-  cursor: pointer;
-}
-
-.reading-menu summary::-webkit-details-marker {
-  display: none;
-}
-
-.reading-menu-panel {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 8px);
-  z-index: 20;
+/* Reading options (settings): a font choice and a switch. */
+.reading-options {
   display: grid;
   gap: 14px;
-  width: 260px;
-  padding: 16px;
-  border-radius: var(--radius-card);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  font-size: 15px;
   font-weight: 600;
 }
 
-.reading-menu-panel small {
+.reading-options small {
   color: var(--muted);
   font-size: 13px;
   font-weight: 400;
@@ -372,13 +349,47 @@
 }
 
 .sidebar-user .muted {
-  grid-row: 2;
   font-size: 12px;
 }
 
-.sidebar-user > .menu {
-  grid-row: 1 / 3;
-  grid-column: 2;
+.sidebar-links {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 8px -8px 0;
+}
+
+.sidebar-links a,
+.sidebar-links button {
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.sidebar-links a:hover,
+.sidebar-links button:hover {
+  background: var(--raised);
+}
+
+.sidebar-links a[aria-current] {
+  background: var(--active);
+  font-weight: 600;
+}
+
+.sidebar-home {
+  margin-top: 28px;
+}
+
+.sidebar-home + .sidebar-label {
+  margin-top: 20px;
 }
 
 .canvas {

@@ -4,10 +4,12 @@ import { FreshList } from '@/app/components/reef/FreshList'
 import { ReefScene } from '@/app/components/ReefScene'
 import type { ReefActions } from '@/app/hooks/useReefActions'
 import { webglAvailable } from '@/lib/capabilities'
+import { outsidePicture } from '@/lib/reef'
 import type { ReefPlacement } from '@/lib/reef'
 
 /** The reef page without the world: the picture, its controls, what is new, starter and shop. */
 export function ReefPictureView({
+  classId,
   className,
   intro,
   items,
@@ -21,6 +23,7 @@ export function ReefPictureView({
   controls,
   onExplore,
 }: {
+  classId: string
   className: string
   /** What the class unlocks next. */
   intro: string
@@ -37,10 +40,11 @@ export function ReefPictureView({
 }) {
   const placing = actions.mode.kind !== 'look'
   const placed = items.filter((i) => i.x !== null)
+  const elsewhere = outsidePicture(items)
   return (
     <main className="column student-home reef-page">
-      <Link to="/" className="back-link">
-        ← Home
+      <Link to={`/classes/${classId}`} className="back-link">
+        ← {className}
       </Link>
       <header className="reef-page-head">
         <h1 className="greeting">{className}'s reef</h1>
@@ -80,6 +84,12 @@ export function ReefPictureView({
               onSpotClick={placing ? actions.putAt : undefined}
             />
           </div>
+          {elsewhere > 0 && (
+            <p className="muted">
+              This is the middle of the reef. {elsewhere} more{' '}
+              {elsewhere === 1 ? 'thing is' : 'things are'} around the reef world.
+            </p>
+          )}
           {controls}
         </div>
         <aside className="reef-side" aria-label="On your reef">

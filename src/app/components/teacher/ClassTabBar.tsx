@@ -1,7 +1,7 @@
 import { navigate } from '@/app/router'
 import type { Tab } from '@/app/components/teacher/ClassDetail'
 
-/** Games, Students and Insights, each a URL under the class. */
+/** Games, Students, Insights, Reef and Settings, each a URL under the class. */
 export function ClassTabBar({
   tab,
   classPath,
@@ -14,35 +14,34 @@ export function ClassTabBar({
   gameCount: number | null
   studentCount: number | null
 }) {
+  const tabs: { id: Tab; label: string; count?: number | null; tour?: string }[] = [
+    { id: 'games', label: 'Games', count: gameCount },
+    { id: 'students', label: 'Students', count: studentCount },
+    { id: 'insights', label: 'Insights' },
+    { id: 'reef', label: 'Reef', tour: 'reef' },
+    { id: 'settings', label: 'Settings', tour: 'class-settings' },
+  ]
   return (
     <div className="tabs" role="tablist" data-tour="class-tabs">
-      <button
-        type="button"
-        role="tab"
-        aria-selected={tab === 'games'}
-        className="tab"
-        onClick={() => navigate(classPath)}
-      >
-        Games {gameCount !== null && <span className="tab-count num">{gameCount}</span>}
-      </button>
-      <button
-        type="button"
-        role="tab"
-        aria-selected={tab === 'students'}
-        className="tab"
-        onClick={() => navigate(`${classPath}/students`)}
-      >
-        Students {studentCount !== null && <span className="tab-count num">{studentCount}</span>}
-      </button>
-      <button
-        type="button"
-        role="tab"
-        aria-selected={tab === 'insights'}
-        className="tab"
-        onClick={() => navigate(`${classPath}/insights`)}
-      >
-        Insights
-      </button>
+      {tabs.map((t) => (
+        <button
+          key={t.id}
+          type="button"
+          role="tab"
+          aria-selected={tab === t.id}
+          className="tab"
+          data-tour={t.tour}
+          onClick={() => navigate(t.id === 'games' ? classPath : `${classPath}/${t.id}`)}
+        >
+          {t.label}
+          {t.count != null && (
+            <>
+              {' '}
+              <span className="tab-count num">{t.count}</span>
+            </>
+          )}
+        </button>
+      ))}
     </div>
   )
 }

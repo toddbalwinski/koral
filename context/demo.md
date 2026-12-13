@@ -40,8 +40,8 @@ For a "this is real" moment, see [Optional: the live app](#optional-the-live-app
 
 ### 1. Teacher: the class at a glance (2 min) - teacher tab
 
-- **Room 5**: the class code students join with, students, plays, class average; the switches for the
-  leaderboard, coins and shop, and the class reef.
+- **Home**: a card per class with its reef. **Room 5**: the class code students join with, students, plays, class
+  average; **Reef** and **Settings** (leaderboard, coins and shop, reef) have their own tabs.
 - **Games**: each game's cover, who has played, the class average. Open **Results** on _Fractions of a set_: the
   80% goal, who met it, per-question accuracy (most-missed first), and a review for the students who missed.
 - **Insights** tab, then a student's profile: what they're good at and what to reteach.
@@ -56,10 +56,10 @@ For a "this is real" moment, see [Optional: the live app](#optional-the-live-app
 ### 3. Student: play (3.5 min) - switch to the student tab
 
 - **Hi, Ana**: the Play next card, today's review of missed questions, coins, and the class reef's goal.
-- Play the new game (or **Times tables**): "Ready?", tap or press 1-4, instant feedback, a combo streak, the
+- Play the new game (or **Times tables**): **Start**, "Ready?", tap or press 1-4, instant feedback, a combo streak, the
   end screen with stars, coins and the missed questions to practice. In Times tables, shoot the ducks between
   answers. Point out: the game never knows the answers; the server grades every tap.
-- **Reading** (top bar): the dyslexia-friendly font and strong colours; **Read aloud** in a game.
+- **Settings** -> Reading: the dyslexia-friendly font and strong colours; **Read aloud** in a game.
 - **Open the shop** or **Add to the reef**: spend coins on looks or the shared class reef.
 
 ### 4. Teacher: it's already there (1.5 min) - switch back to the teacher tab

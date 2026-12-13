@@ -10,11 +10,18 @@ create schema auth;
 create table auth.users (
   id uuid primary key default gen_random_uuid(),
   email text,
-  raw_user_meta_data jsonb
+  raw_user_meta_data jsonb,
+  raw_app_meta_data jsonb,
+  email_confirmed_at timestamptz,
+  last_sign_in_at timestamptz
 );
+-- The tests say who is calling with request.uid; like Supabase's, the JWT claims win when set (view as).
 create function auth.uid() returns uuid
   language sql stable
-  as $$ select nullif(current_setting('request.uid', true), '')::uuid $$;
+  as $$ select coalesce(
+    nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub',
+    nullif(current_setting('request.uid', true), '')
+  )::uuid $$;
 
 do $$
 begin

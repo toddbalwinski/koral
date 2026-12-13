@@ -26,6 +26,7 @@ vi.mock('@/lib/games', async (real) => ({
   listPlaySessions: async (_ids: string[], opts?: { practice?: boolean }) =>
     opts?.practice ? [practicePlay] : [play],
 }))
+vi.mock('@/lib/folders', () => ({ listFolders: async () => [], MAX_FOLDER_NAME: 60 }))
 vi.mock('@/lib/results', async (real) => ({
   ...(await real<object>()),
   listPlayAnswers: async () => [],
@@ -80,7 +81,16 @@ const classRow = {
 
 describe('ClassDetail', () => {
   it('shows the code, counts, average and tabs once loaded', async () => {
-    render(<ClassDetail classRow={classRow} tab="games" resultsGameId={null} studentId={null} />)
+    render(
+      <ClassDetail
+        classRow={classRow}
+        tab="games"
+        resultsGameId={null}
+        exploreReef={false}
+        onClassChanged={() => {}}
+        studentId={null}
+      />,
+    )
     expect(screen.getByText('ABC123')).toBeTruthy()
     const tiles = document.querySelector('.tiles') as HTMLElement
     await waitFor(() => expect(within(tiles).getByText('75%')).toBeTruthy())
@@ -95,7 +105,16 @@ describe('ClassDetail', () => {
 
   it('flips a switch back and says why when saving fails', async () => {
     api.setLeaderboard.mockRejectedValueOnce(new Error('No network'))
-    render(<ClassDetail classRow={classRow} tab="games" resultsGameId={null} studentId={null} />)
+    render(
+      <ClassDetail
+        classRow={classRow}
+        tab="settings"
+        resultsGameId={null}
+        exploreReef={false}
+        onClassChanged={() => {}}
+        studentId={null}
+      />,
+    )
     const board = screen.getByRole('switch', { name: /leaderboard/ }) as HTMLInputElement
     fireEvent.click(board)
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('No network'))
@@ -104,7 +123,16 @@ describe('ClassDetail', () => {
 
   it('closes joining and says so on the code tile', async () => {
     api.setJoinLocked.mockResolvedValueOnce(undefined)
-    render(<ClassDetail classRow={classRow} tab="games" resultsGameId={null} studentId={null} />)
+    render(
+      <ClassDetail
+        classRow={classRow}
+        tab="games"
+        resultsGameId={null}
+        exploreReef={false}
+        onClassChanged={() => {}}
+        studentId={null}
+      />,
+    )
     fireEvent.click(screen.getByRole('button', { name: 'Close joining' }))
     expect(screen.getByText('Closed to new students')).toBeTruthy()
     expect(api.setJoinLocked).toHaveBeenCalledWith('c1', true)

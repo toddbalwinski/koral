@@ -1,18 +1,24 @@
 # Status
 
-What the product does today: `main` as of 2026-12-11 (through PR #157). Which migrations are applied to the hosted
+What the product does today: `main` as of 2026-12-13 (through `final-fixes`). Which migrations are applied to the hosted
 project is tracked in [known-issues.md](known-issues.md) (Unverified). For how it was built see
 [changelog.md](changelog.md); for what is missing see [roadmap.md](roadmap.md) and [known-issues.md](known-issues.md).
 
 ## Teachers can
 
-- Get a short walkthrough of the class page on their first visit (replay from Account -> **Take the tour**).
-- Sign in with Google, choose the Teacher role once with an invite code from another teacher (Account -> **Invite a
+- Land on a home page with a card per class: what needs them there, and a picture of the class reef that opens it.
+- Get a short walkthrough on their first visit, once per account (replay from Settings -> **Take the tour**).
+- Sign in with Google, choose the Teacher role once with an invite code from another teacher (Settings -> **Invite a
   teacher** makes one-time codes that last 14 days), and create classes (each has a join code the teacher can
   replace with a new one, or close to new students). A sidebar lists the
   classes; a class page leads with one fact from its data ("1 of 4 students hasn't played Fractions, which was due
   Nov 3"), then the class code, students, plays, and class average. Games are rows with cover art, due date, who has
   played, the average, Preview, Results, and a More menu.
+- Keep games in **folders**, give each its own name, **archive** the finished ones and sort the list (newest, name, due
+  date and so on). Students see the folders; archived games disappear for them and keep their results.
+- Use a class's tabs: Games, Students, Insights, **Reef** (the picture, the world, the class goal and the reef's
+  switches) and **Settings** (name, grade, leaderboard, coins and shop, reef).
+- Change their name, reading options and sound under **Settings**, and delete their account there (a typed phrase).
 - See each student's status per game on the roster, profile and gradebook: **Completed** (met the game's goal by the
   due date), **Late** (met it after), **Goal not met yet** (played without meeting it), or **Not started**.
 - See a roster, rename or flag a student's name, remove students or delete their data, and turn a class leaderboard on or off, and coins and the shop on or off
@@ -52,11 +58,26 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
 - See results per game: per-question accuracy with the most common wrong answers, a student-by-question grid, and who met the game's goal (finish the game
   set in the game form).
 
+## Admins can
+
+Accounts in the `admins` table (two of the team; Google sign-in with that email). Everything else about the account
+stays a normal teacher or student.
+
+- Open **Admin**: how many teachers, students, classes, games and plays, recent errors, and what admins did.
+- Find any class or person; rename or regrade a class, give it to another teacher, add or remove students, delete it;
+  rename, change the role of, or delete a person.
+- **View as** any teacher or student: the real app, as they see it, with a bar saying whose account it is. A
+  student's account can only be looked at; changes made as a teacher are real.
+
 ## Students can
 
 - Sign in, choose the Student role, and join a class with its code. Home leads with a big **Play next** card (the
-  soonest-due game not played yet) and shows each game as a card with cover art, best score, and Play; a game that
+  soonest-due game not played yet), then a card per class with its teacher, what's waiting and the average. A class's
+  page splits its games into **To do** and **Finished**, by folder, with cover art, best score, and Play; a game that
   isn't open yet, has closed, or is out of tries is greyed and says so ("Opens Dec 9", "Closed", "No tries left").
+- Change their name, letters, colours and sound under **Settings**.
+- See **My progress** for each class on its own: average, games played, stars, due dates, and every game.
+- Read how a game works on its **Start** screen, and again from **?** while playing (the game waits).
 - Play assigned games (Target Shoot, Fish Catch, Boat Race, Reef Runner, Bubble Pop, Pearl Drop, Angler Light,
   Reef Defense, Quiz) with sound and each game's own background music (one mute for both; a tick in a timer's last 3 s), a timer when set, points when the
   speed bonus is on, and a streak badge. Every fifth answer is a **Big question** worth double points. Due dates show as gentle nudges, never errors.

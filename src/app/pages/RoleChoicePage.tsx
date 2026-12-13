@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import logoUrl from '@/app/assets/koral-logo.svg'
+import { Link } from '@/app/components/Link'
 import { OceanBackground } from '@/app/components/OceanBackground'
 import '@/app/pages/SignInPage.css'
 import { errorMessage } from '@/lib/errors'
@@ -12,7 +13,13 @@ const ROLES: { role: UserRole; label: string; hint: string }[] = [
   { role: 'student', label: "I'm a student", hint: 'Join a class and play' },
 ]
 
-export function RoleChoicePage({ onChosen }: { onChosen: (profile: Profile) => void }) {
+export function RoleChoicePage({
+  onChosen,
+  isAdmin = false,
+}: {
+  onChosen: (profile: Profile) => void
+  isAdmin?: boolean
+}) {
   const [pending, setPending] = useState<UserRole | null>(null)
   const [error, setError] = useState<string | null>(null)
   // Teachers need an invite code from another teacher (students don't).
@@ -41,7 +48,7 @@ export function RoleChoicePage({ onChosen }: { onChosen: (profile: Profile) => v
           <p className="sign-in-tagline">Your teacher invite code</p>
           <p className="sign-in-subtitle">
             Teacher accounts need a code from a teacher who already uses Koral. Ask them to make one
-            under Account, Invite a teacher.
+            under Settings, Invite a teacher.
           </p>
           <form
             className="invite-form"
@@ -117,6 +124,12 @@ export function RoleChoicePage({ onChosen }: { onChosen: (profile: Profile) => v
             </button>
           ))}
         </div>
+        {isAdmin && (
+          <p className="sign-in-subtitle">
+            You're a Koral admin: <Link to="/admin">open the admin page</Link> instead, and pick a
+            side there.
+          </p>
+        )}
         {error && (
           <p className="sign-in-error" role="alert">
             {error}

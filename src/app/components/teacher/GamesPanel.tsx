@@ -4,14 +4,19 @@ import type { GameEditing } from '@/app/components/teacher/GameEditors'
 import { GamePreview } from '@/app/components/teacher/GamePreview'
 import type { Preview } from '@/app/components/teacher/GamePreview'
 import { GameRow } from '@/app/components/teacher/GameRow'
+import { GameShelfBar } from '@/app/components/teacher/GameShelfBar'
 import { ResultsView } from '@/app/components/teacher/ResultsView'
+import { useGameSort } from '@/app/hooks/useGameSort'
 import { useMenuDismiss } from '@/app/hooks/useMenuDismiss'
 import { navigate } from '@/app/router'
 import { isForStudent } from '@/lib/assignments'
 import type { ClassStudent } from '@/lib/classes'
 import { errorMessage } from '@/lib/errors'
-import { deleteGame } from '@/lib/games'
+import type { GameFolder } from '@/lib/folders'
+import { archiveGame, deleteGame } from '@/lib/games'
 import type { ClassGame, FinishedPlay } from '@/lib/games'
+import { gamesInView, groupByFolder, sortGames } from '@/lib/gameShelf'
+import type { ShelfView } from '@/lib/gameShelf'
 import { toPlayable, tryParseQuestionSet } from '@/lib/questionSet'
 import type { GradeLevel } from '@/lib/types'
 
@@ -19,9 +24,11 @@ type GamesPanelProps = {
   classId: string
   gradeLevel: GradeLevel
   games: ClassGame[]
+  folders: readonly GameFolder[]
   students: ClassStudent[]
   sessions: FinishedPlay[]
   onChanged: () => void
+  onFoldersChanged: () => void
   /** From the URL: the game whose results are open. */
   resultsGameId: string | null
 }
@@ -30,9 +37,11 @@ export function GamesPanel({
   classId,
   gradeLevel,
   games,
+  folders,
   students,
   sessions,
   onChanged,
+  onFoldersChanged,
   resultsGameId,
 }: GamesPanelProps) {
   const resultsGame = games.find((g) => g.id === resultsGameId)
@@ -40,6 +49,13 @@ export function GamesPanel({
   const [editing, setEditing] = useState<GameEditing | null>(null)
   const [preview, setPreview] = useState<Preview | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [view, setView] = useState<ShelfView>('all')
+  const [sort, setSort] = useGameSort('teacher', 'newest')
+
+  const shown = sortGames(gamesInView(games, view), sort)
+  // Every game: under its folder's name, once there are folders. Otherwise one plain list.
+  const groups = view === 'all' ? groupByFolder(shown, folders) : [{ folder: null, games: shown }]
+  const headed = view === 'all' && groups.some((g) => g.folder)
 
   useMenuDismiss()
 
@@ -47,6 +63,16 @@ export function GamesPanel({
     if (!window.confirm(`Delete "${game.title}"? Its scores will be deleted too.`)) return
     try {
       await deleteGame(game.id)
+      onChanged()
+    } catch (err) {
+      setError(errorMessage(err))
+    }
+  }
+
+  async function handleArchive(game: ClassGame) {
+    try {
+      await archiveGame(game.id, !game.archived_at)
+      setError(null)
       onChanged()
     } catch (err) {
       setError(errorMessage(err))
@@ -78,6 +104,9 @@ export function GamesPanel({
         editing={editing}
         classId={classId}
         gradeLevel={gradeLevel}
+        folders={folders}
+        startFolder={typeof view === 'object' ? view.folder : null}
+        onFoldersChanged={onFoldersChanged}
         results={
           resultsGame &&
           resultsQuestions && (
@@ -102,27 +131,64 @@ export function GamesPanel({
         </p>
       )}
 
-      {games.length === 0 && !editing ? (
-        <div className="empty-state">
-          <p>No games yet. Make one and it appears on every student's home in this class.</p>
-        </div>
+      {games.length === 0 ? (
+        !editing && (
+          <div className="empty-state">
+            <p>No games yet. Make one and it appears on every student's home in this class.</p>
+          </div>
+        )
       ) : (
-        <ul className="game-list">
-          {games.map((game) => (
-            <GameRow
-              key={game.id}
-              classId={classId}
-              game={game}
-              students={students}
-              sessions={sessions}
-              onPreview={(questionSet) =>
-                setPreview({ game, questionSet, playable: toPlayable(questionSet) })
-              }
-              onEdit={setEditing}
-              onDelete={() => void handleDelete(game)}
-            />
+        <>
+          <GameShelfBar
+            classId={classId}
+            games={games}
+            folders={folders}
+            view={view}
+            onView={setView}
+            sort={sort}
+            onSort={setSort}
+            onFoldersChanged={onFoldersChanged}
+            onGamesChanged={onChanged}
+          />
+          {shown.length === 0 && (
+            <p className="empty-state">
+              {view === 'archived'
+                ? 'Nothing archived. Archive a finished game from its More menu: students can’t start it any more, and its results stay here.'
+                : 'No games here. Move one in from its More menu, under Name and folder.'}
+            </p>
+          )}
+          {groups.map((group) => (
+            <section
+              key={group.folder?.id ?? 'loose'}
+              className="game-group"
+              aria-label={headed ? (group.folder?.name ?? 'No folder') : undefined}
+            >
+              {headed && (
+                <h3 className="game-group-title">
+                  {group.folder?.name ?? 'No folder'}{' '}
+                  <span className="muted num">{group.games.length}</span>
+                </h3>
+              )}
+              <ul className="game-list">
+                {group.games.map((game) => (
+                  <GameRow
+                    key={game.id}
+                    classId={classId}
+                    game={game}
+                    students={students}
+                    sessions={sessions}
+                    onPreview={(questionSet) =>
+                      setPreview({ game, questionSet, playable: toPlayable(questionSet) })
+                    }
+                    onEdit={setEditing}
+                    onArchive={() => void handleArchive(game)}
+                    onDelete={() => void handleDelete(game)}
+                  />
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </>
       )}
 
       {preview && <GamePreview preview={preview} onClose={() => setPreview(null)} />}

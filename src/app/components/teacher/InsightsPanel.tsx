@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import { Avatar } from '@/app/components/GameCover'
 import { Link } from '@/app/components/Link'
 import { ColumnChart } from '@/app/components/teacher/ColumnChart'
@@ -22,13 +21,16 @@ type InsightsPanelProps = {
   students: ClassStudent[]
   games: ClassGame[]
   plays: FinishedPlay[]
-  /** The class reef panel, when the reef is on. */
-  reef?: ReactNode
 }
 
 /** Who needs help and why, and how the class is doing week by week. */
-export function InsightsPanel({ classId, students, games, plays, reef }: InsightsPanelProps) {
-  const flags = studentsNeedingHelp(students, games, plays)
+export function InsightsPanel({ classId, students, games, plays }: InsightsPanelProps) {
+  // Nobody can still play an archived game, so it can't be one a student is missing.
+  const flags = studentsNeedingHelp(
+    students,
+    games.filter((g) => !g.archived_at),
+    plays,
+  )
   // Skills: every answer in the class's scored plays, grouped by the questions' skills.
   const playIds = plays.map((p) => p.id).sort()
   const answers = useAsync(() => listPlayAnswers(playIds), [playIds.join(',')])
@@ -174,8 +176,6 @@ export function InsightsPanel({ classId, students, games, plays, reef }: Insight
           </table>
         </div>
       </section>
-      {/* The reef last: the screen's question is who needs help. */}
-      {reef}
     </div>
   )
 }

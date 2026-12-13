@@ -12,18 +12,16 @@
   background: var(--raised);
 }
 
+/* The teacher's Reef tab: the picture large, its words and buttons underneath. */
+.reef--wide {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .reef-scene {
   display: block;
   width: 100%;
   height: auto;
   border-radius: var(--radius-inner);
-}
-
-.reef-scene path,
-.reef-scene ellipse,
-.reef-scene circle,
-.reef-scene rect {
-  stroke-width: inherit;
 }
 
 .reef-scene--placing {
@@ -203,7 +201,7 @@
   }
 }
 
-.reef-icon--building {
+.reef-icon.reef-icon--wide {
   width: 96px;
   height: 64px;
   object-fit: cover;
@@ -225,12 +223,37 @@
   border-radius: var(--radius-inner);
   box-shadow: 0 4px 14px rgb(0 0 0 / 0.25); /* taste-skill-ignore: floats over the reef world canvas */
   cursor: crosshair;
+  transition: width 180ms ease-out;
+}
+
+/* Opened up (pointed at, or tapped): big enough to read every district and pick one. */
+.reef-minimap--open {
+  z-index: 3;
+  width: min(calc(100% - 20px), 760px);
+}
+
+.reef-minimap-edge {
+  fill: transparent;
+  stroke: rgb(255 255 255 / 0.35);
+  stroke-width: 10;
+}
+
+.reef-minimap--open g:hover > .reef-minimap-edge,
+.reef-minimap-here > .reef-minimap-edge {
+  fill: rgb(255 255 255 / 0.16);
 }
 
 .reef-minimap-name {
+  display: none;
   fill: #fff;
-  font: 600 170px var(--font);
-  opacity: 0.85;
+  font: 700 150px var(--font);
+  paint-order: stroke;
+  stroke: rgb(3 20 40 / 0.6);
+  stroke-width: 30;
+}
+
+.reef-minimap--open .reef-minimap-name {
+  display: block;
 }
 
 .reef-minimap-thing {
@@ -245,7 +268,13 @@
 
 @media (max-width: 560px) {
   .reef-minimap-name {
-    display: none;
+    font-size: 225px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reef-minimap {
+    transition: none;
   }
 }
 
@@ -363,6 +392,7 @@
 .reef-icon {
   width: 64px;
   height: 64px;
+  object-fit: contain;
 }
 
 .reef-shop-name {
@@ -392,10 +422,6 @@
   .reef {
     grid-template-columns: 1fr;
   }
-}
-
-.reef-fullscreen {
-  margin-top: 4px;
 }
 
 /* Projected for the class: the reef fills the screen, the words sit large underneath. */

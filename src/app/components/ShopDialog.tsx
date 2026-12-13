@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { GAME_TEMPLATES } from '@/games/templates'
+import { CosmeticPreview } from '@/app/components/CosmeticPreview'
 import { COSMETICS, COSMETIC_SLOTS, shopState } from '@/lib/cosmetics'
-import type { CosmeticLook, CosmeticSlot, EquippedCosmetics } from '@/lib/cosmetics'
+import type { CosmeticSlot, EquippedCosmetics } from '@/lib/cosmetics'
 
 type ShopDialogProps = {
   balance: number
@@ -15,26 +16,14 @@ type ShopDialogProps = {
   onClose: () => void
 }
 
-/** Little color dots for an item's look, so students see what they're buying. */
-function Swatch({ look }: { look: CosmeticLook | null }) {
-  const colors = look ? Object.values(look).flat() : []
-  return (
-    <span className="shop-swatch" aria-hidden="true">
-      {colors.length === 0 ? (
-        <span className="shop-dot shop-dot--classic" />
-      ) : (
-        colors
-          .slice(0, 5)
-          .map((c, i) => (
-            <span
-              key={i}
-              className="shop-dot"
-              style={{ background: `#${c.toString(16).padStart(6, '0')}` }}
-            />
-          ))
-      )}
-    </span>
-  )
+/** Where a student sees each thing they buy. */
+const WHERE: Record<CosmeticSlot, string> = {
+  'reef-shell': 'The shell on your turtle.',
+  'boat-sail': 'The sail on your ship.',
+  'boat-hull': 'The body of your ship.',
+  'fish-burst': 'The bubbles when you catch the right fish.',
+  'target-rings': 'The targets you hit.',
+  'target-cursor': 'The aim that follows your finger or mouse.',
 }
 
 /**
@@ -63,8 +52,12 @@ export function ShopDialog({
         <h2>Shop</h2>
         <span className="shop-balance">You have {balance} coins</span>
       </div>
+      <p>
+        Buy new looks for your games. Each picture shows what changes. Looks are just for fun: they
+        never change your score.
+      </p>
       <p className="muted">
-        Coins come from questions you get right for the first time and new stars.
+        You earn coins for questions you get right for the first time, and for new stars.
       </p>
       {error && (
         <p className="form-error" role="alert">
@@ -73,12 +66,13 @@ export function ShopDialog({
       )}
       {COSMETIC_SLOTS.map(({ slot, game, label }) => (
         <section key={slot} className="shop-slot">
-          <h4>
+          <h3>
             {GAME_TEMPLATES[game].name}: {label}
-          </h4>
+          </h3>
+          <p className="muted">{WHERE[slot]}</p>
           <ul className="shop-items">
-            <li className="shop-item">
-              <Swatch look={null} />
+            <li className={equipped[slot] ? 'shop-item' : 'shop-item shop-item--on'}>
+              <CosmeticPreview slot={slot} look={null} />
               <span className="shop-item-name">Classic {label.toLowerCase()}</span>
               {equipped[slot] ? (
                 <button
@@ -98,8 +92,11 @@ export function ShopDialog({
             {COSMETICS.filter((c) => c.slot === slot).map((item) => {
               const state = shopState(item, { owned, equipped, balance })
               return (
-                <li key={item.id} className="shop-item">
-                  <Swatch look={item.look} />
+                <li
+                  key={item.id}
+                  className={state === 'equipped' ? 'shop-item shop-item--on' : 'shop-item'}
+                >
+                  <CosmeticPreview slot={slot} look={item.look} />
                   <span className="shop-item-name">{item.name}</span>
                   {state === 'equipped' && (
                     <button type="button" className="button button--ghost button--small" disabled>
@@ -130,6 +127,9 @@ export function ShopDialog({
                     <button type="button" className="button button--ghost button--small" disabled>
                       {item.price} coins
                     </button>
+                  )}
+                  {state === 'need-more' && (
+                    <small className="muted num">{item.price - balance} more to go</small>
                   )}
                 </li>
               )

@@ -77,11 +77,18 @@ Server grades answers (RPCs in supabase/migrations); scenes only emit `answer` e
 - Question bank: content is data, not app code. Edit `content/question-bank/*.mjs` (append new questions at the END of a topic so slugs stay stable), run `npm test` (validates limits, duplicates, arithmetic answers), then `npm run bank:build -- <new migration timestamp>` (required; the initial seed is never regenerated) and apply the generated migration. The bank is teacher-read-only via RLS because it contains answer keys.
 - Phaser teardown: `PhaserGame` re-measures the canvas shortly after creating a game. Phaser removes a destroyed game's canvas a frame late, so a replacement game (StrictMode in dev, "Play again") can otherwise read taps at the wrong position.
 - Reef World (`src/games/reef-world/`) is not a game template: no enum value, not in `SCENES`, no `QuestionScene`. React boots it with `startReefWorld` (lazy, via `ReefWorld.tsx`) and talks over the EventBus: `world-live` (items, lit plots, selection, your fish; no restart) in, `item-selected`/`plot-selected`/`spot-selected`/`fish-moved`/`tour-stop`/`photo-taken` out. Changing anything else in `ReefWorldData` restarts it, so pass it stable references (memoized lists, no `?? []` inline). Clean up scene listeners on both `shutdown` and `destroy` (`game.destroy()` only fires `destroy`). Every placeable catalogue item needs art in `buildings/` (a test enforces it), and a building's shop icon is a picture of that art in `public/reef/<id>.png` (re-run `node scripts/reef-icons.mjs` after building the perf harness when art changes); draw around (0, 0), level 2/3 add detail, `idle()` must be still when `reduced`. Game code imports only pure `@/lib` modules (`avatars.ts`, not `avatarsApi.ts`), so the Supabase client stays out of scenes and the perf harness.
+- The reef picture (`ReefScene`) is made of the world's own art: `public/reef/picture/` and
+  `src/app/components/reef/sprites.json`, written by `scripts/reef-picture.mjs`. Re-run it (after building the perf
+  harness) when reef world art changes or an item is added; a test fails when a picture is missing.
+- Admins: server checks live in `admin_*()` functions (`admin_check()`), never in RLS policies. An RPC a student's page
+  calls on load must work in a read-only transaction (an admin viewing as them); see architecture.md, Admins.
+- Pausing a game is `paused` on `GameStage` (Phaser's own `game.pause()`), so a scene needs nothing for it. A new game
+  template needs `howToPlay` in `templates.ts`: the Start screen and "?" show it.
 - Student names: anything classmates (or a projector) see uses `classmate_name()` in SQL ("First L.", or "A classmate"
   when flagged), mirrored by `classmateName()` in `src/lib/names.ts`; only teachers' roster/profile views show full
   names. A new per-student table must cascade from `profiles` so account deletion stays complete (see `context/privacy.md`).
 - Walkthrough: `Tour` spotlights elements by `data-tour="<target>"`; the steps live in `tourSteps.ts`. When you move or
-  rename a part of the teacher class page or student home, keep its `data-tour` attribute (the smoke test walks both tours).
+  rename a part of the teacher pages or student home, keep its `data-tour` attribute (the smoke test walks both tours).
 - Teacher-only labels (set `subject`/`tags`) are `game_content` columns, never question-set JSON: `get_game_for_play()`
   passes every set-level JSON key to students. Saved questions (`teacher_questions`) hold answer keys: students never
   read them; shared ones are readable by every teacher.

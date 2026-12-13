@@ -37,7 +37,7 @@ update public.profiles set role = 'teacher'
 where role is null and id = (select id from auth.users where email = 'first.teacher@example.org');
 ```
 
-Then they reload, and invite everyone else from Account -> Invite a teacher. On the hosted project the team's three
+Then they reload, and invite everyone else from Settings -> Invite a teacher. On the hosted project the team's three
 accounts were already teachers when invites arrived (2026-12-10) and kept the role. Demo mode and the smoke test
 also accept the code `TEACHER123`; the real database has no such code.
 

@@ -1,7 +1,9 @@
 import type { Tables } from '@/lib/database.types'
+import { allPages, byId, readInBatches } from '@/lib/paging'
 import type { ReefPlacement } from '@/lib/reef'
 import { supabase } from '@/lib/supabase'
 import type { GradeLevel } from '@/lib/types'
+import { viewingAs } from '@/lib/viewAs'
 
 export type ClassRow = Tables<'classes'>
 
@@ -52,6 +54,25 @@ export async function createClass(input: {
     .single()
   if (error) throw error
   return data
+}
+
+/** Teacher only: a class's name and grade. */
+export async function updateClass(
+  classId: string,
+  changes: { name: string; gradeLevel: GradeLevel },
+): Promise<void> {
+  const { error } = await supabase
+    .from('classes')
+    .update({ name: changes.name, grade_level: changes.gradeLevel })
+    .eq('id', classId)
+  if (error) throw error
+}
+
+/** A student's teachers' names, by class id. */
+export async function myClassTeachers(): Promise<Record<string, string>> {
+  const { data, error } = await supabase.rpc('my_class_teachers')
+  if (error) throw error
+  return Object.fromEntries(data.map((r) => [r.class_id, r.teacher_name]))
 }
 
 export async function setLeaderboard(classId: string, enabled: boolean): Promise<void> {
@@ -240,6 +261,7 @@ export async function getReefSeen(classId: string): Promise<Date | null> {
 
 /** Marks the reef as just looked at ("new since your last visit"). */
 export async function touchReefSeen(classId: string): Promise<void> {
+  if (viewingAs()) return // an admin looking isn't the student's visit
   const { data, error: userError } = await supabase.auth.getUser()
   if (userError || !data.user) throw userError ?? new Error('Not signed in.')
   const { error } = await supabase
@@ -283,6 +305,26 @@ export async function listClassStudents(classId: string): Promise<ClassStudent[]
       fewerChoices: row.fewer_choices,
     },
   }))
+}
+
+/** Who is in these classes, as ids only (for counting on the teacher's home). */
+export async function listMembers(
+  classIds: string[],
+): Promise<{ class_id: string; student_id: string }[]> {
+  return readInBatches(
+    classIds,
+    (ids) =>
+      allPages((from, to) =>
+        supabase
+          .from('class_members')
+          .select('class_id, student_id')
+          .in('class_id', ids)
+          .order('class_id')
+          .order('student_id')
+          .range(from, to),
+      ),
+    (a, b) => byId(a.student_id, b.student_id),
+  )
 }
 
 /** Teacher only: a student's supports in this class. */

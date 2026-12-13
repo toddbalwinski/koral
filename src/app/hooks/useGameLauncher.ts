@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { StudentGames } from '@/app/hooks/useStudentGames'
 import { match, navigate } from '@/app/router'
 import type { EquippedCosmetics } from '@/lib/cosmetics'
+import { viewingAs } from '@/lib/viewAs'
 import { getGameForPlay } from '@/lib/games'
 import type { GameInstance, PlayableGame } from '@/lib/games'
 
@@ -28,16 +29,25 @@ export function useGameLauncher(data: StudentGames, path: string) {
   const [playing, setPlaying] = useState<OpenGame | null>(null)
   const [opening, setOpening] = useState<string | null>(null)
   const [playError, setPlayError] = useState<string | null>(null)
+  // Where a game was opened from (home or a class page), to go back to on Exit.
+  const [from, setFrom] = useState('/')
 
   async function play(game: GameInstance, practiceIds?: string[], review = false) {
     setPlayError(null)
+    const back = match('/play/:gameId', path) ? '/' : path
+    setFrom(back)
+    if (viewingAs()) {
+      setPlayError("Games can't be started while you're viewing a student's account.")
+      navigate(back, { replace: true })
+      return
+    }
     // A link, bookmark or the back button can reach a game its card won't start; the server
     // would refuse every answer, so say why instead of opening it. Practice and review rounds
     // aren't limited.
     const lock = practiceIds ? null : data.lockOf(game)
     if (lock) {
       setPlayError(`${game.title} can't be played right now (${lock}).`)
-      navigate('/', { replace: true })
+      navigate(back, { replace: true })
       return
     }
     setOpening(game.id)
@@ -57,7 +67,7 @@ export function useGameLauncher(data: StudentGames, path: string) {
       navigate(`/play/${game.id}`)
     } catch {
       setPlayError("Oops! We couldn't open that game. Try again, or tell your teacher.")
-      navigate('/', { replace: true })
+      navigate(back, { replace: true })
     } finally {
       setOpening(null)
     }
@@ -75,7 +85,7 @@ export function useGameLauncher(data: StudentGames, path: string) {
 
   function closeGame() {
     setPlaying(null)
-    navigate('/')
+    navigate(from)
   }
 
   return { playing, opening, playError, play, closeGame, routeGameId }

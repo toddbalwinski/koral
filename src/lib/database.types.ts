@@ -5,6 +5,58 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      admin_log: {
+        Row: {
+          action: string
+          admin_email: string
+          created_at: string
+          detail: string
+          id: number
+          person: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          admin_email: string
+          created_at?: string
+          detail?: string
+          id?: never
+          person?: string | null
+        }
+        Update: {
+          action?: string
+          admin_email?: string
+          created_at?: string
+          detail?: string
+          id?: never
+          person?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'admin_log_person_fkey'
+            columns: ['person']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      admins: {
+        Row: {
+          added_at: string
+          email: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_at?: string
+          email: string
+        }
+        Update: {
+          added_at?: string
+          email?: string
+        }
+        Relationships: []
+      }
       ai_calls: {
         Row: {
           created_at: string
@@ -351,8 +403,39 @@ export type Database = {
           },
         ]
       }
+      game_folders: {
+        Row: {
+          class_id: string
+          created_at: string
+          id: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          class_id: string
+          created_at?: string
+          id?: string
+          name: string
+        }
+        Update: {
+          class_id?: string
+          created_at?: string
+          id?: string
+          name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'game_folders_class_id_fkey'
+            columns: ['class_id']
+            isOneToOne: false
+            referencedRelation: 'classes'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       game_instances: {
         Row: {
+          archived_at: string | null
           class_id: string
           closes_at: string | null
           content_id: string
@@ -360,6 +443,7 @@ export type Database = {
           due_at: string | null
           endless: boolean
           endless_star_rounds: number
+          folder_id: string | null
           goal_finish_percent: number
           goal_percent: number | null
           id: string
@@ -377,6 +461,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          archived_at?: string | null
           class_id: string
           closes_at?: string | null
           content_id: string
@@ -384,6 +469,7 @@ export type Database = {
           due_at?: string | null
           endless?: boolean
           endless_star_rounds?: number
+          folder_id?: string | null
           goal_finish_percent?: number
           goal_percent?: number | null
           id?: string
@@ -400,6 +486,7 @@ export type Database = {
           title: string
         }
         Update: {
+          archived_at?: string | null
           class_id?: string
           closes_at?: string | null
           content_id?: string
@@ -407,6 +494,7 @@ export type Database = {
           due_at?: string | null
           endless?: boolean
           endless_star_rounds?: number
+          folder_id?: string | null
           goal_finish_percent?: number
           goal_percent?: number | null
           id?: string
@@ -436,6 +524,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: 'game_content'
             referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'game_instances_folder_fkey'
+            columns: ['folder_id', 'class_id']
+            isOneToOne: false
+            referencedRelation: 'game_folders'
+            referencedColumns: ['id', 'class_id']
           },
         ]
       }
@@ -659,6 +754,7 @@ export type Database = {
           name_flagged: boolean
           name_locked: boolean
           role: Database['public']['Enums']['user_role'] | null
+          tours_seen: string[]
         }
         ComputedFields: never
         Insert: {
@@ -668,6 +764,7 @@ export type Database = {
           name_flagged?: boolean
           name_locked?: boolean
           role?: Database['public']['Enums']['user_role'] | null
+          tours_seen?: string[]
         }
         Update: {
           created_at?: string
@@ -676,6 +773,7 @@ export type Database = {
           name_flagged?: boolean
           name_locked?: boolean
           role?: Database['public']['Enums']['user_role'] | null
+          tours_seen?: string[]
         }
         Relationships: []
       }
@@ -1318,8 +1416,70 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_add_student: { Args: { student: string; target_class: string }; Returns: undefined }
+      admin_check: {
+        Args: { action?: string; detail?: string; person?: string }
+        Returns: undefined
+      }
+      admin_class_students: {
+        Args: { target_class: string }
+        Returns: {
+          display_name: string
+          email: string
+          id: string
+          joined_at: string
+          plays: number
+        }[]
+      }
+      admin_classes: {
+        Args: { page?: number; search?: string }
+        Returns: {
+          created_at: string
+          games: number
+          grade_level: number
+          id: string
+          join_code: string
+          name: string
+          plays_this_week: number
+          students: number
+          teacher_email: string
+          teacher_id: string
+          teacher_name: string
+          total: number
+        }[]
+      }
+      admin_delete_class: { Args: { target_class: string }; Returns: undefined }
+      admin_delete_person: { Args: { person: string }; Returns: undefined }
+      admin_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_people: {
+        Args: { only_role?: string; page?: number; search?: string }
+        Returns: {
+          classes: Json
+          created_at: string
+          display_name: string
+          email: string
+          id: string
+          is_admin: boolean
+          last_sign_in_at: string
+          plays: number
+          role: Database['public']['Enums']['user_role']
+          total: number
+        }[]
+      }
+      admin_remove_student: { Args: { student: string; target_class: string }; Returns: undefined }
+      admin_rename_person: { Args: { new_name: string; person: string }; Returns: undefined }
+      admin_set_role: {
+        Args: { new_role: Database['public']['Enums']['user_role']; person: string }
+        Returns: undefined
+      }
+      admin_start_view: { Args: { person: string }; Returns: undefined }
+      admin_update_class: {
+        Args: { new_grade: number; new_name: string; new_teacher: string; target_class: string }
+        Returns: undefined
+      }
       answer_key: { Args: { t: string }; Returns: string }
       answer_number: { Args: { t: string }; Returns: number[] }
+      api_pre_request: { Args: Record<PropertyKey, never>; Returns: undefined }
       buy_cosmetic: { Args: { item_id: string }; Returns: number }
       buy_reef_item: {
         Args: {
@@ -1456,6 +1616,8 @@ export type Database = {
         }[]
       }
       in_class: { Args: { target_class: string }; Returns: boolean }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_admin_account: { Args: { person: string }; Returns: boolean }
       is_my_student: { Args: { target_student: string }; Returns: boolean }
       is_teacher: { Args: Record<PropertyKey, never>; Returns: boolean }
       join_class: {
@@ -1489,9 +1651,17 @@ export type Database = {
         Args: { content_id: string; new_subject: string; new_tags: string[] }
         Returns: undefined
       }
+      mark_tour_seen: { Args: { tour: string }; Returns: undefined }
       move_reef_item: {
         Args: { at_x: number; at_y: number; on_plot?: string; reef_item: string }
         Returns: undefined
+      }
+      my_class_teachers: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          class_id: string
+          teacher_name: string
+        }[]
       }
       my_coin_balance: { Args: Record<PropertyKey, never>; Returns: number }
       play_meets_goal: {
@@ -1537,6 +1707,7 @@ export type Database = {
           name_flagged: boolean
           name_locked: boolean
           role: Database['public']['Enums']['user_role'] | null
+          tours_seen: string[]
         }
         SetofOptions: {
           from: '*'
@@ -1606,6 +1777,7 @@ export type Database = {
       upgrade_reef_item: { Args: { reef_item: string }; Returns: number }
       valid_tags: { Args: { tags: string[] }; Returns: boolean }
       wait_words: { Args: { seconds: number }; Returns: string }
+      who_am_i: { Args: Record<PropertyKey, never>; Returns: string }
       worksheet_draft_allowance: { Args: Record<PropertyKey, never>; Returns: Json }
       worksheet_draft_limits: { Args: { teacher: string }; Returns: Json }
     }

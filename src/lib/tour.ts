@@ -1,6 +1,9 @@
 // The first-visit walkthrough: which steps to show, where the card goes, and whether it was seen.
 // The component (src/app/components/Tour.tsx) finds each step's element by its data-tour attribute.
 
+/** Also the values of profiles.tours_seen. */
+export type TourId = 'teacher' | 'student'
+
 export type TourStep = {
   /** Matches `data-tour="<target>"` on the element to spotlight. */
   target: string
@@ -10,10 +13,10 @@ export type TourStep = {
 
 export type Box = { top: number; left: number; width: number; height: number }
 
-const key = (id: string) => `koral:tour-${id}`
+const key = (id: TourId) => `koral:tour-${id}`
 
-/** True once this device finished or skipped the tour (so it doesn't open again by itself). */
-export function tourSeen(id: string): boolean {
+/** True once this device showed the tour (the account remembers too: profiles.tours_seen). */
+export function tourSeen(id: TourId): boolean {
   try {
     return localStorage.getItem(key(id)) === 'done'
   } catch {
@@ -21,11 +24,11 @@ export function tourSeen(id: string): boolean {
   }
 }
 
-export function markTourSeen(id: string): void {
+export function markTourSeen(id: TourId): void {
   try {
     localStorage.setItem(key(id), 'done')
   } catch {
-    // Storage blocked: the tour opens again next visit, which is harmless.
+    // Storage blocked: the account still remembers.
   }
 }
 

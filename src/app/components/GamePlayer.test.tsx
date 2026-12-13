@@ -58,6 +58,14 @@ async function tap(name: string) {
   })
 }
 
+// jsdom has no modal dialogs.
+HTMLDialogElement.prototype.showModal = function () {
+  this.open = true
+}
+HTMLDialogElement.prototype.close = function () {
+  this.open = false
+}
+
 describe('GamePlayer', () => {
   it('plays a round to the end screen, then practices only the missed question', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
@@ -76,6 +84,12 @@ describe('GamePlayer', () => {
     const bar = document.querySelector('.game-player-bar') as HTMLElement
     expect(within(bar).getByText(/0 \/ 2/)).toBeTruthy()
     expect(within(bar).queryByText('Preview')).toBeNull()
+
+    // Nothing runs until Start.
+    expect(newRound.mock.results[0].value.begin).not.toHaveBeenCalled()
+    expect(screen.queryByText('1 + 1?')).toBeNull()
+    await tap('Start')
+    expect(newRound.mock.results[0].value.begin).toHaveBeenCalled()
 
     await tap('3') // wrong
     expect(screen.getByText('Not quite. The answer is 2.')).toBeTruthy()
@@ -113,6 +127,27 @@ describe('GamePlayer', () => {
       />,
     )
     expect(screen.getByText('Preview')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }))
     expect((document.querySelector('.game-player-footer') as HTMLElement).textContent).not.toBe('')
+  })
+
+  it('explains the game from the "?" button, and goes back to it', async () => {
+    render(
+      <GamePlayer
+        title="Adding"
+        template="quiz"
+        questionSet={questionSet}
+        newRound={fakeRound}
+        onClose={() => {}}
+      />,
+    )
+    expect(screen.queryByRole('button', { name: 'How to play' })).toBeNull()
+    await tap('Start')
+    await tap('How to play')
+    const help = screen.getByRole('dialog', { name: 'How to play Quiz' })
+    expect(within(help).getByText('2 questions')).toBeTruthy()
+    await tap('Back to the game')
+    expect(screen.queryByRole('dialog', { name: 'How to play Quiz' })).toBeNull()
+    expect(screen.getByText('1 + 1?')).toBeTruthy()
   })
 })
