@@ -1,0 +1,684 @@
+/* Class cards (both homes), folders and sorting, settings, the admin page. Part of app.css: keep the import order there. */
+
+/* ---------- Class cards ---------- */
+
+.home-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.class-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: var(--gap);
+}
+
+.student-classes .class-cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+}
+
+.class-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  transition: border-color 160ms var(--ease);
+}
+
+.class-card:hover {
+  border-color: var(--control);
+}
+
+.class-card h2,
+.class-card h3 {
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.class-card h2 a,
+.class-card h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.class-card h2 a:hover,
+.class-card h3 a:hover {
+  text-decoration: underline;
+}
+
+/* On a student's card the class name's link covers all of it. */
+.class-banner h3 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.class-card:has(.class-banner a:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.class-card-body {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 16px;
+}
+
+.class-card-body .button-row {
+  align-self: end;
+  margin-top: 4px;
+}
+
+.class-card-reef {
+  position: relative;
+  display: block;
+  color: inherit;
+}
+
+.class-card-reef .button {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+}
+
+.class-card-reef--off {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 2 / 1;
+  background: var(--raised);
+  color: var(--muted);
+  font-size: 14px;
+}
+
+@media (max-width: 560px) {
+  .class-card-reef--off {
+    aspect-ratio: auto;
+    min-height: 56px;
+  }
+}
+
+.reef-thumb {
+  display: block;
+  overflow: hidden;
+}
+
+.reef-thumb .reef-scene {
+  border-radius: 0;
+}
+
+.class-banner {
+  position: static;
+  overflow: hidden;
+  display: grid;
+  align-content: end;
+  gap: 2px;
+  min-height: 96px;
+  box-sizing: border-box;
+  padding: 16px;
+  color: #fff;
+}
+
+.class-card .class-banner {
+  border-radius: 0;
+}
+
+.class-banner h1,
+.class-banner h3 {
+  color: #fff;
+}
+
+.class-banner p {
+  color: #fff;
+  font-size: 14px;
+}
+
+.class-banner--small {
+  min-height: 0;
+}
+
+.class-banner--page {
+  position: relative;
+  min-height: 140px;
+  padding: 24px;
+  border-radius: var(--radius-card);
+}
+
+.class-banner--page h1 {
+  max-width: 80%;
+  font-size: 32px;
+  line-height: 1.1;
+}
+
+.class-banner--page p {
+  font-size: 16px;
+}
+
+.class-banner-art {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 160px;
+  height: auto;
+  fill: rgb(255 255 255 / 0.22);
+  stroke: rgb(255 255 255 / 0.22);
+  stroke-width: 5;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.class-banner-art path {
+  fill: none;
+}
+
+.class-banner-art circle {
+  stroke: none;
+}
+
+.class-banner--page .class-banner-art {
+  width: 260px;
+}
+
+.class-card-todo {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.class-card-games {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.class-card-games li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.class-card-games li > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.class-card-games .muted {
+  flex: none;
+}
+
+.class-card-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--rule);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.class-card-foot .muted {
+  font-weight: 400;
+}
+
+.class-score {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin-bottom: var(--gap);
+  padding: 20px;
+}
+
+.class-score-average {
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.class-score-average small {
+  margin-left: 6px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.class-score-facts {
+  margin: 4px 0 0;
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.class-score-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.class-score-facts dt {
+  color: var(--muted);
+}
+
+.class-score-facts dd {
+  margin: 0;
+  text-align: right;
+}
+
+/* ---------- Folders, chips and sorting ---------- */
+
+.shelf {
+  display: grid;
+  gap: 12px;
+}
+
+.shelf-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.shelf-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  max-width: 260px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  border: 1px solid var(--control);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.chip:hover {
+  border-color: var(--text);
+}
+
+.chip .num {
+  color: var(--muted);
+}
+
+.chip[aria-pressed='true'],
+.chip[aria-current='page'] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
+}
+
+.chip[aria-pressed='true'] .num {
+  color: var(--on-navy-text);
+}
+
+.chip--add {
+  border-style: dashed;
+}
+
+.shelf-sort {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.shelf-sort select {
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 1px solid var(--control);
+  border-radius: var(--radius-inner);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+
+.shelf-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+}
+
+.shelf-name .field {
+  flex: 0 1 280px;
+}
+
+.game-group {
+  display: grid;
+  gap: 10px;
+}
+
+.game-group + .game-group {
+  margin-top: 8px;
+}
+
+.game-group-title {
+  font-size: 16px;
+}
+
+.student-home .play-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+}
+
+/* A class page's side column is narrow, so the reef stacks: picture, then words. */
+.student-side .reef {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* ---------- Settings ---------- */
+
+.settings {
+  gap: 0;
+}
+
+.settings .title-row {
+  margin-bottom: 16px;
+}
+
+.settings-section {
+  display: grid;
+  grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+  gap: 16px 40px;
+  padding: 24px 0;
+  border-top: 1px solid var(--border);
+}
+
+.panel.settings .settings-section:first-child {
+  border-top: 0;
+  padding-top: 8px;
+}
+
+.settings-about {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+}
+
+.settings-about .muted {
+  font-size: 14px;
+}
+
+.settings-controls {
+  display: grid;
+  place-items: start;
+  align-content: start;
+  gap: 16px;
+}
+
+.settings-controls .switch-field {
+  font-weight: 600;
+}
+
+.settings-controls .switch-field small {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.settings-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+}
+
+.settings-name .field {
+  width: min(100%, 280px);
+}
+
+.settings-name .settings-grade {
+  width: 120px;
+}
+
+/* Set apart from the rest, so nobody lands on it while looking for something else. */
+.settings-section--danger {
+  margin-top: 64px;
+}
+
+.delete-list {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+}
+
+.delete-form {
+  display: grid;
+  gap: 12px;
+}
+
+@media (max-width: 720px) {
+  .settings-section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Admin ---------- */
+
+.view-as {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 16px;
+  padding: 6px 16px;
+  background: #7a4300;
+  color: #fff;
+  font-size: 14px;
+}
+
+.admin {
+  padding: 24px 0 80px;
+}
+
+.admin-badge {
+  margin-right: auto;
+  margin-left: 12px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.admin-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+}
+
+.admin-search .field:first-child {
+  flex: 0 1 340px;
+}
+
+.admin-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.admin-class {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+}
+
+.admin-editor {
+  display: grid;
+  gap: 20px;
+  padding: 16px;
+  border-top: 1px solid var(--rule);
+}
+
+.admin-delete {
+  justify-self: start;
+}
+
+.person-picker {
+  display: grid;
+  gap: 8px;
+}
+
+.admin-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.admin-log li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 8px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.admin-classes-cell {
+  white-space: normal;
+}
+
+.admin-classes-cell .chip {
+  min-height: 26px;
+  margin: 2px 4px 2px 0;
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-ink);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media (max-width: 1132px) {
+  .admin {
+    padding: 24px 16px 64px;
+  }
+}
+
+/* ---------- Before and during a game ---------- */
+
+.game-start {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  width: min(100%, 820px);
+  max-height: 100%;
+  overflow-y: auto;
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.game-start-cover {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 160px;
+}
+
+.game-start-body {
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  gap: 10px;
+  padding: 28px;
+}
+
+.game-start-body h2 {
+  font-size: 28px;
+}
+
+.game-start-body h3 {
+  margin-top: 6px;
+  font-size: 15px;
+}
+
+.game-start-button {
+  min-width: 160px;
+  min-height: 52px;
+  margin-top: 10px;
+  font-size: 20px;
+}
+
+.game-facts {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+}
+
+.how-to {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  width: min(28rem, calc(100% - 32px));
+  box-sizing: border-box;
+  padding: 24px;
+  box-shadow: 0 16px 40px rgb(6 44 85 / 0.2); /* taste-skill-ignore: dialog floats */
+}
+
+.how-to::backdrop {
+  background: rgb(6 44 85 / 0.6);
+}
+
+.game-player-help {
+  width: 40px;
+  padding: 0;
+  font-size: 18px;
+}
+
+@media (max-width: 720px) and (orientation: portrait) {
+  .game-start {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .game-start-cover {
+    height: 150px;
+    min-height: 0;
+  }
+
+  .game-start-body {
+    padding: 20px;
+  }
+}

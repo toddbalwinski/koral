@@ -5,10 +5,12 @@ import { useSession } from '@/app/hooks/useSession'
 import { navigate, takePathAfterSignIn, usePath } from '@/app/router'
 import { RoleChoicePage } from '@/app/pages/RoleChoicePage'
 import '@/app/styles/app.css'
+import { ViewAsBar } from '@/app/components/ViewAsBar'
 import { signOut } from '@/lib/auth'
 import { errorMessage } from '@/lib/errors'
-import { getProfile } from '@/lib/profiles'
+import { getProfile, isAdmin } from '@/lib/profiles'
 import type { Profile } from '@/lib/profiles'
+import { viewingAs } from '@/lib/viewAs'
 
 // Each kind of visitor downloads only their own pages: a student never loads the teacher tools
 // (question builder, insights), and nobody signed in loads the landing page.
@@ -21,11 +23,15 @@ const SignInPage = lazy(() =>
 const StudentHome = lazy(() =>
   import('@/app/pages/StudentHome').then((m) => ({ default: m.StudentHome })),
 )
+const AdminPage = lazy(() =>
+  import('@/app/pages/AdminPage').then((m) => ({ default: m.AdminPage })),
+)
 const TeacherDashboard = lazy(() =>
   import('@/app/pages/TeacherDashboard').then((m) => ({ default: m.TeacherDashboard })),
 )
 
 function SignedInApp({ userId }: { userId: string }) {
+  const path = usePath()
   // Back to the link a signed-out visitor opened, once they've signed in.
   useEffect(() => {
     const path = takePathAfterSignIn()
@@ -34,10 +40,14 @@ function SignedInApp({ userId }: { userId: string }) {
   }, [])
 
   const loaded = useAsync(() => getProfile(userId), [userId])
+  // Koral's own team get a link to the admin page. Not while viewing as someone, who isn't one.
+  const adminCheck = useAsync(() => (viewingAs() ? Promise.resolve(false) : isAdmin()), [userId])
+  const admin = adminCheck.data ?? false
   const [chosen, setChosen] = useState<Profile | null>(null)
   const profile = chosen ?? loaded.data
 
-  if (loaded.loading) return <StatusScreen message="Loading…" />
+  if (loaded.loading || (path === '/admin' && adminCheck.loading))
+    return <StatusScreen message="Loading…" />
 
   if (loaded.error || !profile) {
     return (
@@ -60,13 +70,20 @@ function SignedInApp({ userId }: { userId: string }) {
     )
   }
 
-  if (!profile.role) return <RoleChoicePage onChosen={setChosen} />
+  if (admin && path === '/admin') {
+    return (
+      <Suspense fallback={<StatusScreen message="Loading…" />}>
+        <AdminPage profile={profile} onProfileChange={setChosen} />
+      </Suspense>
+    )
+  }
+  if (!profile.role) return <RoleChoicePage onChosen={setChosen} isAdmin={admin} />
   return (
     <Suspense fallback={<StatusScreen message="Loading…" />}>
       {profile.role === 'teacher' ? (
-        <TeacherDashboard profile={profile} />
+        <TeacherDashboard profile={profile} isAdmin={admin} onProfileChange={setChosen} />
       ) : (
-        <StudentHome profile={profile} onProfileChange={setChosen} />
+        <StudentHome profile={profile} isAdmin={admin} onProfileChange={setChosen} />
       )}
     </Suspense>
   )
@@ -86,5 +103,12 @@ export function App() {
     )
   }
   // Keyed so switching accounts resets all signed-in state.
-  return <SignedInApp key={session.user.id} userId={session.user.id} />
+  const viewed = viewingAs()
+  const userId = viewed?.id ?? session.user.id
+  return (
+    <>
+      {viewed && <ViewAsBar person={viewed} />}
+      <SignedInApp key={userId} userId={userId} />
+    </>
+  )
 }

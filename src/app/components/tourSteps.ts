@@ -9,6 +9,11 @@ export const TEACHER_TOUR: readonly TourStep[] = [
     body: 'Every class you teach is listed here. Pick one to open it, or add another with + New class.',
   },
   {
+    target: 'class-cards',
+    title: 'All your classes at once',
+    body: 'Each card shows what needs you in that class, over a picture of its reef. Pick the picture to explore it.',
+  },
+  {
     target: 'class-summary',
     title: 'What needs your attention',
     body: 'This line picks out the one thing worth knowing about the class right now.',
@@ -19,14 +24,19 @@ export const TEACHER_TOUR: readonly TourStep[] = [
     body: 'Students type this code to join. You can swap it for a new one, or close the class to new students.',
   },
   {
-    target: 'class-settings',
-    title: 'Class switches',
-    body: 'Turn the leaderboard, coins and the shop, and the class reef on or off.',
+    target: 'class-tabs',
+    title: 'Around a class',
+    body: 'Games are your assignments. Students holds the roster and gradebook. Insights shows who may need help.',
   },
   {
-    target: 'class-tabs',
-    title: 'Games, students and insights',
-    body: 'Games are your assignments. Students holds the roster and gradebook. Insights shows who may need help.',
+    target: 'reef',
+    title: 'The class reef',
+    body: 'Stars from games grow a reef the whole class shares. Explore it here, or put it on the projector.',
+  },
+  {
+    target: 'class-settings',
+    title: 'Class settings',
+    body: 'Rename the class, and turn the leaderboard, coins and the reef on or off.',
   },
   {
     target: 'new-game',
@@ -35,8 +45,8 @@ export const TEACHER_TOUR: readonly TourStep[] = [
   },
   {
     target: 'account',
-    title: 'Your account',
-    body: 'Sign out here, or take this tour again whenever you like.',
+    title: 'Your settings',
+    body: 'Change your name and reading options, invite a teacher, or take this tour again.',
   },
 ]
 
@@ -53,27 +63,27 @@ export const STUDENT_TOUR: readonly TourStep[] = [
   },
   {
     target: 'games',
-    title: 'Your games',
-    body: 'Tap a game to play. Your best score shows on its card.',
+    title: 'Your classes',
+    body: 'Each class has its own card. Open one to see its games and its reef.',
   },
   {
-    target: 'reef',
-    title: 'Your class reef',
-    body: 'Stars from your games help the whole class grow this reef.',
+    target: 'join',
+    title: 'Join a class',
+    body: 'Type the code your teacher gives you here.',
   },
   {
     target: 'coins',
     title: 'Your coins',
-    body: 'You earn coins by playing. Spend them in the shop.',
+    body: 'You earn coins by playing. Spend them in the shop on new looks for your games.',
   },
   {
     target: 'progress',
     title: 'My progress',
-    body: 'See your scores, stars and badges, and study with flashcards.',
+    body: 'See how you are doing in each class, your stars and badges, and study with flashcards.',
   },
   {
-    target: 'reading',
-    title: 'Reading help',
-    body: 'Change the letters or make the colours stronger if reading is hard.',
+    target: 'account',
+    title: 'Your settings',
+    body: 'Change the letters, the colours or the sound, or take this tour again.',
   },
 ]

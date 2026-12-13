@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
+import { FolderField } from '@/app/components/teacher/FolderField'
 import { GameSetupFields } from '@/app/components/teacher/GameSetupFields'
 import { PlayLimitsFields } from '@/app/components/teacher/PlayLimitsFields'
 import { draftFromLimits, limitsFromDraft, limitsProblem } from '@/lib/playLimits'
@@ -11,18 +12,28 @@ import { DEFAULT_GAME_SETTINGS } from '@/lib/gameSettings'
 import { errorMessage } from '@/lib/errors'
 import { gameSettings, updateGame } from '@/lib/games'
 import type { ClassGame } from '@/lib/games'
+import type { GameFolder } from '@/lib/folders'
 import { templateFits, tryParseQuestionSet } from '@/lib/questionSet'
 import type { GameTemplateId } from '@/lib/types'
 
 type EditGameFormProps = {
   game: ClassGame
+  folders: readonly GameFolder[]
+  onFoldersChanged: () => void
   onSaved: () => void
   onCancel: () => void
 }
 
 /** Edits a game's name, type, due date, answer reveal, and settings. */
-export function EditGameForm({ game, onSaved, onCancel }: EditGameFormProps) {
+export function EditGameForm({
+  game,
+  folders,
+  onFoldersChanged,
+  onSaved,
+  onCancel,
+}: EditGameFormProps) {
   const [title, setTitle] = useState(game.title)
+  const [folderId, setFolderId] = useState(game.folder_id)
   const [dueDate, setDueDate] = useState(dateInputFromDueAt(game.due_at))
   const [limits, setLimits] = useState(() => draftFromLimits(game))
   const [template, setTemplate] = useState<GameTemplateId>(game.template)
@@ -76,6 +87,7 @@ export function EditGameForm({ game, onSaved, onCancel }: EditGameFormProps) {
         endlessStarRounds: setup.endlessStarRounds,
         dueAt,
         limits: limitsFromDraft(limits),
+        folderId,
       })
       onSaved()
     } catch (err) {
@@ -87,6 +99,24 @@ export function EditGameForm({ game, onSaved, onCancel }: EditGameFormProps) {
   return (
     <form className="card form" onSubmit={handleSubmit}>
       <h3>Edit game: {game.title}</h3>
+      <div className="field-pair">
+        <label className="field">
+          <span>Game name</span>
+          <input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            maxLength={120}
+            required
+          />
+        </label>
+        <FolderField
+          classId={game.class_id}
+          folders={folders}
+          value={folderId}
+          onChange={setFolderId}
+          onCreated={onFoldersChanged}
+        />
+      </div>
       <TemplatePicker value={shown} onChange={pickTemplate} fits={fits} />
       <small className="muted">
         Changing the game type keeps the questions and earlier scores.
@@ -118,20 +148,7 @@ export function EditGameForm({ game, onSaved, onCancel }: EditGameFormProps) {
         dueAt={
           dueDate === dateInputFromDueAt(game.due_at) ? game.due_at : dueAtFromDateInput(dueDate)
         }
-        moreOptions={
-          <>
-            <label className="field">
-              <span>Game name</span>
-              <input
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                maxLength={120}
-                required
-              />
-            </label>
-            <PlayLimitsFields value={limits} onChange={setLimits} />
-          </>
-        }
+        moreOptions={<PlayLimitsFields value={limits} onChange={setLimits} />}
       />
       {error && (
         <p className="form-error" role="alert">

@@ -13,7 +13,13 @@ still needs to review it, and parental consent is still an open question.
 | Coins, shop items, fish, reef builds and cheers                                   | `coin_ledger`, `student_cosmetics`, `student_avatars`, `reef_items`, `reef_cheers` | The student; the class sees reef builds with the short name                                                                                                        |
 | A teacher's saved questions (no student data)                                     | `teacher_questions`                                                                | The teacher; every teacher when they share one; never students                                                                                                     |
 | Teacher invites: who made a code, who used it, when; wrong-code tries (time only) | `teacher_invites`, `invite_attempts`                                               | The teacher who made the invite; nobody reads the tries through the app. Both go when either account is deleted (the used-by link is cleared)                      |
+| What admins did (who, what, to which person or class, when)                       | `admin_log`                                                                        | Koral's admins                                                                                                                                                     |
 | Error reports (message, page, browser)                                            | `client_errors`                                                                    | Nobody through the app; project owners in the SQL editor                                                                                                           |
+
+**Admins.** The accounts in the `admins` table (two of the team; changed only by a migration or in the SQL editor) can
+see and change every class and person on the admin page, emails included, and open the app as any teacher or student.
+Every change and every view is recorded in `admin_log`. Viewing a student is read-only. Before real classroom use a
+school should be told who these people are.
 
 No third-party analytics, ads or font servers: fonts are bundled, and the Content-Security-Policy allows only the
 app itself and Supabase.
@@ -28,7 +34,7 @@ token counts; no teacher id, no worksheet text) is purged after 180 days. See [w
 ## How long
 
 `purge_old_data()` runs daily (pg_cron on Supabase): error reports after 90 days, question timings 30 days after a
-play ends, worksheet draft records after 30 days. Wrong join codes are kept for a day. Plays and scores are kept
+play ends, worksheet draft records after 30 days, the admin log after a year. Wrong join codes are kept for a day. Plays and scores are kept
 while the account exists, because they are the teacher's gradebook.
 
 ## Deleting
@@ -36,8 +42,10 @@ while the account exists, because they are the teacher's gradebook.
 - **A teacher, for one student** (roster, More -> Delete their data): removes the student from the class and
   deletes their plays, answers and reviews in it; their reef builds stay without a name. If the student is in no
   other class, the whole account is deleted (`delete_student_data()`).
-- **A teacher, their own account** (sidebar, Account -> Delete my account): deletes their classes, games, question
+- **A teacher, their own account** (Settings -> Delete my account, after typing a phrase): deletes their classes, games, question
   sets and every result in them (`delete_my_account()`). Students keep their accounts.
+- **A student, their own account** (the same place): deletes their plays, coins, fish and everything else they have.
+- **An admin, anyone's account** except another admin's (Admin -> People). The log keeps no name of a deleted person.
 - Deleting an account deletes the `auth.users` row; every table cascades from it.
 
 ## Names

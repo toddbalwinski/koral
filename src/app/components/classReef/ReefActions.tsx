@@ -30,6 +30,11 @@ export function ReefActions({
           Add to the reef
         </Link>
       )}
+      {teacher && webglAvailable() && (
+        <button type="button" className="button button--primary" onClick={onExplore}>
+          Explore the reef world
+        </button>
+      )}
       {teacher && hasSettings && (
         <>
           <button
@@ -66,15 +71,6 @@ export function ReefActions({
           onClick={reef.clearGoal}
         >
           Clear the goal
-        </button>
-      )}
-      {teacher && webglAvailable() && (
-        <button
-          type="button"
-          className="button button--secondary button--small"
-          onClick={onExplore}
-        >
-          Explore the reef world
         </button>
       )}
       {teacher && document.fullscreenEnabled && (

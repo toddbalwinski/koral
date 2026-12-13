@@ -5,6 +5,7 @@ import { randomAvatar } from '@/lib/avatars'
 import type { Avatar } from '@/lib/avatars'
 import { getMyAvatar, listClassAvatars, saveMyAvatar } from '@/lib/avatarsApi'
 import { errorMessage } from '@/lib/errors'
+import { viewingAs } from '@/lib/viewAs'
 
 /** The student's own fish in the reef world (and making or changing it), and classmates' fish. */
 export function useMyFish(classId: string, onError: (message: string) => void) {
@@ -16,7 +17,7 @@ export function useMyFish(classId: string, onError: (message: string) => void) {
   const [editing, setEditing] = useState(false)
   const [savingFish, setSavingFish] = useState(false)
   const firstLook = useMemo(() => randomAvatar(), [])
-  const myId = session?.user.id
+  const myId = viewingAs()?.id ?? session?.user.id
   const classmates = useMemo(
     () => (mates.data ?? []).filter((m) => m.studentId !== myId),
     [mates.data, myId],

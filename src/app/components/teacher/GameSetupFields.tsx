@@ -24,7 +24,7 @@ type GameSetupFieldsProps = {
   onChange: (value: GameSetup) => void
   /** For the summary sentence. */
   dueAt: string | null
-  /** Shown first under "More options" (e.g. the game name). */
+  /** Shown first under "More options" (opening and closing days, tries). */
   moreOptions?: ReactNode
 }
 

@@ -2,12 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { EndScreen } from '@/app/components/EndScreen'
 import { GamePlayerBar } from '@/app/components/GamePlayerBar'
 import { GameStage } from '@/app/components/GameStage'
+import { GameStart } from '@/app/components/GameStart'
+import { HowToPlay } from '@/app/components/HowToPlay'
 import { useAnswerTally } from '@/app/hooks/useAnswerTally'
 import { useReadAloud } from '@/app/hooks/useReadAloud'
 import { useRoundFinish } from '@/app/hooks/useRoundFinish'
 import { GAME_TEMPLATES, playableTemplate } from '@/games/templates'
 import type { EquippedCosmetics } from '@/lib/cosmetics'
 import { endScreenModel, missedExplanations, missedPrompts } from '@/lib/endScreen'
+import { gameFacts } from '@/lib/gameFacts'
 import type { PlayRound } from '@/lib/play'
 import { shuffleRound } from '@/lib/shuffle'
 import type { GameTemplateId, PlayableQuestionSet, ScoreUpdate } from '@/lib/types'
@@ -80,6 +83,10 @@ export function GamePlayer({
   const info = GAME_TEMPLATES[template]
   const showPoints = speedBonus || info.scoring === 'points'
   const [round, setRound] = useState(0)
+  // The first round waits for Start; "Play again" and practice rounds after it go straight in.
+  const [started, setStarted] = useState(false)
+  const [helping, setHelping] = useState(false)
+  const closeHelp = useCallback(() => setHelping(false), [])
   // The questions this round plays (shuffled once per round, so the game isn't restarted).
   const makeSetup = useCallback(
     (onlyIds?: string[]) => {
@@ -107,13 +114,15 @@ export function GamePlayer({
   // that straight through would restart the game under the end screen.
   const [roundBest, setRoundBest] = useState(bestPoints)
 
-  useEffect(() => play.begin(), [play])
-  // Keyboard focus starts in the game (Tab then reaches its buttons, not the page behind),
-  // unless the Quiz already put it on its first answer.
+  useEffect(() => {
+    if (started) play.begin()
+  }, [play, started])
+  // Keyboard focus starts in the game (Tab then reaches its buttons, not the page behind), unless
+  // something in it already took it: Start, then the Quiz's first answer.
   const dialog = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!dialog.current?.contains(document.activeElement)) dialog.current?.focus()
-  }, [])
+  }, [started])
   const { result, save, final, showEnd, finish, handleComplete, ...end } = useRoundFinish(
     play,
     round,
@@ -141,6 +150,14 @@ export function GamePlayer({
 
   const questions = shuffle.questionSet.questions
   const total = questions.length
+  const runner = template === 'reef-runner'
+  const facts = gameFacts({
+    questions: total,
+    timeLimitSeconds: runner ? null : timeLimitSeconds,
+    speedBonus,
+    lives: runner ? lives : null,
+    endless: runner && endless,
+  })
   const model =
     final &&
     endScreenModel(
@@ -181,26 +198,50 @@ export function GamePlayer({
         streak={tally.streak}
         readAloud={readAloud}
         onToggleReadAloud={toggleReadAloud}
+        onHelp={started && !result ? () => setHelping(true) : null}
         onClose={onClose}
       />
 
       <div className="game-player-stage">
-        <GameStage
-          round={round}
-          template={template}
-          questionSet={shuffle.questionSet}
-          timeLimitSeconds={timeLimitSeconds}
-          speedBonus={speedBonus}
-          lives={lives}
-          endless={endless}
-          bestPoints={play.practice ? null : roundBest}
-          cosmetics={cosmetics}
-          onAnswer={tally.onAnswer}
-          onScoreChange={setProgress}
-          onComplete={handleComplete}
-          onQuestionShown={onQuestionShown}
-          onQuestionTimed={onQuestionTimed}
-        />
+        {!started ? (
+          <GameStart
+            title={title}
+            info={info}
+            facts={facts}
+            practice={play.practice === true}
+            onStart={() => setStarted(true)}
+          />
+        ) : (
+          <GameStage
+            paused={helping}
+            round={round}
+            template={template}
+            questionSet={shuffle.questionSet}
+            timeLimitSeconds={timeLimitSeconds}
+            speedBonus={speedBonus}
+            lives={lives}
+            endless={endless}
+            bestPoints={play.practice ? null : roundBest}
+            cosmetics={cosmetics}
+            onAnswer={tally.onAnswer}
+            onScoreChange={setProgress}
+            onComplete={handleComplete}
+            onQuestionShown={onQuestionShown}
+            onQuestionTimed={onQuestionTimed}
+          />
+        )}
+        {helping && (
+          <HowToPlay
+            info={info}
+            facts={facts}
+            note={
+              speedBonus && play.saves
+                ? 'The game waits for you, but the speed bonus for this question keeps ticking down.'
+                : 'The game waits for you.'
+            }
+            onClose={closeHelp}
+          />
+        )}
         {result && showEnd && (
           <EndScreen
             model={save.status === 'error' ? null : model}
@@ -220,7 +261,7 @@ export function GamePlayer({
         <span>
           {tally.offline
             ? "No internet right now. Your answer will send as soon as you're back online."
-            : result
+            : result || !started
               ? ''
               : info.howToPlay}
         </span>

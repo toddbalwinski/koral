@@ -1,7 +1,11 @@
 import { useAsync } from '@/app/hooks/useAsync'
 import { streak } from '@/lib/badges'
-import { listClasses } from '@/lib/classes'
+import { listClasses, myClassTeachers } from '@/lib/classes'
+import type { ClassRow } from '@/lib/classes'
+import { classReport } from '@/lib/classReport'
 import { byDueDate } from '@/lib/dates'
+import { listFolders } from '@/lib/folders'
+import { studentShelf } from '@/lib/gameShelf'
 import { listGamesForClasses, listPlaySessions } from '@/lib/games'
 import type { GameInstance } from '@/lib/games'
 import { playLock } from '@/lib/playLimits'
@@ -19,6 +23,12 @@ export function useStudentGames() {
   const classes = useAsync(listClasses, [])
   const classIds = (classes.data ?? []).map((c) => c.id)
   const games = useAsync(() => listGamesForClasses(classIds), [classIds.join(',')])
+  const folders = useAsync(() => listFolders(classIds), [classIds.join(',')])
+  // Nice to have on the cards; without it they show the grade.
+  const teachers = useAsync(
+    () => (classIds.length ? myClassTeachers() : Promise.resolve({})),
+    [classIds.join(',')],
+  )
   const gameIds = (games.data ?? []).map((g) => g.id)
   const sessions = useAsync(() => listPlaySessions(gameIds), [gameIds.join(',')])
   // Practice and review rounds: for the streak and badges (they're never shown as scores).
@@ -46,6 +56,8 @@ export function useStudentGames() {
   })
   const latestAnswers = useAsync(() => listPlayAnswers(latestIds), [latestIds.join(',')])
 
+  const allGames = [...(games.data ?? [])].sort(byDueDate)
+
   const bestScore = (gameId: string) => bestPlay(playsOf(gameId))
   const bestPoints = (gameId: string) => bestPointsOf(playsOf(gameId))
   /** Why the game can't be started now ("Closed", ...), or null. Practice is never locked. */
@@ -54,6 +66,15 @@ export function useStudentGames() {
     const game = (games.data ?? []).find((g) => g.id === gameId)
     return game ? lockOf(game) : null
   }
+  /** One class's games: still to do, and finished. */
+  const shelfOf = (classId: string) =>
+    studentShelf(
+      allGames.filter((g) => g.class_id === classId),
+      (id) => playsOf(id).length > 0,
+    )
+  const reportOf = (klass: ClassRow) => classReport(klass, allGames, sessions.data ?? [])
+  const teacherOf = (classId: string): string | null =>
+    (teachers.data as Record<string, string> | undefined)?.[classId] || null
   const missedIn = (gameId: string) =>
     missedQuestionIds(playsOf(gameId)[0], latestAnswers.data ?? [])
 
@@ -67,13 +88,17 @@ export function useStudentGames() {
     days,
     rewardsOn,
     classList: classes.data ?? [],
-    allGames: [...(games.data ?? [])].sort(byDueDate),
+    folders: folders.data ?? [],
+    allGames,
     error: classes.error ?? games.error,
     bestScore,
     bestPoints,
     lockOf,
     lockOfId,
     missedIn,
+    shelfOf,
+    reportOf,
+    teacherOf,
   }
 }
 

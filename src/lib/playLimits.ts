@@ -5,10 +5,13 @@ export interface PlayLimits {
   opens_at: string | null
   closes_at: string | null
   max_attempts: number | null
+  /** Set when the teacher archived the game. */
+  archived_at?: string | null
 }
 
 /** Why a game can't be played right now, as a short label for its card, or null if it can. */
 export function playLock(game: PlayLimits, finishedPlays: number, now = new Date()): string | null {
+  if (game.archived_at) return 'Put away'
   if (game.opens_at && now < new Date(game.opens_at))
     return `Opens ${formatShortDate(game.opens_at)}`
   if (game.closes_at && now >= new Date(game.closes_at)) return 'Closed'

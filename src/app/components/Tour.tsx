@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { saveTourSeen } from '@/lib/profiles'
 import { markTourSeen, placeCard } from '@/lib/tour'
-import type { Box, TourStep } from '@/lib/tour'
+import type { Box, TourId, TourStep } from '@/lib/tour'
 
 type TourProps = {
-  /** Remembered per device once finished or skipped ("teacher", "student"). */
-  id: string
+  /** Remembered on the account and this device as soon as it opens. */
+  id: TourId
   steps: readonly TourStep[]
   onClose: () => void
 }
@@ -24,7 +25,7 @@ function findTarget(step: TourStep): HTMLElement | null {
  * says what it's for. Steps whose element isn't on screen (a phone layout, no review today) are skipped.
  */
 export function Tour({ id, steps, onClose }: TourProps) {
-  // The steps on the page. Parts load at different times, so look again for up to 3 s until all
+  // The steps on the page. Parts load at different times, so look again for up to 1.5 s until all
   // are there, then keep whatever was found.
   const [shown, setShown] = useState<readonly TourStep[] | null>(null)
   const [index, setIndex] = useState(0)
@@ -34,11 +35,6 @@ export function Tour({ id, steps, onClose }: TourProps) {
   const card = useRef<HTMLDivElement>(null)
   const next = useRef<HTMLButtonElement>(null)
   const step = shown?.[index]
-
-  const close = useCallback(() => {
-    markTourSeen(id)
-    onClose()
-  }, [id, onClose])
 
   // Measure the target and place the ring and the card (again on scroll and resize).
   const measure = useCallback(() => {
@@ -65,6 +61,12 @@ export function Tour({ id, steps, onClose }: TourProps) {
   // A modal <dialog> keeps focus inside the card, makes the page behind inert, and on close puts
   // focus back where it was (the button that started it). Closed before unmounting so that happens.
   const open = shown !== null
+  // Seen as soon as it's on screen: closing the tab halfway must not bring it back next time.
+  useEffect(() => {
+    if (!open) return
+    markTourSeen(id)
+    saveTourSeen(id).catch(() => {}) // this device still remembers
+  }, [open, id])
   useLayoutEffect(() => {
     const el = dialog.current
     if (!open || !el) return
@@ -95,7 +97,7 @@ export function Tour({ id, steps, onClose }: TourProps) {
     let tries = 0
     const timer = window.setInterval(() => {
       const found = steps.filter((s) => findTarget(s))
-      if (found.length === steps.length || ++tries >= 20) {
+      if (found.length === steps.length || ++tries >= 10) {
         window.clearInterval(timer)
         // Nothing to point at (the page changed): end quietly, without marking it seen.
         if (found.length === 0) onClose()
@@ -114,9 +116,9 @@ export function Tour({ id, steps, onClose }: TourProps) {
       aria-labelledby="tour-title"
       aria-describedby="tour-body"
       onCancel={(e) => {
-        // Escape: end the tour (and remember it) rather than leave a closed, mounted dialog.
+        // Escape: end the tour rather than leave a closed, mounted dialog.
         e.preventDefault()
-        close()
+        onClose()
       }}
       onKeyDown={(e) => {
         if (e.key === 'ArrowRight') setIndex((i) => Math.min(i + 1, shown.length - 1))
@@ -148,7 +150,7 @@ export function Tour({ id, steps, onClose }: TourProps) {
           </p>
         </div>
         <div className="tour-actions">
-          <button type="button" className="button button--ghost button--small" onClick={close}>
+          <button type="button" className="button button--ghost button--small" onClick={onClose}>
             Skip tour
           </button>
           <span className="tour-step num">
@@ -171,7 +173,7 @@ export function Tour({ id, steps, onClose }: TourProps) {
             ref={next}
             type="button"
             className="button button--primary button--small"
-            onClick={() => (last ? close() : setIndex(index + 1))}
+            onClick={() => (last ? onClose() : setIndex(index + 1))}
           >
             {last ? 'Done' : 'Next'}
           </button>

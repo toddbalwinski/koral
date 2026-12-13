@@ -19,6 +19,7 @@ export function GameRow({
   sessions,
   onPreview,
   onEdit,
+  onArchive,
   onDelete,
 }: {
   classId: string
@@ -27,6 +28,8 @@ export function GameRow({
   sessions: readonly FinishedPlay[]
   onPreview: (questionSet: QuestionSet) => void
   onEdit: (editing: GameEditing) => void
+  /** Archive it, or restore an archived one. */
+  onArchive: () => void
   onDelete: () => void
 }) {
   const template = templateInfo(game.template)
@@ -108,6 +111,9 @@ export function GameRow({
             More<span className="visually-hidden"> for {game.title}</span>
           </summary>
           <div className="menu-list">
+            <MenuButton onPick={() => onEdit({ kind: 'organize', game })}>
+              Name and folder
+            </MenuButton>
             <MenuButton onPick={() => onEdit({ kind: 'details', game })}>Edit game</MenuButton>
             <MenuButton
               disabled={!questionSet}
@@ -116,6 +122,7 @@ export function GameRow({
               Edit questions
             </MenuButton>
             <MenuButton onPick={() => onEdit({ kind: 'copy', game })}>Duplicate</MenuButton>
+            <MenuButton onPick={onArchive}>{game.archived_at ? 'Restore' : 'Archive'}</MenuButton>
             <MenuButton className="menu-danger" onPick={onDelete}>
               Delete
             </MenuButton>

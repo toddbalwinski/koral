@@ -3,12 +3,15 @@
 // message once, and stops after MAX_REPORTS per page load so a loop can't flood the table.
 import { errorMessage } from '@/lib/errors'
 import { supabase } from '@/lib/supabase'
+import { viewingAs } from '@/lib/viewAs'
 
 const MAX_REPORTS = 20
 const sent = new Set<string>()
 
 /** Reports an error, prefixed with where it happened ("Load failed", "Save failed"). */
 export function reportError(error: unknown, where?: string): void {
+  // Viewing a student is read-only, so the report would only fail too.
+  if (viewingAs()) return
   try {
     // Browser error events often carry a plain string; keep it rather than a generic message.
     const text = typeof error === 'string' ? error : errorMessage(error)

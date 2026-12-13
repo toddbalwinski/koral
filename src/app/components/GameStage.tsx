@@ -21,6 +21,7 @@ const PhaserGame = lazy(() =>
  * `round` remounts it for each new round.
  */
 export function GameStage({
+  paused,
   round,
   template,
   questionSet,
@@ -36,6 +37,8 @@ export function GameStage({
   onQuestionShown,
   onQuestionTimed,
 }: {
+  /** How to play is open over it. */
+  paused: boolean
   round: number
   template: GameTemplateId
   questionSet: PlayableQuestionSet
@@ -55,6 +58,7 @@ export function GameStage({
     return (
       <QuizStage
         key={round}
+        paused={paused}
         questionSet={questionSet}
         timeLimitSeconds={timeLimitSeconds}
         onAnswer={onAnswer}
@@ -69,6 +73,7 @@ export function GameStage({
     <Suspense fallback={<p className="game-player-loading">Loading the game…</p>}>
       <PhaserGame
         key={round}
+        paused={paused}
         template={template}
         questionSet={questionSet}
         timeLimitSeconds={timeLimitSeconds}

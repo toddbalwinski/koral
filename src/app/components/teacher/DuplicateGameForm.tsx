@@ -37,6 +37,8 @@ export function DuplicateGameForm({ game, onCopied, onCancel }: DuplicateGameFor
         goal: goalFromGame(game),
         endlessStarRounds: game.endless_star_rounds,
         dueAt: null,
+        // A folder belongs to one class, so a copy in another class starts in none.
+        folderId: classId === game.class_id ? game.folder_id : null,
       })
       onCopied()
     } catch (err) {

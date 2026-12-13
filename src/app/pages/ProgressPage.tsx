@@ -1,13 +1,19 @@
 import { Link } from '@/app/components/Link'
 import { StarGlyph } from '@/app/components/StarGlyph'
+import { ClassReportCard } from '@/app/components/student/ClassReportCard'
 import { ColumnChart } from '@/app/components/teacher/ColumnChart'
 import { templateInfo } from '@/games/templates'
+import type { ClassRow } from '@/lib/classes'
+import { changeText, classReport, compareClasses } from '@/lib/classReport'
 import { formatShortDate } from '@/lib/dates'
 import type { FinishedPlay, GameInstance } from '@/lib/games'
 import { badges } from '@/lib/badges'
 import { averagePercent } from '@/lib/results'
 
 type ProgressPageProps = {
+  classes: readonly ClassRow[]
+  /** From the URL: just this class, or null for all of them. */
+  classId: string | null
   games: GameInstance[]
   /** The student's own finished plays (RLS gives students only theirs). */
   plays: FinishedPlay[]
@@ -19,39 +25,77 @@ type ProgressPageProps = {
 
 const percent = (p: FinishedPlay) => Math.round((p.score / p.total) * 100)
 
-/** A student's own progress: how they're doing, every game, and flashcards to study. */
+/** A student's own progress: how they're doing in each class, every game, and flashcards to study. */
 export function ProgressPage({
-  games,
+  classes,
+  classId,
+  games: allGames,
   plays,
   practiceRounds = 0,
   bestStreak = 0,
 }: ProgressPageProps) {
-  const own = [...plays].sort(
-    (a, b) => new Date(a.completed_at).getTime() - new Date(b.completed_at).getTime(),
+  const klass = classes.find((c) => c.id === classId)
+  const reports = classes.map((c) => classReport(c, allGames, plays))
+  // Games they never played and the teacher has put away aren't theirs to worry about.
+  const played = new Set(plays.map((p) => p.game_instance_id))
+  const games = allGames.filter(
+    (g) => (!klass || g.class_id === klass.id) && (!g.archived_at || played.has(g.id)),
   )
+  const gameIds = new Set(games.map((g) => g.id))
+  const own = plays
+    .filter((p) => !klass || gameIds.has(p.game_instance_id))
+    .sort((a, b) => new Date(a.completed_at).getTime() - new Date(b.completed_at).getTime())
   const average = averagePercent(own)
   const badgeList = badges(own, practiceRounds, bestStreak)
   const bestStars = (gameId: string) =>
     Math.max(0, ...own.filter((p) => p.game_instance_id === gameId).map((p) => p.stars ?? 0))
   const stars = games.reduce((sum, g) => sum + bestStars(g.id), 0)
-  const played = games.filter((g) => own.some((p) => p.game_instance_id === g.id))
-  // The improvement worth saying: recent plays against earlier ones.
-  const half = Math.floor(own.length / 2)
-  const earlier = own.length >= 4 ? averagePercent(own.slice(0, half)) : null
-  const recent = own.length >= 4 ? averagePercent(own.slice(own.length - half)) : null
+  const playedHere = games.filter((g) => played.has(g.id)).length
+  const report = klass && reports.find((r) => r.classId === klass.id)
+  const className = (id: string) => classes.find((c) => c.id === id)?.name ?? ''
 
   return (
     <main className="column student-home progress">
       <header className="title-row">
-        <h1 className="greeting">My progress</h1>
+        <h1 className="greeting">{klass ? `My progress in ${klass.name}` : 'My progress'}</h1>
         <p className="lede">
           {own.length === 0
             ? 'Play a game and your progress shows up here.'
-            : earlier !== null && recent !== null && recent > earlier
-              ? `You're improving: your recent games average ${recent}%, up from ${earlier}%.`
-              : `You've played ${played.length} ${played.length === 1 ? 'game' : 'games'} ${own.length} ${own.length === 1 ? 'time' : 'times'}, averaging ${average}%.`}
+            : ((klass ? null : compareClasses(reports)) ??
+              `You've played ${playedHere} ${playedHere === 1 ? 'game' : 'games'} ${own.length} ${own.length === 1 ? 'time' : 'times'}, averaging ${average}%.`)}
         </p>
       </header>
+
+      {classes.length > 1 && (
+        <nav className="shelf-chips" aria-label="Show progress for">
+          <Link to="/progress" className="chip" aria-current={klass ? undefined : 'page'}>
+            All classes
+          </Link>
+          {classes.map((c) => (
+            <Link
+              key={c.id}
+              to={`/progress/${c.id}`}
+              className="chip"
+              aria-current={c.id === klass?.id ? 'page' : undefined}
+            >
+              {c.name}
+            </Link>
+          ))}
+        </nav>
+      )}
+
+      {!klass && classes.length > 0 && (
+        <section className="insight-block" aria-labelledby="by-class">
+          <h2 className="section-title" id="by-class">
+            By class
+          </h2>
+          <ul className="class-cards">
+            {reports.map((r, i) => (
+              <ClassReportCard key={r.classId} report={r} index={i} />
+            ))}
+          </ul>
+        </section>
+      )}
 
       <dl className="tiles">
         <div className="tile">
@@ -59,7 +103,9 @@ export function ProgressPage({
           <dd className="tile-value num">
             {average === null ? <span className="dash">—</span> : `${average}%`}
           </dd>
-          <dd className="tile-note">Right answers in your games</dd>
+          <dd className="tile-note">
+            {changeText(report?.change ?? null) ?? 'Right answers in your games'}
+          </dd>
         </div>
         <div className="tile">
           <dt>Plays</dt>
@@ -76,9 +122,15 @@ export function ProgressPage({
         <div className="tile">
           <dt>Games played</dt>
           <dd className="tile-value num">
-            {played.length} <span className="tile-of">of {games.length}</span>
+            {playedHere} <span className="tile-of">of {games.length}</span>
           </dd>
-          <dd className="tile-note">In your classes</dd>
+          <dd className="tile-note">
+            {report && report.missing > 0
+              ? `${report.missing} past due`
+              : klass
+                ? 'In this class'
+                : 'In your classes'}
+          </dd>
         </div>
       </dl>
 
@@ -101,26 +153,28 @@ export function ProgressPage({
         </section>
       )}
 
-      <section className="insight-block" aria-labelledby="my-badges">
-        <h2 className="section-title" id="my-badges">
-          Badges{' '}
-          <span className="muted num">
-            {badgeList.filter((b) => b.earned).length} of {badgeList.length}
-          </span>
-        </h2>
-        <ul className="badge-grid">
-          {badgeList.map((b) => (
-            <li key={b.id} className={b.earned ? 'badge badge--earned' : 'badge'}>
-              <span className="badge-medal" aria-hidden="true">
-                <StarGlyph />
-              </span>
-              <strong>{b.name}</strong>
-              <span className="muted">{b.description}</span>
-              <span className="visually-hidden">{b.earned ? 'Earned' : 'Not yet'}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {!klass && (
+        <section className="insight-block" aria-labelledby="my-badges">
+          <h2 className="section-title" id="my-badges">
+            Badges{' '}
+            <span className="muted num">
+              {badgeList.filter((b) => b.earned).length} of {badgeList.length}
+            </span>
+          </h2>
+          <ul className="badge-grid">
+            {badgeList.map((b) => (
+              <li key={b.id} className={b.earned ? 'badge badge--earned' : 'badge'}>
+                <span className="badge-medal" aria-hidden="true">
+                  <StarGlyph />
+                </span>
+                <strong>{b.name}</strong>
+                <span className="muted">{b.description}</span>
+                <span className="visually-hidden">{b.earned ? 'Earned' : 'Not yet'}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="insight-block" aria-labelledby="my-games">
         <h2 className="section-title" id="my-games">
@@ -158,7 +212,10 @@ export function ProgressPage({
                     <tr key={game.id}>
                       <td>
                         {game.title}
-                        <span className="table-sub muted">{templateInfo(game.template).name}</span>
+                        <span className="table-sub muted">
+                          {templateInfo(game.template).name}
+                          {!klass && classes.length > 1 && ` · ${className(game.class_id)}`}
+                        </span>
                       </td>
                       <td className="num">{gamePlays.length}</td>
                       <td className="num">

@@ -1,56 +1,47 @@
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import logoUrl from '@/app/assets/koral-logo.svg'
 import { GameShelf } from '@/app/components/GameCover'
 import { Link } from '@/app/components/Link'
 import { ClassDetail } from '@/app/components/teacher/ClassDetail'
-import { InviteTeacherDialog } from '@/app/components/teacher/InviteTeacherDialog'
+import type { Tab } from '@/app/components/teacher/ClassDetail'
 import { NewClassForm } from '@/app/components/teacher/NewClassForm'
 import { Tour } from '@/app/components/Tour'
 import { WorksheetJobToast } from '@/app/components/teacher/WorksheetJobToast'
 import { TEACHER_TOUR } from '@/app/components/tourSteps'
 import { useAsync } from '@/app/hooks/useAsync'
+import { useTour } from '@/app/hooks/useTour'
+import { TeacherHome } from '@/app/pages/TeacherHome'
+import { TeacherSettings } from '@/app/pages/TeacherSettings'
 import { navigate, usePath } from '@/app/router'
 import { signOut } from '@/lib/auth'
 import { listClasses } from '@/lib/classes'
 import type { ClassRow } from '@/lib/classes'
 import { errorMessage } from '@/lib/errors'
-import { deleteMyAccount } from '@/lib/profiles'
 import type { Profile } from '@/lib/profiles'
-import { tourSeen } from '@/lib/tour'
 
-export function TeacherDashboard({ profile }: { profile: Profile }) {
+const TABS: readonly string[] = ['games', 'students', 'insights', 'reef', 'settings']
+
+export function TeacherDashboard({
+  profile,
+  isAdmin,
+  onProfileChange,
+}: {
+  profile: Profile
+  isAdmin: boolean
+  onProfileChange: (profile: Profile) => void
+}) {
   const classes = useAsync(listClasses, [])
-  // /classes/<class>[/students | /games/<game>/results]: the class, tab, and open results.
+  // /, /settings, or /classes/<class>[/students | /insights | /reef | /settings | /games/<game>/results].
   const [, section, routeClassId, ...view] = usePath().split('/')
   const [creating, setCreating] = useState(false)
-  const [inviting, setInviting] = useState(false)
   // Phone only: the sidebar folds into a top bar whose menu opens it as a sheet.
   const [navOpen, setNavOpen] = useState(false)
-  // First visit with a class: the walkthrough opens once (Account -> Take the tour replays it).
-  const [tourAsked, setTouring] = useState(false)
-  const [tourClosed, setTourClosed] = useState(false)
-  const endTour = useCallback(() => {
-    setTouring(false)
-    setTourClosed(true)
-  }, [])
-  const touring =
-    tourAsked || ((classes.data?.length ?? 0) > 0 && !tourClosed && !tourSeen('teacher'))
-
-  function handleDeleteAccount() {
-    const typed = window.prompt(
-      'Deleting your account deletes your classes, games, question sets and every student result ' +
-        'in them. Students keep their own accounts. This cannot be undone.\n\nType DELETE to confirm.',
-    )
-    if (typed?.trim() !== 'DELETE') return
-    deleteMyAccount()
-      .then(() => signOut())
-      .catch((err: unknown) =>
-        window.alert(`We couldn't delete your account: ${errorMessage(err)}`),
-      )
-  }
+  // First visit with a class: the walkthrough opens once (Settings -> Take the tour replays it).
+  const tour = useTour('teacher', profile, (classes.data?.length ?? 0) > 0)
 
   const list = classes.data ?? []
-  const selected = (section === 'classes' && list.find((c) => c.id === routeClassId)) || list[0]
+  const selected = section === 'classes' ? list.find((c) => c.id === routeClassId) : undefined
+  const atHome = !selected && section !== 'settings'
 
   function handleCreated(created: ClassRow) {
     setCreating(false)
@@ -79,7 +70,20 @@ export function TeacherDashboard({ profile }: { profile: Profile }) {
         <p className="muted">Loading your classes…</p>
       </div>
     )
-  } else if (!selected) {
+  } else if (section === 'settings') {
+    main = (
+      <TeacherSettings
+        profile={profile}
+        classCount={list.length}
+        onProfileChange={onProfileChange}
+        onTour={() => {
+          // The tour points at a class page, so start it there.
+          navigate(list[0] ? `/classes/${list[0].id}` : '/')
+          tour.start()
+        }}
+      />
+    )
+  } else if (list.length === 0) {
     main = (
       <div className="column">
         <header className="title-row">
@@ -96,7 +100,7 @@ export function TeacherDashboard({ profile }: { profile: Profile }) {
             </h2>
             <ol>
               <li>Make a class. Koral gives it a six-letter code.</li>
-              <li>Make a game: pick questions, then one of four games to play them in.</li>
+              <li>Make a game: pick questions, then one of ten games to play them in.</li>
               <li>Students sign in, type the code, and the game is on their home.</li>
             </ol>
             <GameShelf />
@@ -104,14 +108,27 @@ export function TeacherDashboard({ profile }: { profile: Profile }) {
         </div>
       </div>
     )
+  } else if (!selected) {
+    main = (
+      <TeacherHome
+        firstName={profile.display_name.split(' ')[0] || 'there'}
+        classes={list}
+        onNewClass={() => {
+          setCreating(true)
+          setNavOpen(true)
+        }}
+      />
+    )
   } else {
     main = (
       <ClassDetail
         key={selected.id}
         classRow={selected}
-        tab={view[0] === 'students' || view[0] === 'insights' ? view[0] : 'games'}
+        tab={TABS.includes(view[0]) ? (view[0] as Tab) : 'games'}
         studentId={view[0] === 'students' ? (view[1] ?? null) : null}
         resultsGameId={view[0] === 'games' && view[2] === 'results' ? view[1] : null}
+        exploreReef={view[0] === 'reef' && view[1] === 'explore'}
+        onClassChanged={classes.reload}
       />
     )
   }
@@ -127,11 +144,19 @@ export function TeacherDashboard({ profile }: { profile: Profile }) {
             aria-expanded={navOpen}
             onClick={() => setNavOpen(!navOpen)}
           >
-            {navOpen ? 'Close' : 'Classes'}
+            {navOpen ? 'Close' : 'Menu'}
           </button>
         </div>
 
         <div className="sidebar-body">
+          <Link
+            to="/"
+            className="class-list-item sidebar-home"
+            aria-current={atHome ? 'page' : undefined}
+            onClick={() => setNavOpen(false)}
+          >
+            Home
+          </Link>
           <p className="sidebar-label">Classes</p>
           <ul className="class-list" data-tour="classes">
             {list.map((c) => (
@@ -164,45 +189,25 @@ export function TeacherDashboard({ profile }: { profile: Profile }) {
           <div className="sidebar-user">
             <span className="sidebar-user-name">{profile.display_name}</span>
             <span className="muted">Teacher</span>
-            <details className="menu menu--up" data-tour="account">
-              <summary className="button button--ghost button--small">Account</summary>
-              <div className="menu-list">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    // Focus the menu button first: the tour hands focus back to it when it ends.
-                    const menu = e.currentTarget.closest('details')
-                    menu?.querySelector('summary')?.focus()
-                    menu?.removeAttribute('open')
-                    setTouring(true)
-                  }}
-                >
-                  Take the tour
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.currentTarget.closest('details')?.removeAttribute('open')
-                    setInviting(true)
-                  }}
-                >
-                  Invite a teacher
-                </button>
-                <button type="button" onClick={() => void signOut()}>
-                  Sign out
-                </button>
-                <button type="button" className="menu-danger" onClick={handleDeleteAccount}>
-                  Delete my account
-                </button>
-              </div>
-            </details>
+            <nav className="sidebar-links" aria-label="Account" data-tour="account">
+              <Link
+                to="/settings"
+                aria-current={section === 'settings' ? 'page' : undefined}
+                onClick={() => setNavOpen(false)}
+              >
+                Settings
+              </Link>
+              {isAdmin && <Link to="/admin">Admin</Link>}
+              <button type="button" onClick={() => void signOut()}>
+                Sign out
+              </button>
+            </nav>
           </div>
         </div>
       </aside>
       <main className="canvas">{main}</main>
-      {touring && <Tour id="teacher" steps={TEACHER_TOUR} onClose={endTour} />}
+      {tour.touring && <Tour id="teacher" steps={TEACHER_TOUR} onClose={tour.end} />}
       <WorksheetJobToast />
-      {inviting && <InviteTeacherDialog onClose={() => setInviting(false)} />}
     </div>
   )
 }

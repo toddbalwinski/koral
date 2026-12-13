@@ -70,7 +70,7 @@ describe('ClassReef', () => {
     expect(screen.getByText(/1 thing$/)).toBeTruthy()
     expect(screen.getByText(/counts the 3 students who played/)).toBeTruthy()
     expect(screen.getByText(/for Extra recess\. Now 2, 1 to go\./)).toBeTruthy()
-    expect(screen.getByText('Select anything on the reef to see who added it.')).toBeTruthy()
+    expect(screen.getByText(/Select anything on the reef to see who added it/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'reef item' }))
     expect(screen.getByRole('status').textContent).toMatch(/added by Ana L\. \(30 coins\)\./)
     expect(screen.getByRole('status').textContent).toMatch(/2 cheers from classmates\./)

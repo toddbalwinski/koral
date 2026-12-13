@@ -22,6 +22,8 @@ import type {
 } from '@/lib/types'
 
 type QuizStageProps = {
+  /** Holds the timer (how to play is open). */
+  paused?: boolean
   questionSet: PlayableQuestionSet
   /** Seconds per question, or null for no timer. */
   timeLimitSeconds: number | null
@@ -41,6 +43,7 @@ type QuizStageProps = {
  * answer with Check. The server grades; this only shows the result.
  */
 export function QuizStage({
+  paused = false,
   questionSet,
   timeLimitSeconds,
   onAnswer,
@@ -81,8 +84,23 @@ export function QuizStage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index])
 
+  // The clock doesn't count the time it was held: move the question's start along by that much.
+  useEffect(() => {
+    if (!paused) return
+    const since = performance.now()
+    return () => {
+      shownAt.current += performance.now() - since
+    }
+  }, [paused])
+
   const timeUp = useCallback(() => submit({ choiceIndex: -1 }), [submit])
-  useQuizTimer({ limit: round.limit, answering, shownAt, onTick: setSecondsLeft, onTimeUp: timeUp })
+  useQuizTimer({
+    limit: round.limit,
+    answering: answering && !paused,
+    shownAt,
+    onTick: setSecondsLeft,
+    onTimeUp: timeUp,
+  })
   const choose = useCallback((choice: number) => submit({ choiceIndex: choice }), [submit])
   useChoiceKeys(question?.choices.length ?? 0, Boolean(question) && !checked && answering, choose)
 

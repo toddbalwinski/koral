@@ -1,6 +1,34 @@
 # Changelog
 
-Newest first. Work from 2026-10-13 to 2026-12-11; branch names link entries to their PRs.
+Newest first. Work from 2026-10-13 to 2026-12-13; branch names link entries to their PRs.
+
+## Final fixes - `final-fixes`
+
+The team's last list of fixes and features, in one PR. Migrations `20261213000000_folders_archive_tours` and
+`20261213000001_admin`.
+
+- **The walkthrough replayed on every sign-in** (it was remembered per browser only) and, for students, opened after
+  the first game. The account remembers it now (`profiles.tours_seen`, `mark_tour_seen()`), and it opens only on
+  landing on home, never after a game.
+- **Settings pages** for teachers and students (`/settings`): name, reading options, sound, the tour, invites, sign
+  out. **Delete account** is at the bottom and needs the phrase typed. The old Account and Reading menus are gone. A
+  class's switches moved to its own **Settings** tab, which can also rename it and change its grade.
+- **Folders, names, archive and sorting** for a class's games (`game_folders`, `game_instances.folder_id` and
+  `archived_at`). Students see folder names as headings, and their own games split into **To do** and **Finished**.
+  An archived game disappears for students and takes no new plays (a trigger); its results stay.
+- **Student home has a card per class** (colour, teacher, what's waiting, average), and each class has its own page.
+- **My progress per class**: average, games played, stars and due dates for each, and `/progress/<class>`.
+- **Teacher home** (`/`): a card per class with a picture of its reef that opens the reef world. The reef has its own
+  tab on the class page (it was at the bottom of Insights).
+- **The reef picture is made of the reef world's own art** (`scripts/reef-picture.mjs`) instead of separate flat
+  drawings, shows buildings on Home's plots, and covers more of Home Reef (1500 x 750 world units, was 800 x 400), so
+  things no longer pile up. The reef shop shows the same pictures.
+- **The minimap opens up** when pointed at (or tapped), with every district named.
+- **Start screen** before every game with how to play it, and a **?** in the game bar that explains it and pauses it.
+- **The shop shows each look** on the turtle, boat or crosshair it changes, and says what looks are for.
+- **New game**: the ten games sit five to a row.
+- **Admin page** (`/admin`) for the accounts in the `admins` table: totals, every class and person, rename, move,
+  delete, change role, and **View as** any teacher or student. See architecture.md (Admins) and privacy.md.
 
 ## Bug sweep - `bug-sweep`
 

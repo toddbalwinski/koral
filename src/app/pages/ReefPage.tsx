@@ -154,6 +154,7 @@ export function ReefPage({
 
   return (
     <ReefPictureView
+      classId={classId}
       className={className}
       intro={nextUnlockText(unlocked, average)}
       items={items}

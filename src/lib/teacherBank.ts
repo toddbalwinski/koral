@@ -4,6 +4,7 @@ import type { Labels } from '@/lib/labels'
 import { parseSavedQuestion } from '@/lib/questionSet'
 import { supabase } from '@/lib/supabase'
 import type { GradeLevel, Question } from '@/lib/types'
+import { viewingAs } from '@/lib/viewAs'
 
 /** A question in a teacher's own bank: theirs, or one another teacher shared. */
 export type SavedQuestion = Labels & {
@@ -19,7 +20,7 @@ export type SavedQuestion = Labels & {
 /** The teacher's own saved questions and every teacher's shared ones (RLS), newest first. */
 export async function listSavedQuestions(): Promise<SavedQuestion[]> {
   const { data: session } = await supabase.auth.getSession()
-  const me = session.session?.user.id
+  const me = viewingAs()?.id ?? session.session?.user.id
   const rows = await allPages((from, to) =>
     supabase
       .from('teacher_questions')

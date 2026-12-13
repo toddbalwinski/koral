@@ -31,7 +31,7 @@ export function JoinClassForm({
   }
 
   return (
-    <form className="panel-tonal join-form" onSubmit={handleSubmit}>
+    <form className="panel-tonal join-form" onSubmit={handleSubmit} data-tour="join">
       <h2 className="section-title" id="join-title">
         {first ? 'Join your class' : 'Join another class'}
       </h2>

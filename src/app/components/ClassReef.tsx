@@ -13,8 +13,9 @@ import type { ClassAvatar } from '@/lib/avatars'
 import { listClassAvatars } from '@/lib/avatarsApi'
 import { removeReefItem } from '@/lib/classes'
 import type { ReefGoal } from '@/lib/classes'
+import { webglAvailable } from '@/lib/capabilities'
 import { errorMessage } from '@/lib/errors'
-import { reefCatalogItem, reefWater } from '@/lib/reef'
+import { outsidePicture, reefCatalogItem, reefWater } from '@/lib/reef'
 import type { ReefPlacement } from '@/lib/reef'
 
 // A stable empty list: a new [] each render would restart the reef world while classmates load.
@@ -32,6 +33,8 @@ export function ClassReef({
   refreshKey = 0,
   settings,
   goal = null,
+  startExploring = false,
+  onExploreEnd,
 }: {
   classId: string
   className: string
@@ -44,6 +47,10 @@ export function ClassReef({
   settings?: { paused: boolean; nameTags: boolean }
   /** The class reef goal, if the teacher set one (students see progress; the teacher edits it). */
   goal?: ReefGoal | null
+  /** Teachers: open the explorable world straight away (when this browser can show it). */
+  startExploring?: boolean
+  /** The explorable world was closed. */
+  onExploreEnd?: () => void
 }) {
   const reef = useClassReef(classId, refreshKey)
   const section = useRef<HTMLElement>(null)
@@ -51,7 +58,7 @@ export function ClassReef({
   const [selected, setSelected] = useState<ReefPlacement | null>(null)
   const [error, setError] = useState<string | null>(null)
   // Teachers can open the explorable world here (a free camera, the class tour, full screen).
-  const [exploring, setExploring] = useState(false)
+  const [exploring, setExploring] = useState(() => startExploring && webglAvailable())
   const reefSettings = useReefSettings(classId, settings, goal, setError)
   const { goalDraft } = reefSettings
   const mates = useAsync(
@@ -62,6 +69,7 @@ export function ClassReef({
   const { unlocked, average, items } = reef.data
   const placed = items.filter((i) => i.x !== null)
   const teacher = audience === 'teacher'
+  const elsewhere = outsidePicture(items)
 
   async function remove(item: ReefPlacement) {
     const name = reefCatalogItem(item.itemId)?.name ?? 'this'
@@ -82,7 +90,11 @@ export function ClassReef({
   )
 
   return (
-    <section className="reef" aria-label={`${className}'s reef`} ref={section} data-tour="reef">
+    <section
+      className={teacher ? 'reef reef--wide' : 'reef'}
+      aria-label={`${className}'s reef`}
+      ref={section}
+    >
       {exploring && (
         <ReefWorldStage
           items={items}
@@ -95,6 +107,7 @@ export function ClassReef({
           onExit={() => {
             setSelected(null)
             setExploring(false)
+            onExploreEnd?.()
           }}
           mode="teacher"
           nameTags={reefSettings.nameTags}
@@ -134,7 +147,11 @@ export function ClassReef({
         )}
         {!exploring && !full && selectedCard}
         {teacher && !selected && placed.length > 0 && !full && (
-          <p className="muted reef-hint">Select anything on the reef to see who added it.</p>
+          <p className="muted reef-hint">
+            Select anything on the reef to see who added it.
+            {elsewhere > 0 &&
+              ` This is the middle of the reef: explore it to see ${elsewhere} more.`}
+          </p>
         )}
         {error && (
           <p className="form-error" role="alert">

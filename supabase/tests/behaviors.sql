@@ -2366,4 +2366,232 @@ do $$ begin
     'nobody reads the wrong-code log through the API';
 end $$;
 
+-- Folders, archiving and walkthroughs (folders_archive_tours) ------------------------------------------------
+-- Everything below rolls back, so the rows above stay as the other checks left them.
+\set klass2 '''c0000000-0000-0000-0000-0000000000f2'''
+\set stranger '''77777777-7777-7777-7777-7777777777f1'''
+insert into auth.users (id, email, raw_user_meta_data) values (:stranger, 'stranger@test', '{"full_name":"Sid"}');
+update public.profiles set role = 'teacher' where id = :stranger;
+insert into public.classes (id, teacher_id, name, grade_level) values (:klass2, :stranger, 'Other room', 4);
+insert into public.game_folders (id, class_id, name) values ('f0f00000-0000-0000-0000-0000000000f2', :klass2, 'Theirs');
+
+select pg_temp.act_as(:teacher) \g /dev/null
+set role authenticated;
+do $$
+declare
+  folder uuid;
+begin
+  insert into public.game_folders (class_id, name) values ('c0000000-0000-0000-0000-000000000001', 'Unit 1') returning id into folder;
+  update public.game_instances set folder_id = folder where id = '9a000000-0000-0000-0000-000000000001';
+  assert (select folder_id from public.game_instances where id = '9a000000-0000-0000-0000-000000000001') = folder, 'a game goes in a folder';
+  perform pg_temp.expect_error($q$ insert into public.game_folders (class_id, name)
+    values ('c0000000-0000-0000-0000-000000000001', ' unit 1 ') $q$, 'duplicate key');
+  perform pg_temp.expect_error($q$ insert into public.game_folders (class_id, name)
+    values ('c0000000-0000-0000-0000-0000000000f2', 'Mine now') $q$, 'row-level security');
+  perform pg_temp.expect_error($q$ update public.game_instances set folder_id = 'f0f00000-0000-0000-0000-0000000000f2'
+    where id = '9a000000-0000-0000-0000-000000000001' $q$, 'foreign key');
+  assert not exists (select 1 from public.game_folders where name = 'Theirs'), 'a teacher can''t see another class''s folders';
+  update public.game_instances set archived_at = now() where id = '9a000000-0000-0000-0000-000000000002';
+end $$;
+reset role;
+
+select pg_temp.act_as(:ana) \g /dev/null
+set role authenticated;
+do $$ begin
+  assert (select count(*) from public.game_folders) = 1, 'students read their class''s folders';
+  perform pg_temp.expect_error($q$ insert into public.game_folders (class_id, name)
+    values ('c0000000-0000-0000-0000-000000000001', 'Nope') $q$, 'row-level security');
+  perform pg_temp.expect_error($q$ select public.start_play('9a000000-0000-0000-0000-000000000002') $q$, 'put this game away');
+  -- Practice of missed questions still works, as for a closed game.
+  perform public.start_play('9a000000-0000-0000-0000-000000000002', array['q1']);
+  assert (select count(*) from public.my_class_teachers()) = (select count(*) from public.class_members where student_id = auth.uid())
+    and (select teacher_name from public.my_class_teachers() where class_id = 'c0000000-0000-0000-0000-000000000001') = 'Tina Teacher',
+    'students see the names of their own classes'' teachers';
+  perform public.mark_tour_seen('student');
+  perform public.mark_tour_seen('student');
+  assert (select tours_seen from public.profiles where id = auth.uid()) = array['student'], 'the walkthrough is remembered once';
+  perform pg_temp.expect_error($q$ select public.mark_tour_seen('anything') $q$, 'check constraint');
+end $$;
+reset role;
+
+select pg_temp.act_as(:teacher) \g /dev/null
+set role authenticated;
+do $$ begin
+  delete from public.game_folders where name = 'Unit 1';
+  assert (select folder_id is null and class_id is not null from public.game_instances
+    where id = '9a000000-0000-0000-0000-000000000001'), 'deleting a folder keeps its games';
+  update public.game_instances set archived_at = null where id = '9a000000-0000-0000-0000-000000000002';
+end $$;
+reset role;
+
+-- Admins (admin) -------------------------------------------------------------------------------------------
+\set boss '''88888888-8888-8888-8888-888888888801'''
+\set fake '''88888888-8888-8888-8888-888888888802'''
+insert into public.admins (email) values ('boss@test'), ('fake@test');
+insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data, email_confirmed_at) values
+  (:boss, 'Boss@test', '{"full_name":"Bo Boss"}', '{"provider":"google","providers":["google"]}', now()),
+  -- The right address, but a password sign-up: not an admin.
+  (:fake, 'fake@test', '{"full_name":"Fay Fake"}', '{"provider":"email","providers":["email"]}', now());
+
+-- Nobody else is one, and every admin function says so.
+do $$
+declare
+  who uuid;
+  f record;
+  args text;
+begin
+  foreach who in array array['11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222',
+    '88888888-8888-8888-8888-888888888802']::uuid[] loop
+    perform pg_temp.act_as(who);
+    set local role authenticated;
+    assert not public.is_admin(), 'not an admin';
+    perform pg_temp.expect_error('select * from public.admins', 'permission denied');
+    perform pg_temp.expect_error('select * from public.admin_log', 'permission denied');
+    for f in
+      select p.proname, p.pronargs, p.oid from pg_proc p
+      where p.pronamespace = 'public'::regnamespace and p.proname like 'admin\_%' and p.proname <> 'admin_check'
+    loop
+      select coalesce(string_agg('null::' || t::regtype, ', '), '') into args
+        from unnest((select proargtypes::oid[] from pg_proc where oid = f.oid)) t;
+      perform pg_temp.expect_error(format('select * from public.%I(%s)', f.proname, args), 'Only admins');
+    end loop;
+    reset role;
+  end loop;
+end $$;
+do $$ begin
+  assert not has_function_privilege('anon', 'public.admin_people(text, text, integer)', 'execute')
+    and not has_function_privilege('authenticated', 'public.is_admin_account(uuid)', 'execute')
+    and not has_function_privilege('authenticated', 'public.admin_check(text, text, uuid)', 'execute'),
+    'admin helpers are private';
+end $$;
+
+select pg_temp.act_as(:boss) \g /dev/null
+set role authenticated;
+do $$
+declare
+  boss constant uuid := '88888888-8888-8888-8888-888888888801';
+  tina constant uuid := '11111111-1111-1111-1111-111111111111';
+  ana constant uuid := '22222222-2222-2222-2222-222222222222';
+  sid constant uuid := '77777777-7777-7777-7777-7777777777f1';
+  room constant uuid := 'c0000000-0000-0000-0000-000000000001';
+  other constant uuid := 'c0000000-0000-0000-0000-0000000000f2';
+  n integer;
+begin
+  assert public.is_admin(), 'a listed Google account is an admin, whatever the capitals';
+  assert (public.admin_overview() ->> 'students')::integer >= 2, 'the overview counts students';
+  assert (select email from public.admin_people('ana perez')) = 'a@test', 'people are found by name';
+  assert (select role from public.admin_people('t@test', 'teacher') where id = tina) = 'teacher', 'and by email and role';
+  assert (select teacher_name from public.admin_classes('room 5') where id = room) = 'Tina Teacher', 'classes are found by name';
+  select count(*) into n from public.admin_class_students(room);
+  perform public.admin_remove_student(room, ana);
+  assert (select count(*) from public.admin_class_students(room)) = n - 1, 'an admin takes a student out of a class';
+  perform public.admin_add_student(room, ana);
+  assert (select count(*) from public.admin_class_students(room)) = n, 'and puts them back';
+  perform pg_temp.expect_error(format('select public.admin_add_student(%L, %L)', room, tina), 'Only a student');
+
+  -- Roles: an admin moves between the sides; a teacher with classes can't be made a student.
+  perform public.admin_set_role(boss, 'teacher');
+  perform public.admin_set_role(boss, 'student');
+  perform pg_temp.expect_error(format('select public.admin_set_role(%L, %L)', tina, 'student'), 'teach a class');
+  perform pg_temp.expect_error(format('select public.admin_set_role(%L, %L)', ana, 'teacher'), 'Take them out');
+  perform pg_temp.expect_error(format('select public.admin_delete_person(%L)', boss), 'can''t be deleted');
+
+  -- The same class keeps its teacher; a student can't be given one.
+  perform public.admin_update_class(other, ' Sid''s room ', 5::smallint, sid);
+  assert (select name from public.admin_classes('sid''s room')) = 'Sid''s room', 'a class is renamed';
+  perform pg_temp.expect_error(format('select public.admin_update_class(%L, %L, 5::smallint, %L)', other, 'x', ana), 'Choose a teacher');
+  assert jsonb_array_length(public.admin_overview() -> 'log') > 0, 'what admins do is recorded';
+end $$;
+reset role;
+
+-- Giving a class away takes its question sets along; one used elsewhere is copied, not taken.
+begin;
+insert into public.classes (id, teacher_id, name, grade_level)
+  values ('c0000000-0000-0000-0000-0000000000f3', :teacher, 'Second room', 3);
+insert into public.game_instances (class_id, content_id, template, title)
+  values ('c0000000-0000-0000-0000-0000000000f3', :content, 'quiz', 'Shared set');
+select pg_temp.act_as(:boss) \g /dev/null
+set role authenticated;
+select public.admin_update_class('c0000000-0000-0000-0000-0000000000f3', 'Second room', 3::smallint, :stranger) \g /dev/null
+reset role;
+do $$ begin
+  assert (select c.teacher_id from public.game_instances g join public.game_content c on c.id = g.content_id
+    where g.class_id = 'c0000000-0000-0000-0000-0000000000f3') = '77777777-7777-7777-7777-7777777777f1',
+    'the new teacher owns the class''s question set';
+  assert (select teacher_id from public.game_content where id = 'c1000000-0000-0000-0000-000000000001')
+    = '11111111-1111-1111-1111-111111111111', 'the first teacher keeps the set their other class uses';
+end $$;
+rollback;
+
+-- View as: the header makes one request run as that person, for admins only. Students are read-only.
+create function pg_temp.view_as(who uuid) returns void language plpgsql as $$
+begin
+  perform set_config('request.headers', json_build_object('x-koral-view-as', who)::text, true);
+  perform public.api_pre_request();
+end $$;
+begin;
+select pg_temp.act_as(:boss) \g /dev/null
+set local role authenticated;
+select pg_temp.view_as(:teacher) \g /dev/null
+do $$ begin
+  assert public.who_am_i() = '11111111-1111-1111-1111-111111111111', 'the request runs as the teacher';
+  assert not public.is_admin(), 'and not as an admin any more';
+  assert (select count(*) from public.classes where id = 'c0000000-0000-0000-0000-0000000000f2') = 0, 'only what they can see';
+  update public.classes set name = 'Room 5 fixed' where id = 'c0000000-0000-0000-0000-000000000001';
+  assert found, 'an admin can fix things as the teacher';
+end $$;
+rollback;
+begin;
+select pg_temp.act_as(:boss) \g /dev/null
+set local role authenticated;
+select pg_temp.view_as(:ana) \g /dev/null
+do $$ begin
+  assert public.who_am_i() = '22222222-2222-2222-2222-222222222222', 'the request runs as the student';
+  assert (select count(*) from public.profiles) = 1, 'and reads what the student can read';
+  perform pg_temp.expect_error($q$ select public.start_play('9a000000-0000-0000-0000-000000000001') $q$, 'read-only transaction');
+  perform pg_temp.expect_error($q$ select public.mark_tour_seen('teacher') $q$, 'read-only transaction');
+  -- What the student's pages load still loads.
+  perform public.todays_review();
+  perform public.my_coin_balance();
+  perform public.my_class_teachers();
+  perform public.class_reef('c0000000-0000-0000-0000-000000000001');
+  perform public.class_reef_items('c0000000-0000-0000-0000-000000000001');
+  perform public.class_avatars('c0000000-0000-0000-0000-000000000001');
+  perform public.class_goal_progress('c0000000-0000-0000-0000-000000000001');
+  perform public.study_cards('9a000000-0000-0000-0000-000000000001');
+end $$;
+rollback;
+begin;
+select pg_temp.act_as(:teacher) \g /dev/null
+set local role authenticated;
+do $$ begin
+  perform pg_temp.expect_error($q$ select pg_temp.view_as('22222222-2222-2222-2222-222222222222') $q$, 'Only admins');
+  perform set_config('request.headers', '{"accept":"*/*"}', true);
+  perform public.api_pre_request();
+  assert public.who_am_i() = '11111111-1111-1111-1111-111111111111', 'without the header nothing changes';
+end $$;
+rollback;
+begin;
+select pg_temp.act_as(:boss) \g /dev/null
+set local role authenticated;
+do $$ begin
+  perform pg_temp.expect_error($q$ select pg_temp.view_as('88888888-8888-8888-8888-888888888801') $q$, 'can''t view as');
+  perform set_config('request.path', '/rpc/delete_my_account', true);
+  perform pg_temp.expect_error($q$ select pg_temp.view_as('11111111-1111-1111-1111-111111111111') $q$, 'admin page');
+end $$;
+rollback;
+
+-- Deleting: a class, then a person (their log entries keep no name).
+select pg_temp.act_as(:boss) \g /dev/null
+set role authenticated;
+select public.admin_delete_class(:klass2) \g /dev/null
+select public.admin_rename_person(:stranger, 'Sid Two') \g /dev/null
+select public.admin_delete_person(:stranger) \g /dev/null
+reset role;
+do $$ begin
+  assert not exists (select 1 from public.profiles where id = '77777777-7777-7777-7777-7777777777f1'), 'the account is gone';
+  assert not exists (select 1 from public.classes where id = 'c0000000-0000-0000-0000-0000000000f2'), 'the class is gone';
+  assert not exists (select 1 from public.admin_log where detail like '%Sid%' and action <> 'deleted class'), 'the log names nobody';
+end $$;
+
 \echo All database checks passed.

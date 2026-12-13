@@ -143,11 +143,42 @@ fieldset.field legend {
   color: var(--text);
 }
 
-.template-cards,
 .preset-buttons {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 10px;
+}
+
+/* Ten games: two even rows of five, then three or two across on narrower screens. */
+.template-cards {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 1080px) {
+  .template-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .template-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Two short fields side by side (game name and folder). */
+.field-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  align-items: start;
+  gap: 16px;
+}
+
+.field-pair .button-row input {
+  flex: 1 1 160px;
+  width: auto;
 }
 
 .template-card,

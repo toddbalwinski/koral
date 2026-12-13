@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import { FolderField } from '@/app/components/teacher/FolderField'
 import { GameSetupFields } from '@/app/components/teacher/GameSetupFields'
 import { QuestionBuilder } from '@/app/components/teacher/QuestionBuilder'
 import { PlayLimitsFields } from '@/app/components/teacher/PlayLimitsFields'
@@ -12,6 +13,7 @@ import { GAME_TEMPLATE_LIST } from '@/games/templates'
 import { defaultGameSetup, switchTemplate } from '@/lib/gamePresets'
 import { dueAtFromDateInput } from '@/lib/dates'
 import { errorMessage } from '@/lib/errors'
+import type { GameFolder } from '@/lib/folders'
 import { createClassGame } from '@/lib/games'
 import { draftFrom, emptyDraft, hasContent, questionNeeds } from '@/lib/questionSetDraft'
 import { templateFits } from '@/lib/questionSet'
@@ -24,6 +26,10 @@ import type { GameTemplateId, GradeLevel } from '@/lib/types'
 type NewGameFormProps = {
   classId: string
   gradeLevel: GradeLevel
+  folders: readonly GameFolder[]
+  /** The folder open in the list: new games start in it. */
+  startFolder: string | null
+  onFoldersChanged: () => void
   onCreated: () => void
   onCancel: () => void
 }
@@ -32,7 +38,15 @@ type NewGameFormProps = {
 // sample ("sample:<i>") copies it into the editor and switches to "new".
 const NEW = 'new'
 
-export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGameFormProps) {
+export function NewGameForm({
+  classId,
+  gradeLevel,
+  folders,
+  startFolder,
+  onFoldersChanged,
+  onCreated,
+  onCancel,
+}: NewGameFormProps) {
   const sets = useAsync(listQuestionSets, [])
   const savedSets = (sets.data ?? []).filter((s) => s.questionSet)
   const [picked, setPicked] = useState<string | null>(null)
@@ -43,6 +57,7 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
   const editor = useQuestionSetDraft(() => emptyDraft(gradeLevel))
   const [template, setTemplate] = useState<GameTemplateId>(GAME_TEMPLATE_LIST[0].id)
   const [setup, setSetup] = useState(() => defaultGameSetup(GAME_TEMPLATE_LIST[0].id))
+  const [folderId, setFolderId] = useState(startFolder)
   const [dueDate, setDueDate] = useState('')
   const [limits, setLimits] = useState(NO_LIMITS)
   // The game name follows the question set title until the teacher types their own.
@@ -137,6 +152,7 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
         endlessStarRounds: setup.endlessStarRounds,
         dueAt: dueAtFromDateInput(dueDate),
         limits: limitsFromDraft(limits),
+        folderId,
       })
       onCreated()
     } catch (err) {
@@ -225,6 +241,24 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
         />
       )}
 
+      <div className="field-pair">
+        <label className="field">
+          <span>Game name</span>
+          <input
+            value={title}
+            onChange={(e) => setCustomTitle(e.target.value)}
+            placeholder="Same as the question set title"
+            maxLength={120}
+          />
+        </label>
+        <FolderField
+          classId={classId}
+          folders={folders}
+          value={folderId}
+          onChange={setFolderId}
+          onCreated={onFoldersChanged}
+        />
+      </div>
       <TemplatePicker value={game} onChange={pickTemplate} fits={fits} />
       <label className="field">
         <span>Due date (optional)</span>
@@ -243,20 +277,7 @@ export function NewGameForm({ classId, gradeLevel, onCreated, onCancel }: NewGam
         value={setup}
         onChange={setSetup}
         dueAt={dueAtFromDateInput(dueDate)}
-        moreOptions={
-          <>
-            <label className="field">
-              <span>Game name</span>
-              <input
-                value={title}
-                onChange={(e) => setCustomTitle(e.target.value)}
-                placeholder="Same as the question set title"
-                maxLength={120}
-              />
-            </label>
-            <PlayLimitsFields value={limits} onChange={setLimits} />
-          </>
-        }
+        moreOptions={<PlayLimitsFields value={limits} onChange={setLimits} />}
       />
       {editor.errors.size > 0 && source === NEW && (
         <p className="form-error" role="alert">

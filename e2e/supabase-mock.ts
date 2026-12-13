@@ -3,7 +3,8 @@
 // dashboard and a student to play a game to the end. Grading, stars, and coins follow the
 // server's rules (via the client mirrors), so the screens show realistic results.
 // Signed in as ?as=student (default) or ?as=teacher; for first-run screens also ?as=new-teacher,
-// ?as=new-student (no classes yet), ?as=no-role (role not picked), or ?as=signed-out.
+// ?as=new-student (no classes yet), ?as=no-role (role not picked), ?as=admin (a teacher with no
+// classes who is also one of Koral's admins), or ?as=signed-out. ?second-class puts Ana in two classes.
 import { playCoins } from '@/lib/coins'
 import { COSMETICS } from '@/lib/cosmetics'
 import { goalMet } from '@/lib/gamePresets'
@@ -12,6 +13,8 @@ import { classmateName } from '@/lib/names'
 import { REEF_PER_STUDENT, STARTER_ITEMS, reefCatalogItem, reefItemsFor } from '@/lib/reef'
 import { PLOTS, classCap } from '@/lib/reefWorld'
 import { playStars } from '@/lib/stars'
+import { viewingAs } from '@/lib/viewAs'
+import type { ViewAs } from '@/lib/viewAs'
 import type { Question } from '@/lib/types'
 
 type Row = Record<string, unknown>
@@ -24,6 +27,7 @@ const TEACHER = '11111111-1111-1111-1111-111111111111'
 const DEMO_INVITE = 'TEACHER123'
 const ANA = '22222222-2222-2222-2222-222222222222'
 const BEN = '33333333-3333-3333-3333-333333333333'
+const DIAZ = '88888888-8888-8888-8888-888888888888'
 const CLASS = 'c0000000-0000-0000-0000-000000000001'
 const CONTENT = 'c1000000-0000-0000-0000-000000000001'
 const GAME = '9a000000-0000-0000-0000-000000000001'
@@ -372,6 +376,8 @@ const db: Record<string, Row[]> = {
     },
   ],
   student_cosmetics: [],
+  game_folders: [],
+  admin_log: [],
   teacher_invites: [],
   student_equipped: [],
   // Two classmates already have fish; the signed-in student makes theirs on the first visit.
@@ -432,9 +438,14 @@ if (params.has('demo')) {
 }
 const demoAs = sessionStorage.getItem(DEMO_ROLE)
 const as = params.get('as') ?? demoAs ?? 'student'
-const role = as.endsWith('teacher') ? 'teacher' : 'student'
+const ADMIN = '77777777-7777-7777-7777-777777777777'
+// Like api_pre_request(): an admin viewing as someone is answered as that person.
+const viewing = as === 'admin' ? viewingAs() : null
+const role = viewing?.role ?? (as.endsWith('teacher') || as === 'admin' ? 'teacher' : 'student')
 const NEWCOMER = '66666666-6666-6666-6666-666666666666'
-const me = as === 'teacher' ? TEACHER : as === 'student' ? ANA : NEWCOMER
+const me =
+  viewing?.id ??
+  (as === 'teacher' ? TEACHER : as === 'student' ? ANA : as === 'admin' ? ADMIN : NEWCOMER)
 // ?flagged: the teacher flagged the student's name, so home asks them to choose another.
 if (new URLSearchParams(location.search).has('flagged')) {
   Object.assign(
@@ -563,11 +574,42 @@ if (me === ANA) {
     closes_at: DUE_PAST,
   })
 }
+// A second class with another teacher, for the student's class cards and per-class progress.
+if (params.has('second-class')) {
+  const id = 'c0000000-0000-0000-0000-000000000002'
+  db.profiles.push({ id: DIAZ, role: 'teacher', display_name: 'Mr. Diaz', created_at: NOW })
+  db.classes.push({
+    ...db.classes[0],
+    id,
+    teacher_id: DIAZ,
+    name: 'Science',
+    join_code: 'SCI234',
+    reef_enabled: false,
+  })
+  db.class_members.push({ class_id: id, student_id: ANA, joined_at: NOW, ...NO_SUPPORTS })
+  db.game_instances.push({
+    ...db.game_instances[0],
+    id: 'd0000000-0000-0000-0000-000000000002',
+    class_id: id,
+    title: 'Plant parts',
+  })
+}
+if (as === 'admin') {
+  db.profiles.push({ id: ADMIN, role: 'teacher', display_name: 'Ada Admin', created_at: NOW })
+}
+// Columns the database fills in by default.
+// (?toured: the signed-in account saw its walkthrough on another device.)
+for (const p of db.profiles) p.tours_seen ??= params.has('toured') ? ['teacher', 'student'] : []
+for (const g of db.game_instances) {
+  g.folder_id ??= null
+  g.archived_at ??= null
+}
 if (me === NEWCOMER) {
   db.profiles.push({
     id: NEWCOMER,
     role: as === 'no-role' ? null : role,
     display_name: 'Sam Rivera',
+    tours_seen: [],
     created_at: NOW,
   })
 }
@@ -669,7 +711,9 @@ class Query implements PromiseLike<Result> {
             ? { teacher_id: me, subject: null, tags: [], archived_at: null }
             : this.table === 'teacher_questions'
               ? { teacher_id: me, grade_level: null, subject: null, tags: [], shared: false }
-              : {}
+              : this.table === 'game_instances'
+                ? { folder_id: null, archived_at: null }
+                : {}
       rows = list.map((r) => ({ id: newId(), created_at: NOW, ...defaults, ...r }))
       table.push(...rows)
     } else if (this.mode === 'upsert') {
@@ -695,6 +739,9 @@ class Query implements PromiseLike<Result> {
         this.table === 'reef_last_seen'
       )
         rows = rows.filter((r) => r.student_id === me)
+      if (this.table === 'class_members' && role === 'student') {
+        rows = rows.filter((r) => r.student_id === me)
+      }
       if (this.table === 'teacher_invites') rows = rows.filter((r) => r.created_by === me)
       if (this.table === 'classes') {
         rows = rows.filter(
@@ -710,7 +757,14 @@ class Query implements PromiseLike<Result> {
           rows.forEach((r) => Object.assign(r, { name_flagged: false }))
         }
       }
-      if (this.mode === 'delete') db[this.table] = table.filter((r) => !rows.includes(r))
+      if (this.mode === 'delete') {
+        db[this.table] = table.filter((r) => !rows.includes(r))
+        // Like the foreign key: a deleted folder's games stay, in no folder.
+        if (this.table === 'game_folders') {
+          for (const g of db.game_instances)
+            if (rows.some((f) => f.id === g.folder_id)) g.folder_id = null
+        }
+      }
     }
     for (const { column, ascending } of [...this.sort].reverse()) {
       rows = [...rows].sort((a, b) => {
@@ -759,6 +813,43 @@ function reply(data: unknown) {
 function fail(message: string) {
   const done = Promise.resolve({ data: null, error: { message } })
   return { then: done.then.bind(done), single: () => done, maybeSingle: () => done }
+}
+
+const nameOf = (id: unknown) => String(db.profiles.find((p) => p.id === id)?.display_name ?? '')
+const classNameOf = (id: unknown) => String(db.classes.find((c) => c.id === id)?.name ?? '')
+const emailOf = (p: Row | undefined) =>
+  p
+    ? `${String(p.display_name)
+        .toLowerCase()
+        .replace(/[^a-z]+/g, '.')}@e2e.test`
+    : ''
+const matches = (search: unknown, ...fields: unknown[]) =>
+  fields.some((f) =>
+    String(f)
+      .toLowerCase()
+      .includes(String(search ?? '').toLowerCase()),
+  )
+
+function patch(table: string, id: unknown, changes: Row) {
+  Object.assign(db[table].find((r) => r.id === id) ?? {}, changes)
+  return null
+}
+
+/** Runs an admin RPC: refused for anyone else, and (with an action) written to the log. */
+function admin(action: string | null, detail: string, run: () => unknown, person?: unknown) {
+  if (me !== ADMIN) return fail('Only admins can do that.')
+  const result = run()
+  if (action) {
+    db.admin_log.push({
+      id: nextId++,
+      admin: 'Ada Admin',
+      action,
+      detail,
+      person: person ? nameOf(person) : null,
+      at: new Date().toISOString(),
+    })
+  }
+  return reply(result)
 }
 
 /** The questions in a saved question set. */
@@ -824,7 +915,9 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
   },
   start_play: ({ game_id, only_ids }) => {
     // Like the server: a whole play of a closed game is refused (practice rounds aren't).
-    const closes = db.game_instances.find((g) => g.id === game_id)?.closes_at as string | undefined
+    const playing = db.game_instances.find((g) => g.id === game_id)
+    if (!only_ids && playing?.archived_at) return fail('Your teacher has put this game away.')
+    const closes = playing?.closes_at as string | undefined
     if (!only_ids && closes && Date.now() >= new Date(closes).getTime()) {
       return fail('This game is closed.')
     }
@@ -1161,6 +1254,155 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
     return reply(!db.class_members.some((m) => m.student_id === student))
   },
   delete_my_account: () => reply(null),
+  // Like mark_tour_seen(): the walkthrough never opens by itself again for this account.
+  mark_tour_seen: ({ tour }) => {
+    const p = db.profiles.find((p) => p.id === me)
+    if (p) p.tours_seen = [...new Set([...((p.tours_seen as string[]) ?? []), String(tour)])]
+    return reply(null)
+  },
+  my_class_teachers: () =>
+    reply(
+      db.class_members
+        .filter((m) => m.student_id === me)
+        .map((m) => ({
+          class_id: m.class_id,
+          teacher_name: nameOf(db.classes.find((c) => c.id === m.class_id)?.teacher_id),
+        })),
+    ),
+  // ---- Admins (the admin migration): the same refusals and the same log. ----
+  is_admin: () => reply(me === ADMIN),
+  who_am_i: () => reply(me),
+  admin_start_view: ({ person }) => admin('viewed as', '', () => null, person),
+  admin_overview: () =>
+    admin(null, '', () => ({
+      teachers: db.profiles.filter((p) => p.role === 'teacher').length,
+      students: db.profiles.filter((p) => p.role === 'student').length,
+      noRole: db.profiles.filter((p) => !p.role).length,
+      newPeople: 2,
+      classes: db.classes.length,
+      games: db.game_instances.length,
+      plays: db.play_sessions.length,
+      playsThisWeek: db.play_sessions.length,
+      errorsThisWeek: 0,
+      draftsToday: draftsUsed,
+      log: [...db.admin_log].reverse(),
+    })),
+  admin_people: ({ search, only_role }) =>
+    admin(null, '', () => {
+      const found = db.profiles.filter(
+        (p) =>
+          matches(search, p.display_name, emailOf(p)) &&
+          (!only_role || (only_role === 'none' ? !p.role : p.role === only_role)),
+      )
+      return found.map((p) => ({
+        id: p.id,
+        display_name: p.display_name,
+        email: emailOf(p),
+        role: p.role,
+        is_admin: p.id === ADMIN,
+        created_at: p.created_at,
+        last_sign_in_at: NOW,
+        classes: db.classes
+          .filter(
+            (c) =>
+              c.teacher_id === p.id ||
+              db.class_members.some((m) => m.class_id === c.id && m.student_id === p.id),
+          )
+          .map((c) => ({ id: c.id, name: c.name, teaches: c.teacher_id === p.id })),
+        plays: db.play_sessions.filter((s) => s.student_id === p.id).length,
+        total: found.length,
+      }))
+    }),
+  admin_classes: ({ search }) =>
+    admin(null, '', () => {
+      const found = db.classes.filter((c) =>
+        matches(search, c.name, c.join_code, nameOf(c.teacher_id)),
+      )
+      return found.map((c) => ({
+        ...c,
+        teacher_name: nameOf(c.teacher_id),
+        teacher_email: emailOf(db.profiles.find((p) => p.id === c.teacher_id)),
+        students: db.class_members.filter((m) => m.class_id === c.id).length,
+        games: db.game_instances.filter((g) => g.class_id === c.id).length,
+        plays_this_week: 0,
+        total: found.length,
+      }))
+    }),
+  admin_class_students: ({ target_class }) =>
+    admin(null, '', () =>
+      db.class_members
+        .filter((m) => m.class_id === target_class)
+        .map((m) => db.profiles.find((p) => p.id === m.student_id)!)
+        .map((p) => ({
+          id: p.id,
+          display_name: p.display_name,
+          email: emailOf(p),
+          plays: db.play_sessions.filter((s) => s.student_id === p.id).length,
+        })),
+    ),
+  admin_set_role: ({ person, new_role }) =>
+    admin(
+      'changed role',
+      `to ${String(new_role)}`,
+      () => patch('profiles', person, { role: new_role }),
+      person,
+    ),
+  admin_rename_person: ({ person, new_name }) =>
+    admin(
+      'renamed',
+      '',
+      () => patch('profiles', person, { display_name: new_name, name_locked: true }),
+      person,
+    ),
+  admin_delete_person: ({ person }) =>
+    admin('deleted account', nameOf(person), () => {
+      db.profiles = db.profiles.filter((p) => p.id !== person)
+      db.classes = db.classes.filter((c) => c.teacher_id !== person)
+      db.class_members = db.class_members.filter((m) => m.student_id !== person)
+      return null
+    }),
+  admin_update_class: ({ target_class, new_name, new_grade, new_teacher }) =>
+    admin('changed class', String(new_name), () =>
+      patch('classes', target_class, {
+        name: new_name,
+        grade_level: new_grade,
+        teacher_id: new_teacher,
+      }),
+    ),
+  admin_delete_class: ({ target_class }) =>
+    admin('deleted class', classNameOf(target_class), () => {
+      db.classes = db.classes.filter((c) => c.id !== target_class)
+      db.class_members = db.class_members.filter((m) => m.class_id !== target_class)
+      return null
+    }),
+  admin_add_student: ({ target_class, student }) =>
+    admin(
+      'added to class',
+      classNameOf(target_class),
+      () => {
+        if (!db.class_members.some((m) => m.class_id === target_class && m.student_id === student))
+          db.class_members.push({
+            class_id: target_class,
+            student_id: student,
+            joined_at: NOW,
+            ...NO_SUPPORTS,
+          })
+        return null
+      },
+      student,
+    ),
+  admin_remove_student: ({ target_class, student }) =>
+    admin(
+      'removed from class',
+      classNameOf(target_class),
+      () => {
+        db.class_members = db.class_members.filter(
+          (m) => !(m.class_id === target_class && m.student_id === student),
+        )
+        return null
+      },
+      student,
+    ),
   // Like set_student_supports(): the teacher's accommodations for one student.
   set_student_supports: ({ target_class, target_student, extra, aloud, fewer }) => {
     if (role !== 'teacher') return fail("Only the class's teacher can change a student's supports.")
@@ -1377,6 +1619,13 @@ const READ_ONLY_RPCS = new Set([
   'todays_review',
   'class_avatars',
   'worksheet_draft_allowance',
+  'my_class_teachers',
+  'is_admin',
+  'who_am_i',
+  'admin_overview',
+  'admin_people',
+  'admin_classes',
+  'admin_class_students',
 ])
 type DemoState = { version: number; db: typeof db; coins: number; nextId: number }
 /** The version of the shared data this tab has; another tab saving changes it. */
@@ -1477,6 +1726,9 @@ if (demoAs !== null) {
   addEventListener('pagehide', () => demoSave && saveDemo())
   showDemoBar()
 }
+
+/** Like the real one: who the server says is calling with this person's "view as" header. */
+export const whoAmIAs = async (person: ViewAs): Promise<unknown> => (me === ADMIN ? person.id : me)
 
 export const supabase = {
   from: (table: string) => new Query(table),

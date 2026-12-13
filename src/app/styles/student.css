@@ -74,7 +74,8 @@
 .student-classes {
   grid-column: span 9;
   display: grid;
-  gap: 40px;
+  align-content: start;
+  gap: 16px;
 }
 
 .student-side {
@@ -109,63 +110,6 @@
   letter-spacing: 0.12em;
   text-transform: uppercase;
   font-variant-numeric: tabular-nums;
-}
-
-.student-class {
-  display: grid;
-  gap: 12px;
-}
-
-/* Several classes: one row of tabs, each with how many games are left; scrolls when there are many. */
-.class-tabs {
-  display: flex;
-  gap: 8px;
-  margin-bottom: -24px;
-  padding-bottom: 4px;
-  overflow-x: auto;
-  scrollbar-width: thin;
-}
-
-.class-tab {
-  display: grid;
-  flex: none;
-  gap: 2px;
-  min-width: 160px;
-  max-width: 260px;
-  padding: 10px 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-inner);
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.class-tab:hover {
-  background: var(--raised);
-}
-
-.class-tab[aria-pressed='true'] {
-  border-color: var(--primary);
-  background: var(--primary);
-  color: #fff;
-}
-
-.class-tab-name {
-  overflow: hidden;
-  font-weight: 600;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.class-tab-meta {
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.class-tab[aria-pressed='true'] .class-tab-meta {
-  color: #cfe8f0;
 }
 
 .play-grid {

@@ -159,6 +159,7 @@
 
   .app-header-nav {
     order: 3;
+    flex-wrap: wrap;
     width: 100%;
     margin: 0;
   }
@@ -186,6 +187,11 @@
 
   .game-player-title {
     flex-basis: 100%;
+  }
+
+  /* Score, "?", Mute, Read aloud and Exit stay on one line on a phone. */
+  .game-player-bar .button {
+    padding-inline: 11px;
   }
 
   .game-player-title {
@@ -274,13 +280,14 @@
 }
 
 .shop {
-  max-width: 560px;
+  max-width: 880px;
   width: calc(100% - 32px);
-  max-height: calc(100dvh - 64px);
+  max-height: calc(100dvh - 48px);
   overflow-y: auto;
   display: grid;
-  gap: 12px;
+  gap: 20px;
   padding: 24px;
+  box-sizing: border-box;
   box-shadow: 0 16px 40px rgb(6 44 85 / 0.2); /* taste-skill-ignore: dialog floats */
 }
 
@@ -289,7 +296,7 @@
 }
 
 .shop h2 {
-  font-size: 18px;
+  font-size: 22px;
 }
 
 .shop > .button:last-child {
@@ -301,48 +308,64 @@
   font-variant-numeric: tabular-nums;
 }
 
-.shop-slot h4 {
-  margin: 0 0 8px;
-  font-size: 15px;
-  font-weight: 600;
+.shop-slot {
+  display: grid;
+  gap: 4px;
 }
 
+.shop-slot h3 {
+  font-size: 17px;
+}
+
+/* Each item is mostly its picture: the thing it changes, in its own colours. */
 .shop-items {
   list-style: none;
-  margin: 0;
+  margin: 6px 0 0;
   padding: 0;
   display: grid;
-  gap: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
 }
 
 .shop-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 48px;
-  padding: 6px 10px;
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 8px;
+  padding: 10px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.shop-item--on {
+  border-color: var(--positive);
+  background: var(--pill-positive-bg);
+}
+
+.shop-preview {
+  display: block;
+  width: 100%;
+  height: auto;
   border-radius: var(--radius-inner);
-  background: var(--raised);
 }
 
 .shop-item-name {
-  flex: 1;
+  font-weight: 600;
 }
 
-.shop-swatch {
-  display: inline-flex;
-  gap: 2px;
-}
+@media (max-width: 560px) {
+  .shop {
+    padding: 16px;
+  }
 
-.shop-dot {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgb(6 44 85 / 0.2); /* taste-skill-ignore: swatch edge */
-}
+  .shop-items {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 
-.shop-dot--classic {
-  background: var(--surface);
+  .shop-item .button {
+    white-space: normal;
+  }
 }
 
 /* Results: make a review of missed questions for the students who missed them. */

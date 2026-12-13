@@ -48,7 +48,7 @@ export type PlayableGame = {
 }
 
 const GAME_COLUMNS =
-  'id, class_id, content_id, template, title, reveal_answers, shuffle_questions, shuffle_choices, speed_bonus, time_limit_seconds, lives, endless, due_at, opens_at, closes_at, max_attempts, created_at, goal_percent, goal_finish_percent, endless_star_rounds, student_ids'
+  'id, class_id, content_id, template, title, reveal_answers, shuffle_questions, shuffle_choices, speed_bonus, time_limit_seconds, lives, endless, due_at, opens_at, closes_at, max_attempts, created_at, goal_percent, goal_finish_percent, endless_star_rounds, student_ids, folder_id, archived_at'
 
 /** Games in these classes, without content. Works for teachers and students. */
 export async function listGamesForClasses(classIds: string[]): Promise<GameInstance[]> {
@@ -136,6 +136,8 @@ export async function createClassGame(input: {
   limits?: PlayLimits
   /** Only these students (a review for a group); the whole class when left out. */
   studentIds?: string[]
+  /** A folder of the same class, or none. */
+  folderId?: string | null
 }): Promise<void> {
   const settings = settingsForTemplate(input.template, input.settings)
   const { error } = await supabase.from('game_instances').insert({
@@ -149,6 +151,7 @@ export async function createClassGame(input: {
     due_at: input.dueAt,
     ...input.limits,
     student_ids: input.studentIds ?? null,
+    folder_id: input.folderId ?? null,
   })
   if (error) throw error
 }
@@ -165,6 +168,7 @@ export async function updateGame(
     endlessStarRounds: number
     dueAt: string | null
     limits: PlayLimits
+    folderId: string | null
   },
 ): Promise<void> {
   const settings = settingsForTemplate(changes.template, changes.settings)
@@ -178,7 +182,29 @@ export async function updateGame(
       ...goalColumns(changes.goal, changes.endlessStarRounds),
       due_at: changes.dueAt,
       ...changes.limits,
+      folder_id: changes.folderId,
     })
+    .eq('id', gameId)
+  if (error) throw error
+}
+
+/** Renames a game and moves it to a folder (null for none), leaving its settings alone. */
+export async function organizeGame(
+  gameId: string,
+  changes: { title: string; folderId: string | null },
+): Promise<void> {
+  const { error } = await supabase
+    .from('game_instances')
+    .update({ title: changes.title, folder_id: changes.folderId })
+    .eq('id', gameId)
+  if (error) throw error
+}
+
+/** Puts a game away (its results stay, nobody can start it), or brings it back. */
+export async function archiveGame(gameId: string, archived: boolean): Promise<void> {
+  const { error } = await supabase
+    .from('game_instances')
+    .update({ archived_at: archived ? new Date().toISOString() : null })
     .eq('id', gameId)
   if (error) throw error
 }

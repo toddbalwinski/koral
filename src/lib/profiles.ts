@@ -44,3 +44,18 @@ export async function deleteMyAccount(): Promise<void> {
   const { error } = await supabase.rpc('delete_my_account')
   if (error) throw error
 }
+
+/** Remembers on the account that this walkthrough was shown, so it never opens by itself again. */
+export async function saveTourSeen(tour: string): Promise<void> {
+  const { error } = await supabase.rpc('mark_tour_seen', { tour })
+  if (error) throw error
+}
+
+/**
+ * Whether the signed-in account is one of Koral's admins. Only decides whether to show the link:
+ * the server checks every admin call itself, so a failure here just means no link.
+ */
+export async function isAdmin(): Promise<boolean> {
+  const { data, error } = await supabase.rpc('is_admin')
+  return !error && data === true
+}

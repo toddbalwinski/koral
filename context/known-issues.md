@@ -37,6 +37,14 @@
   exercised there with real accounts: renaming/flagging, deleting a student's data, and a failed draft being
   given back.
 
+- `20261213000000_folders_archive_tours` and `20261213000001_admin` (`final-fixes`) are applied on merge; apply them
+  **before** the new site goes live, since the app reads the new columns. The second one sets the PostgREST pre-request
+  hook on the `authenticator` role, which View as depends on. Checked with a local PostgREST (admin as teacher and as
+  student, non-admins refused), not yet on the hosted project. The app asks `who_am_i()` first, so without the hook
+  View as says it isn't set up instead of showing the admin's own data. To check: open Admin, View as a student.
+- View as covers the database only. Worksheet drafting (an edge function) and picture uploads (storage) still run as
+  the admin, so drafting while viewing a teacher uses the admin's own allowance.
+
 - The teacher and student screens against the real Supabase project got only a partial manual pass;
   the full flows were verified against a mock API and the SQL in a local Postgres. Not yet tried on the hosted
   project at all: the UI pass, the question builder, the new question types, the Quiz game, teacher insights and

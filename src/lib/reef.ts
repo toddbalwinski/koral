@@ -476,14 +476,32 @@ export function nextUnlockText(unlocked: number, average: number): string {
   return `Next unlock when the class averages ${next.at} ${next.at === 1 ? 'star' : 'stars'} per student (now ${average}): ${next.items.join(', ')}.`
 }
 
-/** The old reef picture's size, in its own units. */
+/** The part of the world the reef picture shows: the middle of Home Reef, in world units. */
+const PICTURE = { x: 2250, y: 1200, w: 1500, h: 750 }
+
+/** The reef picture's size, in its own units. */
 export const REEF_WIDTH = 400
 export const REEF_HEIGHT = 200
+/** World units per picture unit. */
+export const PICTURE_SCALE = PICTURE.w / REEF_WIDTH
 
-// The old picture is Home Reef's middle: world = (2600 + 2x, 1300 + 2y) (the migration moved
-// existing items the same way). ponytail: delete with the SVG picture once the world scene is the default.
-export const pictureToWorld = (x: number, y: number) => ({ x: 2600 + 2 * x, y: 1300 + 2 * y })
-export const worldToPicture = (x: number, y: number) => ({ x: (x - 2600) / 2, y: (y - 1300) / 2 })
+export const pictureToWorld = (x: number, y: number) => ({
+  x: Math.round(PICTURE.x + PICTURE_SCALE * x),
+  y: Math.round(PICTURE.y + PICTURE_SCALE * y),
+})
+export const worldToPicture = (x: number, y: number) => ({
+  x: (x - PICTURE.x) / PICTURE_SCALE,
+  y: (y - PICTURE.y) / PICTURE_SCALE,
+})
+
+/** How many placed things stand outside the picture, in other parts of the reef world. */
+export function outsidePicture(items: readonly ReefPlacement[]): number {
+  return items.filter((i) => {
+    if (i.x === null || i.y === null) return false
+    const at = worldToPicture(i.x, i.y)
+    return at.x < 0 || at.x > REEF_WIDTH || at.y < 0 || at.y > REEF_HEIGHT
+  }).length
+}
 
 /** Turns a pointer position on the scene into reef coordinates. */
 export function reefPoint(svg: SVGSVGElement, clientX: number, clientY: number) {

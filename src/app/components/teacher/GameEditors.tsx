@@ -3,6 +3,8 @@ import { DuplicateGameForm } from '@/app/components/teacher/DuplicateGameForm'
 import { EditGameForm } from '@/app/components/teacher/EditGameForm'
 import { EditQuestionsForm } from '@/app/components/teacher/EditQuestionsForm'
 import { NewGameForm } from '@/app/components/teacher/NewGameForm'
+import { OrganizeGameForm } from '@/app/components/teacher/OrganizeGameForm'
+import type { GameFolder } from '@/lib/folders'
 import type { ClassGame } from '@/lib/games'
 import type { GradeLevel, QuestionSet } from '@/lib/types'
 
@@ -10,6 +12,7 @@ import type { GradeLevel, QuestionSet } from '@/lib/types'
 export type GameEditing =
   | { kind: 'new' }
   | { kind: 'details'; game: ClassGame }
+  | { kind: 'organize'; game: ClassGame }
   | { kind: 'copy'; game: ClassGame }
   | { kind: 'questions'; game: ClassGame; questionSet: QuestionSet }
 
@@ -21,6 +24,9 @@ export function GameEditors({
   editing,
   classId,
   gradeLevel,
+  folders,
+  startFolder,
+  onFoldersChanged,
   results,
   onCancel,
   onDone,
@@ -28,6 +34,10 @@ export function GameEditors({
   editing: GameEditing | null
   classId: string
   gradeLevel: GradeLevel
+  folders: readonly GameFolder[]
+  /** The folder open in the list, for a new game. */
+  startFolder: string | null
+  onFoldersChanged: () => void
   results: ReactNode
   onCancel: () => void
   /** A form saved: close it and reload. */
@@ -39,6 +49,9 @@ export function GameEditors({
         <NewGameForm
           classId={classId}
           gradeLevel={gradeLevel}
+          folders={folders}
+          startFolder={startFolder}
+          onFoldersChanged={onFoldersChanged}
           onCancel={onCancel}
           onCreated={onDone}
         />
@@ -47,6 +60,18 @@ export function GameEditors({
         <EditGameForm
           key={editing.game.id}
           game={editing.game}
+          folders={folders}
+          onFoldersChanged={onFoldersChanged}
+          onCancel={onCancel}
+          onSaved={onDone}
+        />
+      )}
+      {editing?.kind === 'organize' && (
+        <OrganizeGameForm
+          key={editing.game.id}
+          game={editing.game}
+          folders={folders}
+          onFoldersChanged={onFoldersChanged}
           onCancel={onCancel}
           onSaved={onDone}
         />

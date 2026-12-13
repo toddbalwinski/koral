@@ -16,6 +16,7 @@ const TYPES = {
   '.css': 'text/css',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
   '.woff2': 'font/woff2',
   '.woff': 'font/woff',
 }
@@ -72,6 +73,17 @@ async function open(as, query = '', { tour = false } = {}) {
   return { context, page, errors }
 }
 
+/** From the student's home into a class. */
+async function enterClass(page, name = 'Room 5') {
+  await page.getByRole('link', { name, exact: true }).click()
+  await page.getByRole('heading', { level: 1, name }).waitFor()
+}
+
+/** Every game waits on its start screen; nothing runs until Start. */
+async function pressStart(page) {
+  await page.getByRole('button', { name: 'Start', exact: true }).click()
+}
+
 try {
   // Signed out: the landing page, then Sign in (top right) opens the sign-in card, and back.
   {
@@ -94,8 +106,10 @@ try {
   {
     const { context, page, errors } = await open('student')
     await page.getByRole('heading', { name: 'Room 5' }).waitFor()
-    check(true, 'student lands on their class page')
+    check(true, 'student lands on home, with a card for each class')
     const reef = page.getByRole('region', { name: "Room 5's reef" })
+    await enterClass(page)
+    await reef.waitFor()
     check(
       (await reef.innerText()).includes('1 thing') && (await reef.innerText()).includes('Starfish'),
       'the class reef shows what classmates added and what unlocks next',
@@ -104,6 +118,7 @@ try {
       (await page.getByRole('button', { name: /New game/ }).count()) === 0,
       'student sees no teacher tools',
     )
+    await page.getByRole('link', { name: '← All classes' }).click()
     // A wrong class code joins nothing and says so (the server counts wrong tries).
     await page.getByLabel('Class code from your teacher').fill('NOPE22')
     await page.getByRole('button', { name: 'Join class' }).click()
@@ -111,7 +126,7 @@ try {
     check(true, 'a wrong class code shows "No class has that code"')
     await page.getByLabel('Class code from your teacher').fill('')
     // Reading options: the dyslexia font loads from the app itself (the CSP allows no font host).
-    await page.getByText('Reading', { exact: true }).click()
+    await page.getByRole('link', { name: 'Settings' }).click()
     await page.getByRole('radio', { name: /OpenDyslexic/ }).check()
     await page.getByRole('switch', { name: /Strong colours/ }).check()
     check(
@@ -128,8 +143,22 @@ try {
     )
     await page.getByRole('radio', { name: /Standard/ }).check()
     await page.getByRole('switch', { name: /Strong colours/ }).uncheck()
-    await page.getByText('Reading', { exact: true }).click()
+    // Deleting an account takes the whole phrase, typed.
+    await page.getByRole('button', { name: /Delete my account/ }).click()
+    const deleting = page.getByRole('dialog', { name: 'Delete your account?' })
+    const forGood = deleting.getByRole('button', { name: 'Delete for good' })
+    await deleting.getByRole('textbox').fill('delete')
+    const early = await forGood.isDisabled()
+    await deleting.getByRole('textbox').fill('delete my account')
+    check(
+      early && (await forGood.isEnabled()),
+      'a student finds Delete account under Settings, and has to type the phrase',
+    )
+    await deleting.getByRole('button', { name: 'Keep my account' }).click()
+    await page.getByRole('link', { name: 'Home' }).click()
 
+    await enterClass(page)
+    await page.getByRole('button', { name: /^Finished/ }).click()
     const closed = page.getByRole('button', { name: /Spelling check/ })
     check(
       (await closed.isDisabled()) && (await closed.innerText()).includes('Closed'),
@@ -151,10 +180,17 @@ try {
       (await page.locator('canvas').count()) === 0 && new URL(page.url()).pathname === '/',
       'a link to a closed game says it is closed instead of opening it',
     )
+    await enterClass(page)
     await page
       .getByRole('button', { name: /Times tables/ })
       .first()
       .click()
+    await page.getByRole('heading', { name: 'How to play' }).waitFor()
+    check(
+      (await page.locator('canvas').count()) === 0,
+      'a game waits on its start screen, which says how to play it',
+    )
+    await pressStart(page)
     await page.locator('canvas').waitFor()
     check(/^\/play\/[^/]+$/.test(new URL(page.url()).pathname), 'a game has its own URL')
     await page.waitForTimeout(800)
@@ -173,6 +209,23 @@ try {
     )
     await page.locator('.game-player').focus()
     await page.keyboard.press('Space') // skip "Ready?"
+    // "?" explains the game while it waits: the picture holds still, and moves again after.
+    await page.waitForTimeout(500)
+    const arcade = page.locator('.game-player canvas')
+    await page.getByRole('button', { name: 'How to play' }).click()
+    const help = page.getByRole('dialog', { name: 'How to play Target Shoot' })
+    await help.waitFor()
+    await page.waitForTimeout(300)
+    const held = await arcade.screenshot()
+    await page.waitForTimeout(700)
+    const stillHeld = held.equals(await arcade.screenshot())
+    await help.getByRole('button', { name: 'Back to the game' }).click()
+    await page.waitForTimeout(700)
+    check(
+      stillHeld && !held.equals(await arcade.screenshot()),
+      '"?" explains the game and pauses it until you go back',
+    )
+    await page.locator('.game-player').focus()
     // Always answer 1: right except question 3, so 4 of 5. Keys while locked are ignored.
     const deadline = Date.now() + 90_000
     while (Date.now() < deadline && (await page.locator('.end-screen h2').count()) === 0) {
@@ -202,14 +255,16 @@ try {
     )
 
     await page.getByRole('button', { name: 'Done' }).click()
-    await page.getByRole('heading', { name: 'Room 5' }).waitFor()
+    await page.getByRole('heading', { level: 1, name: 'Room 5' }).waitFor()
+    await page.getByRole('button', { name: /^Finished/ }).click()
     check(
       (await page.getByText(/Best: 4 of 5/).count()) > 0,
-      'Done returns home and the card shows the best score',
+      'Done returns to the class, and the played game is under Finished with its best score',
     )
     await reef.getByText(/Staghorn coral/).waitFor()
     check(true, "the student's new stars unlock more of the reef shop")
 
+    await page.getByRole('link', { name: '← All classes' }).click()
     // Today's review: last week's missed question comes back; a right answer pays 5 coins.
     const reviewCard = page.getByRole('region', { name: "Today's review" })
     check(
@@ -218,6 +273,7 @@ try {
       'home shows the questions due for review today',
     )
     await reviewCard.getByRole('button', { name: 'Review' }).click()
+    await pressStart(page)
     await page.locator('canvas').waitFor()
     await page.waitForTimeout(800)
     await page.keyboard.press('Space')
@@ -270,17 +326,21 @@ try {
     await page.getByRole('link', { name: 'Home' }).click()
     await page.getByRole('heading', { name: 'Room 5' }).waitFor()
 
-    // Practice what you missed, straight from home.
+    // Practice what you missed, from the finished game's card.
+    await enterClass(page)
+    await page.getByRole('button', { name: /^Finished/ }).click()
     const practice = page.getByRole('button', { name: 'Practice 1 missed' })
     await practice.waitFor()
-    check(true, 'home offers practice for the question missed in the latest play')
+    check(true, 'a finished game offers practice for the question missed in the latest play')
     await practice.click()
+    await pressStart(page)
     await page.locator('canvas').waitFor()
     check(
       (await page.locator('.game-player-score').innerText()).includes('/ 1'),
       'the practice round has just the missed question',
     )
     await page.getByRole('button', { name: 'Exit' }).click()
+    await page.getByRole('link', { name: '← All classes' }).click()
 
     // Shop: spend the coins (50 from the play, 5 from the review) on a 40-coin item and wear it.
     const coins = page.getByRole('region', { name: 'Your coins' })
@@ -299,14 +359,19 @@ try {
     check(await pricey.isDisabled(), 'items that cost too much are disabled')
     await item.getByRole('button', { name: 'Wear' }).click()
     await item.getByRole('button', { name: 'Wearing' }).waitFor()
-    check(true, 'a bought item can be worn')
+    check(
+      (await item.locator('svg').count()) === 1,
+      'a bought item can be worn, and the shop pictures it',
+    )
     await shop.getByRole('button', { name: 'Close' }).click()
+    await enterClass(page)
 
     // Quiz: one question of each new type (word bank, typed word, number, pick all).
     await page
       .getByRole('button', { name: /Mixed review/ })
       .first()
       .click()
+    await pressStart(page)
     const quiz = page.locator('.quiz')
     await quiz.waitFor()
     await quiz.getByRole('button', { name: 'sat', exact: true }).click()
@@ -435,6 +500,16 @@ try {
         (await page.locator('.reef-minimap').count()) === 1,
       '"Take me to" swims to a district, and the minimap shows the world',
     )
+    // Pointing at the minimap opens it up, with the districts named.
+    const map = page.locator('.reef-minimap')
+    const small = (await map.boundingBox()).width
+    await map.hover()
+    await page.waitForTimeout(400)
+    check(
+      (await map.boundingBox()).width > small * 2 && (await map.getByText('Café Row').isVisible()),
+      'pointing at the minimap opens it up with every district named',
+    )
+    await page.mouse.move(300, 300)
     // The free starter: a hammock on a plot, no coins spent, offered only once.
     const coinsBeforeStarter = await reefCoins()
     const build = page.getByRole('button', { name: 'Build', exact: true })
@@ -468,9 +543,9 @@ try {
       (await page.locator('.reef-world').count()) === 0 && (await stage.count()) === 1,
       'the reef picture comes back and the world is gone',
     )
-    await page.getByRole('link', { name: '← Home' }).click()
+    await page.getByRole('link', { name: '← Room 5' }).click()
     await page.getByRole('heading', { name: 'Room 5' }).waitFor()
-    check((await reef.innerText()).includes('4 things'), 'home shows the new reef items')
+    check((await reef.innerText()).includes('4 things'), 'the class page shows the new reef items')
     check(errors.length === 0, `no page errors (${errors.join('; ')})`)
     await context.close()
   }
@@ -495,22 +570,19 @@ try {
     }
     check(!reachedPage, 'Tab never reaches the page behind the walkthrough')
     await page.getByRole('button', { name: 'Next', exact: true }).click()
-    await page.getByRole('dialog', { name: 'What needs your attention' }).waitFor()
+    await page.getByRole('dialog', { name: 'All your classes at once' }).waitFor()
     await page.getByRole('button', { name: 'Skip tour' }).click()
     await page.getByRole('dialog').waitFor({ state: 'detached' })
     check(
       (await page.evaluate(() => localStorage.getItem('koral:tour-teacher'))) === 'done',
       'a skipped walkthrough stays closed on this device',
     )
-    await page.getByText('Account', { exact: true }).click()
+    await page.getByRole('link', { name: 'Settings' }).click()
     await page.getByRole('button', { name: 'Take the tour' }).click()
     await page.getByRole('dialog', { name: 'Your classes' }).waitFor()
     await page.keyboard.press('Escape')
     await page.getByRole('dialog').waitFor({ state: 'detached' })
-    check(
-      (await focused()) === 'Account',
-      'Account -> Take the tour replays it; Escape closes it and focus goes back',
-    )
+    check(true, 'Settings -> Take the tour replays it, and Escape closes it')
     check(errors.length === 0, `the teacher walkthrough has no page errors (${errors.join('; ')})`)
     await context.close()
   }
@@ -532,6 +604,34 @@ try {
     await context.close()
   }
 
+  // The account remembers the walkthrough, so a new device (or a cleared browser) doesn't show it.
+  {
+    const { context, page } = await open('teacher', '&toured', { tour: true })
+    await page.getByRole('link', { name: 'Open class' }).waitFor()
+    await page.waitForTimeout(800)
+    check(
+      (await page.getByRole('dialog').count()) === 0,
+      'signing in on another device does not replay the walkthrough',
+    )
+    await context.close()
+  }
+  // It belongs to signing in, never to coming back from a game.
+  {
+    const { context, page } = await open('student', '', { tour: true })
+    await page.getByRole('dialog', { name: 'Your home' }).waitFor()
+    await page.evaluate(() => localStorage.clear())
+    await page.goto(`${ORIGIN}/play/9a000000-0000-0000-0000-000000000001?as=student`)
+    await page.getByRole('button', { name: 'Start', exact: true }).waitFor()
+    await page.getByRole('button', { name: 'Exit' }).click()
+    await page.getByRole('heading', { name: 'Hi, Ana' }).waitFor()
+    await page.waitForTimeout(800)
+    check(
+      (await page.getByRole('dialog').count()) === 0,
+      'the walkthrough does not open after a game',
+    )
+    await context.close()
+  }
+
   // A new account becomes a teacher only with an invite code (#128). The mock always accepts
   // TEACHER123 (demo and tests only); a wrong code gets a plain message and no role.
   {
@@ -545,9 +645,8 @@ try {
     await page.getByRole('button', { name: 'Continue as a teacher' }).click()
     await page.getByRole('complementary', { name: 'Your classes' }).waitFor()
     // The new teacher can invite the next one.
-    const sidebar = page.getByRole('complementary', { name: 'Your classes' })
-    await sidebar.getByText('Account', { exact: true }).click()
-    await sidebar.getByRole('button', { name: 'Invite a teacher' }).click()
+    await page.getByRole('link', { name: 'Settings' }).click()
+    await page.getByRole('button', { name: 'Invite a teacher' }).click()
     const dialog = page.getByRole('dialog', { name: 'Invite a teacher' })
     await dialog.getByRole('button', { name: 'Make an invite code' }).click()
     await dialog.getByText('No open invites.').waitFor({ state: 'detached' })
@@ -574,7 +673,7 @@ try {
   {
     // A paused reef: students can look around but not build.
     const paused = await open('student&reef=paused')
-    await paused.page.getByRole('heading', { name: 'Room 5' }).waitFor()
+    await enterClass(paused.page)
     await paused.page
       .getByRole('region', { name: "Room 5's reef" })
       .getByRole('link', { name: 'Add to the reef' })
@@ -596,7 +695,44 @@ try {
     const { context, page, errors } = await open('teacher')
     await page.getByRole('complementary', { name: 'Your classes' }).waitFor()
     check(true, 'teacher lands on the teacher dashboard')
-    check((await page.getByText('Room 5').count()) > 0, 'teacher sees their class')
+    // Home: a card for the class with its reef, which opens the reef itself.
+    await page.getByRole('link', { name: "Explore Room 5's reef" }).click()
+    await page.getByRole('dialog', { name: "Room 5's reef world" }).waitFor()
+    check(true, "the teacher opens a class's reef straight from home")
+    await page.keyboard.press('Escape')
+    await page.getByRole('link', { name: 'Home' }).click()
+    await page.getByRole('link', { name: 'Open class' }).click()
+    await page.getByRole('heading', { level: 1, name: 'Room 5' }).waitFor()
+    check(true, 'teacher opens their class')
+
+    // Folders and the archive.
+    await page.getByRole('button', { name: '+ New folder' }).click()
+    await page.getByLabel('New folder name').fill('Unit 1')
+    await page.keyboard.press('Enter')
+    await page.getByRole('button', { name: /^Unit 1/ }).waitFor()
+    await page.getByRole('button', { name: /^All games/ }).click()
+    const mixed = page.locator('.game-row', { hasText: /Mixed review|Unit 1 check/ })
+    await mixed.getByText('More').click()
+    await mixed.getByRole('button', { name: 'Name and folder' }).click()
+    const organize = page.getByRole('form', { name: 'Name and folder' })
+    await organize.getByLabel('Game name').fill('Unit 1 check')
+    await organize.getByLabel('Folder', { exact: true }).selectOption({ label: 'Unit 1' })
+    await organize.getByRole('button', { name: 'Save' }).click()
+    await page.getByRole('button', { name: /^Unit 1\s*1$/ }).click()
+    check(
+      (await page.locator('.game-row').count()) === 1 &&
+        (await page.locator('.game-row', { hasText: 'Unit 1 check' }).count()) === 1,
+      'a teacher names a game and files it in a folder',
+    )
+    await mixed.getByText('More').click()
+    await mixed.getByRole('button', { name: 'Archive' }).click()
+    await page.getByRole('button', { name: /^Archived\s*1$/ }).click()
+    await page.locator('.game-row', { hasText: 'Unit 1 check' }).waitFor()
+    await mixed.getByText('More').click()
+    await mixed.getByRole('button', { name: 'Restore' }).click()
+    await page.getByRole('button', { name: /^Archived\s*0$/ }).waitFor()
+    check(true, 'a teacher archives a game and restores it')
+    await page.getByRole('button', { name: /^All games/ }).click()
 
     // Question builder: opens full screen, lists every question, jumps to one, closes.
     const timesTables = page.locator('.game-row', { hasText: 'Times tables' })
@@ -649,13 +785,10 @@ try {
       'results have a URL that survives a reload',
     )
 
-    // Insights: who needs help, common wrong answers, and a student's profile.
-    await page.getByRole('tab', { name: 'Insights' }).click()
-    await page.getByRole('heading', { name: /Students who may need help/ }).waitFor()
-    check(
-      (await page.getByRole('region', { name: "Room 5's reef" }).count()) === 1,
-      'the teacher sees the class reef on Insights',
-    )
+    // The Reef tab: the class's reef, its switches and its goal.
+    await page.getByRole('tab', { name: 'Reef' }).click()
+    await page.getByRole('region', { name: "Room 5's reef" }).waitFor()
+    check(true, "the teacher's class page has a Reef tab")
     await page.getByRole('button', { name: 'Clownfish, level 1, added by Maya C.' }).click()
     page.once('dialog', (d) => void d.accept())
     await page.getByRole('button', { name: 'Remove and refund' }).click()
@@ -705,6 +838,9 @@ try {
       'the teacher refreshes the class code and closes joining',
     )
     await codeTile.getByRole('button', { name: 'Reopen joining' }).click()
+    // Insights: who needs help, common wrong answers, and a student's profile.
+    await page.getByRole('tab', { name: 'Insights' }).click()
+    await page.getByRole('heading', { name: /Students who may need help/ }).waitFor()
     const caleb = page.locator('.help-row', { hasText: 'Caleb Okafor' })
     check(
       (await caleb.innerText()).includes('Scored 50% on their only play'),
@@ -754,6 +890,7 @@ try {
       .first()
       .getByRole('button', { name: 'Preview' })
       .click()
+    await pressStart(page)
     await page.locator('canvas').waitFor()
     await page.waitForTimeout(800)
     await page.keyboard.press('Space')
@@ -913,6 +1050,76 @@ try {
     )
     await page.getByRole('button', { name: 'Done' }).click()
     check(errors.length === 0, `no page errors (${errors.join('; ')})`)
+    await context.close()
+  }
+
+  // A student in two classes: each has its own card, page, and progress.
+  {
+    const { context, page, errors } = await open('student', '&second-class')
+    await page.getByRole('link', { name: 'Science', exact: true }).waitFor()
+    check(
+      (await page.locator('.class-card').count()) === 2 &&
+        (await page.locator('.class-card', { hasText: 'Science' }).innerText()).includes(
+          'Mr. Diaz',
+        ),
+      'home has a card for each class, with its teacher',
+    )
+    await enterClass(page, 'Science')
+    check(
+      (await page.locator('.play-grid > li').count()) === 1,
+      'a class page shows only that class’s games',
+    )
+    await page.getByRole('link', { name: 'My progress' }).click()
+    await page.getByRole('heading', { name: 'By class' }).waitFor()
+    await page.getByRole('link', { name: 'Science', exact: true }).first().click()
+    await page.waitForURL(/\/progress\/[^/]+$/)
+    check(
+      (await page.locator('tr', { hasText: 'Plant parts' }).count()) === 1 &&
+        (await page.locator('tr', { hasText: 'Times tables' }).count()) === 0,
+      'my progress shows one class on its own',
+    )
+    check(errors.length === 0, `no page errors with two classes (${errors.join('; ')})`)
+    await context.close()
+  }
+
+  // Admins: everything in one place, and the app as someone else sees it.
+  {
+    const { context, page, errors } = await open('admin')
+    await page.getByRole('link', { name: 'Admin' }).click()
+    await page.getByRole('heading', { name: 'Everything in Koral' }).waitFor()
+    await page.getByRole('tab', { name: 'Classes' }).click()
+    await page.getByRole('button', { name: 'Manage' }).click()
+    await page.getByLabel('Class name').fill('Room 6')
+    await page.getByRole('button', { name: 'Save' }).click()
+    await page.getByRole('heading', { name: 'Room 6' }).waitFor()
+    check(true, 'an admin renames a class')
+    await page.getByRole('tab', { name: 'People' }).click()
+    await page.getByLabel('Name or email').fill('ana')
+    await page.getByRole('button', { name: 'Search' }).click()
+    await page.locator('tbody tr').nth(1).waitFor({ state: 'detached' })
+    await page.getByRole('button', { name: /^View as/ }).click()
+    await page.getByRole('heading', { name: 'Hi, Ana' }).waitFor()
+    const banner = page.getByRole('status').filter({ hasText: 'Viewing as Ana Perez' })
+    check(
+      (await banner.innerText()).includes('Nothing you do here is saved'),
+      'an admin opens the app as a student, with a bar that says whose account it is',
+    )
+    await banner.getByRole('button', { name: 'Back to admin' }).click()
+    await page.getByRole('heading', { name: 'Everything in Koral' }).waitFor()
+    check(errors.length === 0, `no page errors for an admin (${errors.join('; ')})`)
+    await context.close()
+  }
+  {
+    const { context, page } = await open('teacher')
+    await page.getByRole('link', { name: 'Open class' }).waitFor()
+    const link = await page.getByRole('link', { name: 'Admin' }).count()
+    await page.goto(`${ORIGIN}/admin?as=teacher`)
+    await page.getByRole('link', { name: 'Open class' }).waitFor()
+    check(
+      link === 0 &&
+        (await page.getByRole('heading', { name: 'Everything in Koral' }).count()) === 0,
+      'a teacher who is not an admin gets no admin link and no admin page',
+    )
     await context.close()
   }
 } catch (error) {

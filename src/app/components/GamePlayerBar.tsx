@@ -3,7 +3,7 @@ import { isMuted, setMuted } from '@/games/sound'
 import { canReadAloud } from '@/lib/speech'
 import type { ScoreUpdate } from '@/lib/types'
 
-/** The game's top bar: title, score, points and streak, then Mute, Read aloud and Exit. */
+/** The game's top bar: title, score, points and streak, then How to play, Mute, Read aloud and Exit. */
 export function GamePlayerBar({
   title,
   preview,
@@ -14,6 +14,7 @@ export function GamePlayerBar({
   streak,
   readAloud,
   onToggleReadAloud,
+  onHelp,
   onClose,
 }: {
   title: string
@@ -26,6 +27,8 @@ export function GamePlayerBar({
   streak: number
   readAloud: boolean
   onToggleReadAloud: () => void
+  /** Opens how to play, or null when there's no game running to explain. */
+  onHelp: (() => void) | null
   onClose: () => void
 }) {
   const [muted, setMutedState] = useState(isMuted)
@@ -45,6 +48,17 @@ export function GamePlayerBar({
         )}
         {streak >= 2 && <span className="game-player-streak">{streak} in a row!</span>}
       </span>
+      {onHelp && (
+        <button
+          type="button"
+          className="button button--ghost-light game-player-help"
+          aria-label="How to play"
+          title="How to play"
+          onClick={onHelp}
+        >
+          ?
+        </button>
+      )}
       <button
         type="button"
         className="button button--ghost-light"
