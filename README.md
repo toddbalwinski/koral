@@ -1,14 +1,30 @@
 # Koral
 
-A game platform for upper-elementary and middle-school teachers (grades 3-7). Teachers build question sets (typed, or picked
-from a built-in labelled question bank), turn them into games, and assign them to a class. Students
-join with a class code and play. Answers are graded on the server, and teachers see results.
+Koral is a web app where teachers of grades 3 to 7 turn questions into games for their class. A teacher writes
+questions, picks them from a question bank aligned to the Virginia Standards of Learning, or drafts them from an
+uploaded worksheet, then puts them in one of ten games. Students join the class with a code and play in the browser.
+The server grades every answer, and the teacher sees each student's results. Capstone project for CS 4971 at the
+University of Virginia, Fall 2026.
 
-Stack: Vite, React 19, TypeScript, Phaser 4 (games, loaded on demand), Supabase (auth, Postgres, row level security).
+## Team
 
-## Getting started
+| Name           | Computing ID |
+| -------------- | ------------ |
+| Todd Balwinski | fyp8ay       |
+| Zachary Bernas | gjv6js       |
+| Srikar Nadella | nqk7sp       |
 
-Needs Node 22+ and a Supabase project with Google sign-in enabled.
+## Links
+
+- Hosted app: https://koral-theta.vercel.app/
+- Source code: https://github.com/uva-cs4971-f26/orange-09
+
+Koral runs in the browser, so there is no app to install.
+
+## Installation
+
+You only need this to run Koral on your own computer. It needs Node 22 or later and a Supabase project with Google
+sign-in turned on.
 
 ```sh
 npm install
@@ -16,65 +32,65 @@ cp .env.example .env.local   # fill in VITE_SUPABASE_URL and VITE_SUPABASE_ANON_
 npm run dev
 ```
 
-Apply every file in `supabase/migrations/` to your project, in filename order (SQL editor, or
-`npx supabase link` then `npx supabase db push`). Add `http://localhost:5173` to the project's
-redirect URLs for Google sign-in.
+Apply the files in `supabase/migrations/` to the Supabase project in filename order (`npx supabase link`, then
+`npx supabase db push`), and add `http://localhost:5173` to the project's redirect URLs.
 
-## Scripts
+To try Koral without a Supabase project, run `npm install` and then `npm run demo`. Demo mode opens
+`http://localhost:5199/?demo&as=teacher` with a sample class, and a bar at the bottom switches between the teacher
+and a student.
 
-| Command                | What it does                                                                                          |
-| ---------------------- | ----------------------------------------------------------------------------------------------------- |
-| `npm run dev`          | Dev server                                                                                            |
-| `npm run build`        | Typecheck and production build                                                                        |
-| `npm run typecheck`    | TypeScript only                                                                                       |
-| `npm run lint`         | ESLint                                                                                                |
-| `npm run format:check` | Prettier check (`npm run format` fixes)                                                               |
-| `npm test`             | Unit tests (Vitest), including question bank checks                                                   |
-| `npm run test:db`      | Apply every migration to an empty Postgres and run the database behavior tests (needs `DATABASE_URL`) |
-| `npm run bank:build`   | Regenerate question bank migrations from content                                                      |
-| `npm run e2e`          | Browser smoke test: the built app against an in-memory Supabase in headless Chrome                    |
-| `npm run perf`         | Frame rates per game in headless Chrome with 4x CPU throttling                                        |
+## Test accounts
 
-CI (GitHub Actions) runs one job, **CI checks**, on pull requests (not drafts) and on `main`: typecheck, lint,
-format, tests, build and a dependency audit; the database migrations and behavior tests (all migrations on a fresh
-Postgres, then the tests in `supabase/tests`: grading, points, timeouts, practice plays, the leaderboard, and who
-can read what) with the generated-types check; and the browser smoke test (`npm run e2e`). Docs-only PRs pass
-without running them. Actions minutes are shared by the class: run `npm run verify` before pushing.
+Sign in with any Google account. Each account chooses teacher or student once, the first time it signs in, so you
+need two Google accounts to try both.
 
-## Project layout
+- Student: choose Student, then join "Koral sample class" with the code `PUWE5X`. It has one game of each type.
+- Teacher: choose Teacher and enter one of these invite codes: `GRADER2A`, `GRADER3B`, `GRADER4C`, `GRADER5D`,
+  `GRADER6E`. Each code works for one account and expires on January 31, 2027. A new teacher has no classes yet, so
+  make one first.
 
-```
-src/app/         React UI: pages, components, hooks
-src/games/       Phaser games (one folder per template) and shared scene helpers
-src/lib/         Supabase access, shared types, pure logic (and its tests)
-supabase/        Migrations (schema, RLS, RPCs, seed data), tests, and the draft-questions edge function
-e2e/             Browser smoke test and its in-memory Supabase mock
-content/         Question bank content (see below)
-scripts/         Question bank build, database test runner, perf harness, screenshot helpers
-context/         Project notes: status, roadmap, backlog, and guidance for AI assistants
-```
+## Usage
 
-Layering rule: `src/games` and `src/lib` must not import from `src/app` (enforced by ESLint).
+As a teacher:
 
-## How it fits together
+1. Make a class on the home page. The class page shows the code students use to join.
+2. On the Games tab, choose "+ New game". Name the game, pick its questions, choose one of the ten games, and set a
+   due date or timer if you want one. Preview plays it the way a student would.
+3. Use a game's More menu to put it in a folder, pin it, label it, mark it done, archive it, or edit it.
+4. Follow the class on the Results, Students, Insights and Reef tabs. The Students tab downloads a gradebook as a CSV
+   file.
 
-- **Grading is server-side.** Students never receive answer keys. A play goes through the
-  `start_play` -> `submit_answer` -> `finish_play` functions; teacher previews grade locally.
-- **Games talk to React over an event bus.** A scene emits `answer`; React grades it and replies
-  `answer-result`. See `src/games/EventBus.ts` and `src/games/shared/QuestionScene.ts`.
-- **Question bank is data.** Labelled questions (grade, subject, topic) live in the `question_bank`
-  table, seeded from `content/question-bank`. Teachers copy them into their own editable sets.
+As a student:
 
-## Common changes
+1. Join a class with its code. The home page shows what to play next and any missed questions to review.
+2. Open a class to see its games under To do and Finished, and press Play. Answer by tapping, clicking, or pressing
+   keys 1 to 4.
+3. Stars from games earn coins. Spend them in the shop, add things to the class reef, and explore the reef world.
+4. My progress shows your scores in each class.
 
-- **New game template:** add an enum value in its own migration, then `templates.ts`, `startGame.ts`,
-  and a scene (copy the fish-catch scene as a starting point). More detail in `context/CLAUDE.md`.
-- **New or edited bank questions:** edit `content/question-bank/*.mjs` (add to the END of a topic so
-  ids stay stable), run `npm test`, then `npm run bank:build -- <timestamp>` and apply the generated migration.
-- **Schema change:** write a new migration (never edit an applied one) and regenerate `src/lib/database.types.ts` with `npm run types:gen`.
+## Sources
 
-## Workflow
+Code libraries and services: React, Vite, TypeScript, Phaser (the games), Supabase (sign-in, database and server
+functions), unpdf and PDF.js (reading worksheets), and Vercel (hosting). Tests use Vitest, Testing Library and
+Playwright. `package.json` lists every package.
 
-`main` is protected: nothing is pushed to it directly. Work on a branch, push it, and open a pull request
-(the template lists the checks). The CI checks must pass.
-See `context/` for current status and the feature backlog.
+Art and fonts: game sprites from Kenney (https://kenney.nl), released as CC0 and listed in
+`src/games/assets/kenney/CREDITS.md`. The fonts are Lexend, Instrument Sans and OpenDyslexic, from Fontsource. The
+team drew the rest of the art in code, and the browser makes the sound effects and music with the Web Audio API.
+
+Questions: the team wrote the question bank, following the Virginia Standards of Learning for grades 3 to 7. None
+are copied from released state tests.
+
+Generative AI:
+
+- Claude Code (Anthropic, Claude Opus models) helped write code, tests, database migrations, and documentation. Team members directed it and reviewed its changes in pull requests.
+- GitHub Copilot's coding agent made two commits.
+- The app's "From a worksheet" feature drafts questions with an AI model, and the teacher reviews them before saving.
+  It uses Google Gemini, Groq, OpenRouter, Cerebras and Anthropic Claude
+  (`supabase/functions/draft-questions/providers.ts`).
+
+## Honor pledge
+
+On our honor as students, we have neither given nor received unauthorized aid on this assignment.
+
+Todd Balwinski (fyp8ay), Zachary Bernas (gjv6js), Srikar Nadella (nqk7sp)
