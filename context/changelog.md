@@ -11,6 +11,8 @@ Newest first. Work from 2026-10-13 to 2026-12-13; branch names link entries to t
 - **The arrow keys did nothing in the reef world until it was clicked**: the keys only steer while the canvas has
   focus, and focus stayed on the "Explore the reef world" button behind it. The canvas takes focus when the world
   opens (not from a form field, since changing a setting restarts the world) and again when "Make your fish!" closes.
+- `behaviors.sql`: a classmate in the same class can't move another student's reef item (the old check used a
+  student outside the class, whom `move_reef_item` refuses for not being in it).
 - **A public privacy page** (`/privacy`, signed in or out; `PrivacyPage`): what Koral keeps, who sees it, AI and
   worksheets, how long, and deleting, in plain words from [privacy.md](privacy.md). Linked from the front page's
   footer and the sign-in card.
