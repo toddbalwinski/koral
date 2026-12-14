@@ -35,7 +35,7 @@ async function roundsFor(game: GameInstance, playable: PlayableGame, review: boo
   const questionSet = await adminGameQuestions(game.id)
   // The student's own time limit (they may have extra time).
   const rules = { ...game, time_limit_seconds: playable.timeLimitSeconds }
-  return (ids?: string[]) => previewRound(questionSet, rules, { practice: ids !== undefined })
+  return (ids?: string[]) => previewRound(questionSet, rules, ids)
 }
 
 let noticeId = 0
@@ -91,13 +91,16 @@ export function useGameLauncher(data: StudentGames, path: string) {
 
   const routeGameId = match('/play/:gameId', path)?.gameId ?? null
   const routeGame = (data.games.data ?? []).find((g) => g.id === routeGameId)
+  // Until the student's plays are in, a game with no tries left looks playable.
+  const playsLoaded = data.sessions.fresh
   useEffect(() => {
     // Syncing with the URL (an outside system): loading the game is async and sets state.
+    if (!routeGame || !playsLoaded || playing?.gameId === routeGame.id || opening !== null) return
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (routeGame && playing?.gameId !== routeGame.id && opening === null) void play(routeGame)
-    // play() reads state that changes as it runs; re-run only when the route or games change.
+    void play(routeGame)
+    // play() reads state that changes as it runs; re-run only when the route, games or plays change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [routeGame])
+  }, [routeGame, playsLoaded])
 
   function closeGame() {
     setPlaying(null)

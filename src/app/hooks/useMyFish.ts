@@ -11,12 +11,19 @@ import { viewingAs } from '@/lib/viewAs'
 export function useMyFish(classId: string, onError: (message: string) => void) {
   const session = useSession()
   const [avatarRev, setAvatarRev] = useState(0)
-  const avatar = useAsync(getMyAvatar, [avatarRev])
+  const saved = useAsync(getMyAvatar, [avatarRev])
   // Not reloaded when your own fish changes: it is filtered out below, and a new list would restart the world.
   const mates = useAsync(() => listClassAvatars(classId), [classId])
   const [editing, setEditing] = useState(false)
   const [savingFish, setSavingFish] = useState(false)
   const firstLook = useMemo(() => randomAvatar(), [])
+  // An admin viewing as a student can't save a fish, so they swim as one kept in this tab: the
+  // student's, the one they just tried, or a random one ("Make your fish!" can't be closed).
+  const [tried, setTried] = useState<Avatar | null>(null)
+  const avatar =
+    viewingAs() && saved.data !== undefined
+      ? { ...saved, data: tried ?? saved.data ?? firstLook }
+      : saved
   const myId = viewingAs()?.id ?? session?.user.id
   const classmates = useMemo(
     () => (mates.data ?? []).filter((m) => m.studentId !== myId),
@@ -24,6 +31,11 @@ export function useMyFish(classId: string, onError: (message: string) => void) {
   )
 
   function saveFish(a: Avatar) {
+    if (viewingAs()) {
+      setTried(a)
+      setEditing(false)
+      return
+    }
     setSavingFish(true)
     saveMyAvatar(a)
       .then(() => {

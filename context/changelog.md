@@ -12,6 +12,10 @@ Newest first. Work from 2026-10-13 to 2026-12-13; branch names link entries to t
   nothing is saved. Migration `20261214000000_admin_play` (`admin_game_questions()`, admins only).
 - **Why a game won't open** (closed, no tries left, not open yet, or it failed to load) is a quiet popup in the bottom
   right instead of red text on the page. It closes itself after 10 seconds, or with OK.
+- Viewing as a student who has no fish yet no longer gets stuck on "Make your fish!", which couldn't be saved: the
+  admin swims as a fish kept in the tab.
+- **A link or refresh opened a game with no tries left** (the server then refused the play): the check ran before the
+  student's plays had loaded. It waits for them now (`useAsync`'s `fresh`).
 - The "Viewing as" bar no longer covers a game's or the reef world's own buttons at the top.
 
 ## Final fixes - `final-fixes`
