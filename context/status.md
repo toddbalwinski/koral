@@ -67,7 +67,7 @@ stays a normal teacher or student.
 - Find any class or person; rename or regrade a class, give it to another teacher, add or remove students, delete it;
   rename, change the role of, or delete a person.
 - **View as** any teacher or student: the real app, as they see it, with a bar saying whose account it is. A
-  student's account can only be looked at; changes made as a teacher are real.
+  student's games can be played, but nothing done in their account is saved; changes made as a teacher are real.
 
 ## Students can
 

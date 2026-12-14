@@ -1,7 +1,6 @@
 import { LazyGamePlayer } from '@/app/components/LazyGamePlayer'
 import type { OpenGame } from '@/app/hooks/useGameLauncher'
 import type { StudentGames } from '@/app/hooks/useStudentGames'
-import { studentRound } from '@/lib/play'
 
 /** The open game, played over the home page; a finished play reloads plays and coins. */
 export function OpenGamePlayer({
@@ -29,7 +28,7 @@ export function OpenGamePlayer({
       cosmetics={playing.cosmetics}
       readAloudSupport={playing.game.readAloud}
       showCoins={playing.showCoins}
-      newRound={(onlyIds) => studentRound(playing.gameId, onlyIds, { review: playing.review })}
+      newRound={playing.newRound}
       practiceIds={playing.practiceIds}
       playAgainLock={data.lockOfId(playing.gameId)}
       onSaved={() => {

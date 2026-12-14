@@ -37,11 +37,9 @@
   exercised there with real accounts: renaming/flagging, deleting a student's data, and a failed draft being
   given back.
 
-- `20261213000000_folders_archive_tours` and `20261213000001_admin` (`final-fixes`) are applied on merge; apply them
-  **before** the new site goes live, since the app reads the new columns. The second one sets the PostgREST pre-request
-  hook on the `authenticator` role, which View as depends on. Checked with a local PostgREST (admin as teacher and as
-  student, non-admins refused), not yet on the hosted project. The app asks `who_am_i()` first, so without the hook
-  View as says it isn't set up instead of showing the admin's own data. To check: open Admin, View as a student.
+- `20261213000000_folders_archive_tours` and `20261213000001_admin` (`final-fixes`) are applied (2026-12-13), and View
+  as a student works on the hosted project. `20261214000000_admin_play` (`view-as-play-and-camera`) is applied on merge;
+  until it is, opening a game while viewing as a student says it couldn't open.
 - View as covers the database only. Worksheet drafting (an edge function) and picture uploads (storage) still run as
   the admin, so drafting while viewing a teacher uses the admin's own allowance.
 

@@ -1,5 +1,6 @@
 import { Input } from 'phaser'
 import type { Scene } from 'phaser'
+import { autoSwimTo } from '@/games/reef-world/swim'
 import type { Intent } from '@/games/reef-world/swim'
 
 /** Touch drag: a full push is this many screen pixels from where the finger went down. */
@@ -8,8 +9,6 @@ const DEAD_ZONE = 12
 /** A press shorter than this, that barely moved, is a tap (swim to that spot). */
 const TAP_MS = 250
 const TAP_MOVE = 12
-/** Stop swimming to a tapped spot when this close. */
-const ARRIVE = 40
 
 export type WorldInput = {
   /** What the player wants right now. `from` is the fish's position (for tap-to-swim and mouse-hold). */
@@ -92,13 +91,6 @@ export function createInput(
   scene.input.on('pointerup', up)
   scene.input.on('pointerupoutside', up)
 
-  const toward = (from: { x: number; y: number }, to: { x: number; y: number }) => {
-    const dx = to.x - from.x
-    const dy = to.y - from.y
-    const len = Math.hypot(dx, dy)
-    return { len, dx: len ? dx / len : 0, dy: len ? dy / len : 0 }
-  }
-
   return {
     read(from) {
       let dx = 0
@@ -113,12 +105,11 @@ export function createInput(
       if (dx === 0 && dy === 0) {
         if (touchDrag) ({ dx, dy } = touchDrag)
         else if (holdPoint) {
-          const d = toward(from, holdPoint)
-          if (d.len > ARRIVE) ({ dx, dy } = d)
+          // Slows down as it arrives, so the fish doesn't swim past the spot and turn back.
+          ;({ dx, dy } = autoSwimTo(from, holdPoint))
         } else if (target) {
-          const d = toward(from, target)
-          if (d.len > ARRIVE) ({ dx, dy } = d)
-          else target = null
+          ;({ dx, dy } = autoSwimTo(from, target))
+          if (dx === 0 && dy === 0) target = null
         }
       } else {
         target = null // a key press cancels a tapped destination

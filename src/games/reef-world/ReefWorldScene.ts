@@ -11,7 +11,7 @@ import { DEFAULT_AVATAR } from '@/lib/avatars'
 import { createFrameGuard } from '@/games/reef-world/frameGuard'
 import { createInput } from '@/games/reef-world/input'
 import type { WorldInput } from '@/games/reef-world/input'
-import { autoSwimTo, cameraTarget, startFish, stepFish } from '@/games/reef-world/swim'
+import { autoSwimTo, startFish, stepFish } from '@/games/reef-world/swim'
 import { tourRoute } from '@/games/reef-world/tour'
 import type { TourStop } from '@/games/reef-world/tour'
 import type { FishState } from '@/games/reef-world/swim'
@@ -36,7 +36,6 @@ export class ReefWorldScene extends Scene {
   private fish!: FishState
   private fishSprite!: GameObjects.Image
   private input_!: WorldInput
-  private fitZoom = 1
   private bubbles: GameObjects.Image[] = []
   private ambient!: AmbientField
   private placed!: PlacedLayer
@@ -61,8 +60,8 @@ export class ReefWorldScene extends Scene {
     const cam = this.cameras.main
     cam.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT)
     const fit = () => {
-      this.fitZoom = Math.max(this.scale.width / VIEW_WIDTH, this.scale.height / WORLD_HEIGHT)
-      cam.setZoom(this.fitZoom * FOLLOW_ZOOM)
+      const fitZoom = Math.max(this.scale.width / VIEW_WIDTH, this.scale.height / WORLD_HEIGHT)
+      cam.setZoom(fitZoom * FOLLOW_ZOOM)
     }
     fit()
     this.scale.on('resize', fit)
@@ -120,8 +119,7 @@ export class ReefWorldScene extends Scene {
       this.layers.simplify()
       this.ambient.setBudget(ambientBudget(true, calm))
     })
-    const t = cameraTarget(this.fish)
-    cam.centerOn(t.x, t.y)
+    cam.centerOn(this.fish.x, this.fish.y)
     // game.destroy() ends a scene with 'destroy', not 'shutdown'; clean up on whichever comes first.
     let cleaned = false
     const cleanup = () => {
@@ -225,15 +223,10 @@ export class ReefWorldScene extends Scene {
       this.trail()
       this.nextBubbleAt = time + 45
     }
-    // The camera eases toward where the fish is heading. No shake.
+    // The camera stays on the fish, whose own movement is already eased. The zoom never follows its
+    // speed, and the camera never looks ahead: both made the view swell and sway at every stop.
     const cam = this.cameras.main
-    const t = cameraTarget(this.fish)
-    const ease = 1 - Math.exp(-delta / 180)
-    cam.setZoom(cam.zoom + (this.fitZoom * FOLLOW_ZOOM * t.zoom - cam.zoom) * ease)
-    cam.centerOn(
-      cam.midPoint.x + (t.x - cam.midPoint.x) * ease,
-      cam.midPoint.y + (t.y - cam.midPoint.y) * ease,
-    )
+    cam.centerOn(this.fish.x, this.fish.y)
     this.layers.update(cam.scrollX, cam.scrollY, time)
     const view = {
       x: cam.worldView.x,

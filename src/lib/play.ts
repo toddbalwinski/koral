@@ -97,10 +97,11 @@ export function studentRound(
  * A teacher preview: graded in the browser from the teacher's own content, and
  * nothing is saved. Mirrors the server's submit_answer and finish_play: reveal_answers,
  * one grade per question per round, points (speed bonus, and Reef Runner's streak
- * bonus), and Reef Runner lives and rounds.
+ * bonus), and Reef Runner lives and rounds. With `onlyIds` it is a practice round of just
+ * those questions. An admin viewing as a student plays this way too.
  */
 export function previewRound(
-  questionSet: QuestionSet,
+  fullSet: QuestionSet,
   game: Pick<
     GameInstance,
     | 'template'
@@ -111,8 +112,12 @@ export function previewRound(
     | 'endless'
     | 'endless_star_rounds'
   >,
-  { practice = false }: { practice?: boolean } = {},
+  onlyIds?: string[],
 ): PlayRound {
+  const practice = onlyIds !== undefined
+  const questionSet = onlyIds
+    ? { ...fullSet, questions: fullSet.questions.filter((q) => onlyIds.includes(q.id)) }
+    : fullSet
   const reefRunner = game.template === 'reef-runner'
   // In answer order, like play_answers ordered by answered_at.
   const graded: {

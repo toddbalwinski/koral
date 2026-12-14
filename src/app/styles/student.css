@@ -320,3 +320,59 @@
   font-weight: 600;
   color: var(--muted);
 }
+
+/* Why something didn't happen (a closed game): quiet, in the corner, gone after a few seconds. */
+.notice-toast {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(400px, calc(100vw - 32px));
+  padding: 14px 14px 14px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 10px 30px rgb(6 44 85 / 0.18); /* taste-skill-ignore: the toast floats over the page */
+  animation: notice-in 180ms ease-out;
+}
+
+.notice-toast-text {
+  display: grid;
+  gap: 2px;
+}
+
+.notice-toast-text p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.notice-toast .button {
+  flex: none;
+}
+
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notice-toast {
+    animation: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .notice-toast {
+    right: 16px;
+    bottom: 16px;
+  }
+}

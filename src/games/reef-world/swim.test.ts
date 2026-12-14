@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { WORLD_HEIGHT, WORLD_WIDTH } from '@/lib/reefWorld'
-import { MAX_SPEED, cameraTarget, startFish, stepFish } from '@/games/reef-world/swim'
+import { MAX_SPEED, autoSwimTo, startFish, stepFish } from '@/games/reef-world/swim'
 import type { FishState, Intent } from '@/games/reef-world/swim'
 
 const none: Intent = { dx: 0, dy: 0, dash: false }
@@ -55,14 +55,18 @@ describe('stepFish', () => {
   })
 })
 
-describe('cameraTarget', () => {
-  it('looks ahead of the fish and zooms out with speed, within 0.8 to 1', () => {
-    const still = cameraTarget(startFish(3000, 1500))
-    expect(still).toEqual({ x: 3000, y: 1500, zoom: 1 })
-    const fast = run(startFish(3000, 1500), { dx: 1, dy: 0, dash: true }, 600)
-    const t = cameraTarget(fast)
-    expect(t.x).toBeGreaterThan(fast.x)
-    expect(t.zoom).toBeGreaterThanOrEqual(0.8)
-    expect(t.zoom).toBeLessThan(1)
+describe('autoSwimTo', () => {
+  it('settles on a spot without swimming past it and turning back', () => {
+    const to = { x: 3600, y: 1500 }
+    let f = startFish(3000, 1500)
+    let turns = 0
+    for (let t = 0; t < 6000; t += 16) {
+      const next = stepFish(f, autoSwimTo(f, to), 16)
+      if (next.facing !== f.facing) turns++
+      f = next
+    }
+    expect(turns).toBe(0)
+    expect(Math.abs(f.x - to.x)).toBeLessThan(25)
+    expect(speed(f)).toBeLessThan(1)
   })
 })

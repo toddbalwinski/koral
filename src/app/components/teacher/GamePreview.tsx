@@ -24,18 +24,7 @@ export function GamePreview({ preview, onClose }: { preview: Preview; onClose: (
       timeLimitSeconds={preview.game.time_limit_seconds}
       lives={preview.game.lives}
       endless={preview.game.endless}
-      newRound={(onlyIds) =>
-        previewRound(
-          onlyIds
-            ? {
-                ...preview.questionSet,
-                questions: preview.questionSet.questions.filter((q) => onlyIds.includes(q.id)),
-              }
-            : preview.questionSet,
-          preview.game,
-          { practice: onlyIds !== undefined },
-        )
-      }
+      newRound={(onlyIds) => previewRound(preview.questionSet, preview.game, onlyIds)}
       onClose={onClose}
     />
   )

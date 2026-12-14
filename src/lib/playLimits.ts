@@ -19,6 +19,14 @@ export function playLock(game: PlayLimits, finishedPlays: number, now = new Date
   return null
 }
 
+/** A lock from `playLock`, as a sentence for the student. */
+export function lockMessage(lock: string): string {
+  if (lock === 'Put away') return 'Your teacher has put this game away.'
+  if (lock === 'Closed') return "It's closed. Ask your teacher if you still need to play it."
+  if (lock === 'No tries left') return "You've used all your tries. Nice work!"
+  return `It ${lock.charAt(0).toLowerCase()}${lock.slice(1)}.`
+}
+
 /** "2026-10-30" from <input type="date"> → the start of that day, local time, or null if empty. */
 export function opensAtFromDateInput(value: string): string | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)

@@ -4,6 +4,7 @@ import {
   draftFromLimits,
   limitsFromDraft,
   limitsProblem,
+  lockMessage,
   opensAtFromDateInput,
   playLock,
 } from './playLimits'
@@ -26,6 +27,15 @@ describe('playLock', () => {
   it('counts tries', () => {
     expect(playLock({ ...open, max_attempts: 2 }, 1, now)).toBeNull()
     expect(playLock({ ...open, max_attempts: 2 }, 2, now)).toBe('No tries left')
+  })
+})
+
+describe('lockMessage', () => {
+  it('says why in a sentence for every lock', () => {
+    expect(lockMessage('Closed')).toMatch(/^It's closed/)
+    expect(lockMessage('Opens Oct 30')).toBe('It opens Oct 30.')
+    expect(lockMessage('No tries left')).toMatch(/all your tries/)
+    expect(lockMessage('Put away')).toMatch(/put this game away/)
   })
 })
 

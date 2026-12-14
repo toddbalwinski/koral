@@ -1450,6 +1450,7 @@ export type Database = {
       }
       admin_delete_class: { Args: { target_class: string }; Returns: undefined }
       admin_delete_person: { Args: { person: string }; Returns: undefined }
+      admin_game_questions: { Args: { target_game: string }; Returns: Json }
       admin_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_people: {
         Args: { only_role?: string; page?: number; search?: string }

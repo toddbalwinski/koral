@@ -14,17 +14,25 @@ export const supabase = createClient<Database>(env.supabaseUrl, env.supabaseAnon
   global: { fetch: viewAsFetch(viewingAs()) },
 })
 
-/** Who the server says is calling when a request carries the "view as" header for this person. */
-export async function whoAmIAs(person: ViewAs): Promise<unknown> {
+/**
+ * Calls a function as someone else (an admin viewing their account), or as yourself with `null`,
+ * whoever this tab is viewing. Everything else goes through `supabase`.
+ */
+export async function rpcAs(
+  person: ViewAs | null,
+  name: keyof Database['public']['Functions'],
+  args: Record<string, unknown> = {},
+): Promise<unknown> {
   const { data } = await supabase.auth.getSession()
-  const response = await viewAsFetch(person)(`${env.supabaseUrl}/rest/v1/rpc/who_am_i`, {
+  const response = await viewAsFetch(person)(`${env.supabaseUrl}/rest/v1/rpc/${name}`, {
     method: 'POST',
     headers: {
       apikey: env.supabaseAnonKey,
       Authorization: `Bearer ${data.session?.access_token ?? ''}`,
       'Content-Type': 'application/json',
     },
-    body: '{}',
+    body: JSON.stringify(args),
   })
-  return response.ok ? response.json() : null
+  if (!response.ok) throw new Error(`${name} failed (${response.status}).`)
+  return response.json()
 }
