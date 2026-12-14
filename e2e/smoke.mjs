@@ -479,10 +479,13 @@ try {
     // Saving a fish restarts the world; let the new canvas settle before measuring.
     await page.locator('.reef-world canvas').waitFor()
     await page.waitForTimeout(1000)
-    // Swim: focus the canvas, hold D; the picture changes as the camera follows the fish.
+    // Swim: the canvas has the keys without a click; hold D and the camera follows the fish.
     const canvas = page.locator('.reef-world canvas')
+    check(
+      await canvas.evaluate((el) => el === document.activeElement),
+      'the reef world takes the keys as soon as it opens',
+    )
     const seaBefore = await canvas.screenshot()
-    await canvas.focus()
     await page.keyboard.down('d')
     await page.waitForTimeout(1200)
     await page.keyboard.up('d')
@@ -535,6 +538,14 @@ try {
           1,
       'a student buys a building onto a plot, is charged, and finds it in the list',
     )
+    // Decor: move the treasure chest by tapping the open sea (a world point, sent as integers).
+    await page.getByRole('button', { name: /^Treasure chest, level 1, added by you/ }).click()
+    await page.getByRole('button', { name: 'Move it' }).click()
+    await page.getByText('Tap the sea where the treasure chest should go.').waitFor()
+    const sea = await canvas.boundingBox()
+    await canvas.click({ position: { x: sea.width * 0.35, y: sea.height * 0.35 } })
+    await page.getByText('Moved!').waitFor()
+    check(true, 'a student moves their decor in the reef world by tapping the sea')
     await page.getByRole('button', { name: 'Back to the reef picture' }).click()
     check(
       (await page.locator('.reef-world').count()) === 0 && (await stage.count()) === 1,

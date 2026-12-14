@@ -810,6 +810,12 @@ function reply(data: unknown) {
   return { then: done.then.bind(done), single: () => first, maybeSingle: () => first }
 }
 
+/** Postgres refuses a fraction for an integer argument (e.g. a reef spot's at_x/at_y). */
+function notInteger(...values: unknown[]) {
+  const bad = values.find((v) => v != null && !Number.isInteger(v))
+  return bad === undefined ? null : fail(`invalid input syntax for type integer: "${String(bad)}"`)
+}
+
 function fail(message: string) {
   const done = Promise.resolve({ data: null, error: { message } })
   return { then: done.then.bind(done), single: () => done, maybeSingle: () => done }
@@ -1491,6 +1497,8 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
         })),
     ),
   buy_reef_item: ({ target_class, item_id, at_x, at_y, on_plot }) => {
+    const fraction = notInteger(at_x, at_y)
+    if (fraction) return fraction
     const item = reefCatalogItem(String(item_id))
     const klass = db.classes.find((c) => c.id === target_class)
     if (!item || !klass) return fail('No such item.')
@@ -1572,6 +1580,8 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
     return reply(coins)
   },
   move_reef_item: ({ reef_item, at_x, at_y, on_plot }) => {
+    const fraction = notInteger(at_x, at_y)
+    if (fraction) return fraction
     const row = db.reef_items.find((r) => r.id === reef_item && r.owner_id === me)
     if (!row) return fail('Only the student who added it can move it.')
     const klass = db.classes.find((c) => c.id === row.class_id)

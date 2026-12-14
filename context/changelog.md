@@ -2,6 +2,16 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-13; branch names link entries to their PRs.
 
+## Reef world: placing by tapping, and the keys at once - `release-cleanup`
+
+- **Placing or moving decor by tapping the sea in the reef world failed** with "invalid input syntax for type
+  integer": the world sent the tap's exact point (e.g. 412.73), and `buy_reef_item` / `move_reef_item` take whole
+  numbers. The reef picture and "Pick a spot for me" already rounded. `spot-selected` now sends integers, the e2e mock
+  refuses fractions like Postgres, and the smoke test moves a treasure chest in the world.
+- **The arrow keys did nothing in the reef world until it was clicked**: the keys only steer while the canvas has
+  focus, and focus stayed on the "Explore the reef world" button behind it. The canvas takes focus when the world
+  opens (not from a form field, since changing a setting restarts the world) and again when "Make your fish!" closes.
+
 ## Steady reef camera, and playing while viewing as a student - `view-as-play-and-camera`
 
 - **The view pulsed while swimming in the reef world**: the camera zoomed out with the fish's speed (9% swimming, 17%

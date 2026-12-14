@@ -17,8 +17,8 @@ export type WorldInput = {
 }
 
 /**
- * Keyboard (WASD or arrows, Space to dash) only while the canvas has focus, so the arrow keys and
- * Space still scroll and press buttons everywhere else on the page. A finger drag is a joystick; a
+ * Keyboard (WASD or arrows, Space to dash) only while the canvas has focus (it takes focus when the
+ * world opens), so the arrow keys and Space still scroll and press buttons everywhere else on the page. A finger drag is a joystick; a
  * tap or a held mouse button swims toward that spot.
  */
 export function createInput(
@@ -44,6 +44,11 @@ export function createInput(
   }
   canvas.addEventListener('focus', onFocus)
   canvas.addEventListener('blur', onBlur)
+  // The keys steer at once when the world opens, without a click first. Not while a form field
+  // has focus: changing a setting there (the water, name tags) restarts the world.
+  if (!document.activeElement?.matches('input, select, textarea')) {
+    canvas.focus({ preventScroll: true })
+  }
 
   let target: { x: number; y: number } | null = null
   let downAt: { x: number; y: number; t: number } | null = null

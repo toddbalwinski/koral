@@ -98,6 +98,14 @@ export function ReefWorldStage({
   useEffect(() => onGameEvent('plot-selected', onPlot), [onPlot])
   useEffect(() => onGameEvent('spot-selected', onSpot), [onSpot])
   useEffect(() => onGameEvent('fish-moved', setYou), [])
+  // Closing a dialog over the world (making your fish) gives the keys back to the world.
+  const hadModal = useRef(false)
+  useEffect(() => {
+    if (hadModal.current && !modal) {
+      root.current?.querySelector('canvas')?.focus({ preventScroll: true })
+    }
+    hadModal.current = Boolean(modal)
+  }, [modal])
   useEffect(() => onGameEvent('tour-stop', ({ name }) => setAnnounce(`Now visiting ${name}.`)), [])
   useEffect(
     () =>
