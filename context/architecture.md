@@ -24,7 +24,7 @@ src/app/                 React UI
                          QuestionBankPicker, ResultsView, StudentsPanel, GameSettingsFields,
                          InsightsPanel, StudentProfile, ColumnChart. ClassDetail's parts: JoinCodeTile
                          (useJoinCode), ClassStatTiles, ClassSettings (useOptimisticToggle), ClassTabBar,
-                         ClassTabContent; GamesPanel's: GameShelfBar (folders, archive, sort), GameRow, GameEditors, GamePreview,
+                         ClassTabContent; GamesPanel's: GameRow, GameEditors, GamePreview,
                          OrganizeGameForm, FolderField; ReefThumb (a class's reef on its home card); StudentProfile's:
                          ProfileTiles, ProfileGames, ProfileSections (useStudentProfile)
   components/student/    the student home's sections: HomeGreeting, PlayNextCard, ReviewCard, ClassCards
@@ -33,7 +33,8 @@ src/app/                 React UI
   components/            GamePlayer (overlay; GameStart, HowToPlay (pauses the game), GamePlayerBar, GameStage (PhaserGame or QuizStage), EndScreen card after a game; round state in useAnswerTally, useRoundFinish, useReadAloud), QuizStage
                          (the Quiz game, React only; its parts in components/quiz/, round state in useQuizRound,
                          rules in lib/quizAnswer.ts), ShopDialog, PhaserGame (mounts Phaser), LazyGamePlayer,
-                         GameCover (cover art per template + Avatar), LeaderboardDialog, AppHeader, StatusScreen
+                         GameCover (cover art per template + Avatar), GameShelfBar (a game list's chips, sort and
+                         folders; teacher and student), LeaderboardDialog, AppHeader, StatusScreen
                          ClassReef (the class reef panel; its parts in components/classReef/, state in
                          useReefSettings and useFullscreen)
                          Tour + tourSteps (first-visit walkthrough; targets are data-tour attributes)
@@ -60,7 +61,8 @@ src/lib/                 Supabase access, types, and pure logic (each with tests
   questionSet.ts questionSetDraft.ts   validation (per question type), playsInArcade/templateFits, editor state
   grading.ts             grading per question type (gradeAnswer, numbers, typed words); mirrored by submit_answer
   classSummary.ts        the one-line finding on a teacher's class page
-  gameShelf.ts folders.ts   folders, archive and sorting (teacher), To do and Finished (student)
+  gameShelf.ts folders.ts   folders, archive, pins, labels and sorting (teacher), To do and Finished (student)
+  studentMarks.ts           a student's own folders, pins and archive
   classReport.ts         a student's progress in one class
   gameFacts.ts           the start screen's facts about a game
   viewAs.ts adminApi.ts  an admin viewing as someone (the request header), and the admin page's calls
@@ -99,6 +101,7 @@ scripts/                 build-question-bank.mjs, test-db.sh, perf/ (frame-rate 
 | Table                                    | Purpose                                                                                                                                                                                                                                                                 |
 | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `game_folders`                           | A class's folders of games (`name`, unique per class); `game_instances.folder_id` points here, `archived_at` puts a game away                                                                                                                                           |
+| `student_folders`, `student_game_marks`  | A student's own folders, pins and archive (only they read them; cascade from `class_members`); teachers' marks are `game_instances.pinned`, `label`, `done_at`                                                                                                          |
 | `admins`, `admin_log`                    | Who is an admin (by email), and what they did; no API access                                                                                                                                                                                                            |
 | `profiles`                               | One row per user; `role` (teacher/student) is set once; `tours_seen`                                                                                                                                                                                                    |
 | `teacher_invites`                        | Invite codes for new teachers: `code`, `created_by`, `expires_at`, `used_by`, `used_at`; a teacher reads only their own                                                                                                                                                 |
@@ -244,6 +247,7 @@ Helper predicates for RLS: `is_teacher()`, `teaches_class()`, `in_class()`, `is_
 | `20261207000002_puffer_launch_template`             | `puffer-launch` game template enum value (`if not exists`: already on the hosted project)                                  |
 | `20261210000000_teacher_invites`                    | `teacher_invites`, `invite_attempts`, `create_teacher_invite()`; `set_my_role` needs an invite code for `teacher` (#128)   |
 | `20261210000001_ai_drafts`                          | `teacher_questions.source` (`teacher` / `ai`), `ai_calls` (AI provider call log, service role only; purged after 180 days) |
+| `20261215000001_game_marks`                         | `game_instances.pinned`/`label`/`done_at`; `student_folders`, `student_game_marks`                                         |
 | `20261207000001_finish_within_tries`                | Trigger re-checks `max_attempts` as a play finishes, under a per-student, per-game lock                                    |
 | `20261207000000_play_limits`                        | `opens_at`, `closes_at`, `max_attempts` on games; `start_play` refuses plays outside them (practice exempt)                |
 | `20261206000006_question_bank_update`               | Bank content: 1,049 questions, grades 6-7 and Virginia SOL topics                                                          |

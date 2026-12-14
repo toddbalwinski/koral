@@ -15,7 +15,9 @@ project is tracked in [known-issues.md](known-issues.md) (Unverified). For how i
   Nov 3"), then the class code, students, plays, and class average. Games are rows with cover art, due date, who has
   played, the average, Preview, Results, and a More menu.
 - Keep games in **folders**, give each its own name, **archive** the finished ones and sort the list (newest, name, due
-  date and so on). Students see the folders; archived games disappear for them and keep their results.
+  date and so on). Students see the folders; archived games disappear for them and keep their results. **Pin** a game
+  to the top, give it a **label** (Quiz, Test, Review, Homework, Practice) and **mark it done** (it moves to students'
+  Finished and still plays). Students have their own folders, pins and archive for their class's games.
 - Use a class's tabs: Games, Students, Insights, **Reef** (the picture, the world, the class goal and the reef's
   switches) and **Settings** (name, grade, leaderboard, coins and shop, reef).
 - Change their name, reading options and sound under **Settings**, and delete their account there (a typed phrase).

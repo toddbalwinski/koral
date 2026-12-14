@@ -4,7 +4,8 @@ import type { GameEditing } from '@/app/components/teacher/GameEditors'
 import { GamePreview } from '@/app/components/teacher/GamePreview'
 import type { Preview } from '@/app/components/teacher/GamePreview'
 import { GameRow } from '@/app/components/teacher/GameRow'
-import { GameShelfBar } from '@/app/components/teacher/GameShelfBar'
+import { GameShelfBar } from '@/app/components/GameShelfBar'
+import type { ShelfChip } from '@/app/components/GameShelfBar'
 import { ResultsView } from '@/app/components/teacher/ResultsView'
 import { useGameSort } from '@/app/hooks/useGameSort'
 import { useMenuDismiss } from '@/app/hooks/useMenuDismiss'
@@ -13,7 +14,7 @@ import { isForStudent } from '@/lib/assignments'
 import type { ClassStudent } from '@/lib/classes'
 import { errorMessage } from '@/lib/errors'
 import type { GameFolder } from '@/lib/folders'
-import { archiveGame, deleteGame } from '@/lib/games'
+import { archiveGame, deleteGame, markGame } from '@/lib/games'
 import type { ClassGame, FinishedPlay } from '@/lib/games'
 import { gamesInView, groupByFolder, sortGames } from '@/lib/gameShelf'
 import type { ShelfView } from '@/lib/gameShelf'
@@ -57,6 +58,21 @@ export function GamesPanel({
   const groups = view === 'all' ? groupByFolder(shown, folders) : [{ folder: null, games: shown }]
   const headed = view === 'all' && groups.some((g) => g.folder)
 
+  const chips: ShelfChip[] = (
+    [
+      ['all', 'All games'],
+      ...folders.map((f) => [{ folder: f.id }, f.name] as const),
+      ...(folders.length > 0 ? [['loose', 'No folder'] as const] : []),
+      ['archived', 'Archived'],
+    ] as [ShelfView, string][]
+  ).map(([chip, label]) => ({
+    key: typeof chip === 'object' ? chip.folder : chip,
+    label,
+    count: gamesInView(games, chip).length,
+    pressed: JSON.stringify(chip) === JSON.stringify(view),
+    pick: () => setView(chip),
+  }))
+
   useMenuDismiss()
 
   async function handleDelete(game: ClassGame) {
@@ -69,9 +85,9 @@ export function GamesPanel({
     }
   }
 
-  async function handleArchive(game: ClassGame) {
+  async function change(update: Promise<void>) {
     try {
-      await archiveGame(game.id, !game.archived_at)
+      await update
       setError(null)
       onChanged()
     } catch (err) {
@@ -141,20 +157,24 @@ export function GamesPanel({
         <>
           <GameShelfBar
             classId={classId}
-            games={games}
-            folders={folders}
-            view={view}
-            onView={setView}
+            chips={chips}
+            openFolder={
+              typeof view === 'object' ? folders.find((f) => f.id === view.folder) : undefined
+            }
             sort={sort}
             onSort={setSort}
             onFoldersChanged={onFoldersChanged}
-            onGamesChanged={onChanged}
+            onFolderMade={(folder) => setView({ folder })}
+            onFolderDeleted={() => {
+              setView('all')
+              onChanged()
+            }}
           />
           {shown.length === 0 && (
             <p className="empty-state">
               {view === 'archived'
                 ? 'Nothing archived. Archive a finished game from its More menu: students can’t start it any more, and its results stay here.'
-                : 'No games here. Move one in from its More menu, under Name and folder.'}
+                : 'No games here. Move one in from its More menu, under Name, folder and label.'}
             </p>
           )}
           {groups.map((group) => (
@@ -181,7 +201,8 @@ export function GamesPanel({
                       setPreview({ game, questionSet, playable: toPlayable(questionSet) })
                     }
                     onEdit={setEditing}
-                    onArchive={() => void handleArchive(game)}
+                    onArchive={() => void change(archiveGame(game.id, !game.archived_at))}
+                    onMark={(marks) => void change(markGame(game.id, marks))}
                     onDelete={() => void handleDelete(game)}
                   />
                 ))}

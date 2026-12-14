@@ -168,6 +168,24 @@ export function NewGameForm({
   return (
     <form className="card form form--wide" onSubmit={handleSubmit} noValidate>
       <h3>New game</h3>
+      <div className="field-pair">
+        <label className="field">
+          <span>Game name</span>
+          <input
+            value={title}
+            onChange={(e) => setCustomTitle(e.target.value)}
+            placeholder="Same as the question set title"
+            maxLength={120}
+          />
+        </label>
+        <FolderField
+          classId={classId}
+          folders={folders}
+          value={folderId}
+          onChange={setFolderId}
+          onCreated={onFoldersChanged}
+        />
+      </div>
       <label className="field">
         <span>Questions</span>
         <select value={source} onChange={(e) => pickSource(e.target.value)}>
@@ -245,24 +263,6 @@ export function NewGameForm({
         />
       )}
 
-      <div className="field-pair">
-        <label className="field">
-          <span>Game name</span>
-          <input
-            value={title}
-            onChange={(e) => setCustomTitle(e.target.value)}
-            placeholder="Same as the question set title"
-            maxLength={120}
-          />
-        </label>
-        <FolderField
-          classId={classId}
-          folders={folders}
-          value={folderId}
-          onChange={setFolderId}
-          onCreated={onFoldersChanged}
-        />
-      </div>
       <TemplatePicker value={game} onChange={pickTemplate} fits={fits} />
       <label className="field">
         <span>Due date (optional)</span>

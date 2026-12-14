@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { gamesInView, groupByFolder, sortGames, studentShelf } from '@/lib/gameShelf'
+import {
+  gamesInView,
+  groupByFolder,
+  labelName,
+  sortGames,
+  studentGamesInView,
+  studentShelf,
+  withMarks,
+} from '@/lib/gameShelf'
 
 const game = (id: string, over: Record<string, unknown> = {}) => ({
   id,
@@ -69,5 +77,43 @@ describe('studentShelf', () => {
     )
     expect(ids(shelf.todo)).toEqual(['new'])
     expect(ids(shelf.finished)).toEqual(['played', 'closed', 'archived-played'])
+  })
+})
+
+describe('marks', () => {
+  it('puts pinned games first, then the picked order', () => {
+    const games = [game('B'), game('A'), game('C', { pinned: true })]
+    expect(ids(sortGames(games, 'title'))).toEqual(['C', 'A', 'B'])
+  })
+
+  it('moves a game the teacher marked done to Finished, still unplayed', () => {
+    const shelf = studentShelf(
+      [game('done', { done_at: '2026-12-01T00:00:00Z' }), game('open')],
+      () => false,
+    )
+    expect(ids(shelf.todo)).toEqual(['open'])
+    expect(ids(shelf.finished)).toEqual(['done'])
+  })
+
+  it('names labels and ignores unknown ones', () => {
+    expect(labelName('homework')).toBe('Homework')
+    expect(labelName(null)).toBeNull()
+    expect(labelName('party')).toBeNull()
+  })
+
+  it("applies a student's own pins, folders and archive", () => {
+    const marked = withMarks(
+      [game('a'), game('b', { pinned: true }), game('c'), game('d')],
+      [
+        { game_id: 'a', pinned: true, archived_at: null, folder_id: 'f1' },
+        { game_id: 'c', pinned: false, archived_at: '2026-12-02T00:00:00Z', folder_id: 'f1' },
+      ],
+    )
+    expect(marked.map((g) => g.pinned)).toEqual([true, true, false, false])
+    const shelf = studentShelf(marked, (id) => id === 'c' || id === 'd')
+    expect(ids(studentGamesInView(shelf, 'todo'))).toEqual(['a', 'b'])
+    expect(ids(studentGamesInView(shelf, 'finished'))).toEqual(['d'])
+    expect(ids(studentGamesInView(shelf, 'archived'))).toEqual(['c'])
+    expect(ids(studentGamesInView(shelf, { folder: 'f1' }))).toEqual(['a'])
   })
 })

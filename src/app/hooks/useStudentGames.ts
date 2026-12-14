@@ -5,13 +5,14 @@ import type { ClassRow } from '@/lib/classes'
 import { classReport } from '@/lib/classReport'
 import { byDueDate } from '@/lib/dates'
 import { listFolders } from '@/lib/folders'
-import { studentShelf } from '@/lib/gameShelf'
+import { studentShelf, withMarks } from '@/lib/gameShelf'
 import { listGamesForClasses, listPlaySessions } from '@/lib/games'
 import type { GameInstance } from '@/lib/games'
 import { playLock } from '@/lib/playLimits'
 import { listPlayAnswers } from '@/lib/results'
 import { todaysReview } from '@/lib/review'
 import { loadMyCosmetics } from '@/lib/shop'
+import { listMyMarks } from '@/lib/studentMarks'
 import { bestPlay, bestPointsOf, missedQuestionIds, playsOfGame } from '@/lib/studentPlays'
 
 /**
@@ -27,6 +28,9 @@ export function useStudentGames(me: string) {
   const classIds = (classes.data ?? []).map((c) => c.id)
   const games = useAsync(() => listGamesForClasses(classIds), [classIds.join(',')])
   const folders = useAsync(() => listFolders(classIds), [classIds.join(',')])
+  // The student's own folders and marks (pins, archive). Without them the games show unmarked.
+  const myFolders = useAsync(() => listFolders(classIds, 'student_folders'), [classIds.join(',')])
+  const marks = useAsync(() => listMyMarks(classIds), [classIds.join(',')])
   // Nice to have on the cards; without it they show the grade.
   const teachers = useAsync(
     () => (classIds.length ? myClassTeachers() : Promise.resolve({})),
@@ -72,10 +76,13 @@ export function useStudentGames(me: string) {
     const game = (games.data ?? []).find((g) => g.id === gameId)
     return game ? lockOf(game) : null
   }
-  /** One class's games: still to do, and finished. */
+  /** One class's games, with the student's own marks: still to do, and finished. */
   const shelfOf = (classId: string) =>
     studentShelf(
-      allGames.filter((g) => g.class_id === classId),
+      withMarks(
+        allGames.filter((g) => g.class_id === classId),
+        marks.data ?? [],
+      ),
       (id) => playsOf(id).length > 0,
     )
   const reportOf = (klass: ClassRow) => classReport(klass, allGames, sessions.data ?? [])
@@ -98,6 +105,8 @@ export function useStudentGames(me: string) {
     rewardsOn,
     classList: classes.data ?? [],
     folders: folders.data ?? [],
+    myFolders,
+    marks,
     allGames,
     error: classes.error ?? games.error,
     bestScore,

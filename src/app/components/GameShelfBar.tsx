@@ -2,50 +2,53 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { errorMessage } from '@/lib/errors'
 import { createFolder, deleteFolder, MAX_FOLDER_NAME, renameFolder } from '@/lib/folders'
-import type { GameFolder } from '@/lib/folders'
-import { GAME_SORTS, gamesInView } from '@/lib/gameShelf'
-import type { GameSort, ShelfView } from '@/lib/gameShelf'
-import type { ClassGame } from '@/lib/games'
+import type { FolderTable, GameFolder } from '@/lib/folders'
+import { GAME_SORTS } from '@/lib/gameShelf'
+import type { GameSort } from '@/lib/gameShelf'
 
-const sameView = (a: ShelfView, b: ShelfView) =>
-  typeof a === 'object' && typeof b === 'object' ? a.folder === b.folder : a === b
+/** One chip above the list: a view (all games, a folder, the archive...) and how many games it has. */
+export type ShelfChip = {
+  key: string
+  label: string
+  count: number
+  pressed: boolean
+  pick: () => void
+}
 
-/** Above the game list: the folders and the archive as chips, the sort, and changing the open folder. */
+/**
+ * Above a game list: its views as chips, the sort, and making, renaming or deleting folders. The
+ * teacher's class folders, or a student's own (`table`).
+ */
 export function GameShelfBar({
   classId,
-  games,
-  folders,
-  view,
-  onView,
+  table = 'game_folders',
+  chips,
+  openFolder,
   sort,
   onSort,
   onFoldersChanged,
-  onGamesChanged,
+  onFolderMade,
+  onFolderDeleted,
 }: {
   classId: string
-  games: readonly ClassGame[]
-  folders: readonly GameFolder[]
-  view: ShelfView
-  onView: (view: ShelfView) => void
+  table?: FolderTable
+  chips: readonly ShelfChip[]
+  /** The folder whose games are showing, which can be renamed or deleted. */
+  openFolder?: GameFolder
   sort: GameSort
   onSort: (sort: GameSort) => void
   onFoldersChanged: () => void
-  /** Deleting a folder takes its games out of it. */
-  onGamesChanged: () => void
+  /** Open the new folder. */
+  onFolderMade: (id: string) => void
+  /** Leave the deleted folder; its games are in no folder now. */
+  onFolderDeleted: () => void
 }) {
   /** The open name form: a new folder, or renaming the open one. */
   const [naming, setNaming] = useState<'new' | 'rename' | null>(null)
   const [name, setName] = useState('')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const open = typeof view === 'object' ? folders.find((f) => f.id === view.folder) : undefined
-
-  const chips: { view: ShelfView; label: string }[] = [
-    { view: 'all', label: 'All games' },
-    ...folders.map((f) => ({ view: { folder: f.id }, label: f.name })),
-    ...(folders.length > 0 ? [{ view: 'loose' as const, label: 'No folder' }] : []),
-    { view: 'archived', label: 'Archived' },
-  ]
+  const open = openFolder
 
   async function run(change: () => Promise<void>) {
     setPending(true)
@@ -65,17 +68,16 @@ export function GameShelfBar({
     event.preventDefault()
     if (!name.trim()) return
     void run(async () => {
-      if (naming === 'rename' && open) await renameFolder(open.id, name)
-      else onView({ folder: (await createFolder(classId, name)).id })
+      if (naming === 'rename' && open) await renameFolder(open.id, name, table)
+      else onFolderMade((await createFolder(classId, name, table)).id)
     })
   }
 
   function handleDelete(folder: GameFolder) {
     if (!window.confirm(`Delete the folder "${folder.name}"? Its games stay, in no folder.`)) return
     void run(async () => {
-      await deleteFolder(folder.id)
-      onView('all')
-      onGamesChanged()
+      await deleteFolder(folder.id, table)
+      onFolderDeleted()
     })
   }
 
@@ -85,17 +87,17 @@ export function GameShelfBar({
         <div className="shelf-chips" role="group" aria-label="Folders">
           {chips.map((chip) => (
             <button
-              key={typeof chip.view === 'object' ? chip.view.folder : chip.view}
+              key={chip.key}
               type="button"
               className="chip"
-              aria-pressed={sameView(chip.view, view)}
+              aria-pressed={chip.pressed}
               onClick={() => {
                 setNaming(null)
                 setError(null)
-                onView(chip.view)
+                chip.pick()
               }}
             >
-              {chip.label} <span className="num">{gamesInView(games, chip.view).length}</span>
+              {chip.label} <span className="num">{chip.count}</span>
             </button>
           ))}
           <button

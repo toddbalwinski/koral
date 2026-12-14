@@ -48,7 +48,7 @@ export type PlayableGame = {
 }
 
 const GAME_COLUMNS =
-  'id, class_id, content_id, template, title, reveal_answers, shuffle_questions, shuffle_choices, speed_bonus, time_limit_seconds, lives, endless, due_at, opens_at, closes_at, max_attempts, created_at, goal_percent, goal_finish_percent, endless_star_rounds, student_ids, folder_id, archived_at'
+  'id, class_id, content_id, template, title, reveal_answers, shuffle_questions, shuffle_choices, speed_bonus, time_limit_seconds, lives, endless, due_at, opens_at, closes_at, max_attempts, created_at, goal_percent, goal_finish_percent, endless_star_rounds, student_ids, folder_id, archived_at, pinned, label, done_at'
 
 /** Games in these classes, without content. Works for teachers and students. */
 export async function listGamesForClasses(classIds: string[]): Promise<GameInstance[]> {
@@ -188,14 +188,14 @@ export async function updateGame(
   if (error) throw error
 }
 
-/** Renames a game and moves it to a folder (null for none), leaving its settings alone. */
+/** Renames a game, moves it to a folder and labels it (null for none), leaving its settings alone. */
 export async function organizeGame(
   gameId: string,
-  changes: { title: string; folderId: string | null },
+  changes: { title: string; folderId: string | null; label: string | null },
 ): Promise<void> {
   const { error } = await supabase
     .from('game_instances')
-    .update({ title: changes.title, folder_id: changes.folderId })
+    .update({ title: changes.title, folder_id: changes.folderId, label: changes.label })
     .eq('id', gameId)
   if (error) throw error
 }
@@ -206,6 +206,15 @@ export async function archiveGame(gameId: string, archived: boolean): Promise<vo
     .from('game_instances')
     .update({ archived_at: archived ? new Date().toISOString() : null })
     .eq('id', gameId)
+  if (error) throw error
+}
+
+/** A teacher's marks on a game: pinned to the top, a label students see, done (moves to their Finished). */
+export async function markGame(
+  gameId: string,
+  marks: Partial<Pick<GameInstance, 'pinned' | 'label' | 'done_at'>>,
+): Promise<void> {
+  const { error } = await supabase.from('game_instances').update(marks).eq('id', gameId)
   if (error) throw error
 }
 
