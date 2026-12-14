@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import type { FormEvent } from 'react'
 import { FolderField } from '@/app/components/teacher/FolderField'
 import { GameSetupFields } from '@/app/components/teacher/GameSetupFields'
@@ -11,7 +11,7 @@ import { useLeaveWarning } from '@/app/hooks/useLeaveWarning'
 import { useQuestionSetDraft } from '@/app/hooks/useQuestionSetDraft'
 import { GAME_TEMPLATE_LIST } from '@/games/templates'
 import { defaultGameSetup, switchTemplate } from '@/lib/gamePresets'
-import { dueAtFromDateInput } from '@/lib/dates'
+import { dueAtFromDateInput, earliestDay, pastDayProblem } from '@/lib/dates'
 import { errorMessage } from '@/lib/errors'
 import type { GameFolder } from '@/lib/folders'
 import { createClassGame } from '@/lib/games'
@@ -59,6 +59,8 @@ export function NewGameForm({
   const [setup, setSetup] = useState(() => defaultGameSetup(GAME_TEMPLATE_LIST[0].id))
   const [folderId, setFolderId] = useState(startFolder)
   const [dueDate, setDueDate] = useState('')
+  const dueProblem = pastDayProblem(dueDate, 'due date')
+  const dueId = useId()
   const [limits, setLimits] = useState(NO_LIMITS)
   // The game name follows the question set title until the teacher types their own.
   const [customTitle, setCustomTitle] = useState<string | null>(null)
@@ -124,6 +126,8 @@ export function NewGameForm({
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     setError(null)
+    // The warning is already under the due date; take the teacher there.
+    if (dueProblem) return document.getElementById(dueId)?.focus()
     const problem = limitsProblem(limits)
     if (problem) return setError(problem)
     let contentId = saved?.id
@@ -263,14 +267,24 @@ export function NewGameForm({
       <label className="field">
         <span>Due date (optional)</span>
         <input
+          id={dueId}
           type="date"
           value={dueDate}
+          min={earliestDay()}
           onChange={(e) => setDueDate(e.target.value)}
           className="field-date"
+          aria-invalid={dueProblem !== null}
+          aria-describedby={dueProblem ? `${dueId}-problem` : undefined}
         />
-        <small>
-          Students see "Due" on the game. To stop play after it, set a closing day below.
-        </small>
+        {dueProblem ? (
+          <small className="form-error" id={`${dueId}-problem`} role="alert">
+            {dueProblem}
+          </small>
+        ) : (
+          <small>
+            Students see "Due" on the game. To stop play after it, set a closing day below.
+          </small>
+        )}
       </label>
       <GameSetupFields
         template={game}

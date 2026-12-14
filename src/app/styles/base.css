@@ -390,7 +390,8 @@ p {
   }
 }
 
-.form-error {
+.form-error,
+.field small.form-error {
   margin: 0;
   color: var(--negative);
 }

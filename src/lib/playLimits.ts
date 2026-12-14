@@ -1,5 +1,5 @@
 // When a student may start a (non-practice) play. Mirrors the checks in start_play().
-import { dateInputFromDueAt, dueAtFromDateInput, formatShortDate } from './dates'
+import { dateInputFromDueAt, dueAtFromDateInput, formatShortDate, pastDayProblem } from './dates'
 
 export interface PlayLimits {
   opens_at: string | null
@@ -60,7 +60,14 @@ export function limitsFromDraft(draft: PlayLimitsDraft): PlayLimits {
 /** Tries the database accepts (game_instances_max_attempts). */
 export const MAX_TRIES = 20
 
-export function limitsProblem(draft: PlayLimitsDraft): string | null {
+/** What's wrong with the limits as typed, or null. `saved` is the game's limits before editing. */
+export function limitsProblem(
+  draft: PlayLimitsDraft,
+  saved: PlayLimitsDraft = NO_LIMITS,
+  now = new Date(),
+): string | null {
+  const closed = pastDayProblem(draft.closes, 'closing day', saved.closes, now)
+  if (closed) return closed
   if (draft.opens && draft.closes && draft.closes < draft.opens) {
     return 'The closing day must be on or after the opening day.'
   }

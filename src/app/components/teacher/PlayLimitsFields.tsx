@@ -1,12 +1,16 @@
+import { earliestDay } from '@/lib/dates'
 import { MAX_TRIES } from '@/lib/playLimits'
 import type { PlayLimitsDraft } from '@/lib/playLimits'
 
 /** When students may play and how many times. Practice of missed questions is never limited. */
 export function PlayLimitsFields({
   value,
+  saved,
   onChange,
 }: {
   value: PlayLimitsDraft
+  /** The game's limits before editing: an earlier closing day it already has stays pickable. */
+  saved?: PlayLimitsDraft
   onChange: (next: PlayLimitsDraft) => void
 }) {
   return (
@@ -28,6 +32,7 @@ export function PlayLimitsFields({
             type="date"
             className="field-date"
             value={value.closes}
+            min={earliestDay(saved?.closes)}
             onChange={(e) => onChange({ ...value, closes: e.target.value })}
           />
         </label>
