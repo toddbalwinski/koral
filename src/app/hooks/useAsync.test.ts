@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { useAsync } from '@/app/hooks/useAsync'
+
+vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 
 // A link to a game with no tries left opened it, because the list of plays loaded for "no games
 // yet" looked like the real one.
