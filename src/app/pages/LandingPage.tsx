@@ -246,6 +246,7 @@ export function LandingPage() {
       <footer className="lp-foot">
         <img src={logoUrl} alt="Koral" width={72} height={26} />
         <p>Koral is a student capstone project. Classes shown on this page are examples.</p>
+        <Link to="/privacy">Privacy</Link>
         <Link to="/sign-in">Sign in</Link>
       </footer>
     </div>

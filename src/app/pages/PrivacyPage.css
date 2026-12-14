@@ -1,0 +1,53 @@
+/* The public privacy page: one readable column on the landing page's ground. */
+
+.privacy {
+  min-height: 100dvh;
+  background: var(--ground);
+  color: var(--text);
+}
+
+.privacy-bar {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 16px 20px;
+}
+
+.privacy-brand {
+  display: inline-flex;
+  line-height: 0;
+}
+
+.privacy-body {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 8px 20px 56px;
+  line-height: 1.6;
+}
+
+.privacy-body h1 {
+  margin: 16px 0 12px;
+}
+
+.privacy-body h2 {
+  margin: 32px 0 8px;
+  font-size: 1.15rem;
+}
+
+.privacy-body ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.privacy-body li + li {
+  margin-top: 6px;
+}
+
+.privacy-lead {
+  color: var(--muted);
+  font-size: 1.05rem;
+}
+
+.privacy-updated {
+  margin-top: 40px;
+  font-size: 14px;
+}

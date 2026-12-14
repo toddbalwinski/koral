@@ -129,7 +129,8 @@
 - **Do students need accounts?** A code + nickname join (Supabase anonymous auth) would change profiles,
   RLS, and the leaderboard. Decide before live mode.
 - **Privacy / COPPA review** before real classroom use. Retention and deletion are built (see
-  [privacy.md](privacy.md)); parental consent and a school's review are still open.
+  [privacy.md](privacy.md)), and a public `/privacy` page says what's kept; parental consent, a contact address and
+  a school's review are still open.
 
 ## Lessons learned (avoid repeating)
 

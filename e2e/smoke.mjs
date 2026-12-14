@@ -95,6 +95,9 @@ try {
     check(new URL(page.url()).pathname === '/sign-in', 'Sign in in the top bar opens /sign-in')
     await page.getByRole('link', { name: /About Koral/ }).click()
     await page.getByRole('heading', { level: 1, name: /Turn the worksheets/ }).waitFor()
+    await page.getByRole('contentinfo').getByRole('link', { name: 'Privacy' }).click()
+    await page.getByRole('heading', { level: 1, name: 'Privacy' }).waitFor()
+    check(new URL(page.url()).pathname === '/privacy', 'the footer opens the privacy page')
     check(
       errors.length === 0,
       `the front page and sign-in have no page errors (${errors.join('; ')})`,

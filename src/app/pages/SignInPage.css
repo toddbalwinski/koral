@@ -315,3 +315,12 @@
   outline: 2px solid #062c55;
   outline-offset: 2px;
 }
+
+.sign-in-privacy {
+  margin: 1.5rem 0 0;
+  font-size: 14px;
+}
+
+.sign-in-privacy a {
+  color: #3b5875;
+}
