@@ -3,26 +3,36 @@ import type { FormEvent } from 'react'
 import { joinClass } from '@/lib/classes'
 import { errorMessage } from '@/lib/errors'
 
-/** Joins a class by the code the teacher gave. */
+/** Joins a class by the code the teacher gave, and says how it went right by the form. */
 export function JoinClassForm({
   first,
+  isMember,
   onJoined,
 }: {
   first: boolean
+  /** Whether the student is already in this class (the code still works then). */
+  isMember: (classId: string) => boolean
   onJoined: (className: string, classId: string) => void
 }) {
   const [code, setCode] = useState('')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [joined, setJoined] = useState<string | null>(null)
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     setPending(true)
     setError(null)
+    setJoined(null)
     try {
-      const joined = await joinClass(code)
+      const klass = await joinClass(code)
       setCode('')
-      onJoined(joined.name, joined.id)
+      if (isMember(klass.id)) {
+        setJoined(`You're already in ${klass.name}.`)
+      } else {
+        setJoined(`You joined ${klass.name}!`)
+        onJoined(klass.name, klass.id)
+      }
     } catch (err) {
       setError(errorMessage(err))
     } finally {
@@ -40,14 +50,16 @@ export function JoinClassForm({
         <input
           value={code}
           // Codes are letters and digits; a space or dash typed from the board isn't part of one.
-          onChange={(e) =>
+          onChange={(e) => {
             setCode(
               e.target.value
                 .toUpperCase()
                 .replace(/[^A-Z0-9]/g, '')
                 .slice(0, 6),
             )
-          }
+            setError(null)
+            setJoined(null)
+          }}
           placeholder="ABC123"
           maxLength={12}
           autoComplete="off"
@@ -65,6 +77,11 @@ export function JoinClassForm({
       {error && (
         <p className="form-error" role="alert">
           {error}
+        </p>
+      )}
+      {joined && (
+        <p className="success" role="status">
+          {joined}
         </p>
       )}
     </form>

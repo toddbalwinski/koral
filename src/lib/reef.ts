@@ -2,6 +2,7 @@
 // on the server); students spend their own coins to put them on the reef (buy_reef_item etc. in
 // the reef shop migration). This mirrors the server's numbers for the page.
 
+import { dueAtFromDateInput, isPast } from '@/lib/dates'
 import { STUDENT_CAP } from '@/lib/reefWorld'
 import type { DistrictId, PlotSize } from '@/lib/reefWorld'
 
@@ -521,9 +522,18 @@ export function starPercent(average: number, target: number): number {
   return Math.min(100, (average / target) * 100)
 }
 
-/** The class goal's progress line: "Reached!" or how many stars are left, to one decimal. */
-export function goalProgressText(average: number, target: number): string {
-  return average >= target
-    ? 'Reached!'
-    : `Now ${average}, ${Math.round((target - average) * 10) / 10} to go.`
+/**
+ * The class goal's progress line: "Reached!", how many stars are left (to one decimal), or, once
+ * the goal's day (`by`, "2026-11-20") is over, that time ran out.
+ */
+export function goalProgressText(
+  average: number,
+  target: number,
+  by: string | null = null,
+  now = new Date(),
+): string {
+  if (average >= target) return 'Reached!'
+  const end = by && dueAtFromDateInput(by)
+  if (end && isPast(end, now)) return `Time's up: the class got to ${average}.`
+  return `Now ${average}, ${Math.round((target - average) * 10) / 10} to go.`
 }

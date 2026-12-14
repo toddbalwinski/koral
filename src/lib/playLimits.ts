@@ -57,8 +57,16 @@ export function limitsFromDraft(draft: PlayLimitsDraft): PlayLimits {
   }
 }
 
+/** Tries the database accepts (game_instances_max_attempts). */
+export const MAX_TRIES = 20
+
 export function limitsProblem(draft: PlayLimitsDraft): string | null {
-  return draft.opens && draft.closes && draft.closes < draft.opens
-    ? 'The closing day must be on or after the opening day.'
-    : null
+  if (draft.opens && draft.closes && draft.closes < draft.opens) {
+    return 'The closing day must be on or after the opening day.'
+  }
+  const tries = draft.tries.trim()
+  if (tries && !(/^\d+$/.test(tries) && Number(tries) >= 1 && Number(tries) <= MAX_TRIES)) {
+    return `Tries must be a whole number from 1 to ${MAX_TRIES}, or blank for no limit.`
+  }
+  return null
 }

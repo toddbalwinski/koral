@@ -1,3 +1,4 @@
+import { MAX_TRIES } from '@/lib/playLimits'
 import type { PlayLimitsDraft } from '@/lib/playLimits'
 
 /** When students may play and how many times. Practice of missed questions is never limited. */
@@ -35,7 +36,8 @@ export function PlayLimitsFields({
           <input
             type="number"
             min={1}
-            max={20}
+            max={MAX_TRIES}
+            step={1}
             placeholder="Any"
             value={value.tries}
             onChange={(e) => onChange({ ...value, tries: e.target.value })}

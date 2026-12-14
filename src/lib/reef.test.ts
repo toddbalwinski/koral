@@ -118,4 +118,13 @@ describe('class goal progress', () => {
     expect(goalProgressText(2.33, 3)).toBe('Now 2.33, 0.7 to go.')
     expect(goalProgressText(3, 3)).toBe('Reached!')
   })
+
+  it("says time's up once the goal's day is over, unless it was reached", () => {
+    const by = '2026-11-20'
+    expect(goalProgressText(1.5, 2.5, by, new Date(2026, 10, 20, 23, 0))).toBe('Now 1.5, 1 to go.')
+    expect(goalProgressText(1.5, 2.5, by, new Date(2026, 10, 21, 0, 1))).toBe(
+      "Time's up: the class got to 1.5.",
+    )
+    expect(goalProgressText(2.5, 2.5, by, new Date(2026, 11, 1))).toBe('Reached!')
+  })
 })

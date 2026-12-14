@@ -54,7 +54,7 @@ export function ReefProgress({
             <strong>Class goal:</strong> {classGoal.stars} stars per student on average
             {classGoal.by && ` by ${formatShortDate(`${classGoal.by}T12:00:00`)}`}
             {classGoal.reward && ` for ${classGoal.reward}`}.{' '}
-            {goalProgressText(average, classGoal.stars)}
+            {goalProgressText(average, classGoal.stars, classGoal.by)}
           </p>
           <span className="reef-goal-bar" aria-hidden="true">
             <span style={{ width: `${starPercent(average, classGoal.stars)}%` }} />

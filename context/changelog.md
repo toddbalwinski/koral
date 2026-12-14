@@ -13,6 +13,15 @@ Newest first. Work from 2026-10-13 to 2026-12-13; branch names link entries to t
   opens (not from a form field, since changing a setting restarts the world) and again when "Make your fish!" closes.
 - `behaviors.sql`: a classmate in the same class can't move another student's reef item (the old check used a
   student outside the class, whom `move_reef_item` refuses for not being in it).
+- From a Playwright run through every student and teacher screen (demo mode):
+  - **Joining a class gave no answer where you looked**: "You joined …!" appeared at the top of the page while the
+    form is at the side (the bottom on a phone), and it said "You joined" for a class the student was already in.
+    The form now says it next to the button ("You're already in Room 5." when so), and typing clears an old error.
+  - **A class goal past its day still said "1 to go"**; it now says "Time's up: the class got to 1.5."
+    (`goalProgressText(average, target, by)`).
+  - **Tries took any number** (-5, 99, 2.5), which the database (1-20) refuses with a raw error; the new and edit
+    game forms now say "Tries must be a whole number from 1 to 20" (`limitsProblem`).
+  - The builder's "N of M ready" counted questions marked "Fix this question".
 - **A public privacy page** (`/privacy`, signed in or out; `PrivacyPage`): what Koral keeps, who sees it, AI and
   worksheets, how long, and deleting, in plain words from [privacy.md](privacy.md). Linked from the front page's
   footer and the sign-in card.

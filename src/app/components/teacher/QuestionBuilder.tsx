@@ -100,7 +100,10 @@ export function QuestionBuilder({
 
   const problemQuestions = questionsWithIssues(errors.keys())
   const count = draft.questions.length
-  const ready = draft.questions.filter((q) => questionNeeds(q) === null).length
+  // A question marked "Fix this question" isn't ready, even when every box is filled.
+  const ready = draft.questions.filter(
+    (q, i) => questionNeeds(q) === null && !problemQuestions.has(i),
+  ).length
 
   return (
     <dialog

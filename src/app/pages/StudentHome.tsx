@@ -40,7 +40,6 @@ export function StudentHome({
   const data = useStudentGames()
   const { classes, classList, allGames, mine, rewardsOn } = data
   const shop = useShopActions(() => mine.reload())
-  const [joinedMessage, setJoinedMessage] = useState<string | null>(null)
   const { playing, opening, notice, closeNotice, play, closeGame, routeGameId } = useGameLauncher(
     data,
     path,
@@ -123,11 +122,6 @@ export function StudentHome({
               />
             )}
             {profile.name_flagged && <NewNameCard profile={profile} onChanged={onProfileChange} />}
-            {joinedMessage && (
-              <p className="success" role="status">
-                {joinedMessage}
-              </p>
-            )}
             {loadError}
 
             {(data.review.data ?? []).length > 0 && (
@@ -161,10 +155,8 @@ export function StudentHome({
                 firstVisit={firstVisit}
                 balance={rewardsOn && mine.data ? mine.data.balance : null}
                 onOpenShop={shop.openShop}
-                onJoined={(name) => {
-                  setJoinedMessage(`You joined ${name}!`)
-                  classes.reload()
-                }}
+                isMember={(id) => classList.some((c) => c.id === id)}
+                onJoined={() => classes.reload()}
               />
             </div>
           </main>
