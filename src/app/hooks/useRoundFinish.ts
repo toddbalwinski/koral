@@ -10,7 +10,12 @@ type SaveState = { status: 'idle' | 'saving' | 'saved' } | { status: 'error'; me
  * The end of a round: the game's result, saving it (with a retry on failure), and the end
  * screen, which waits for the scene's short "Level complete!" moment.
  */
-export function useRoundFinish(play: PlayRound, round: number, onSaved?: () => void) {
+export function useRoundFinish(
+  play: PlayRound,
+  round: number,
+  onSaved?: () => void,
+  onFailure?: (error: unknown) => void,
+) {
   const [result, setResult] = useState<GameResult | null>(null)
   const [save, setSave] = useState<SaveState>({ status: 'idle' })
   const [final, setFinal] = useState<FinishedRound | null>(null)
@@ -37,9 +42,10 @@ export function useRoundFinish(play: PlayRound, round: number, onSaved?: () => v
       (error: unknown) => {
         reportError(error, 'Save failed')
         setSave({ status: 'error', message: errorMessage(error) })
+        onFailure?.(error)
       },
     )
-  }, [play, onSaved])
+  }, [play, onSaved, onFailure])
 
   const handleComplete = useCallback(
     (finished: GameResult) => {

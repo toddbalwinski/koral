@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { EndScreen } from '@/app/components/EndScreen'
+import { GameNotice } from '@/app/components/GameNotice'
 import { GamePlayerBar } from '@/app/components/GamePlayerBar'
 import { GameStage } from '@/app/components/GameStage'
 import { GameStart } from '@/app/components/GameStart'
@@ -10,7 +11,9 @@ import { useRoundFinish } from '@/app/hooks/useRoundFinish'
 import { GAME_TEMPLATES, playableTemplate } from '@/games/templates'
 import type { EquippedCosmetics } from '@/lib/cosmetics'
 import { endScreenModel, missedExplanations, missedPrompts } from '@/lib/endScreen'
+import { errorMessage } from '@/lib/errors'
 import { gameFacts } from '@/lib/gameFacts'
+import { isPlayGone } from '@/lib/play'
 import type { PlayRound } from '@/lib/play'
 import { shuffleRound } from '@/lib/shuffle'
 import type { GameTemplateId, PlayableQuestionSet, ScoreUpdate } from '@/lib/types'
@@ -102,7 +105,19 @@ export function GamePlayer({
   )
   const [setup, setSetup] = useState(() => makeSetup(practiceIds))
   const { play, shuffle } = setup
-  const tally = useAnswerTally(play, shuffle)
+  // Why the game can't go on (the teacher deleted it, or removed the student), once the server
+  // says the play is gone.
+  const [gone, setGone] = useState<string | null>(null)
+  const onFailure = useCallback(
+    (error: unknown) => {
+      if (isPlayGone(error)) void play.whyGone?.().then((why) => why && setGone(why))
+    },
+    [play],
+  )
+  const tally = useAnswerTally(play, shuffle, onFailure)
+  // Exit after answering asks first, then finishes the play so it counts.
+  const [leaving, setLeaving] = useState<'asking' | 'saving' | null>(null)
+  const [leaveError, setLeaveError] = useState<string | null>(null)
   const { readAloud, onQuestionShown, toggleReadAloud } = useReadAloud(readAloudSupport)
   const onQuestionTimed = useCallback(
     (questionId: string, round: number) => play.questionStarted?.(questionId, round),
@@ -127,7 +142,32 @@ export function GamePlayer({
     play,
     round,
     onSaved,
+    onFailure,
   )
+
+  function requestClose() {
+    // Nothing answered yet (or a preview, or a finished round): nothing to count, just go.
+    if (started && !result && play.saves && tally.answered > 0) setLeaving('asking')
+    else onClose()
+  }
+
+  function leave() {
+    setLeaving('saving')
+    setLeaveError(null)
+    play.finish().then(
+      () => {
+        onSaved?.()
+        onClose()
+      },
+      (error: unknown) => {
+        setLeaving('asking')
+        if (isPlayGone(error)) onFailure(error)
+        else setLeaveError(errorMessage(error))
+      },
+    )
+  }
+  // Counts toward the student's plays (and tries); practice rounds don't.
+  const counted = play.saves && !play.practice
 
   function startRound(onlyIds?: string[]) {
     // Practice plays don't count toward the best, so they don't raise it either.
@@ -199,7 +239,7 @@ export function GamePlayer({
         readAloud={readAloud}
         onToggleReadAloud={toggleReadAloud}
         onHelp={started && !result ? () => setHelping(true) : null}
-        onClose={onClose}
+        onClose={requestClose}
       />
 
       <div className="game-player-stage">
@@ -213,7 +253,7 @@ export function GamePlayer({
           />
         ) : (
           <GameStage
-            paused={helping}
+            paused={helping || leaving !== null || gone !== null}
             round={round}
             template={template}
             questionSet={shuffle.questionSet}
@@ -242,7 +282,63 @@ export function GamePlayer({
             onClose={closeHelp}
           />
         )}
-        {result && showEnd && (
+        {leaving && !gone && (
+          <GameNotice
+            title={counted ? 'Leave the game?' : 'Leave practice?'}
+            onCancel={() => leaving === 'asking' && setLeaving(null)}
+            actions={
+              <>
+                <button
+                  type="button"
+                  className="button button--primary"
+                  autoFocus
+                  disabled={leaving === 'saving'}
+                  onClick={() => setLeaving(null)}
+                >
+                  Keep playing
+                </button>
+                <button
+                  type="button"
+                  className="button button--secondary"
+                  disabled={leaving === 'saving'}
+                  onClick={leave}
+                >
+                  {leaving === 'saving' ? 'Saving…' : counted ? 'Leave and count it' : 'Leave'}
+                </button>
+                {leaveError && (
+                  <button type="button" className="button button--ghost" onClick={onClose}>
+                    Leave without saving
+                  </button>
+                )}
+              </>
+            }
+          >
+            <p>
+              {counted
+                ? `You've answered ${tally.answered} ${tally.answered === 1 ? 'question' : 'questions'}. Leaving now counts as one of your plays: you keep what you got right, and the questions you didn't answer count as missed.`
+                : 'Your answers so far are kept.'}
+            </p>
+            {leaveError && (
+              <p className="form-error" role="alert">
+                Couldn't save: {leaveError}
+              </p>
+            )}
+          </GameNotice>
+        )}
+        {gone && (
+          <GameNotice
+            title="This game stopped"
+            onCancel={onClose}
+            actions={
+              <button type="button" className="button button--primary" autoFocus onClick={onClose}>
+                Back to my classes
+              </button>
+            }
+          >
+            <p>{gone}</p>
+          </GameNotice>
+        )}
+        {result && showEnd && !gone && (
           <EndScreen
             model={save.status === 'error' ? null : model}
             saveError={save.status === 'error' ? save.message : null}

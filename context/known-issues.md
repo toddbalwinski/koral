@@ -38,7 +38,9 @@
   given back.
 
 - `20261213000000_folders_archive_tours` and `20261213000001_admin` (`final-fixes`) are applied (2026-12-13), and View
-  as a student works on the hosted project. `20261214000000_admin_play` (`view-as-play-and-camera`) is applied on merge;
+  as a student works on the hosted project. `20261215000000_mixed_numbers` (`release-cleanup`) only replaces
+  `answer_number()`; until it is applied, the server still grades "4 1/2" as 41/2 while the app's previews and the
+  question editor read it as four and a half. `20261214000000_admin_play` (`view-as-play-and-camera`) is applied on merge;
   until it is, opening a game while viewing as a student says it couldn't open.
 - View as covers the database only. Worksheet drafting (an edge function) and picture uploads (storage) still run as
   the admin, so drafting while viewing a teacher uses the admin's own allowance.

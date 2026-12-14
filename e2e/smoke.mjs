@@ -105,6 +105,85 @@ try {
     await context.close()
   }
 
+  // Leaving a game early: Exit asks first, and leaving counts the play with what was answered.
+  // The Quiz, so answering is a click with no timing to wait out.
+  {
+    const { context, page, errors } = await open('student')
+    await enterClass(page)
+    await page.locator('.play-card').filter({ hasText: 'Mixed review' }).click()
+    await pressStart(page)
+    const quiz = page.locator('.game-player')
+    // The first question is a word bank: tapping a word answers it.
+    await quiz.getByRole('button', { name: 'sat', exact: true }).click()
+    await quiz.getByText('Right!').waitFor()
+    await page.getByRole('button', { name: 'Exit', exact: true }).click()
+    const ask = page.getByRole('alertdialog', { name: 'Leave the game?' })
+    await ask.waitFor()
+    check(
+      (await ask.innerText()).includes("You've answered 1 question"),
+      'Exit after an answer asks before leaving, and says it counts',
+    )
+    await ask.getByRole('button', { name: 'Keep playing' }).click()
+    check(
+      (await ask.count()) === 0 && (await quiz.count()) === 1,
+      'Keep playing goes back to the game',
+    )
+    await page.getByRole('button', { name: 'Exit', exact: true }).click()
+    await ask.getByRole('button', { name: 'Leave and count it' }).click()
+    await quiz.waitFor({ state: 'detached' })
+    await page.getByRole('button', { name: /^Finished/ }).click()
+    check(
+      (await page.locator('.play-card').filter({ hasText: 'Mixed review' }).innerText()).includes(
+        'Best: 1 of 6',
+      ),
+      'leaving counts the play, scored out of every question',
+    )
+    check(errors.length === 0, `leaving early has no page errors (${errors.join('; ')})`)
+    await context.close()
+  }
+
+  // The teacher removes the student, or deletes the game, mid-play: the game says so and lets them out.
+  for (const [what, change, says] of [
+    [
+      'removes the student from the class',
+      // The play just started is the newest; its student leaves the class.
+      `const play = db.play_sessions.at(-1)
+       db.class_members = db.class_members.filter((m) => m.student_id !== play.student_id)`,
+      "You're not in this class anymore",
+    ],
+    [
+      'deletes the game',
+      // The game goes, and its plays with it (the foreign key's cascade).
+      `const game = db.play_sessions.at(-1).game_instance_id
+       db.game_instances = db.game_instances.filter((g) => g.id !== game)
+       db.play_sessions = db.play_sessions.filter((s) => s.game_instance_id !== game)`,
+      "This game isn't here anymore",
+    ],
+  ]) {
+    const { context, page } = await open('student')
+    await enterClass(page)
+    await page.locator('.play-card').filter({ hasText: 'Mixed review' }).click()
+    await pressStart(page)
+    const quiz = page.locator('.game-player')
+    await quiz.getByRole('button', { name: 'sat', exact: true }).waitFor()
+    // Start began the play on the server; now the teacher changes things.
+    await page.waitForFunction(() =>
+      window.__mockDb.play_sessions.some((s) => !s.completed_at && s.practice_ids == null),
+    )
+    await page.evaluate((change) => new Function('db', change)(window.__mockDb), change)
+    await quiz.getByRole('button', { name: 'sat', exact: true }).click()
+    const stopped = page.getByRole('alertdialog', { name: 'This game stopped' })
+    await stopped.waitFor()
+    check(
+      (await stopped.innerText()).includes(says),
+      `a teacher ${what} mid-play: the game says so`,
+    )
+    await stopped.getByRole('button', { name: 'Back to my classes' }).click()
+    await quiz.waitFor({ state: 'detached' })
+    check(true, `a teacher ${what} mid-play: the student gets back out`)
+    await context.close()
+  }
+
   // Student: home, play with the keyboard, end screen, back home.
   {
     const { context, page, errors } = await open('student')

@@ -337,6 +337,17 @@ export async function submitAnswer(
 }
 
 /** Finishes a play. The server computes the score from the graded answers. */
+/** Whether the student's play still exists: deleting a game deletes its plays with it. */
+export async function playSessionExists(sessionId: string): Promise<boolean> {
+  const { data, error } = await supabase
+    .from('play_sessions')
+    .select('id')
+    .eq('id', sessionId)
+    .maybeSingle()
+  if (error) throw error
+  return data !== null
+}
+
 export async function finishPlay(sessionId: string): Promise<FinishedPlay> {
   const { data, error } = await supabase.rpc('finish_play', { session_id: sessionId })
   if (error) throw error
