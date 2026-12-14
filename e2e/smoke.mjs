@@ -184,6 +184,51 @@ try {
     await context.close()
   }
 
+  // Student: their own folders, pins and archive.
+  {
+    const { context, page, errors } = await open('student')
+    await enterClass(page)
+    const mixed = page.locator('.play-item', { hasText: 'Mixed review' })
+    await mixed.waitFor()
+    const todoCount = await page.locator('.play-item').count()
+    await page.getByRole('button', { name: '+ New folder' }).click()
+    await page.getByLabel('New folder name').fill('Hard ones')
+    await page.keyboard.press('Enter')
+    await page.getByRole('button', { name: /^Hard ones\s*0$/ }).waitFor()
+    await page.getByRole('button', { name: /^To do/ }).click()
+    await mixed.getByText('More').click()
+    await mixed.getByRole('button', { name: 'Move to Hard ones' }).click()
+    await page.getByRole('button', { name: /^Hard ones\s*1$/ }).waitFor()
+    await mixed.getByText('More').click()
+    await mixed.getByRole('button', { name: 'Pin to top' }).click()
+    await mixed.getByText('Pinned:').waitFor({ state: 'attached' })
+    check(
+      (await page.locator('.play-card-title').first().textContent())?.includes('Mixed review'),
+      'a student files a game in their own folder and pins it to the top',
+    )
+    await mixed.getByText('More').click()
+    await mixed.getByRole('button', { name: 'Archive' }).click()
+    await page.getByRole('button', { name: /^Archived\s*1$/ }).waitFor()
+    check(
+      (await page.locator('.play-item').count()) === todoCount - 1,
+      'an archived game leaves their To do',
+    )
+    await page.getByRole('button', { name: /^Archived/ }).click()
+    await mixed.getByText('More').click()
+    await mixed.getByRole('button', { name: 'Restore' }).click()
+    await page.getByRole('button', { name: /^Archived\s*0$/ }).waitFor()
+    await page.getByRole('button', { name: /^Hard ones/ }).click()
+    page.once('dialog', (dialog) => void dialog.accept())
+    await page.getByRole('button', { name: 'Delete folder' }).click()
+    await page.getByRole('button', { name: /^Hard ones/ }).waitFor({ state: 'detached' })
+    check(
+      (await page.locator('.play-item').count()) === todoCount,
+      'a student restores the game and deletes their folder; the game stays',
+    )
+    check(errors.length === 0, `a student's own marks have no page errors (${errors.join('; ')})`)
+    await context.close()
+  }
+
   // Student: home, play with the keyboard, end screen, back home.
   {
     const { context, page, errors } = await open('student')
@@ -803,8 +848,8 @@ try {
     await page.getByRole('button', { name: /^All games/ }).click()
     const mixed = page.locator('.game-row', { hasText: /Mixed review|Unit 1 check/ })
     await mixed.getByText('More').click()
-    await mixed.getByRole('button', { name: 'Name and folder' }).click()
-    const organize = page.getByRole('form', { name: 'Name and folder' })
+    await mixed.getByRole('button', { name: 'Name, folder and label' }).click()
+    const organize = page.getByRole('form', { name: 'Name, folder and label' })
     await organize.getByLabel('Game name').fill('Unit 1 check')
     await organize.getByLabel('Folder', { exact: true }).selectOption({ label: 'Unit 1' })
     await organize.getByRole('button', { name: 'Save' }).click()
@@ -823,6 +868,28 @@ try {
     await page.getByRole('button', { name: /^Archived\s*0$/ }).waitFor()
     check(true, 'a teacher archives a game and restores it')
     await page.getByRole('button', { name: /^All games/ }).click()
+
+    // Marks: a label, a pin (first in the list), done (and back, so students still have it to do).
+    await mixed.getByText('More').click()
+    await mixed.getByRole('button', { name: 'Name, folder and label' }).click()
+    await organize.getByLabel('Label').selectOption({ label: 'Quiz' })
+    await organize.getByRole('button', { name: 'Save' }).click()
+    await mixed.locator('.game-label', { hasText: 'Quiz' }).waitFor()
+    await mixed.getByText('More').click()
+    await mixed.getByRole('button', { name: 'Pin to top' }).click()
+    await mixed.getByText('Pinned:').waitFor({ state: 'attached' })
+    await page.getByRole('combobox', { name: 'Sort' }).selectOption({ label: 'Name, A to Z' })
+    check(
+      (await page.locator('.game-row h3').first().textContent())?.includes('Unit 1 check'),
+      'a teacher labels a game and pins it to the top',
+    )
+    await mixed.getByText('More').click()
+    await mixed.getByRole('button', { name: 'Mark done' }).click()
+    await mixed.locator('.pill', { hasText: 'Done' }).waitFor()
+    await mixed.getByText('More').click()
+    await mixed.getByRole('button', { name: 'Mark not done' }).click()
+    await mixed.locator('.pill', { hasText: 'Done' }).waitFor({ state: 'detached' })
+    check(true, 'a teacher marks a game done and not done')
 
     // Question builder: opens full screen, lists every question, jumps to one, closes.
     const timesTables = page.locator('.game-row', { hasText: 'Times tables' })
@@ -1048,7 +1115,7 @@ try {
     // Import questions from a spreadsheet paste into a new game's questions.
     await page.getByRole('tab', { name: /Games/ }).click()
     await page.getByRole('button', { name: /New game/ }).click()
-    const source = page.getByRole('combobox').first()
+    const source = page.getByRole('combobox', { name: 'Questions', exact: true })
     await source.selectOption('new')
     await page.getByRole('button', { name: 'Import from a spreadsheet' }).click()
     await page

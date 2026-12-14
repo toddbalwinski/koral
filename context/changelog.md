@@ -1,6 +1,19 @@
 # Changelog
 
-Newest first. Work from 2026-10-13 to 2026-12-13; branch names link entries to their PRs.
+Newest first. Work from 2026-10-13 to 2026-12-14; branch names link entries to their PRs.
+
+## Marking games, for teachers and students - `game-marks`
+
+- **Teachers pin, label and mark games done** (a game's More menu): a pinned game sits at the top of the list for
+  the teacher and the students; a label (Quiz, Test, Review, Homework, Practice; under "Name, folder and label") shows
+  on the game for both; a game marked done moves to students' Finished but can still be played (closing or archiving
+  it stops play).
+- **Students organize their own list**: their own folders (chips next to To do and Finished), pins and archive, from
+  a More menu on each game. Only they see them. Migration `20261215000001_game_marks`: `game_instances.pinned`,
+  `label`, `done_at`; `student_folders` and `student_game_marks`, which hang off `class_members` so leaving a class or
+  deleting the account removes them. `behaviors.sql` and the smoke test cover both.
+- The new game form asks for the game's name (and folder) first, above the questions.
+- `GameShelfBar` moved to `components/` and takes its chips from the page, so both lists share it.
 
 ## Reef world: placing by tapping, and the keys at once - `release-cleanup`
 

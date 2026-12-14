@@ -3,10 +3,11 @@ import type { FormEvent } from 'react'
 import { FolderField } from '@/app/components/teacher/FolderField'
 import { errorMessage } from '@/lib/errors'
 import type { GameFolder } from '@/lib/folders'
+import { GAME_LABELS } from '@/lib/gameShelf'
 import { organizeGame } from '@/lib/games'
 import type { ClassGame } from '@/lib/games'
 
-/** A game's name and folder, without opening all its settings. */
+/** A game's name, folder and label, without opening all its settings. */
 export function OrganizeGameForm({
   game,
   folders,
@@ -22,6 +23,7 @@ export function OrganizeGameForm({
 }) {
   const [title, setTitle] = useState(game.title)
   const [folderId, setFolderId] = useState(game.folder_id)
+  const [label, setLabel] = useState(game.label ?? '')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -30,7 +32,7 @@ export function OrganizeGameForm({
     setPending(true)
     setError(null)
     try {
-      await organizeGame(game.id, { title: title.trim(), folderId })
+      await organizeGame(game.id, { title: title.trim(), folderId, label: label || null })
       onSaved()
     } catch (err) {
       setError(errorMessage(err))
@@ -39,8 +41,8 @@ export function OrganizeGameForm({
   }
 
   return (
-    <form className="card form" onSubmit={handleSubmit} aria-label="Name and folder">
-      <h3>Name and folder: {game.title}</h3>
+    <form className="card form" onSubmit={handleSubmit} aria-label="Name, folder and label">
+      <h3>Name, folder and label: {game.title}</h3>
       <div className="field-pair">
         <label className="field">
           <span>Game name</span>
@@ -60,6 +62,18 @@ export function OrganizeGameForm({
           onCreated={onFoldersChanged}
         />
       </div>
+      <label className="field">
+        <span>Label</span>
+        <select value={label} onChange={(e) => setLabel(e.target.value)}>
+          <option value="">No label</option>
+          {GAME_LABELS.map((l) => (
+            <option key={l.id} value={l.id}>
+              {l.name}
+            </option>
+          ))}
+        </select>
+        <small>Students see it on the game.</small>
+      </label>
       {error && (
         <p className="form-error" role="alert">
           {error}

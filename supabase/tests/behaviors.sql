@@ -2648,4 +2648,68 @@ do $$ begin
   assert not exists (select 1 from public.admin_log where detail like '%Sid%' and action <> 'deleted class'), 'the log names nobody';
 end $$;
 
+-- Marking games (game_marks): teachers pin, label and mark done; students keep their own folders and marks.
+begin;
+select pg_temp.act_as(:teacher) \g /dev/null
+set local role authenticated;
+do $$ begin
+  update public.game_instances set pinned = true, label = 'quiz', done_at = now()
+    where id = '9a000000-0000-0000-0000-000000000001';
+  perform pg_temp.expect_error($q$ update public.game_instances set label = 'party'
+    where id = '9a000000-0000-0000-0000-000000000001' $q$, 'check constraint');
+end $$;
+select pg_temp.act_as(:ana) \g /dev/null
+do $$
+declare
+  folder uuid;
+begin
+  assert (select pinned and label = 'quiz' and done_at is not null from public.game_instances
+    where id = '9a000000-0000-0000-0000-000000000001'), 'students see the teacher''s pin, label and done';
+  update public.game_instances set pinned = false where id = '9a000000-0000-0000-0000-000000000001';
+  assert (select pinned from public.game_instances where id = '9a000000-0000-0000-0000-000000000001'),
+    'a student can''t change the teacher''s pin';
+  insert into public.student_folders (class_id, name) values ('c0000000-0000-0000-0000-000000000001', 'Hard ones')
+    returning id into folder;
+  insert into public.student_game_marks (game_id, class_id, pinned, folder_id)
+    values ('9a000000-0000-0000-0000-000000000002', 'c0000000-0000-0000-0000-000000000001', true, folder);
+  -- The app's upsert (PostgREST sets every column it sends).
+  insert into public.student_game_marks (game_id, class_id, archived_at)
+    values ('9a000000-0000-0000-0000-000000000002', 'c0000000-0000-0000-0000-000000000001', now())
+    on conflict (student_id, game_id) do update
+    set game_id = excluded.game_id, class_id = excluded.class_id, archived_at = excluded.archived_at;
+  assert (select pinned and archived_at is not null and folder_id = folder from public.student_game_marks
+    where game_id = '9a000000-0000-0000-0000-000000000002'), 'a student pins, files and archives a game';
+  perform pg_temp.expect_error($q$ insert into public.student_folders (class_id, name)
+    values ('c0000000-0000-0000-0000-000000000001', ' hard ONES ') $q$, 'duplicate key');
+  -- Only in their own classes, and only for that class's games.
+  perform pg_temp.expect_error($q$ insert into public.student_folders (class_id, name)
+    values ('c0000000-0000-0000-0000-0000000000ff', 'Elsewhere') $q$, 'foreign key');
+  perform pg_temp.expect_error($q$ insert into public.student_game_marks (game_id, class_id)
+    values ('9a000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-0000000000ff') $q$, 'foreign key');
+  perform pg_temp.expect_error($q$ insert into public.student_game_marks (student_id, game_id, class_id)
+    values ('33333333-3333-3333-3333-333333333333', '9a000000-0000-0000-0000-000000000001',
+      'c0000000-0000-0000-0000-000000000001') $q$, 'row-level security');
+  delete from public.student_folders where id = folder;
+  assert (select folder_id is null and pinned from public.student_game_marks
+    where game_id = '9a000000-0000-0000-0000-000000000002'), 'deleting a folder keeps the marks';
+  insert into public.student_folders (class_id, name) values ('c0000000-0000-0000-0000-000000000001', 'Again');
+end $$;
+select pg_temp.act_as(:ben) \g /dev/null
+do $$ begin
+  assert not exists (select 1 from public.student_folders), 'students can''t see each other''s folders';
+  assert not exists (select 1 from public.student_game_marks), 'or marks';
+end $$;
+select pg_temp.act_as(:teacher) \g /dev/null
+do $$ begin
+  assert not exists (select 1 from public.student_game_marks), 'teachers don''t see students'' marks either';
+end $$;
+reset role;
+-- Leaving the class takes them away.
+delete from public.class_members where class_id = :klass and student_id = :ana;
+do $$ begin
+  assert not exists (select 1 from public.student_folders), 'leaving a class removes its folders';
+  assert not exists (select 1 from public.student_game_marks), 'and marks';
+end $$;
+rollback;
+
 \echo All database checks passed.

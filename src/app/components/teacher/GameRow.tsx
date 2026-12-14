@@ -6,7 +6,8 @@ import { templateInfo } from '@/games/templates'
 import { isForStudent } from '@/lib/assignments'
 import type { ClassStudent } from '@/lib/classes'
 import { formatShortDate } from '@/lib/dates'
-import type { ClassGame, FinishedPlay } from '@/lib/games'
+import { labelName } from '@/lib/gameShelf'
+import type { ClassGame, FinishedPlay, GameInstance } from '@/lib/games'
 import { tryParseQuestionSet } from '@/lib/questionSet'
 import { averagePercent } from '@/lib/results'
 import type { QuestionSet } from '@/lib/types'
@@ -20,6 +21,7 @@ export function GameRow({
   onPreview,
   onEdit,
   onArchive,
+  onMark,
   onDelete,
 }: {
   classId: string
@@ -30,6 +32,8 @@ export function GameRow({
   onEdit: (editing: GameEditing) => void
   /** Archive it, or restore an archived one. */
   onArchive: () => void
+  /** Pin it, or mark it done (students see it under Finished; it still plays). */
+  onMark: (marks: Partial<Pick<GameInstance, 'pinned' | 'done_at'>>) => void
   onDelete: () => void
 }) {
   const template = templateInfo(game.template)
@@ -43,12 +47,34 @@ export function GameRow({
     <li className="game-row">
       <GameCover template={game.template} className="game-row-cover" />
       <div className="game-row-main">
-        <h3>{game.title}</h3>
+        <h3>
+          {game.pinned && (
+            <span className="pin" title="Pinned to the top">
+              <span aria-hidden="true">📌</span>
+              <span className="visually-hidden">Pinned: </span>
+            </span>
+          )}
+          {game.title}
+        </h3>
         <p className="muted">
           {template.name} ·{' '}
           {questionSet ? `${questionSet.questions.length} questions` : 'Invalid questions'}
           {game.time_limit_seconds && ` · ${game.time_limit_seconds} s timer`}
           {game.speed_bonus && ' · Speed bonus'}
+          {game.label && (
+            <>
+              {' · '}
+              <span className={`pill game-label game-label--${game.label}`}>
+                {labelName(game.label)}
+              </span>
+            </>
+          )}
+          {game.done_at && (
+            <>
+              {' · '}
+              <span className="pill pill--neutral">Done</span>
+            </>
+          )}
           {game.student_ids && (
             <>
               {' · '}
@@ -112,7 +138,15 @@ export function GameRow({
           </summary>
           <div className="menu-list">
             <MenuButton onPick={() => onEdit({ kind: 'organize', game })}>
-              Name and folder
+              Name, folder and label
+            </MenuButton>
+            <MenuButton onPick={() => onMark({ pinned: !game.pinned })}>
+              {game.pinned ? 'Unpin' : 'Pin to top'}
+            </MenuButton>
+            <MenuButton
+              onPick={() => onMark({ done_at: game.done_at ? null : new Date().toISOString() })}
+            >
+              {game.done_at ? 'Mark not done' : 'Mark done'}
             </MenuButton>
             <MenuButton onPick={() => onEdit({ kind: 'details', game })}>Edit game</MenuButton>
             <MenuButton

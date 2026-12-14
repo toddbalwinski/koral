@@ -687,3 +687,34 @@ body:has(.game-player, .world) .view-as {
     padding: 20px;
   }
 }
+
+/* A teacher's label on a game (Quiz, Test...), the same colours for the teacher and the students. */
+.game-label {
+  font-weight: 600;
+}
+.game-label--quiz {
+  background: #e4eeff;
+  color: #1d3f80;
+}
+.game-label--test {
+  background: var(--pill-negative-bg);
+  color: var(--pill-negative-ink);
+}
+.game-label--review {
+  background: #f1e8ff;
+  color: #4b2380;
+}
+.game-label--homework {
+  background: var(--pill-warning-bg);
+  color: var(--pill-warning-ink);
+}
+.game-label--practice {
+  background: var(--pill-positive-bg);
+  color: var(--pill-positive-ink);
+}
+
+/* Pinned to the top of the list. */
+.pin {
+  margin-right: 4px;
+  font-size: 0.85em;
+}

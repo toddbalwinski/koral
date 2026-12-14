@@ -1,17 +1,28 @@
 import { useState } from 'react'
 import { ClassReef } from '@/app/components/ClassReef'
+import { GameShelfBar } from '@/app/components/GameShelfBar'
+import type { ShelfChip } from '@/app/components/GameShelfBar'
 import { Link } from '@/app/components/Link'
+import { MenuButton } from '@/app/components/MenuButton'
 import { ClassBanner } from '@/app/components/student/ClassBanner'
 import { PlayCard } from '@/app/components/student/PlayCard'
 import { useGameSort } from '@/app/hooks/useGameSort'
+import { useMenuDismiss } from '@/app/hooks/useMenuDismiss'
 import type { StudentGames } from '@/app/hooks/useStudentGames'
 import type { ClassRow } from '@/lib/classes'
 import { changeText } from '@/lib/classReport'
-import { GAME_SORTS, groupByFolder, sortGames } from '@/lib/gameShelf'
-import type { GameSort } from '@/lib/gameShelf'
+import { errorMessage } from '@/lib/errors'
+import type { GameFolder } from '@/lib/folders'
+import { groupByFolder, sortGames, studentGamesInView } from '@/lib/gameShelf'
+import type { MyMarks, StudentView } from '@/lib/gameShelf'
 import type { GameInstance } from '@/lib/games'
+import { markMyGame } from '@/lib/studentMarks'
+import type { StudentMark } from '@/lib/studentMarks'
 
-/** One class: its games to do or finished, under the teacher's folders, with its reef and scores beside. */
+/**
+ * One class: its games to do or finished, under the teacher's folders, or in the student's own
+ * folders and archive; with its reef and scores beside.
+ */
 export function StudentClassPage({
   klass,
   data,
@@ -25,14 +36,58 @@ export function StudentClassPage({
   onPlay: (game: GameInstance, practiceIds?: string[]) => void
   onLeaderboard: (game: GameInstance) => void
 }) {
-  const { todo, finished } = data.shelfOf(klass.id)
-  const [picked, setPicked] = useState<'todo' | 'finished' | null>(null)
-  // Until they pick: what's to do, or the finished games when nothing is.
-  const tab = picked ?? (todo.length === 0 && finished.length > 0 ? 'finished' : 'todo')
+  const shelf = data.shelfOf(klass.id)
+  const todo = studentGamesInView(shelf, 'todo')
+  const finished = studentGamesInView(shelf, 'finished')
+  const [picked, setPicked] = useState<StudentView | null>(null)
+  const myFolders = (data.myFolders.data ?? []).filter((f) => f.class_id === klass.id)
+  const openFolder =
+    picked && typeof picked === 'object' ? myFolders.find((f) => f.id === picked.folder) : undefined
+  // Until they pick: what's to do, or the finished games when nothing is. A deleted folder goes back to that.
+  const fallback = todo.length === 0 && finished.length > 0 ? 'finished' : 'todo'
+  const view: StudentView = picked && (typeof picked !== 'object' || openFolder) ? picked : fallback
   const [sort, setSort] = useGameSort('student', 'due')
-  const folders = data.folders.filter((f) => f.class_id === klass.id)
-  const groups = groupByFolder(sortGames(tab === 'todo' ? todo : finished, sort), folders)
+  const [error, setError] = useState<string | null>(null)
+  const shown = sortGames(studentGamesInView(shelf, view), sort)
+  // To do and Finished go under the teacher's folders; the student's own folders and archive are one list.
+  const groups =
+    view === 'todo' || view === 'finished'
+      ? groupByFolder(
+          shown,
+          data.folders.filter((f) => f.class_id === klass.id),
+        )
+      : [{ folder: null, games: shown }]
   const headed = groups.some((g) => g.folder)
+  useMenuDismiss()
+
+  const chips: ShelfChip[] = (
+    [
+      ['todo', 'To do'],
+      ['finished', 'Finished'],
+      ...myFolders.map((f) => [{ folder: f.id }, f.name] as const),
+      ['archived', 'Archived'],
+    ] as [StudentView, string][]
+  ).map(([chip, label]) => ({
+    key: typeof chip === 'object' ? chip.folder : chip,
+    label,
+    count: studentGamesInView(shelf, chip).length,
+    pressed: JSON.stringify(chip) === JSON.stringify(view),
+    pick: () => setPicked(chip),
+  }))
+
+  async function mark(
+    game: GameInstance,
+    marks: Partial<Pick<StudentMark, 'pinned' | 'archived_at' | 'folder_id'>>,
+  ) {
+    try {
+      await markMyGame(game, marks)
+      setError(null)
+      data.marks.reload()
+    } catch (err) {
+      setError(errorMessage(err))
+    }
+  }
+
   const report = data.reportOf(klass)
   const teacher = data.teacherOf(klass.id)
 
@@ -53,46 +108,39 @@ export function StudentClassPage({
 
       <div className="student-grid">
         <section className="student-classes" aria-label="Games">
-          <div className="shelf-bar">
-            <div className="shelf-chips" role="group" aria-label="Which games">
-              <button
-                type="button"
-                className="chip"
-                aria-pressed={tab === 'todo'}
-                onClick={() => setPicked('todo')}
-              >
-                To do <span className="num">{todo.length}</span>
-              </button>
-              <button
-                type="button"
-                className="chip"
-                aria-pressed={tab === 'finished'}
-                onClick={() => setPicked('finished')}
-              >
-                Finished <span className="num">{finished.length}</span>
-              </button>
-            </div>
-            <label className="shelf-sort">
-              <span>Sort</span>
-              <select value={sort} onChange={(e) => setSort(e.target.value as GameSort)}>
-                {GAME_SORTS.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
+          <GameShelfBar
+            classId={klass.id}
+            table="student_folders"
+            chips={chips}
+            openFolder={openFolder}
+            sort={sort}
+            onSort={setSort}
+            onFoldersChanged={data.myFolders.reload}
+            onFolderMade={(folder) => setPicked({ folder })}
+            onFolderDeleted={() => {
+              setPicked(null)
+              data.marks.reload()
+            }}
+          />
+          {error && (
+            <p className="form-error" role="alert">
+              {error}
+            </p>
+          )}
 
           {groups.length === 0 && (
             <p className="empty-state">
               {data.games.loading
                 ? 'Loading your games…'
-                : tab === 'finished'
+                : view === 'finished'
                   ? 'Games you finish move here.'
-                  : finished.length > 0
-                    ? 'All done! Your finished games are under Finished.'
-                    : 'No games yet. Check back soon!'}
+                  : view === 'archived'
+                    ? 'Nothing archived. Archive a game from its More menu to put it away here.'
+                    : typeof view === 'object'
+                      ? 'No games here. Move one in from its More menu.'
+                      : finished.length > 0
+                        ? 'All done! Your finished games are under Finished.'
+                        : 'No games yet. Check back soon!'}
             </p>
           )}
           {groups.map((group) => (
@@ -120,6 +168,14 @@ export function StudentClassPage({
                     opening={opening}
                     onPlay={(practiceIds) => onPlay(game, practiceIds)}
                     onLeaderboard={() => onLeaderboard(game)}
+                    menu={
+                      <MyGameMenu
+                        title={game.title}
+                        mine={game.mine}
+                        folders={myFolders}
+                        onMark={(marks) => void mark(game, marks)}
+                      />
+                    }
                   />
                 ))}
               </ul>
@@ -161,5 +217,46 @@ export function StudentClassPage({
         </aside>
       </div>
     </main>
+  )
+}
+
+/** A student's own actions for one game: pin it, file it in one of their folders, archive it. */
+function MyGameMenu({
+  title,
+  mine,
+  folders,
+  onMark,
+}: {
+  title: string
+  mine: MyMarks
+  folders: readonly GameFolder[]
+  onMark: (marks: Partial<Pick<StudentMark, 'pinned' | 'archived_at' | 'folder_id'>>) => void
+}) {
+  return (
+    <details className="menu">
+      <summary className="button button--ghost button--small">
+        More<span className="visually-hidden"> for {title}</span>
+      </summary>
+      <div className="menu-list">
+        <MenuButton onPick={() => onMark({ pinned: !mine.pinned })}>
+          {mine.pinned ? 'Unpin' : 'Pin to top'}
+        </MenuButton>
+        {folders
+          .filter((f) => f.id !== mine.folder)
+          .map((f) => (
+            <MenuButton key={f.id} onPick={() => onMark({ folder_id: f.id })}>
+              Move to {f.name}
+            </MenuButton>
+          ))}
+        {mine.folder && (
+          <MenuButton onPick={() => onMark({ folder_id: null })}>Take out of folder</MenuButton>
+        )}
+        <MenuButton
+          onPick={() => onMark({ archived_at: mine.archived ? null : new Date().toISOString() })}
+        >
+          {mine.archived ? 'Restore' : 'Archive'}
+        </MenuButton>
+      </div>
+    </details>
   )
 }

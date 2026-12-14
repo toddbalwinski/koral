@@ -440,6 +440,7 @@ export type Database = {
           closes_at: string | null
           content_id: string
           created_at: string
+          done_at: string | null
           due_at: string | null
           endless: boolean
           endless_star_rounds: number
@@ -447,9 +448,11 @@ export type Database = {
           goal_finish_percent: number
           goal_percent: number | null
           id: string
+          label: string | null
           lives: number | null
           max_attempts: number | null
           opens_at: string | null
+          pinned: boolean
           reveal_answers: boolean
           shuffle_choices: boolean
           shuffle_questions: boolean
@@ -466,6 +469,7 @@ export type Database = {
           closes_at?: string | null
           content_id: string
           created_at?: string
+          done_at?: string | null
           due_at?: string | null
           endless?: boolean
           endless_star_rounds?: number
@@ -473,9 +477,11 @@ export type Database = {
           goal_finish_percent?: number
           goal_percent?: number | null
           id?: string
+          label?: string | null
           lives?: number | null
           max_attempts?: number | null
           opens_at?: string | null
+          pinned?: boolean
           reveal_answers?: boolean
           shuffle_choices?: boolean
           shuffle_questions?: boolean
@@ -491,6 +497,7 @@ export type Database = {
           closes_at?: string | null
           content_id?: string
           created_at?: string
+          done_at?: string | null
           due_at?: string | null
           endless?: boolean
           endless_star_rounds?: number
@@ -498,9 +505,11 @@ export type Database = {
           goal_finish_percent?: number
           goal_percent?: number | null
           id?: string
+          label?: string | null
           lives?: number | null
           max_attempts?: number | null
           opens_at?: string | null
+          pinned?: boolean
           reveal_answers?: boolean
           shuffle_choices?: boolean
           shuffle_questions?: boolean
@@ -1254,6 +1263,89 @@ export type Database = {
             isOneToOne: false
             referencedRelation: 'student_cosmetics'
             referencedColumns: ['student_id', 'item_id']
+          },
+        ]
+      }
+      student_folders: {
+        Row: {
+          class_id: string
+          created_at: string
+          id: string
+          name: string
+          student_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          class_id: string
+          created_at?: string
+          id?: string
+          name: string
+          student_id?: string
+        }
+        Update: {
+          class_id?: string
+          created_at?: string
+          id?: string
+          name?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'student_folders_class_id_student_id_fkey'
+            columns: ['class_id', 'student_id']
+            isOneToOne: false
+            referencedRelation: 'class_members'
+            referencedColumns: ['class_id', 'student_id']
+          },
+        ]
+      }
+      student_game_marks: {
+        Row: {
+          archived_at: string | null
+          class_id: string
+          folder_id: string | null
+          game_id: string
+          pinned: boolean
+          student_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          class_id: string
+          folder_id?: string | null
+          game_id: string
+          pinned?: boolean
+          student_id?: string
+        }
+        Update: {
+          archived_at?: string | null
+          class_id?: string
+          folder_id?: string | null
+          game_id?: string
+          pinned?: boolean
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'student_game_marks_class_id_student_id_fkey'
+            columns: ['class_id', 'student_id']
+            isOneToOne: false
+            referencedRelation: 'class_members'
+            referencedColumns: ['class_id', 'student_id']
+          },
+          {
+            foreignKeyName: 'student_game_marks_folder_id_class_id_student_id_fkey'
+            columns: ['folder_id', 'class_id', 'student_id']
+            isOneToOne: false
+            referencedRelation: 'student_folders'
+            referencedColumns: ['id', 'class_id', 'student_id']
+          },
+          {
+            foreignKeyName: 'student_game_marks_game_id_class_id_fkey'
+            columns: ['game_id', 'class_id']
+            isOneToOne: false
+            referencedRelation: 'game_instances'
+            referencedColumns: ['id', 'class_id']
           },
         ]
       }

@@ -1,6 +1,8 @@
 import { GameCover } from '@/app/components/GameCover'
 import { templateInfo } from '@/games/templates'
+import type { ReactNode } from 'react'
 import { formatShortDate, isPast } from '@/lib/dates'
+import { labelName } from '@/lib/gameShelf'
 import type { FinishedPlay, GameInstance } from '@/lib/games'
 
 type PlayCardProps = {
@@ -15,6 +17,8 @@ type PlayCardProps = {
   opening: string | null
   onPlay: (practiceIds?: string[]) => void
   onLeaderboard: () => void
+  /** The student's own actions for it (pin, folder, archive). */
+  menu?: ReactNode
 }
 
 /** One game on the shelf: the card, "Practice N missed", and "Top scores". */
@@ -28,6 +32,7 @@ export function PlayCard({
   opening,
   onPlay,
   onLeaderboard,
+  menu,
 }: PlayCardProps) {
   // Gentle nudge only: past due and not played yet. Never red.
   const overdue = !best && game.due_at !== null && isPast(game.due_at)
@@ -41,7 +46,20 @@ export function PlayCard({
       >
         <GameCover template={game.template} className="play-card-cover" />
         <span className="play-card-body">
-          <span className="play-card-title">{game.title}</span>
+          <span className="play-card-title">
+            {game.pinned && (
+              <span className="pin" title="Pinned">
+                <span aria-hidden="true">📌</span>
+                <span className="visually-hidden">Pinned: </span>
+              </span>
+            )}
+            {game.title}
+          </span>
+          {game.label && (
+            <span className={`pill game-label game-label--${game.label}`}>
+              {labelName(game.label)}
+            </span>
+          )}
           <span className="play-card-meta">
             {templateInfo(game.template).name}
             {game.due_at && !overdue && ` · Due ${formatShortDate(game.due_at)}`}
@@ -76,6 +94,7 @@ export function PlayCard({
           Top scores
         </button>
       )}
+      {menu}
     </li>
   )
 }

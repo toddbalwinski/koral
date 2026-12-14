@@ -377,6 +377,8 @@ const db: Record<string, Row[]> = {
   ],
   student_cosmetics: [],
   game_folders: [],
+  student_folders: [],
+  student_game_marks: [],
   admin_log: [],
   teacher_invites: [],
   student_equipped: [],
@@ -603,6 +605,9 @@ for (const p of db.profiles) p.tours_seen ??= params.has('toured') ? ['teacher',
 for (const g of db.game_instances) {
   g.folder_id ??= null
   g.archived_at ??= null
+  g.pinned ??= false
+  g.label ??= null
+  g.done_at ??= null
 }
 if (me === NEWCOMER) {
   db.profiles.push({
@@ -670,10 +675,12 @@ class Query implements PromiseLike<Result> {
     this.payload = rows
     return this
   }
-  /** Replaces the row with the same student (and class), or adds it. */
-  upsert(row: Row) {
+  private conflict: string[] | null = null
+  /** Replaces the row with the same student (and class, or the `onConflict` columns), or adds it. */
+  upsert(row: Row, options?: { onConflict?: string }) {
     this.mode = 'upsert'
     this.payload = row
+    this.conflict = options?.onConflict?.split(',') ?? null
     return this
   }
   update(patch: Row) {
@@ -712,15 +719,28 @@ class Query implements PromiseLike<Result> {
             : this.table === 'teacher_questions'
               ? { teacher_id: me, grade_level: null, subject: null, tags: [], shared: false }
               : this.table === 'game_instances'
-                ? { folder_id: null, archived_at: null }
-                : {}
+                ? { folder_id: null, archived_at: null, pinned: false, label: null, done_at: null }
+                : this.table === 'student_folders'
+                  ? { student_id: me }
+                  : {}
       rows = list.map((r) => ({ id: newId(), created_at: NOW, ...defaults, ...r }))
       table.push(...rows)
     } else if (this.mode === 'upsert') {
-      const row = this.payload as Row
-      const same = table.find(
-        (r) => r.student_id === row.student_id && (r.class_id ?? null) === (row.class_id ?? null),
-      )
+      // student_game_marks: the database fills in who, and the rest of a new row.
+      const row =
+        this.table === 'student_game_marks'
+          ? { student_id: me, ...(this.payload as Row) }
+          : (this.payload as Row)
+      const keys = this.conflict
+      const same = keys
+        ? table.find((r) => keys.every((k) => r[k] === row[k]))
+        : table.find(
+            (r) =>
+              r.student_id === row.student_id && (r.class_id ?? null) === (row.class_id ?? null),
+          )
+      if (!same && this.table === 'student_game_marks') {
+        Object.assign(row, { pinned: false, archived_at: null, folder_id: null, ...row })
+      }
       rows = [same ? Object.assign(same, row) : row]
       if (!same) table.push(row)
     } else {
@@ -735,6 +755,8 @@ class Query implements PromiseLike<Result> {
       }
       if (
         this.table === 'student_avatars' ||
+        this.table === 'student_folders' ||
+        this.table === 'student_game_marks' ||
         this.table === 'reef_starter_claims' ||
         this.table === 'reef_last_seen'
       )
@@ -763,6 +785,10 @@ class Query implements PromiseLike<Result> {
         if (this.table === 'game_folders') {
           for (const g of db.game_instances)
             if (rows.some((f) => f.id === g.folder_id)) g.folder_id = null
+        }
+        if (this.table === 'student_folders') {
+          for (const m of db.student_game_marks)
+            if (rows.some((f) => f.id === m.folder_id)) m.folder_id = null
         }
         // Like the foreign keys: a deleted game's plays (and their answers) go with it.
         if (this.table === 'game_instances') {

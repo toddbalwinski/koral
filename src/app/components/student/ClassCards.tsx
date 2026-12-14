@@ -2,6 +2,7 @@ import { ClassBanner } from '@/app/components/student/ClassBanner'
 import { Link } from '@/app/components/Link'
 import type { StudentGames } from '@/app/hooks/useStudentGames'
 import { formatShortDate, isPast } from '@/lib/dates'
+import { studentGamesInView } from '@/lib/gameShelf'
 
 /** The student's classes, one card each: whose class it is, what's waiting, and how they're doing. */
 export function ClassCards({ data }: { data: StudentGames }) {
@@ -12,7 +13,7 @@ export function ClassCards({ data }: { data: StudentGames }) {
       </h2>
       <ul className="class-cards">
         {data.classList.map((klass, index) => {
-          const { todo } = data.shelfOf(klass.id)
+          const todo = studentGamesInView(data.shelfOf(klass.id), 'todo')
           const listed = todo.length > 3 ? 2 : 3
           const report = data.reportOf(klass)
           const teacher = data.teacherOf(klass.id)
