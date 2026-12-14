@@ -113,7 +113,7 @@ export function QuestionChoices({
                 onKeyDown={(e) => onChoiceKey(e, c)}
                 placeholder={
                   question.type === 'number'
-                    ? 'The answer, e.g. 12, 0.5 or 3/4'
+                    ? 'The answer, e.g. 12, 0.5, 3/4 or 4 1/2'
                     : question.type === 'text'
                       ? `Accepted answer ${c + 1}`
                       : question.type === 'order'
@@ -124,7 +124,6 @@ export function QuestionChoices({
                           ? `Item ${c + 1}, e.g. cat`
                           : `Choice ${c + 1}`
                 }
-                inputMode={question.type === 'number' ? 'decimal' : undefined}
                 aria-label={`Question ${number}, ${rowLabel}`}
                 maxLength={question.type === 'number' ? LIMITS.number : LIMITS.choice}
                 {...errorProps(choiceKey)}

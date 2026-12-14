@@ -105,7 +105,7 @@ export function TypedAnswer({
       <input
         value={typed}
         onChange={(e) => onTyped(e.target.value)}
-        inputMode={number ? 'decimal' : 'text'}
+        inputMode="text"
         autoComplete="off"
         spellCheck={false}
         maxLength={60}

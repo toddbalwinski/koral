@@ -23,6 +23,20 @@ describe('numbers', () => {
     expect(parseNumber('5.')).toEqual({ n: 5n, d: 1n })
     expect(parseNumber(' 3/4 ')).toEqual({ n: 3n, d: 4n })
     expect(parseNumber('1,000')).toEqual({ n: 1000n, d: 1n })
+    expect(parseNumber('1 000')).toEqual({ n: 1000n, d: 1n })
+    expect(parseNumber('3 / 4')).toEqual({ n: 3n, d: 4n })
+  })
+
+  it('reads mixed numbers: a whole number, a space, a fraction', () => {
+    expect(parseNumber('4 1/2')).toEqual({ n: 9n, d: 2n })
+    expect(parseNumber(' 4  1 / 2 ')).toEqual({ n: 9n, d: 2n })
+    expect(parseNumber('-2 3/4')).toEqual({ n: -11n, d: 4n })
+    expect(parseNumber('1,000 1/2')).toEqual({ n: 2001n, d: 2n })
+    expect(parseNumber('4 1/0')).toBeNull()
+    expect(parseNumber('4 1/2 3')).toBeNull()
+    expect(sameNumber('4 1/2', '9/2')).toBe(true)
+    expect(sameNumber('4 1/2', '4.5')).toBe(true)
+    expect(sameNumber('4 1/2', '41/2')).toBe(false)
   })
 
   it('rejects what is not a number', () => {

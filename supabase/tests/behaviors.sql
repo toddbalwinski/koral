@@ -1053,6 +1053,15 @@ do $$ begin
   assert public.answer_number('3/0') is null and public.answer_number('abc') is null
     and public.answer_number('.') is null, 'only numbers parse';
   assert public.answer_number('-.5') = array[-0.5, 1]::numeric[], 'a bare decimal parses';
+  -- Mixed numbers (parseNumber in src/lib/grading.ts has the same cases).
+  assert public.answer_number('4 1/2') = array[9, 2]::numeric[], '4 1/2 is four and a half, not 41/2';
+  assert public.answer_number(' 4  1 / 2 ') = array[9, 2]::numeric[], 'extra spaces in a mixed number';
+  assert public.answer_number('-2 3/4') = array[-11, 4]::numeric[], 'a negative mixed number';
+  assert public.answer_number('1,000 1/2') = array[2001, 2]::numeric[], 'a mixed number with a thousands comma';
+  assert public.answer_number('3 / 4') = array[3, 4]::numeric[], 'spaces around the slash';
+  assert public.answer_number('1 000') = array[1000, 1]::numeric[], 'spaces in a whole number';
+  assert public.answer_number('4 1/0') is null and public.answer_number('4 1/2 3') is null,
+    'a mixed number needs a real fraction and nothing after it';
   assert public.answer_key(e' New\tYork ') = 'new york', 'typed words compare without case or extra spaces';
 end $$;
 
