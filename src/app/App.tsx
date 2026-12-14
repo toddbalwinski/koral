@@ -17,6 +17,9 @@ import { viewingAs } from '@/lib/viewAs'
 const LandingPage = lazy(() =>
   import('@/app/pages/LandingPage').then((m) => ({ default: m.LandingPage })),
 )
+const PrivacyPage = lazy(() =>
+  import('@/app/pages/PrivacyPage').then((m) => ({ default: m.PrivacyPage })),
+)
 const SignInPage = lazy(() =>
   import('@/app/pages/SignInPage').then((m) => ({ default: m.SignInPage })),
 )
@@ -94,6 +97,14 @@ export function App() {
   const path = usePath()
 
   if (session === undefined) return <StatusScreen message="Loading…" />
+  // Public, signed in or out.
+  if (path === '/privacy') {
+    return (
+      <Suspense fallback={<StatusScreen message="Loading…" />}>
+        <PrivacyPage />
+      </Suspense>
+    )
+  }
   // Signed out: the front page at /, the sign-in card everywhere else (deep links come back after).
   if (!session) {
     return (

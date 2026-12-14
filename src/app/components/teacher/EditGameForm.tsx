@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import type { FormEvent } from 'react'
 import { FolderField } from '@/app/components/teacher/FolderField'
 import { GameSetupFields } from '@/app/components/teacher/GameSetupFields'
 import { PlayLimitsFields } from '@/app/components/teacher/PlayLimitsFields'
 import { draftFromLimits, limitsFromDraft, limitsProblem } from '@/lib/playLimits'
 import { TemplatePicker } from '@/app/components/teacher/TemplatePicker'
-import { dateInputFromDueAt, dueAtFromDateInput } from '@/lib/dates'
+import { dateInputFromDueAt, dueAtFromDateInput, earliestDay, pastDayProblem } from '@/lib/dates'
 import { goalFromGame, switchTemplate } from '@/lib/gamePresets'
 import type { GameSetup } from '@/lib/gamePresets'
 import { DEFAULT_GAME_SETTINGS } from '@/lib/gameSettings'
@@ -34,8 +34,12 @@ export function EditGameForm({
 }: EditGameFormProps) {
   const [title, setTitle] = useState(game.title)
   const [folderId, setFolderId] = useState(game.folder_id)
-  const [dueDate, setDueDate] = useState(dateInputFromDueAt(game.due_at))
-  const [limits, setLimits] = useState(() => draftFromLimits(game))
+  const savedDue = dateInputFromDueAt(game.due_at)
+  const [dueDate, setDueDate] = useState(savedDue)
+  const dueProblem = pastDayProblem(dueDate, 'due date', savedDue)
+  const dueId = useId()
+  const [savedLimits] = useState(() => draftFromLimits(game))
+  const [limits, setLimits] = useState(savedLimits)
   const [template, setTemplate] = useState<GameTemplateId>(game.template)
   // Lives are stored off for other templates, so a game switched to Reef Runner
   // starts from the default rules.
@@ -70,7 +74,9 @@ export function EditGameForm({
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    const problem = limitsProblem(limits)
+    // The warning is already under the due date; take the teacher there.
+    if (dueProblem) return document.getElementById(dueId)?.focus()
+    const problem = limitsProblem(limits, savedLimits)
     if (problem) return setError(problem)
     setPending(true)
     setError(null)
@@ -125,10 +131,14 @@ export function EditGameForm({
         <span>Due date (optional)</span>
         <div className="button-row">
           <input
+            id={dueId}
             type="date"
             value={dueDate}
+            min={earliestDay(savedDue)}
             onChange={(e) => setDueDate(e.target.value)}
             className="field-date"
+            aria-invalid={dueProblem !== null}
+            aria-describedby={dueProblem ? `${dueId}-problem` : undefined}
           />
           {dueDate && (
             <button
@@ -140,6 +150,11 @@ export function EditGameForm({
             </button>
           )}
         </div>
+        {dueProblem && (
+          <small className="form-error" id={`${dueId}-problem`} role="alert">
+            {dueProblem}
+          </small>
+        )}
       </label>
       <GameSetupFields
         template={shown}
@@ -148,7 +163,7 @@ export function EditGameForm({
         dueAt={
           dueDate === dateInputFromDueAt(game.due_at) ? game.due_at : dueAtFromDateInput(dueDate)
         }
-        moreOptions={<PlayLimitsFields value={limits} onChange={setLimits} />}
+        moreOptions={<PlayLimitsFields value={limits} saved={savedLimits} onChange={setLimits} />}
       />
       {error && (
         <p className="form-error" role="alert">

@@ -3,6 +3,9 @@
 Groundwork for the privacy / COPPA review (known-issues, Open decisions). Not legal advice: a school or district
 still needs to review it, and parental consent is still an open question.
 
+The public version for families and teachers is the `/privacy` page (`src/app/pages/PrivacyPage.tsx`); change it
+with this file. It has no contact address yet: it sends questions to the teacher.
+
 ## What is stored
 
 | Data                                                                              | Where                                                                              | Who can see it                                                                                                                                                     |

@@ -76,6 +76,9 @@ export function SignInPage() {
             {error}
           </p>
         )}
+        <p className="sign-in-privacy">
+          <Link to="/privacy">What Koral keeps about you</Link>
+        </p>
       </section>
     </main>
   )

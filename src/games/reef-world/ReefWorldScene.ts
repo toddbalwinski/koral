@@ -101,7 +101,8 @@ export class ReefWorldScene extends Scene {
     // While picking a spot, a tap on the open sea chooses it instead of steering the fish.
     this.input_ = createInput(this, (spot) => {
       if (!this.live.pickSpot) return false
-      emitGameEvent('spot-selected', spot)
+      // Whole world pixels: buy_reef_item and move_reef_item take integers.
+      emitGameEvent('spot-selected', { x: Math.round(spot.x), y: Math.round(spot.y) })
       return true
     })
     const calm = reducedMotion()

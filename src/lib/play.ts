@@ -1,5 +1,13 @@
 import { gradeAnswer, revealFor } from '@/lib/grading'
-import { finishPlay, playRewards, startPlay, startQuestion, submitAnswer } from '@/lib/games'
+import { errorMessage } from '@/lib/errors'
+import {
+  finishPlay,
+  playRewards,
+  playSessionExists,
+  startPlay,
+  startQuestion,
+  submitAnswer,
+} from '@/lib/games'
 import type { GameInstance } from '@/lib/games'
 import { finishReview } from '@/lib/review'
 import {
@@ -40,6 +48,26 @@ export type PlayRound = {
   grade: (answer: AnswerSubmission) => Promise<AnswerResult>
   /** Ends the round and returns the score and rewards to show. */
   finish: () => Promise<FinishedRound>
+  /**
+   * After the server lost the play (`isPlayGone`): why, for the student, or null if it can't
+   * tell. Students' rounds only.
+   */
+  whyGone?: () => Promise<string | null>
+}
+
+/** The game (and its plays) was deleted while the student played. */
+export const GAME_GONE =
+  "This game isn't here anymore: your teacher may have deleted it. Your answers in it weren't saved."
+/** The teacher removed the student from the class while they played. */
+export const NOT_IN_CLASS =
+  "You're not in this class anymore, so this game can't be saved. If that's a mistake, ask your teacher."
+
+/**
+ * submit_answer() and finish_play() say this when the play was deleted with its game, or the
+ * student is no longer in the game's class (`whyGone` tells which).
+ */
+export function isPlayGone(error: unknown): boolean {
+  return errorMessage(error) === 'Play session not found.'
 }
 
 /** A student's round: every answer is graded and stored by the server. */
@@ -70,6 +98,13 @@ export function studentRound(
         .then((id) => startQuestion(id, questionId, round))
         .catch(() => {}),
     grade: async (answer) => submitAnswer(await sessionId(), answer),
+    whyGone: async () => {
+      const id = session ? await session.catch(() => null) : null
+      if (!id) return null
+      // A removed student keeps their plays; a deleted game takes them with it.
+      const exists = await playSessionExists(id).catch(() => null)
+      return exists === null ? null : exists ? NOT_IN_CLASS : GAME_GONE
+    },
     finish: async () => {
       const id = await sessionId()
       const play = await finishPlay(id)

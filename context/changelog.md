@@ -2,6 +2,47 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-13; branch names link entries to their PRs.
 
+## Reef world: placing by tapping, and the keys at once - `release-cleanup`
+
+- **Placing or moving decor by tapping the sea in the reef world failed** with "invalid input syntax for type
+  integer": the world sent the tap's exact point (e.g. 412.73), and `buy_reef_item` / `move_reef_item` take whole
+  numbers. The reef picture and "Pick a spot for me" already rounded. `spot-selected` now sends integers, the e2e mock
+  refuses fractions like Postgres, and the smoke test moves a treasure chest in the world.
+- **The arrow keys did nothing in the reef world until it was clicked**: the keys only steer while the canvas has
+  focus, and focus stayed on the "Explore the reef world" button behind it. The canvas takes focus when the world
+  opens (not from a form field, since changing a setting restarts the world) and again when "Make your fish!" closes.
+- `behaviors.sql`: a classmate in the same class can't move another student's reef item (the old check used a
+  student outside the class, whom `move_reef_item` refuses for not being in it).
+- From a Playwright run through every student and teacher screen (demo mode):
+  - **Joining a class gave no answer where you looked**: "You joined …!" appeared at the top of the page while the
+    form is at the side (the bottom on a phone), and it said "You joined" for a class the student was already in.
+    The form now says it next to the button ("You're already in Room 5." when so), and typing clears an old error.
+  - **A class goal past its day still said "1 to go"**; it now says "Time's up: the class got to 1.5."
+    (`goalProgressText(average, target, by)`).
+  - **Tries took any number** (-5, 99, 2.5), which the database (1-20) refuses with a raw error; the new and edit
+    game forms now say "Tries must be a whole number from 1 to 20" (`limitsProblem`).
+  - The builder's "N of M ready" counted questions marked "Fix this question".
+- **Mixed numbers are read as mixed numbers**: "4 1/2" was graded as 41/2 (every space was dropped), so a student
+  typing the right mixed number was marked wrong and a teacher's "4 1/2" answer key was stored wrong. `parseNumber()`
+  and `answer_number()` (migration `20261215000000_mixed_numbers`) now read a whole number, a space and a fraction as
+  one number; "3 / 4" and "1 000" still work. Number boxes use the full keyboard (`inputMode="text"`): a phone's
+  decimal keypad has no "/" or space.
+- **Leaving a game early asks first, and counts**: after at least one answer, Exit asks "Leave the game?" (Keep
+  playing / Leave and count it). Leaving finishes the play (`finish_play`), so it counts as a play and a try, scored
+  out of every question. Practice asks too, without counting; previews and unanswered games just close.
+  `GameNotice` is the dialog, over the paused game.
+- **When the teacher deletes the game or removes the student mid-play**, the server refuses the next answer ("Play
+  session not found."), and the game used to ask "tap again" forever. It now stops and says which ("This game isn't
+  here anymore…" / "You're not in this class anymore…") with Back to my classes: a deleted game takes its plays with
+  it, a removed student keeps theirs (`PlayRound.whyGone`, `isPlayGone`). The e2e mock refuses answers the same way
+  and exposes `window.__mockDb` so the smoke test can change things mid-play.
+- **Past due dates and closing days are refused**: the date pickers start at today, the due date warns as soon as a
+  past day is picked, and Create/Save won't go ahead (`pastDayProblem`; a day an existing game already has is kept).
+  Small errors in a form field (`.field small.form-error`) now show in the error colour, not grey.
+- **A public privacy page** (`/privacy`, signed in or out; `PrivacyPage`): what Koral keeps, who sees it, AI and
+  worksheets, how long, and deleting, in plain words from [privacy.md](privacy.md). Linked from the front page's
+  footer and the sign-in card.
+
 ## Steady reef camera, and playing while viewing as a student - `view-as-play-and-camera`
 
 - **The view pulsed while swimming in the reef world**: the camera zoomed out with the fish's speed (9% swimming, 17%

@@ -56,7 +56,24 @@ describe('limits draft', () => {
       closes_at: null,
       max_attempts: null,
     })
-    expect(limitsProblem(draft)).toBeNull()
-    expect(limitsProblem({ ...draft, closes: '2026-11-30' })).toMatch(/closing day/)
+    const nov = new Date(2026, 10, 1)
+    expect(limitsProblem(draft, NO_LIMITS, nov)).toBeNull()
+    expect(limitsProblem({ ...draft, closes: '2026-11-30' }, NO_LIMITS, nov)).toMatch(
+      /closing day must be on or after/,
+    )
+    for (const tries of ['1', '20', ' 3 ', ''])
+      expect(limitsProblem({ ...draft, tries }, NO_LIMITS, nov)).toBeNull()
+    for (const tries of ['0', '-5', '21', '2.5', 'e'])
+      expect(limitsProblem({ ...draft, tries }, NO_LIMITS, nov)).toMatch(
+        /whole number from 1 to 20/,
+      )
+  })
+
+  it('refuses a closing day that has passed, unless the game already had it', () => {
+    const draft = { opens: '', closes: '2026-12-05', tries: '' }
+    const dec10 = new Date(2026, 11, 10)
+    expect(limitsProblem(draft, NO_LIMITS, dec10)).toMatch(/closing day has already passed/)
+    expect(limitsProblem(draft, draft, dec10)).toBeNull()
+    expect(limitsProblem({ ...draft, closes: '2026-12-10' }, NO_LIMITS, dec10)).toBeNull()
   })
 })

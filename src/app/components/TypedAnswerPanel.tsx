@@ -66,7 +66,7 @@ export function TypedAnswerPanel() {
             autoFocus
             value={text}
             onChange={(e) => setText(e.target.value)}
-            inputMode={number ? 'decimal' : 'text'}
+            inputMode="text"
             autoComplete="off"
             spellCheck={false}
             maxLength={60}

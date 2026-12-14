@@ -19,6 +19,32 @@ export function dateInputFromDueAt(dueAt: string | null): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
+/** Today's local calendar day, in <input type="date"> format. */
+export function todayInput(now = new Date()): string {
+  return dateInputFromDueAt(now.toISOString())
+}
+
+/**
+ * Why a picked day (`value`, "2026-10-30") can't be used: it has already passed. `what` names it
+ * ("due date"). The day a game already has (`saved`) is kept, so editing other settings of an
+ * old game still works.
+ */
+export function pastDayProblem(
+  value: string,
+  what: string,
+  saved = '',
+  now = new Date(),
+): string | null {
+  if (!value || value === saved || value >= todayInput(now)) return null
+  return `That ${what} has already passed. Pick today or a later day.`
+}
+
+/** The earliest day a date picker offers: today, or an earlier day the game already has. */
+export function earliestDay(saved = '', now = new Date()): string {
+  const today = todayInput(now)
+  return saved && saved < today ? saved : today
+}
+
 /** "Oct 30" */
 export function formatShortDate(iso: string): string {
   return shortDate.format(new Date(iso))

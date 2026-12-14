@@ -1053,6 +1053,15 @@ do $$ begin
   assert public.answer_number('3/0') is null and public.answer_number('abc') is null
     and public.answer_number('.') is null, 'only numbers parse';
   assert public.answer_number('-.5') = array[-0.5, 1]::numeric[], 'a bare decimal parses';
+  -- Mixed numbers (parseNumber in src/lib/grading.ts has the same cases).
+  assert public.answer_number('4 1/2') = array[9, 2]::numeric[], '4 1/2 is four and a half, not 41/2';
+  assert public.answer_number(' 4  1 / 2 ') = array[9, 2]::numeric[], 'extra spaces in a mixed number';
+  assert public.answer_number('-2 3/4') = array[-11, 4]::numeric[], 'a negative mixed number';
+  assert public.answer_number('1,000 1/2') = array[2001, 2]::numeric[], 'a mixed number with a thousands comma';
+  assert public.answer_number('3 / 4') = array[3, 4]::numeric[], 'spaces around the slash';
+  assert public.answer_number('1 000') = array[1000, 1]::numeric[], 'spaces in a whole number';
+  assert public.answer_number('4 1/0') is null and public.answer_number('4 1/2 3') is null,
+    'a mixed number needs a real fraction and nothing after it';
   assert public.answer_key(e' New\tYork ') = 'new york', 'typed words compare without case or extra spaces';
 end $$;
 
@@ -1209,6 +1218,25 @@ do $$ begin
 end $$;
 select pg_temp.expect_error(format('select public.move_reef_item(%L, 1, 1)', :'reef_fish'), 'who added it') \g /dev/null
 reset role;
+
+-- A classmate in the same class sees Ben's fish but can't move it (Ana rejoins for this, then leaves again).
+insert into public.class_members (class_id, student_id)
+  values ('c0000000-0000-0000-0000-0000000000ee', '22222222-2222-2222-2222-222222222222');
+select pg_temp.act_as('22222222-2222-2222-2222-222222222222') \g /dev/null
+set role authenticated;
+do $$ begin
+  assert (select not mine and x = 3300 and y = 1100 from public.class_reef_items('c0000000-0000-0000-0000-0000000000ee')
+    where item_id = 'clownfish'), 'a classmate sees Ben''s fish, not as theirs';
+end $$;
+select pg_temp.expect_error(format('select public.move_reef_item(%L, 3000, 1500)', :'reef_fish'), 'who added it') \g /dev/null
+select pg_temp.expect_error(format('select public.move_reef_item(%L, null, null, %L)', :'reef_fish', 'home-1'), 'who added it') \g /dev/null
+reset role;
+do $$ begin
+  assert (select x = 3300 and y = 1100 and plot_id is null from public.reef_items where item_id = 'clownfish'),
+    'a classmate''s move must leave the fish where Ben put it';
+end $$;
+delete from public.class_members
+  where class_id = 'c0000000-0000-0000-0000-0000000000ee' and student_id = '22222222-2222-2222-2222-222222222222';
 
 -- The teacher sees who added what and removes the fish: Ben gets all 100 coins back.
 select pg_temp.act_as('11111111-1111-1111-1111-111111111111') \g /dev/null

@@ -764,6 +764,16 @@ class Query implements PromiseLike<Result> {
           for (const g of db.game_instances)
             if (rows.some((f) => f.id === g.folder_id)) g.folder_id = null
         }
+        // Like the foreign keys: a deleted game's plays (and their answers) go with it.
+        if (this.table === 'game_instances') {
+          const gone = new Set(
+            db.play_sessions
+              .filter((s) => rows.some((g) => g.id === s.game_instance_id))
+              .map((s) => s.id),
+          )
+          db.play_sessions = db.play_sessions.filter((s) => !gone.has(s.id))
+          db.play_answers = db.play_answers.filter((a) => !gone.has(a.session_id))
+        }
       }
     }
     for (const { column, ascending } of [...this.sort].reverse()) {
@@ -808,6 +818,12 @@ function reply(data: unknown) {
     error: null,
   })
   return { then: done.then.bind(done), single: () => first, maybeSingle: () => first }
+}
+
+/** Postgres refuses a fraction for an integer argument (e.g. a reef spot's at_x/at_y). */
+function notInteger(...values: unknown[]) {
+  const bad = values.find((v) => v != null && !Number.isInteger(v))
+  return bad === undefined ? null : fail(`invalid input syntax for type integer: "${String(bad)}"`)
 }
 
 function fail(message: string) {
@@ -862,9 +878,22 @@ function sessionRow(id: unknown) {
   return db.play_sessions.find((s) => s.id === id)
 }
 
+/**
+ * Like submit_answer() and finish_play(): the play must exist, be the student's, and be in a
+ * class they're still in. Null when it is.
+ */
+function playGone(id: unknown) {
+  const play = sessionRow(id)
+  const game = db.game_instances.find((g) => g.id === play?.game_instance_id)
+  const member = db.class_members.some((m) => m.class_id === game?.class_id && m.student_id === me)
+  return play && play.student_id === me && member ? null : fail('Play session not found.')
+}
+
 // Worksheet drafts this visit, for worksheet_draft_allowance (one draft at a time is the app's job).
 let draftsUsed = 0
 const win = () => window as unknown as Record<string, unknown>
+// Tests change the data through this mid-play, e.g. a teacher deleting the game being played.
+win().__mockDb = db
 
 const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
   // window.__draftAllowance (set by a test) replaces the answer, e.g. to show a limit.
@@ -953,6 +982,8 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
   }) => {
     // Like supabase-js when the device is offline: the request never reaches the server.
     if (!navigator.onLine) return fail('TypeError: Failed to fetch')
+    const gone = playGone(session_id)
+    if (gone) return gone
     const previous = db.play_answers.find(
       (a) =>
         a.session_id === session_id &&
@@ -1005,6 +1036,8 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
     })
   },
   finish_play: ({ session_id }) => {
+    const gone = playGone(session_id)
+    if (gone) return gone
     const play = sessionRow(session_id)!
     if (play.completed_at) return reply(play)
     const answers = db.play_answers.filter((a) => a.session_id === session_id)
@@ -1491,6 +1524,8 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
         })),
     ),
   buy_reef_item: ({ target_class, item_id, at_x, at_y, on_plot }) => {
+    const fraction = notInteger(at_x, at_y)
+    if (fraction) return fraction
     const item = reefCatalogItem(String(item_id))
     const klass = db.classes.find((c) => c.id === target_class)
     if (!item || !klass) return fail('No such item.')
@@ -1572,6 +1607,8 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
     return reply(coins)
   },
   move_reef_item: ({ reef_item, at_x, at_y, on_plot }) => {
+    const fraction = notInteger(at_x, at_y)
+    if (fraction) return fraction
     const row = db.reef_items.find((r) => r.id === reef_item && r.owner_id === me)
     if (!row) return fail('Only the student who added it can move it.')
     const klass = db.classes.find((c) => c.id === row.class_id)
