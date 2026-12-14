@@ -18,8 +18,11 @@ import { bestPlay, bestPointsOf, missedQuestionIds, playsOfGame } from '@/lib/st
  * Everything the student home loads: classes, their games, the student's plays and practice
  * rounds, today's review, coins and cosmetics, and the answers of each game's latest play.
  * Each list reloads when the one it depends on changes.
+ *
+ * `me` matters for an admin on their own student side (Admin -> Student side): the server still shows
+ * them the classes they teach and everyone's plays there, so plays are narrowed to their own.
  */
-export function useStudentGames() {
+export function useStudentGames(me: string) {
   const classes = useAsync(listClasses, [])
   const classIds = (classes.data ?? []).map((c) => c.id)
   const games = useAsync(() => listGamesForClasses(classIds), [classIds.join(',')])
@@ -30,11 +33,14 @@ export function useStudentGames() {
     [classIds.join(',')],
   )
   const gameIds = (games.data ?? []).map((g) => g.id)
-  const sessions = useAsync(() => listPlaySessions(gameIds), [gameIds.join(',')])
+  const sessions = useAsync(
+    () => listPlaySessions(gameIds, { studentId: me }),
+    [gameIds.join(','), me],
+  )
   // Practice and review rounds: for the streak and badges (they're never shown as scores).
   const practice = useAsync(
-    () => listPlaySessions(gameIds, { practice: true }),
-    [gameIds.join(',')],
+    () => listPlaySessions(gameIds, { practice: true, studentId: me }),
+    [gameIds.join(','), me],
   )
   // Today's review: missed questions that are due again. Reloaded after every play.
   const review = useAsync(
@@ -73,6 +79,9 @@ export function useStudentGames() {
       (id) => playsOf(id).length > 0,
     )
   const reportOf = (klass: ClassRow) => classReport(klass, allGames, sessions.data ?? [])
+  /** An admin on their student side, in a class they teach: its games play as previews. */
+  const teaches = (classId: string) =>
+    (classes.data ?? []).some((c) => c.id === classId && c.teacher_id === me)
   const teacherOf = (classId: string): string | null =>
     (teachers.data as Record<string, string> | undefined)?.[classId] || null
   const missedIn = (gameId: string) =>
@@ -99,6 +108,7 @@ export function useStudentGames() {
     shelfOf,
     reportOf,
     teacherOf,
+    teaches,
   }
 }
 

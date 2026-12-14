@@ -37,7 +37,7 @@ export function StudentHome({
   onProfileChange: (profile: Profile) => void
 }) {
   const path = usePath()
-  const data = useStudentGames()
+  const data = useStudentGames(profile.id)
   const { classes, classList, allGames, mine, rewardsOn } = data
   const shop = useShopActions(() => mine.reload())
   const { playing, opening, notice, closeNotice, play, closeGame, routeGameId } = useGameLauncher(

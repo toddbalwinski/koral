@@ -148,6 +148,10 @@ read-only, so any function a student's page calls **on load** must not write, or
 Games still play there: `useGameLauncher` asks `admin_game_questions()` for the answers as the admin (`rpcAs(null, ...)`
 leaves the header off) and runs a `previewRound`, which saves nothing. Students' requests still never get answers.
 
+**Student side** (Admin -> My own account) changes the admin's own role, so a teacher's own policies still apply there:
+they see the classes they teach and everyone's plays in them. `useStudentGames` narrows plays to their own, and
+`teaches(classId)` makes `useGameLauncher` preview those games, since they aren't in the class.
+
 ## Database functions (RPCs)
 
 Students never read answer keys. All of these are `security definer`; each checks the caller.

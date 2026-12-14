@@ -224,7 +224,7 @@ function isFinished(play: PlaySession): play is FinishedPlay {
  */
 export async function listPlaySessions(
   gameIds: string[],
-  { practice = false } = {},
+  { practice = false, studentId }: { practice?: boolean; studentId?: string } = {},
 ): Promise<FinishedPlay[]> {
   if (gameIds.length === 0) return []
   // Paged: a class passes 1000 plays within a semester, and the cut-off is silent. In batches of
@@ -233,11 +233,12 @@ export async function listPlaySessions(
     gameIds,
     (ids) =>
       allPages((from, to) => {
-        const finished = supabase
+        const all = supabase
           .from('play_sessions')
           .select('*')
           .in('game_instance_id', ids)
           .not('completed_at', 'is', null)
+        const finished = studentId ? all.eq('student_id', studentId) : all
         return (
           practice ? finished.not('practice_ids', 'is', null) : finished.is('practice_ids', null)
         )
