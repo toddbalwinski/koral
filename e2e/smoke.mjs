@@ -1209,6 +1209,26 @@ try {
     await page.getByRole('dialog').getByRole('button', { name: 'Exit' }).click()
     await banner.getByRole('button', { name: 'Back to admin' }).click()
     await page.getByRole('heading', { name: 'Everything in Koral' }).waitFor()
+    // Their own student side: classes they teach aren't ones they joined, so the games are previews,
+    // and their students' plays aren't theirs.
+    await page.goto(`${ORIGIN}/admin?as=admin&teaches&toured`)
+    await page.getByRole('button', { name: 'Student side' }).click()
+    await enterClass(page)
+    await page.getByText('Play a game to see your average.').waitFor()
+    check(
+      (await page.getByRole('button', { name: 'Finished 0' }).count()) === 1,
+      "an admin's student side doesn't count their students' plays as their own",
+    )
+    await page
+      .getByRole('button', { name: /Times tables/ })
+      .first()
+      .click()
+    await pressStart(page)
+    await page.locator('canvas').waitFor()
+    check(
+      (await page.getByRole('dialog').getByText('Preview', { exact: true }).count()) === 1,
+      'an admin plays games from a class they teach on their own student side',
+    )
     check(errors.length === 0, `no page errors for an admin (${errors.join('; ')})`)
     await context.close()
   }

@@ -2,6 +2,14 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-13; branch names link entries to their PRs.
 
+## Games on an admin's student side - `admin-student-side`
+
+- **An admin who teaches couldn't play their own classes' games from Admin -> Student side** ("We couldn't open ...").
+  The server shows them the classes they teach, but only opens games for students who joined. Those games now play
+  as a preview: graded in the browser, nothing saved. If they joined the class with its code, plays save as before.
+- **Their students' plays counted as theirs** in that view (average, Finished, and a one-try game locked once any
+  student had played it). Student pages now load only the signed-in student's own plays.
+
 ## Reef world: placing by tapping, and the keys at once - `release-cleanup`
 
 - **Placing or moving decor by tapping the sea in the reef world failed** with "invalid input syntax for type

@@ -597,6 +597,8 @@ if (params.has('second-class')) {
 if (as === 'admin') {
   db.profiles.push({ id: ADMIN, role: 'teacher', display_name: 'Ada Admin', created_at: NOW })
 }
+// ?teaches: the admin teaches the class (for their own student side, where they aren't in it).
+if (as === 'admin' && params.has('teaches')) db.classes[0].teacher_id = ADMIN
 // Columns the database fills in by default.
 // (?toured: the signed-in account saw its walkthrough on another device.)
 for (const p of db.profiles) p.tours_seen ??= params.has('toured') ? ['teacher', 'student'] : []
@@ -916,6 +918,7 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
     const set = content.question_set as { questions: Question[] }
     // Like the server: an allow-list, so no answer key of any type reaches the student.
     const member = db.class_members.find((m) => m.class_id === game.class_id && m.student_id === me)
+    if (!member) return reply([])
     return reply([
       {
         ...game,

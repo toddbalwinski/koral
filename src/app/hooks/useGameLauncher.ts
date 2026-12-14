@@ -10,6 +10,7 @@ import { adminGameQuestions } from '@/lib/adminApi'
 import { previewRound, studentRound } from '@/lib/play'
 import type { PlayRound } from '@/lib/play'
 import { lockMessage } from '@/lib/playLimits'
+import { toPlayable } from '@/lib/questionSet'
 
 /** The game open over the home page. */
 export type OpenGame = {
@@ -27,15 +28,39 @@ export type OpenGame = {
 }
 
 /**
- * How this game's rounds are graded. An admin viewing as a student can play, but that view can't
- * write anything, so the round runs like a teacher's preview: graded here, nothing saved.
+ * Loads a game and how its rounds are graded: a student's by the server, which saves them. An admin
+ * can also play where no play can be saved: viewing as a student (read-only), or on their own student
+ * side in a class they teach (they aren't in it, so the server won't open its games to them). Those
+ * rounds run like a teacher's preview: graded here, nothing saved.
  */
-async function roundsFor(game: GameInstance, playable: PlayableGame, review: boolean) {
-  if (!viewingAs()) return (ids?: string[]) => studentRound(game.id, ids, { review })
+async function loadGame(
+  game: GameInstance,
+  review: boolean,
+  teaches: boolean,
+): Promise<Pick<OpenGame, 'game' | 'newRound'>> {
+  const asStudent = await getGameForPlay(game.id).catch((error: unknown) => {
+    if (teaches) return null
+    throw error
+  })
+  if (asStudent && !viewingAs())
+    return { game: asStudent, newRound: (ids) => studentRound(game.id, ids, { review }) }
   const questionSet = await adminGameQuestions(game.id)
+  const playable = asStudent ?? {
+    title: game.title,
+    template: game.template,
+    revealAnswers: game.reveal_answers,
+    shuffleQuestions: game.shuffle_questions,
+    shuffleChoices: game.shuffle_choices,
+    speedBonus: game.speed_bonus,
+    timeLimitSeconds: game.time_limit_seconds,
+    lives: game.lives,
+    endless: game.endless,
+    questionSet: toPlayable(questionSet),
+    readAloud: false,
+  }
   // The student's own time limit (they may have extra time).
   const rules = { ...game, time_limit_seconds: playable.timeLimitSeconds }
-  return (ids?: string[]) => previewRound(questionSet, rules, ids)
+  return { game: playable, newRound: (ids) => previewRound(questionSet, rules, ids) }
 }
 
 let noticeId = 0
@@ -68,13 +93,12 @@ export function useGameLauncher(data: StudentGames, path: string) {
     }
     setOpening(game.id)
     try {
-      const playable = await getGameForPlay(game.id)
+      const loaded = await loadGame(game, review, data.teaches(game.class_id))
       const best = data.bestScore(game.id)
       setPlaying({
         gameId: game.id,
         practiceIds,
-        newRound: await roundsFor(game, playable, review),
-        game: playable,
+        ...loaded,
         bestPoints: data.bestPoints(game.id),
         previousBest: best ? { score: best.score, points: data.bestPoints(game.id) } : null,
         cosmetics: data.mine.data?.equipped,
