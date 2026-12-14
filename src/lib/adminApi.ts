@@ -1,7 +1,8 @@
 // What the admin page reads and changes. Every function runs an admin_*() RPC, which the server
 // refuses for anyone but an admin (the admins table), so hiding the page is not the protection.
-import { supabase, whoAmIAs } from '@/lib/supabase'
-import type { GradeLevel, UserRole } from '@/lib/types'
+import { parseQuestionSet } from '@/lib/questionSet'
+import { rpcAs, supabase } from '@/lib/supabase'
+import type { GradeLevel, QuestionSet, UserRole } from '@/lib/types'
 import { openViewAs } from '@/lib/viewAs'
 import type { ViewAs } from '@/lib/viewAs'
 
@@ -178,7 +179,15 @@ export async function adminRemoveStudent(classId: string, student: string): Prom
 export async function viewAs(person: ViewAs): Promise<void> {
   const { error } = await supabase.rpc('admin_start_view', { person: person.id })
   if (error) throw error
-  if ((await whoAmIAs(person)) !== person.id)
+  if ((await rpcAs(person, 'who_am_i').catch(() => null)) !== person.id)
     throw new Error("The server isn't set up to view as someone else yet.")
   openViewAs(person)
+}
+
+/**
+ * A game's questions with their answers, for playing it while viewing as a student (that view never
+ * gets answers, and can't save a play). Asked as the admin, not as the student.
+ */
+export async function adminGameQuestions(gameId: string): Promise<QuestionSet> {
+  return parseQuestionSet(await rpcAs(null, 'admin_game_questions', { target_game: gameId }))
 }

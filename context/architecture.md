@@ -145,6 +145,8 @@ database request. `api_pre_request()` (PostgREST's `db_pre_request`, set on the 
 but an admin, then swaps the request's claims, so RLS and every function see that person. A student's request is made
 read-only, so any function a student's page calls **on load** must not write, or must check
 `current_setting('transaction_read_only')` like `todays_review()` does (`behaviors.sql` calls them all that way).
+Games still play there: `useGameLauncher` asks `admin_game_questions()` for the answers as the admin (`rpcAs(null, ...)`
+leaves the header off) and runs a `previewRound`, which saves nothing. Students' requests still never get answers.
 
 ## Database functions (RPCs)
 

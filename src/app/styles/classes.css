@@ -496,6 +496,11 @@
   font-size: 14px;
 }
 
+/* A game or the reef world fills the screen with its own buttons at the top (Exit): don't cover them. */
+body:has(.game-player, .world) .view-as {
+  visibility: hidden;
+}
+
 .admin {
   padding: 24px 0 80px;
 }

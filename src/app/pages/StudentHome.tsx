@@ -3,6 +3,7 @@ import { AppHeader } from '@/app/components/AppHeader'
 import { GameShelf } from '@/app/components/GameCover'
 import { LeaderboardDialog } from '@/app/components/LeaderboardDialog'
 import { Link } from '@/app/components/Link'
+import { NoticeToast } from '@/app/components/NoticeToast'
 import { ShopDialog } from '@/app/components/ShopDialog'
 import { ClassCards } from '@/app/components/student/ClassCards'
 import { HomeGreeting } from '@/app/components/student/HomeGreeting'
@@ -40,7 +41,10 @@ export function StudentHome({
   const { classes, classList, allGames, mine, rewardsOn } = data
   const shop = useShopActions(() => mine.reload())
   const [joinedMessage, setJoinedMessage] = useState<string | null>(null)
-  const { playing, opening, playError, play, closeGame, routeGameId } = useGameLauncher(data, path)
+  const { playing, opening, notice, closeNotice, play, closeGame, routeGameId } = useGameLauncher(
+    data,
+    path,
+  )
   const [board, setBoard] = useState<GameInstance | null>(null)
 
   // First time in: the walkthrough opens when they land on home after signing in. If they've gone
@@ -69,20 +73,11 @@ export function StudentHome({
     onTour: startTour,
   })
 
-  const notices = (
-    <>
-      {data.error ? (
-        <p className="form-error" role="alert">
-          {errorMessage(data.error)}
-        </p>
-      ) : null}
-      {playError && (
-        <p className="form-error student-notice" role="alert">
-          {playError}
-        </p>
-      )}
-    </>
-  )
+  const loadError = data.error ? (
+    <p className="form-error" role="alert">
+      {errorMessage(data.error)}
+    </p>
+  ) : null
 
   return (
     <div className="app-shell">
@@ -90,7 +85,7 @@ export function StudentHome({
       {subpage ??
         (openClass ? (
           <>
-            {notices}
+            {loadError}
             <StudentClassPage
               key={openClass.id}
               klass={openClass}
@@ -133,7 +128,7 @@ export function StudentHome({
                 {joinedMessage}
               </p>
             )}
-            {notices}
+            {loadError}
 
             {(data.review.data ?? []).length > 0 && (
               <ReviewCard
@@ -198,6 +193,7 @@ export function StudentHome({
       {playing && routeGameId === playing.gameId && (
         <OpenGamePlayer playing={playing} data={data} onClose={closeGame} />
       )}
+      <NoticeToast notice={notice} onClose={closeNotice} />
       {tour.touring && path === '/' && !playing && (
         <Tour id="student" steps={STUDENT_TOUR} onClose={tour.end} />
       )}

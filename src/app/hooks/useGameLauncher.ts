@@ -1,10 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import type { Notice } from '@/app/components/NoticeToast'
 import type { StudentGames } from '@/app/hooks/useStudentGames'
 import { match, navigate } from '@/app/router'
 import type { EquippedCosmetics } from '@/lib/cosmetics'
 import { viewingAs } from '@/lib/viewAs'
 import { getGameForPlay } from '@/lib/games'
 import type { GameInstance, PlayableGame } from '@/lib/games'
+import { adminGameQuestions } from '@/lib/adminApi'
+import { previewRound, studentRound } from '@/lib/play'
+import type { PlayRound } from '@/lib/play'
+import { lockMessage } from '@/lib/playLimits'
 
 /** The game open over the home page. */
 export type OpenGame = {
@@ -14,12 +19,26 @@ export type OpenGame = {
   previousBest: { score: number; points: number } | null
   /** A practice round of just these questions, or undefined for the whole game. */
   practiceIds?: string[]
-  /** A daily review (the practice round moves due questions on and pays coins). */
-  review?: boolean
+  /** Makes each round: graded and saved by the server, or not saved while an admin is viewing. */
+  newRound: (onlyIds?: string[]) => PlayRound
   // Fixed when the game opens, so a coin reload after the play can't restart the game.
   cosmetics: EquippedCosmetics | undefined
   showCoins: boolean
 }
+
+/**
+ * How this game's rounds are graded. An admin viewing as a student can play, but that view can't
+ * write anything, so the round runs like a teacher's preview: graded here, nothing saved.
+ */
+async function roundsFor(game: GameInstance, playable: PlayableGame, review: boolean) {
+  if (!viewingAs()) return (ids?: string[]) => studentRound(game.id, ids, { review })
+  const questionSet = await adminGameQuestions(game.id)
+  // The student's own time limit (they may have extra time).
+  const rules = { ...game, time_limit_seconds: playable.timeLimitSeconds }
+  return (ids?: string[]) => previewRound(questionSet, rules, { practice: ids !== undefined })
+}
+
+let noticeId = 0
 
 /**
  * Opens a game (whole, practice or review) and keeps it in step with the URL: /play/<game>
@@ -28,25 +47,22 @@ export type OpenGame = {
 export function useGameLauncher(data: StudentGames, path: string) {
   const [playing, setPlaying] = useState<OpenGame | null>(null)
   const [opening, setOpening] = useState<string | null>(null)
-  const [playError, setPlayError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<Notice | null>(null)
+  const closeNotice = useCallback(() => setNotice(null), [])
+  const say = (title: string, text: string) => setNotice({ id: ++noticeId, title, text })
   // Where a game was opened from (home or a class page), to go back to on Exit.
   const [from, setFrom] = useState('/')
 
   async function play(game: GameInstance, practiceIds?: string[], review = false) {
-    setPlayError(null)
+    setNotice(null)
     const back = match('/play/:gameId', path) ? '/' : path
     setFrom(back)
-    if (viewingAs()) {
-      setPlayError("Games can't be started while you're viewing a student's account.")
-      navigate(back, { replace: true })
-      return
-    }
     // A link, bookmark or the back button can reach a game its card won't start; the server
     // would refuse every answer, so say why instead of opening it. Practice and review rounds
     // aren't limited.
     const lock = practiceIds ? null : data.lockOf(game)
     if (lock) {
-      setPlayError(`${game.title} can't be played right now (${lock}).`)
+      say(`You can't play ${game.title} right now`, lockMessage(lock))
       navigate(back, { replace: true })
       return
     }
@@ -57,7 +73,7 @@ export function useGameLauncher(data: StudentGames, path: string) {
       setPlaying({
         gameId: game.id,
         practiceIds,
-        review,
+        newRound: await roundsFor(game, playable, review),
         game: playable,
         bestPoints: data.bestPoints(game.id),
         previousBest: best ? { score: best.score, points: data.bestPoints(game.id) } : null,
@@ -66,7 +82,7 @@ export function useGameLauncher(data: StudentGames, path: string) {
       })
       navigate(`/play/${game.id}`)
     } catch {
-      setPlayError("Oops! We couldn't open that game. Try again, or tell your teacher.")
+      say(`We couldn't open ${game.title}`, 'Try again in a moment, or tell your teacher.')
       navigate(back, { replace: true })
     } finally {
       setOpening(null)
@@ -88,5 +104,5 @@ export function useGameLauncher(data: StudentGames, path: string) {
     navigate(from)
   }
 
-  return { playing, opening, playError, play, closeGame, routeGameId }
+  return { playing, opening, notice, closeNotice, play, closeGame, routeGameId }
 }

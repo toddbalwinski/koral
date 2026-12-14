@@ -172,10 +172,7 @@ try {
       if (window.speechSynthesis) speechSynthesis.speak = (u) => window.__spoken.push(u.text)
     })
     await page.goto(`${ORIGIN}/play/d0000000-0000-0000-0000-0000000000c1?as=student`)
-    await page
-      .getByRole('alert')
-      .filter({ hasText: "Spelling check can't be played right now (Closed)" })
-      .waitFor()
+    await page.getByRole('status').getByText("You can't play Spelling check right now").waitFor()
     check(
       (await page.locator('canvas').count()) === 0 && new URL(page.url()).pathname === '/',
       'a link to a closed game says it is closed instead of opening it',
@@ -1104,6 +1101,19 @@ try {
       (await banner.innerText()).includes('Nothing you do here is saved'),
       'an admin opens the app as a student, with a bar that says whose account it is',
     )
+    // They can play: graded in the browser as a preview, since this view can't save anything.
+    await enterClass(page)
+    await page
+      .getByRole('button', { name: /Times tables/ })
+      .first()
+      .click()
+    await pressStart(page)
+    await page.locator('canvas').waitFor()
+    check(
+      (await page.getByRole('dialog').getByText('Preview', { exact: true }).count()) === 1,
+      'an admin viewing as a student can play their games, and nothing is saved',
+    )
+    await page.getByRole('dialog').getByRole('button', { name: 'Exit' }).click()
     await banner.getByRole('button', { name: 'Back to admin' }).click()
     await page.getByRole('heading', { name: 'Everything in Koral' }).waitFor()
     check(errors.length === 0, `no page errors for an admin (${errors.join('; ')})`)

@@ -914,6 +914,8 @@ const rpcs: Record<string, (args: Row) => ReturnType<typeof reply>> = {
     ])
   },
   start_play: ({ game_id, only_ids }) => {
+    // Like the server: a student's view is read-only for an admin.
+    if (viewing) return fail('cannot execute INSERT in a read-only transaction')
     // Like the server: a whole play of a closed game is refused (practice rounds aren't).
     const playing = db.game_instances.find((g) => g.id === game_id)
     if (!only_ids && playing?.archived_at) return fail('Your teacher has put this game away.')
@@ -1727,8 +1729,16 @@ if (demoAs !== null) {
   showDemoBar()
 }
 
-/** Like the real one: who the server says is calling with this person's "view as" header. */
-export const whoAmIAs = async (person: ViewAs): Promise<unknown> => (me === ADMIN ? person.id : me)
+/** Like the real one: calls a function as the person being viewed, or (null) as the admin. */
+export async function rpcAs(person: ViewAs | null, name: string, args: Row = {}): Promise<unknown> {
+  if (as !== 'admin') throw new Error(`${name} failed (400).`)
+  if (name === 'who_am_i') return person?.id ?? ADMIN
+  if (name === 'admin_game_questions' && person === null) {
+    const game = db.game_instances.find((g) => g.id === args.target_game)
+    return db.game_content.find((c) => c.id === game?.content_id)?.question_set
+  }
+  throw new Error(`${name} failed (404).`)
+}
 
 export const supabase = {
   from: (table: string) => new Query(table),

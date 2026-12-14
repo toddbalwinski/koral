@@ -2581,6 +2581,32 @@ do $$ begin
 end $$;
 rollback;
 
+-- Playing while viewing as a student: the admin gets the answers as themselves; nobody else does.
+begin;
+select pg_temp.act_as(:boss) \g /dev/null
+set local role authenticated;
+do $$ begin
+  assert public.admin_game_questions('9a000000-0000-0000-0000-000000000001') -> 'questions' -> 0 ->> 'answerIndex' is not null,
+    'an admin gets a game''s questions with their answers';
+  assert public.admin_game_questions('00000000-0000-0000-0000-000000000000') is null, 'and nothing for no game';
+end $$;
+select pg_temp.view_as(:ana) \g /dev/null
+do $$ begin
+  perform pg_temp.expect_error($q$ select public.admin_game_questions('9a000000-0000-0000-0000-000000000001') $q$, 'Only admins');
+end $$;
+rollback;
+begin;
+select pg_temp.act_as(:ana) \g /dev/null
+set local role authenticated;
+do $$ begin
+  perform pg_temp.expect_error($q$ select public.admin_game_questions('9a000000-0000-0000-0000-000000000001') $q$, 'Only admins');
+end $$;
+select pg_temp.act_as(:teacher) \g /dev/null
+do $$ begin
+  perform pg_temp.expect_error($q$ select public.admin_game_questions('9a000000-0000-0000-0000-000000000001') $q$, 'Only admins');
+end $$;
+rollback;
+
 -- Deleting: a class, then a person (their log entries keep no name).
 select pg_temp.act_as(:boss) \g /dev/null
 set role authenticated;

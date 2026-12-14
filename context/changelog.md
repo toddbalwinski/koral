@@ -2,6 +2,18 @@
 
 Newest first. Work from 2026-10-13 to 2026-12-13; branch names link entries to their PRs.
 
+## Steady reef camera, and playing while viewing as a student - `view-as-play-and-camera`
+
+- **The view pulsed while swimming in the reef world**: the camera zoomed out with the fish's speed (9% swimming, 17%
+  on a dash) and back in at every stop, and slid back from looking ahead. The zoom is fixed now and the camera stays
+  on the fish. A held mouse or a tap slows the fish as it arrives, so it no longer swims past the spot and turns back.
+- **An admin viewing as a student can play their games.** They were blocked on purpose, because that view is
+  read-only; real students were never affected. The round is graded in the browser like a teacher's preview and
+  nothing is saved. Migration `20261214000000_admin_play` (`admin_game_questions()`, admins only).
+- **Why a game won't open** (closed, no tries left, not open yet, or it failed to load) is a quiet popup in the bottom
+  right instead of red text on the page. It closes itself after 10 seconds, or with OK.
+- The "Viewing as" bar no longer covers a game's or the reef world's own buttons at the top.
+
 ## Final fixes - `final-fixes`
 
 The team's last list of fixes and features, in one PR. Migrations `20261213000000_folders_archive_tours` and
